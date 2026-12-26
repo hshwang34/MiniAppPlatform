@@ -20,6 +20,8 @@ export interface Look {
   now: string;
   zone: string;
   width?: number;
+  /** Only a widget's box has a height of its own. */
+  height?: number;
   /** Device pixels for each CSS pixel, for a sharper picture. The page is laid out the same. */
   scale?: number;
   dark?: boolean;
@@ -99,13 +101,14 @@ export class AppBrowser {
     }
   }
 
-  async open(web: Web, session: Session, look: Look): Promise<AppPage> {
+  /** `entry` is the page that is opened: the app's, or its widget's with the size, as `widget.html?size=wide`. */
+  async open(web: Web, session: Session, look: Look, entry = 'index.html'): Promise<AppPage> {
     const context = await this.browser.newContext({
-      viewport: { width: look.width ?? 412, height: 915 }, deviceScaleFactor: look.scale ?? 1, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
+      viewport: { width: look.width ?? 412, height: look.height ?? 915 }, deviceScaleFactor: look.scale ?? 1, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
       hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: false,
     });
     const origin = `https://app-${++this.hosts}.invalid`;
-    const app = new AppPage(session, origin, () => context.close());
+    const app = new AppPage(session, `${origin}/${entry}`, () => context.close());
     await context.exposeBinding('__miniappSend', (source, text: string) => app.receive(source.page, text));
     await context.addInitScript({ content: BRIDGE + rules.startScript });
     await context.clock.install({ time: new Date(toUtc(look)) });
@@ -115,7 +118,7 @@ export class AppBrowser {
       const path = url.pathname.slice(1);
       const file = web.get(path);
       const mainPage = request.isNavigationRequest() && request.frame() === app.page?.mainFrame();
-      if (url.origin !== origin || request.method() !== 'GET' || (request.isNavigationRequest() && !(mainPage && path === 'index.html')) || !file) {
+      if (url.origin !== origin || request.method() !== 'GET' || (request.isNavigationRequest() && !(mainPage && path === entry.split('?')[0])) || !file) {
         if (path !== 'favicon.ico') app.note(`The app tried to load ${url.origin === origin ? `/${path}, which is not in the app` : `${url.origin}, but mini-apps have no internet of their own`}.`);
         return route.abort('blockedbyclient');
       }
@@ -145,15 +148,15 @@ export class AppPage {
   page!: Page;
   readonly problems: string[] = [];
   readonly session: Session;
-  private readonly origin: string;
+  private readonly address: string;
   private readonly end: () => Promise<void>;
   private messages = 0;
   private lastMessage = 0;
   private open = 0;
 
-  constructor(session: Session, origin: string, end: () => Promise<void>) {
+  constructor(session: Session, address: string, end: () => Promise<void>) {
     this.session = session;
-    this.origin = origin;
+    this.address = address;
     this.end = end;
     session.push = (text) => this.deliver(text);
   }
@@ -181,7 +184,7 @@ export class AppPage {
   async load() {
     this.session.reload();
     try {
-      await within(START_MS, this.page.goto(`${this.origin}/index.html`, { waitUntil: 'load', timeout: START_MS }));
+      await within(START_MS, this.page.goto(this.address, { waitUntil: 'load', timeout: START_MS }));
       await this.settle();
     } catch (error) {
       this.note(error instanceof Stuck ? 'The page did not finish loading. It may be in an endless loop.' : `The page did not load: ${firstLine(error)}`);

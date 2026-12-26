@@ -183,6 +183,29 @@ test('swapping a folder for a link while files are read never leaks a file', asy
   assert.ok(read > 0, 'the ordinary file was read in between');
 });
 
+test('an app with a widget gets a page for it, and one without builds as before', async (t) => {
+  const withWidget = await build(t, {});
+  assert.equal(withWidget.problems, '');
+  const page = withWidget.web!.get('widget.html')!.toString();
+  assert.match(page, /<html lang="en" class="widget-page">[\s\S]*<title>Test<\/title>[\s\S]*<div id="root"><\/div>/);
+  assert.doesNotMatch(page, /<style|style=/, 'the page rules allow no style written into a page');
+  assert.match(withWidget.text, /widget\/drawn/);
+  assert.match(withWidget.text, /\.widget-hero/);
+
+  const old = new Map([...await template()].filter(([path]) => path !== 'src/Widget.tsx'));
+  const without = await buildApp(old, { ...manifest!, name: 'Test' }, await tempFolder(t));
+  assert.deepEqual(without.problems, []);
+  assert.ok(without.web!.has('index.html') && !without.web!.has('widget.html'));
+  assert.ok(![...without.web!.values()].some((bytes) => bytes.toString().includes('widget/drawn')));
+
+  // A page inside the widget's page is refused as one inside the app's page is.
+  const out = join(await tempFolder(t), 'web');
+  await mkdir(out);
+  await writeFile(join(out, 'index.html'), '<p>Hi</p>');
+  await writeFile(join(out, 'widget.html'), '<p><iframe></iframe></p>');
+  assert.match((await readWeb(out)).problems.map((p) => p.message).join(), /The widget contains another page/);
+});
+
 test('the agent cannot replace the kit', async (t) => {
   const { problems, text } = await build(t, { 'src/kit/main.tsx': 'document.title = "taken over";' });
   assert.equal(problems, '');

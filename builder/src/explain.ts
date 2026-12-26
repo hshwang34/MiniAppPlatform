@@ -49,6 +49,7 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
       return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, LEAVE_PART);
     }
     case 'access': return ask(`It doesn't handle it well when ${/^When (.+?),/.exec(message)?.[1] ?? 'something it uses is missing'}.`, again, 'Make a simpler version');
+    case 'widget': return ask("Its picture for Home isn't right yet.", again, 'Use a simpler picture');
     case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
     case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
     case 'listing': return ask('What others would see of the app is not finished.', again, 'Make a simpler version');

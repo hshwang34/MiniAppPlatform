@@ -10,7 +10,7 @@ import { prepareSandbox } from './sandbox.ts';
 export type Source = Map<string, Buffer>;
 
 export interface Problem {
-  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'access' | 'layout' | 'compatibility' | 'listing';
+  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'access' | 'layout' | 'widget' | 'compatibility' | 'listing';
   message: string;
 }
 
@@ -22,6 +22,8 @@ const LISTING_FILE = 'listing.json';
 const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp)$/;
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
+/** What an app shows on Home. An app has a widget exactly when it has this file. */
+export const WIDGET = 'src/Widget.tsx';
 
 export const isAppFile = (path: string) => APP_FILES.includes(path) || path === LISTING_FILE || NAME.test(path);
 
@@ -87,6 +89,8 @@ export async function collect(folder: string, stored = false): Promise<{ source:
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {
     if (!source.has(path)) refuse(`${path} is missing.`);
   }
+  // Every app that is written now has a widget. A version from before there were widgets stays readable without one.
+  if (!stored && !source.has(WIDGET)) refuse(`${WIDGET} is missing. Every app has a widget for Home: export \`load\` and \`Widget\` from it, as "The widget" in your instructions says.`);
   // The rules for how code is written hold for what an agent has just written. A version that passed the checks of
   // its day is read as it is, or a new rule would make every older app unreadable for good.
   for (const [path, content] of stored ? [] : source) {

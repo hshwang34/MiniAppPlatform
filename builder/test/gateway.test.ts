@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { FakeGateway, RECORDS_CHANGED, type Session } from '../src/gateway/fake.ts';
+import { FakeGateway, MAX_WIDGET_LABEL, RECORDS_CHANGED, type Session } from '../src/gateway/fake.ts';
 import type { DataType, JsonObject, Manifest, Tool } from '../src/manifest.ts';
 
 interface Exchange { send: object; result?: unknown; error?: { code: number; reason?: string } }
@@ -184,4 +184,28 @@ test('a unique value holds when a change is confirmed, and older duplicates can 
   assert.ok(ask(swap, 'records/create', { type: 'weight', data: weight('2026-01-01') }).result, 'one call is checked as a whole');
   gateway.confirm(swap.changes);
   assert.equal(gateway.all('weight').length, 1);
+});
+
+test('a widget page reads what is saved, changes nothing, reaches nothing outside and says once that it is drawn', async () => {
+  const gateway = new FakeGateway(manifest);
+  const type = examples.dataTypes[0]!.name;
+  const page = gateway.openWidget();
+  const ask = (id: number, method: string, params: object) => JSON.parse(page.receive(JSON.stringify({ jsonrpc: '2.0', id, method, params }))!) as { result?: JsonObject; error?: { data?: { reason?: string } } };
+  assert.deepEqual(ask(1, 'records/list', { type }).result, { records: [] });
+  assert.equal(ask(2, 'records/create', { type, data: {} }).error?.data?.reason, 'TOOL_READ_ONLY');
+  assert.equal(ask(3, 'records/delete', { id: 'a', expectedVersion: 1 }).error?.data?.reason, 'TOOL_READ_ONLY');
+  assert.equal(ask(4, 'notifications/list', {}).error?.data?.reason, 'NEEDS_SCREEN');
+  assert.equal(gateway.all().length, 0);
+  assert.deepEqual(page.refusals.map((r) => r.reason), ['TOOL_READ_ONLY', 'TOOL_READ_ONLY', 'NEEDS_SCREEN']);
+  assert.match(page.refusals[0]!.message, /This widget may only read/);
+
+  assert.equal(await page.whenDrawn(10), undefined, 'nothing was said yet');
+  const drawn = (params: object) => page.receive(JSON.stringify({ jsonrpc: '2.0', method: 'widget/drawn', params }));
+  assert.equal(drawn({ label: 'x'.repeat(5000) }), undefined, 'a notification gets no answer');
+  assert.deepEqual(await page.whenDrawn(10), { failed: false, label: 'x'.repeat(MAX_WIDGET_LABEL) });
+  drawn({ failed: true });
+  assert.equal(page.drawn!.failed, false, 'only the first report counts');
+  const broken = gateway.openWidget();
+  broken.receive(JSON.stringify({ jsonrpc: '2.0', method: 'widget/drawn', params: { failed: true, label: 'kept out' } }));
+  assert.deepEqual(broken.drawn, { failed: true, label: '' });
 });

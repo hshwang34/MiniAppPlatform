@@ -282,6 +282,8 @@ Every app must pass these, on its first screen and wherever its scenarios end. A
 
 A whole year can't be 366 buttons of that size. The year is a picture, each month is one button, and days are picked in the open month. The checks judge the month buttons and the open month, not the drawn days. `test/apps/rain` shows this.
 
+Every app also has a widget for Home, in `src/Widget.tsx`: `load` reads what is saved, and `Widget` draws it for a small and a wide tile. The build makes a second page for it, `widget.html`, and the checks open that page with a session that can only read, at 170 by 136 and at 360 by 176. The rules are in `template/WIDGET.md`. A version from before there were widgets has no such page and stays valid.
+
 ## Limits to know about
 
 - The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.

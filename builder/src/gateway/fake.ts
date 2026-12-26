@@ -65,6 +65,11 @@ export class FakeGateway {
     return screen;
   }
 
+  /** The page that draws the app's widget for Home. It can read what is saved, and nothing else. */
+  openWidget(): WidgetSession {
+    return new WidgetSession(this);
+  }
+
   openTool(tool: Tool, input: JsonObject): ToolSession {
     const problem = firstProblem(tool.inputSchema, input);
     if (problem) refuse('INVALID_INPUT', `${toolLabel(tool)} can't use that input. ${problem}`);
@@ -172,6 +177,9 @@ export class Session {
   /** Whether the person can see this page. A tool runs in one that nobody sees. */
   protected get visible() { return true; }
 
+  /** Who is told that it can't save or reach outside. */
+  protected get reader() { return 'tool'; }
+
   /** Answers one message from the page. Returns undefined when there is nothing to send back. */
   receive(text: string): string | undefined {
     const message = parse(text);
@@ -191,7 +199,7 @@ export class Session {
 
   private run(method: string, params: JsonObject): JsonObject | undefined {
     if (OUTSIDE_METHODS.includes(method)) {
-      if (!this.visible) refuse('NEEDS_SCREEN', 'This works only on the open screen. A tool uses what is saved.');
+      if (!this.visible) refuse('NEEDS_SCREEN', `This works only on the open screen. A ${this.reader} uses what is saved.`);
       if (this.closed) refuse('SESSION_CLOSED', `${this.gateway.manifest.name} was closed.`);
       return this.gateway.outside.handle(this, method, params);
     }
@@ -256,7 +264,7 @@ export class Session {
   }
 
   private needWriter() {
-    if (!this.handle) refuse('TOOL_READ_ONLY', "This tool may only read, so it can't save anything.");
+    if (!this.handle) refuse('TOOL_READ_ONLY', `This ${this.reader} may only read, so it can't save anything.`);
     this.live();
   }
 
@@ -346,6 +354,41 @@ export class ToolSession extends Session {
     if (this.tooMuch) this.answered.reject(this.tooMuch);
     else if (result.isError === true) this.fail('TOOL_FAILED', `could not finish ${toolLabel(this.tool)}: ${text.slice(0, 300)}.`);
     else this.answered.resolve({ text, result, changes: this.changes });
+  }
+}
+
+/** What a widget page said when it had drawn. */
+export interface Drawn { label: string; failed: boolean }
+export const WIDGET_DRAWN = 'widget/drawn';
+export const MAX_WIDGET_LABEL = 200;
+
+/** One drawing of a widget. As on the phone, it only reads the saved items, and only its first report counts. */
+export class WidgetSession extends Session {
+  drawn: Drawn | undefined;
+  private readonly said = Promise.withResolvers<Drawn>();
+
+  constructor(gateway: FakeGateway) {
+    super(gateway, undefined);
+  }
+
+  protected override get visible() { return false; }
+  protected override get reader() { return 'widget'; }
+
+  /** What the page said, or nothing if it said nothing in this time. */
+  whenDrawn(ms: number): Promise<Drawn | undefined> {
+    let timer: NodeJS.Timeout;
+    const late = new Promise<undefined>((done) => { timer = setTimeout(() => done(undefined), ms); });
+    return Promise.race([this.said.promise, late]).finally(() => clearTimeout(timer));
+  }
+
+  override receive(text: string): string | undefined {
+    const message = parse(text);
+    if (message?.method !== WIDGET_DRAWN) return super.receive(text);
+    const params = isObject(message.params) ? message.params : {};
+    const failed = params.failed === true;
+    this.drawn ??= { failed, label: failed || typeof params.label !== 'string' ? '' : params.label.slice(0, MAX_WIDGET_LABEL).trim() };
+    this.said.resolve(this.drawn);
+    return undefined;
   }
 }
 

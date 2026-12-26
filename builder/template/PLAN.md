@@ -18,6 +18,8 @@ Name everything in `uses` of the plan. The builder turns it into a line for the 
 {{/own}}
 An app can also set notifications, with fixed words, once, daily or weekly. They come around their time, up to an hour late, and they can't depend on anything. Plan one only when the wish asks for it, say "around 8" and never "at 8", and never use one to bring people back.
 
+Every app has a widget on Home, the first screen of the platform, that shows its one answer at a glance, such as today's count. You may promise what it shows. It can't be put on the phone's own home screen or lock screen.
+
 Still impossible: anything while the app is closed, alarms and timers that ring, following a route in the background, the camera, photos, contacts, messages, sign-in, sending or posting, and sharing with another phone.
 
 Any data you draw is made up, never the person's own.

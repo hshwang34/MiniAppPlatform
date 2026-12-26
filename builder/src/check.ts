@@ -1,11 +1,11 @@
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildApp, type Web } from './build.ts';
+import { buildApp, WIDGET_PAGE, type Web } from './build.ts';
 import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
 import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
-import { Inspector } from './browser/layout.ts';
+import { Inspector, type WidgetLook } from './browser/layout.ts';
 import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
 import type { Checked, Checker, Shot, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
@@ -27,10 +27,18 @@ const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
 const OVER_MIDNIGHT_MS = 40 * 60_000;
 const NEXT_DAY = '2026-07-16';
 const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
-const BROWSER_MS = 90_000;
+const BROWSER_MS = 110_000;
 /** An app that uses something outside is opened many more times. */
-const OUTSIDE_MS = 150_000;
-const MAX_SHOTS = 4;
+const OUTSIDE_MS = 170_000;
+/** The first screens, and the widget at both sizes. */
+const MAX_SHOTS = 6;
+/** The boxes a widget is drawn in on Home, in CSS pixels. */
+export const WIDGET_SIZES = { small: { width: 170, height: 136 }, wide: { width: 360, height: 176 } } as const;
+type WidgetSize = keyof typeof WIDGET_SIZES;
+/** How long a widget has to say that it is drawn. */
+const WIDGET_MS = 4000;
+/** A picture with less than this part of it in another tone than the rest shows nothing. */
+const BLANK = 0.004;
 /** How many buttons of the first screen the checker taps by itself. */
 const MAX_TAPS = 8;
 
@@ -143,6 +151,8 @@ export class AppChecker implements Checker {
         ['scenario', () => trial.scenarios()],
         ['access', () => trial.access(), () => trial.usesOutside],
         ['layout', () => trial.layout()],
+        // A version from before there were widgets has none, and is not held to what it never had.
+        ['widget', () => trial.widget(), () => web!.has(WIDGET_PAGE)],
       ];
       for (const [group, work, applies] of groups) {
         if (applies && !applies()) continue;
@@ -787,6 +797,115 @@ class Trial {
     // An agreed design may have one look by day and by night. One that changes must still get darker.
     if (light != null && dark != null && (this.agreed ? dark > light : dark >= light)) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
     return found;
+  }
+
+  /**
+   * The widget for Home is a page of its own. It is opened as the phone opens it: with a session that can only read
+   * the saved items, in the box of a tile, once for each size. See template/WIDGET.md, "Checked on every build".
+   */
+  async widget(): Promise<string[]> {
+    const sets: [string, Saved][] = this.manifest.dataTypes.length
+      ? [['with the examples', this.examples], ['with nothing saved', {}], ['with 400 items', this.many()]] : [['with nothing saved', {}]];
+    const sizes = Object.keys(WIDGET_SIZES) as WidgetSize[];
+    const found: string[] = [];
+    for (const [i, [name, saved]] of sets.entries()) {
+      // The same mistake shows at both sizes and by day and by night. It is said once, with the first place it was seen.
+      const said = new Map<string, string>();
+      const modes = i < 2 ? [false, true] : [false];
+      const drawn = await Promise.all(sizes.flatMap((size) => modes.map(async (dark) => ({ size, dark, ...await this.drawWidget(size, saved, dark, i === 0 && !dark) }))));
+      for (const size of sizes) for (const { png } of drawn.filter((d) => d.size === size)) if (png) this.shots.push({ name: `Widget, ${size}`, png });
+      for (const { size, dark, problems } of drawn) for (const problem of problems) if (!said.has(problem)) said.set(problem, `Widget, ${size}, ${name}${dark ? ', dark' : ''}`);
+      found.push(...[...said].map(([problem, where]) => `${where}: ${problem}`));
+      if (found.length) return found;
+      if (i > 0) continue;
+      const [small, wide] = sizes.map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
+      if (!small || !wide) continue;
+      if (small.texts.join('\n') === wide.texts.join('\n') && small.shapes === wide.shapes) {
+        return [`Widget: wide is small stretched. Both show the same ${small.texts.length ? `words (${small.texts.slice(0, 4).map((t) => `"${t.slice(0, 30)}"`).join(', ')})` : 'picture'} and the same ${small.shapes} shapes, ${name}. `
+          + 'Wide keeps the hero where it was and adds one layer that small had no room for: the week as seven dots, the next two items, or the drawing beside the number. Read `size` in Widget and draw that layer when it is "wide".'];
+      }
+      const copied = await this.firstScreenSmall(wide);
+      if (copied) return [copied];
+    }
+    return found;
+  }
+
+  /** Opens the widget once and reads it. `keep` hands back its picture, for the agent to look at. */
+  private async drawWidget(size: WidgetSize, saved: Saved, dark: boolean, keep: boolean): Promise<{ problems: string[]; look?: WidgetLook; png?: Uint8Array }> {
+    const look: Look = { ...PLACES[0]!, ...WIDGET_SIZES[size], dark, scale: 2 };
+    const session = this.gateway(saved, look).openWidget();
+    const app = await this.browser.open(this.web, session, look, `${WIDGET_PAGE}?size=${size}`);
+    try {
+      const drawn = app.problems.length ? undefined : await session.whenDrawn(WIDGET_MS);
+      if (drawn) await app.settle();
+      const png = keep ? await app.page.screenshot({ timeout: 5000 }).catch(() => undefined) : undefined;
+      const kept = png ? { png } : {};
+      const refused = (reason: string) => session.refusals.some((r) => r.reason === reason);
+      const found: string[] = [];
+      // A widget that saves in `load` also fails to draw, and a page that crashed also says nothing. The cause is named, not what follows from it.
+      if (refused('TOOL_READ_ONLY')) found.push('The widget tried to save. A widget only shows. It works out its picture from what is saved and the time, and never creates, changes or removes an item.');
+      if (refused('NEEDS_SCREEN')) found.push('The widget asked for something from outside: a block, an address or a notification. A widget reads only what is saved, with `records`. If it needs a value from outside, let the app save it as an item when the screen gets it, and show that with its age.');
+      found.push(...session.refusals.filter((r) => ['INVALID_INPUT', 'APP_ACCESS_MISSING'].includes(r.reason)).map((r) => `The widget sent something the platform refused: ${r.message}`));
+      found.push(...app.problems);
+      if (!found.length && !drawn) found.push(`It did not say within ${WIDGET_MS / 1000} seconds that it is drawn. \`load\` must come back quickly: read with \`records\` and wait for nothing else.`);
+      if (!found.length && drawn!.failed) found.push('It could not be drawn: `load` or `Widget` threw an error. Both must work with nothing saved, and with items that have only their required fields.');
+      if (found.length) return { problems: found, ...kept };
+
+      const inspector = await Inspector.open(app.page);
+      const read = await inspector.widget(false);
+      const name = this.manifest.name;
+      const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\bwidget\b/g, '').trim();
+      const example = 'such as "5 of 8 glasses today": the value first, then what it is';
+      if (read.role !== 'img' || !read.label?.trim()) found.push(`Its outermost element needs role="img" and an aria-label that says in words what the picture shows, ${example}.`);
+      else if (!bare(read.label) || bare(read.label) === bare(name)) found.push(`Its spoken description is only ${JSON.stringify(read.label.trim().slice(0, 60))}. Home already says the app's name. Say what the picture shows, ${example}.`);
+      found.push(...read.problems);
+      found.push(...(await inspector.pale()).map((html) => `These words are too pale to read: ${html}. Text needs a contrast of 4.5 to 1 with what is behind it, and 3 to 1 when it is large. Use --ink and --ink-soft on --sheet, in light and in dark.`));
+      const shown = await this.shownPart(await app.page.screenshot({ timeout: 5000 }));
+      if (shown < BLANK && !read.problems.length) {
+        found.push(`It is blank${dark ? ' in dark mode' : ''}: nothing in the picture can be told from its background. Every state has a face. `
+          + (Object.keys(saved).length ? 'Show the label and the hero.' : 'With nothing saved, show the label and the hero as it is at zero, or a few words in the app\'s own voice, such as "No runs yet".')
+          + (dark ? ' Take the colors from --sheet, --ink and --ink-soft, which change with the phone.' : ''));
+      }
+      if (found.length || dark) return { problems: found, look: read, ...kept };
+      await inspector.enlargeText();
+      return { problems: (await inspector.widget(true)).problems.map((p) => `with 200% text: ${p}`), look: read, ...kept };
+    } finally {
+      await app.close();
+    }
+  }
+
+  /** How much of a picture is in another tone than most of it, from 0 to 1. Read in an empty page, away from the app. */
+  private shownPart(png: Uint8Array): Promise<number> {
+    return this.browser.inEmptyPage<number>(`(async () => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,${Buffer.from(png).toString('base64')}';
+      await image.decode();
+      const pen = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      pen.drawImage(image, 0, 0);
+      const { data } = pen.getImageData(0, 0, image.width, image.height);
+      const tones = new Map();
+      for (let i = 0; i < data.length; i += 4) {
+        const tone = (data[i] >> 3) << 10 | (data[i + 1] >> 3) << 5 | data[i + 2] >> 3;
+        tones.set(tone, (tones.get(tone) ?? 0) + 1);
+      }
+      return 1 - Math.max(...tones.values()) / (data.length / 4);
+    })()`);
+  }
+
+  /**
+   * A widget that is the first screen made small shows the same words as the top of that screen, row by row. Only a
+   * clear case counts: a widget may well share a word or two with its app.
+   */
+  private async firstScreenSmall(widget: WidgetLook): Promise<string | undefined> {
+    const words = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+    const pieces = [...new Set(widget.texts.map(words))].filter((piece) => piece.length > 1);
+    if (pieces.length < 5) return undefined;
+    const screen = await this.look(this.examples, (app) => app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => ''));
+    const top = new Set((screen ?? '').split('\n').map(words).filter(Boolean).slice(0, 16));
+    const same = pieces.filter((piece) => top.has(piece));
+    if (same.length < 5 || same.length < pieces.length * 0.8) return undefined;
+    return `Widget: it is the first screen made small. ${same.length} of its ${pieces.length} pieces of text are lines from the top of the app's first screen (${same.slice(0, 3).map((t) => `"${t.slice(0, 30)}"`).join(', ')}). `
+      + 'A widget is drawn for its tile: one small label, one large value or one small drawing, at most one line. It counts, sums or picks the next, and never lists.';
   }
 
   private async shoot(app: AppPage, name: string) {

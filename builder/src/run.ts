@@ -89,7 +89,7 @@ export interface RunOptions {
 }
 
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
-const SHOWN = ['host.ts', 'ui.tsx', 'theme.css'];
+const SHOWN = ['host.ts', 'ui.tsx', 'theme.css', 'widget.css'];
 
 /** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
 async function readKit(): Promise<Source> {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CATALOG, listed, OWN_ADDRESSES, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
@@ -105,12 +106,26 @@ export const designersBlocks = (catalog = CATALOG) => catalog.map((block) => [
 /** The agreed line for a made-up app, so that the example is written as the real line is. */
 const example = (catalog: Block[]) => usesLines({ blocks: [catalog.find((b) => b.maxDays), catalog.find((b) => b.kind === 'service')].filter((b) => !!b).map((b) => ({ name: b.name, operations: [b.operations[0]!.name] })) }, catalog)[0] ?? '';
 
+/**
+ * `template/WIDGET.md`, the rules for a widget, as a part of the coding agent's instructions: without its title, and
+ * with its headings one step down. Empty while that file is not there.
+ */
+let widget: string | undefined;
+export function widgetRules(): string {
+  if (widget !== undefined) return widget;
+  try {
+    return widget = readFileSync(join(TEMPLATE, 'WIDGET.md'), 'utf8').replace(/^# .*\n+/, '').replace(/^## /gm, '### ').trim();
+  } catch {
+    return widget = '';
+  }
+}
+
 /** In a text of the template, `{{#own}}…{{/own}}` holds what is only true while an app may have an address of its own. */
 const OWN = /\{\{#own\}\}([\s\S]*?)\{\{\/own\}\}/g;
 
 /** Puts the parts that are made from the catalog into a text of the template. */
 export const filled = (text: string, catalog = CATALOG, ownAddresses = OWN_ADDRESSES) => text.replace(OWN, (_, kept: string) => (ownAddresses ? kept : '')).replaceAll('{{blocks}}', () => buildersBlocks(catalog)).replaceAll('{{uses}}', () => designersBlocks(catalog))
-  .replaceAll('{{uses-example}}', () => example(catalog))
+  .replaceAll('{{uses-example}}', () => example(catalog)).replaceAll('{{widget}}', widgetRules)
   .replaceAll('{{scheduled}}', String(OUTSIDE_LIMITS.MAX_SCHEDULED)).replaceAll('{{shown}}', String(OUTSIDE_LIMITS.MAX_SHOWN_A_DAY)).replaceAll('{{text}}', String(OUTSIDE_LIMITS.MAX_TEXT));
 
 /** The instructions of an agent, as it reads them. */

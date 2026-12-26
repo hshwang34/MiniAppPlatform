@@ -9,7 +9,7 @@ import { explain } from '../src/explain.ts';
 import { FakeGateway } from '../src/gateway/fake.ts';
 import type { AppDescription } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { collect } from '../src/source.ts';
+import { collect, WIDGET, writeSource } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
@@ -43,8 +43,11 @@ describe('checks', { concurrency: 3 }, () => {
     const full = await check({});
     assert.equal(full.text, '');
     assert.ok(full.passed && full.app);
-    assert.equal(full.shots.length, 4);
-    assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout', 'listing']);
+    assert.deepEqual(blank.ran.slice(-3), ['layout', 'widget', 'listing']);
+    assert.ok(blank.app.web.has('widget.html'));
+    assert.equal(full.shots.length, 6);
+    assert.deepEqual(full.shots.slice(-2).map((shot) => shot.name), ['Widget, small', 'Widget, wide']);
+    assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout', 'widget', 'listing']);
   });
 
   test('a day in the words of the app passes every check, and the field under them still takes a day', async () => {
@@ -119,6 +122,50 @@ describe('checks', { concurrency: 3 }, () => {
       if (/pale|large text/.test(name)) assert.match(explain(result.problems).problem, /pale|large/);
     });
   }
+
+  // The widget is a page of its own, so each of these apps is otherwise the full app that passes.
+  const widget = (...swaps: [from: string, to: string][]) => ({
+    [WIDGET]: swaps.reduce((whole, [from, to]) => {
+      assert.ok(whole.includes(from), `${WIDGET} no longer has ${from}`);
+      return whole.replace(from, () => to);
+    }, text(WIDGET)),
+  });
+  const SAVES: [string, string][] = [["import { allBooks } from './books';", "import { addBook, allBooks } from './books';"], ['  return { books: await allBooks() };', "  await addBook('From the widget');\n  return { books: await allBooks() };"]];
+  const LINE = '        <div className="widget-line">{line}</div>\n';
+  const EMPTY = "import type { WidgetProps } from './kit/host';\nexport async function load() { return {}; }\nexport function Widget(_: WidgetProps<typeof load>) { return <div className=\"widget\" role=\"img\" aria-label=\"Three books on the shelf\" />; }\n";
+  const badWidgets: [string, Record<string, string>, RegExp][] = [
+    ['saves', widget(...SAVES), /\[widget\] Widget, small, with the examples: The widget tried to save\. A widget only shows\./],
+    ['is blank', { [WIDGET]: EMPTY }, /\[widget\] Widget, small, with the examples: It is blank: nothing in the picture can be told from its background/],
+    ['cuts its words off', widget([LINE, `${LINE}        <div style={{ height: 8, overflow: 'hidden', fontSize: 14, lineHeight: '14px' }}>On the shelf</div>\n`]), /\[widget\] Widget, small, with the examples: The words "On the shelf" are cut through at an edge/],
+    ['has a button', widget([LINE, `${LINE}        <button>Add</button>\n`]), /\[widget\] Widget, small, with the examples: It has a control: button "Add"\. A widget only shows/],
+    ['has no spoken description', widget([' role="img" aria-label={aloud}', '']), /\[widget\] Widget, small, with the examples: Its outermost element needs role="img" and an aria-label/],
+    ['says only the name of the app', widget(['aria-label={aloud}', 'aria-label="Book shelf"']), /\[widget\].*Its spoken description is only "Book shelf"/],
+    ['has text that is too small', widget([LINE, `${LINE}        <div style={{ fontSize: 9 }}>Fine print</div>\n`]), /\[widget\].*The words "Fine print" are 9px high\. No text in a widget is under 12/],
+    ['is the same at both sizes', widget(["      {size === 'wide' && (", '      {false && (']), /\[widget\] Widget: wide is small stretched/],
+    ['never says that it is drawn', widget(['  return { books: await allBooks() };', '  await new Promise(() => {});\n  return { books: await allBooks() };']), /\[widget\].*It did not say within 4 seconds that it is drawn/],
+    ['crashes while it draws', widget(['  const { books } = data;', "  const { books } = data;\n  if (books.length > 100) throw new Error('too many');"]), /\[widget\] Widget, small, with 400 items: .*(too many|It could not be drawn)/],
+  ];
+  for (const [name, files, expected] of badWidgets) {
+    test(`an app whose widget ${name} fails`, async () => {
+      const result = await check(files);
+      assert.ok(!result.passed && !result.app);
+      assert.match(result.text, expected);
+      assert.equal(result.ran.at(-1), 'widget');
+      assert.equal(explain(result.problems).problem, "Its picture for Home isn't right yet.");
+    });
+  }
+
+  test('a version from before there were widgets still passes, and new work needs one', async (t) => {
+    const old = new Map([...books].filter(([path]) => path !== WIDGET));
+    const result = await new AppChecker({ identity }).check(old);
+    assert.equal(result.problems.map((p) => p.message).join('\n'), '');
+    assert.deepEqual(result.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout', 'listing']);
+    assert.ok(!result.app!.web.has('widget.html'), 'no page for a widget that the app does not have');
+    const folder = await tempFolder(t);
+    await writeSource(old, folder);
+    assert.deepEqual((await collect(folder, true)).problems, [], 'a stored version is read as it is');
+    assert.match((await collect(folder)).problems.map((p) => p.message).join(), /src\/Widget\.tsx is missing\. Every app has a widget/);
+  });
 
   test('endless loops end in time, on start and in a tool', async () => {
     const [start, tool] = await Promise.all([

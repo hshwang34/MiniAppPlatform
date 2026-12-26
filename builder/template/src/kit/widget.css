@@ -1,0 +1,34 @@
+/* The page of the widget: nothing but its box. */
+html.widget-page { height: 100%; overflow: hidden; background: var(--sheet); }
+html.widget-page body { height: 100%; margin: 0; padding: 0; }
+html.widget-page #root { width: 100%; height: 100%; }
+html.widget-page #root > * { box-sizing: border-box; }
+
+/*
+ * Parts for a widget that already meet its checks. In a layer, so that an app's own .css file always wins.
+ * At twice the text size, what no longer fits in a part goes whole, last thing first: nothing is cut through.
+ */
+@layer components {
+  /* The outermost element. It fills the box, with 14 at every edge. */
+  .widget { display: flex; gap: 14px; width: 100%; height: 100%; padding: 14px; overflow: hidden; background: var(--sheet); color: var(--ink); font-family: var(--text-font); }
+  /* One column: the label at the top, the hero at the bottom. Small has one, wide may have two. */
+  .widget-part { display: flex; flex: 1 1 0; flex-flow: column wrap; align-content: flex-start; column-gap: 28px; min-width: 0; overflow: hidden; }
+  .widget-part > * { box-sizing: border-box; width: 100%; flex-shrink: 0; }
+  /* The second column of a wide widget, behind one hairline. */
+  .widget-more { padding-left: 14px; border-left: 1px solid var(--line); }
+  .widget-label { overflow: hidden; color: var(--ink-soft); font-family: var(--label, ui-monospace, monospace); font-size: 12px; line-height: 1.2; letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+  /* A value, with its unit small beside it. Set its font-size yourself, so that the value fits at twice the size. */
+  .widget-hero { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; column-gap: 6px; height: 0.85em; margin-top: auto; overflow: hidden; font-size: 44px; font-weight: 300; line-height: 0.85; letter-spacing: -0.02em; }
+  .widget-unit { color: var(--ink-soft); font-size: 14px; font-weight: 400; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+  /* A few words as the hero, where the answer is not a number. */
+  .widget-words { margin-top: auto; overflow: hidden; font-size: 22px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+  /* The one line under the hero. */
+  .widget-line { margin-top: 6px; overflow: hidden; color: var(--ink-soft); font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+  .widget-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding: 4px; }
+  .widget-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .widget-dot.open { background: none; box-shadow: inset 0 0 0 1px var(--control); }
+  .widget-dot.half { background: var(--control); }
+  .widget-dot.on { background: var(--ink); }
+  /* The one mark of color: what is now, or needs its owner. */
+  .widget-dot.now { outline: 2px solid var(--accent); outline-offset: 2px; }
+}

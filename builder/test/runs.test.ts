@@ -23,7 +23,7 @@ test('the run planner passes every check, with the place search and the forecast
   const result = await check();
   assert.equal(result.text, '');
   assert.ok(result.passed);
-  assert.deepEqual(result.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'access', 'layout', 'listing']);
+  assert.deepEqual(result.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'access', 'layout', 'widget', 'listing']);
   assert.deepEqual(result.listing!.uses, ['Weather (Open-Meteo)']);
 });
 

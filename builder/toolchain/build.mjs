@@ -1,5 +1,5 @@
 // Builds one app. The builder always runs this in a sandbox: node build.mjs <app folder> <output> <cache>
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -7,6 +7,8 @@ import { build } from 'vite';
 
 const [root, outDir, cacheDir] = process.argv.slice(2);
 const src = root + sep + 'src' + sep;
+// The app's page, and the page of its widget when the app has one.
+const pages = ['index.html', 'widget.html'].map((name) => join(root, name)).filter((path) => existsSync(path));
 const LIBRARIES = new Set(['react', 'react-dom', 'react/jsx-runtime', 'date-fns', 'lucide-react']);
 
 /** Gives the agent clear errors about imports. The sandbox is what really keeps files private. */
@@ -38,6 +40,7 @@ try {
       modulePreload: false,
       // The default name starts with a dot, which packages refuse.
       license: { fileName: 'licenses.md' },
+      rolldownOptions: { input: pages },
     },
   });
   // The font's license must travel with the font.
