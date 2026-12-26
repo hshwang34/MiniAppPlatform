@@ -6,9 +6,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.companion.OnlineParts
 import dev.miniapp.companion.StudioActivity
+import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.studio.door.InstallResult
 import dev.miniapp.studio.door.StudioAnswer
 import java.io.File
@@ -84,7 +87,7 @@ class HandOverTest {
             leave()
             // After Home, Android passes the answer on once Studio is on the screen again. Coming back at once
             // would close the platform's screen before it could answer.
-            delay(2_000)
+            withTimeout(15_000) { while (questionIsOpen()) delay(50) }
             context.startActivity(Intent(context, StudioActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             assertEquals(InstallResult.DECLINED, answer.await().result)
             assertNull(link.installed(app))
@@ -170,6 +173,17 @@ class HandOverTest {
             if (found == null) delay(100)
         }
         found
+    }
+
+    private fun questionIsOpen(): Boolean {
+        var open = false
+        instrumentation.runOnMainSync {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            open = Stage.entries.any { stage ->
+                stage != Stage.DESTROYED && monitor.getActivitiesInStage(stage).any { it is InstallActivity }
+            }
+        }
+        return open
     }
 
     private fun shell(command: String) {
