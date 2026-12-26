@@ -32,7 +32,8 @@ class WidgetQueueTest {
         WidgetKey(app, revision, stamp, "2026-12-25", dark, 100, wide, 400, 360)
 
     private fun TestScope.queue(keep: suspend (WidgetKey, Drawing.Drawn) -> Unit = { key, _ -> kept += key }) = WidgetQueue(
-        backgroundScope, free,
+        // Not the background scope: advanceUntilIdle does not wait for what runs there.
+        this, free,
         draw = { key ->
             tried += key
             acts[key.appId]?.invoke(key) ?: Drawing.Drawn("") {}

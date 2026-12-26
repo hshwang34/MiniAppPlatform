@@ -44,7 +44,8 @@ class WidgetCall(val session: AppSession) : MessageHandler {
 
         /** The first [LONGEST_LABEL] characters, never half of one, with nothing hidden in them. */
         internal fun label(said: String?): String {
-            val cut = said.orEmpty().take(LONGEST_LABEL)
+            // Trimmed first: made visible, a line break at the end would be a code that is read aloud.
+            val cut = said.orEmpty().trim().take(LONGEST_LABEL)
             val whole = if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
             return visibleText(whole).trim()
         }
