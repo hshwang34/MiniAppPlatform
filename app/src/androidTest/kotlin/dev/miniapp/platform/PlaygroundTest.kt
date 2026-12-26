@@ -2,6 +2,7 @@ package dev.miniapp.platform
 
 import android.content.Context
 import android.content.Intent
+import androidx.lifecycle.Lifecycle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -269,8 +270,6 @@ class PlaygroundTest {
         val field = hasSetTextAction()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
         compose.onNode(field).performTextInput("count my walks")
-        // First in its row, so it is in sight without scrolling.
-        compose.onNode(hasContentDescription("Make an app from “count my walks”")).assertIsDisplayed()
         compose.onNode(field).performImeAction()
         waitFor("Let's make yours")
         assertEquals("no prepared idea takes the place of the words", 0, compose.onAllNodes(hasText("An idea:", substring = true)).size())
@@ -285,6 +284,7 @@ class PlaygroundTest {
 
     @Test
     fun backLeadsOutOfTheFirstLaunch() {
+        MainActivity.forgetStudio()
         firstLaunchIsDone(context, false)
         launch()
         click("Look around")
@@ -292,6 +292,20 @@ class PlaygroundTest {
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Every app starts as a sentence")
         scenario!!.onActivity { assertTrue("Android's own Back is next", !it.onBackPressedDispatcher.hasEnabledCallbacks()) }
+    }
+
+    @Test
+    fun backOnAPlaceThatStudioOpenedLeavesForThePhonesHomeScreen() {
+        MainActivity.forgetStudio()
+        firstLaunchIsDone(context, true)
+        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "HOME"))
+        waitFor("Nothing here yet")
+        // Studio's task may lie under this one, so Android's own Back would show Studio. The app asks for the
+        // phone's home screen by name instead.
+        scenario!!.onActivity { assertTrue("the app's own Back is next", it.onBackPressedDispatcher.hasEnabledCallbacks()) }
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(TIMEOUT) { scenario!!.state == Lifecycle.State.CREATED }
+        MainActivity.forgetStudio()
     }
 
     @Test

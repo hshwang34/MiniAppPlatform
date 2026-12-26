@@ -125,10 +125,10 @@ class InstallScreenTest {
         assertEquals(0, started.size)
         assertTrue(here.openStudio(companion = OtherApp.TRUSTED))
         assertEquals(Door.COMPANION_PACKAGE, started.single().`package`)
-        // Only words that the person chose go along, and nothing else.
-        assertNull(started.single().extras)
+        // Only words that the person chose go along, beside the mark that makes Android show Studio afresh.
+        assertEquals(setOf("make"), started.single().extras?.keySet())
         assertTrue(here.openStudio("Count my tea".repeat(100), OtherApp.TRUSTED))
-        assertEquals(setOf("words"), started.last().extras?.keySet())
+        assertEquals(setOf("make", "words"), started.last().extras?.keySet())
         assertEquals(500, started.last().getStringExtra("words")?.length)
     }
 

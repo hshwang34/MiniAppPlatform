@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
+import androidx.annotation.VisibleForTesting
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -133,5 +134,11 @@ class MainActivity : ComponentActivity() {
 
         /** True once another app's bar has brought this one to the front. It stays so while the process lives. */
         private var overStudio = false
+
+        /** A test starts as a fresh process would, whatever ran before it. */
+        @VisibleForTesting
+        internal fun forgetStudio() {
+            overStudio = false
+        }
     }
 }

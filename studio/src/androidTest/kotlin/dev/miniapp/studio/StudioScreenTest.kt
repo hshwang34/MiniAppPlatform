@@ -256,8 +256,8 @@ class StudioScreenTest {
         // Removed in the platform meanwhile.
         installer.apps = emptyList()
         restart()
-        waitFor("Demo. Ready to install")
-        tap("My year")
+        // The row carries the app's name by now, so it is found by its state.
+        tap("Demo. Ready to install")
         waitFor("Ready to install")
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("Demo. Ready to install")
