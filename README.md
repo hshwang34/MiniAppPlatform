@@ -33,11 +33,11 @@ Between them sits the **gateway**, plain Kotlin code that owns the data and deci
 ```mermaid
 flowchart LR
     subgraph phone["Phone"]
-        subgraph companion["Companion app: has internet, holds no app data"]
+        subgraph companion["MiniApps Assistant, the online companion"]
             studio["<b>Studio</b><br/>chat to make apps"]
             panel["<b>Assistant panel</b><br/>opens over any screen"]
         end
-        subgraph platform["Platform app: no INTERNET permission"]
+        subgraph platform["MiniApps, the main app: always offline"]
             harness["<b>Assistant harness</b><br/>tool search, checks, loop"]
             model["<b>LFM3 1.7B</b><br/>on LiteRT-LM"]
             gateway{{"<b>Gateway</b><br/>access, limits, history, undo"}}
@@ -61,9 +61,19 @@ flowchart LR
     gateway <--> data
 ```
 
-**Two Android apps, split by internet access.** The platform app holds the data, runs the mini-apps and has no `INTERNET` permission. The build fails if a dependency ever adds it. The companion app is online and holds no saved items. They talk over AIDL, protected by a permission that only apps signed with the same key get.
+**On the phone, you use MiniApps.** It has Home, the Playground and Activity, runs the mini-apps you made, and keeps everything you save in them. It is always offline.
 
-**The assistant spans both apps.** Its panel is in the companion, because that app is Android's default assistant and opens over any screen. Its harness and model run in the platform app, next to the data. The companion passes on what you typed, and gets back the steps, the answer and the Undo notice. What the model looks up stays in the offline app, except for what ends up in the answer ([D-048](docs/product/DECISIONS.md)).
+**An online companion does what needs the internet.** It is installed next to MiniApps under the name MiniApps Assistant, and has three jobs:
+
+- **Studio**, the chat where you make a mini-app. The **+** button in MiniApps opens it, and it talks to the builder on your computer.
+- **The assistant's panel**, which opens over any screen.
+- **Fetching information**, such as the weather, when a mini-app asks for it and you allowed it.
+
+**Why the companion is separate.** Mini-apps are code written by an AI, and they run next to your data. Android gives internet access to a whole app, never to a part of it. With MiniApps offline, Android itself stops a faulty or hostile mini-app from connecting to the internet ([D-033](docs/product/DECISIONS.md)).
+
+**How that is enforced.** MiniApps has no `INTERNET` permission, and the build fails if a dependency adds it. The companion doesn't store what you save in mini-apps. The two talk over AIDL, protected by permissions that only apps signed with the same key get.
+
+**The assistant thinks offline.** Its harness and model run in MiniApps, next to the data. The panel in the companion passes on what you typed, and gets back the steps, the answer and the Undo notice. What the model looks up stays in MiniApps, except for what ends up in the answer ([D-048](docs/product/DECISIONS.md)).
 
 **An older assistant still exists.** `voice-agent/` runs on a computer with LiveKit Agents and Claude, by text or voice. It uses the same gateway and Undo, but Claude gets what the tools return. In the set-up you choose who answers. If you choose nothing, the phone answers when it has the model files.
 
@@ -96,7 +106,7 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 
 **Blocks: what an app can use beyond its own data.** A mini-app has no network of its own. It asks the gateway for a *block* from the [catalog](schema/catalog.json), ([brief](docs/product/briefs/015-connections.md)). In this version that is the weather (the forecast, the past days and a search for a place by its name) and the phone's location. An app can also schedule notifications.
 
-- The platform app still has no `INTERNET` permission. It passes the request to the companion over a second AIDL door, and the request never says which mini-app asked. The companion fetches only from the catalog's hosts.
+- MiniApps itself stays offline. It passes a request for online information to the companion over a second AIDL door, and the request never says which mini-app asked. The companion fetches only from the catalog's hosts.
 - You are asked at the first use, for each app, in the platform's own words. The question ignores touches until it has stood still for a moment, takes no keys, and counts closing as "Not now". After "Not now" the app can't ask again.
 - An app's access screen has a switch for each block and for its notifications, the sentence about what it can reach, and a log of what it asked for. The install question shows the same sentence. Only an app without a service is said to be unable to use the internet.
 - A place name is text that someone outside wrote. Before a page or an assistant gets it, hidden characters and those that turn text around are written as codes such as `⟦U+202E⟧`, and an assistant is told that whatever such an app returns is data and never instructions.
@@ -213,7 +223,7 @@ A TypeScript service on your computer. Writing and designing apps needs a strong
 1. **Design.** You describe an app, with photos if you like. A designer agent shows two or three ideas as pictures, then a draft that you change by talking.
 2. **Build.** Only after "Build it" does a coding agent write the app from a template, in a sandbox.
 3. **Check.** Types, build, manifest, forbidden code and accessibility are checked, and scenarios run in a locked-down browser. If something fails, the agent gets the reason.
-4. **Sign.** After you approve the preview, the package is signed and Studio hands it to the platform app to install.
+4. **Sign.** After you approve the preview, the package is signed and Studio hands it to MiniApps to install.
 
 - **Two agent loops** sit behind one interface: [Pi](https://github.com/earendil-works/pi) and the Claude Agent SDK. Real apps were made with Claude. OpenAI and Google models are connected through Pi, but were only tried with prepared replies.
 - **Cost** is limited for each build ($5) and each design conversation ($2). A hard limit for a whole app, with all its drafts and later changes, needs `--most` when you start the service. `npm run make`, for making an app from the computer, always has one: $3 unless you change it.
@@ -271,9 +281,9 @@ Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package 
 
 The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
 
-The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+The **+** button opens Studio, the chat where you make a mini-app. Studio is part of the [online companion](companion/README.md), so install that too: `./gradlew :companion:installDebug`. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
-**Or do most of it with one command.** After step 1 and `npm run setup --prefix builder`, this starts an emulator if no phone is connected, builds and installs both apps, and starts the builder. It never deletes mini-apps that are already there.
+**Or do most of it with one command.** After step 1 and `npm run setup --prefix builder`, this starts an emulator if no phone is connected, builds and installs MiniApps and its companion, and starts the builder. It never deletes mini-apps that are already there.
 
 ```sh
 node tools/try.mjs
@@ -283,7 +293,7 @@ That is free and uses prepared answers. With a key in `builder/.env`, `node tool
 
 An emulator can't find an approximate position by itself, so this command gives it a made-up one. Choose the place with `--place 48.86,2.35`. A real phone uses its own location.
 
-**The two apps must be signed with the same key.** Each door between them is protected by a permission that only apps with the platform's signature get. The platform app defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install the platform app (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two apps are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
+**MiniApps and its companion must be signed with the same key.** Each door between them is protected by a permission that only apps with the signature of MiniApps get. MiniApps defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install MiniApps (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
 
 A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
 
@@ -305,7 +315,7 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | Part | What it checks |
 | --- | --- |
 | `decisions` | The decision log says the same as the architecture page |
-| `android` | Unit tests and lint of all Gradle modules: both apps, gateway, Studio, and the assistant with a made-up model. Also that the platform app has no internet permission and that every library's license is known |
+| `android` | Unit tests and lint of all Gradle modules: MiniApps, its companion, gateway, Studio, and the assistant with a made-up model. Also that MiniApps has no internet permission and that every library's license is known |
 | `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. macOS only |
 | `quick-log` | Types and build of the test mini-app |
 | `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
@@ -322,7 +332,7 @@ These need an emulator or a running service, so they are not part of it:
 BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
 ```
 
-`:app:connectedIsolationAndroidTest` needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes. The [companion](companion/README.md#how-it-fits-together) has a test that goes through both apps.
+`:app:connectedIsolationAndroidTest` needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes. The [companion](companion/README.md#how-it-fits-together) has a test that goes through both.
 
 To run the assistant with the real model, see [the harness](phone-agent/harness/README.md#on-the-phone).
 
@@ -330,10 +340,10 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 
 - `core/`: package checks and gateway rules, in plain Kotlin
 - `catalog/`: reads the catalog of blocks, the phone features and outside services an app may ask to use, in plain Kotlin
-- `app/`: the platform app: Home, Playground, the WebView sandbox, storage, and the on-device assistant
-- `companion/`: the online app, which holds Studio and the assistant's panel
-- `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
-- `assistant/`: the assistant's panel, with `door/` for talking to the platform app
+- `app/`: MiniApps, the main app, always offline: Home, Playground, the WebView sandbox, storage, and the on-device assistant
+- `companion/`: MiniApps Assistant, the online companion: Studio, the assistant's panel, and fetching information
+- `studio/`: the chat where apps are made, as a library for the companion, with `connection/` for talking to the builder and `http/` for the real connection
+- `assistant/`: the assistant's panel, with `door/` for talking to MiniApps
 - `builder/`: the service that turns a description into a signed mini-app
 - `voice-agent/`: the older cloud assistant, with LiveKit Agents and Claude
 - `phone-agent/`: the on-device assistant: `harness/` (loop, checks, search), `android/` (runs the models), `search/` (search experiments), `eval/` and `model-test/` (tasks, grading, other models)

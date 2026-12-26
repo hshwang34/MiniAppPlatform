@@ -1150,3 +1150,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Removing a chat never removes the installed app, and the question says so. The card changes no permission: access still starts off and is given in Access only.
 
 **Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-096: One app to install, with the internet denied to the process that runs mini-apps
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** The owner wants people to install one app. D-033 split MiniApps in two so that Android itself keeps mini-apps offline.
+
+- **One app with an offline main process and an online process** (recommended): One install, and in the emulator Android still stopped everything a page tried. A mini-app that also breaks out of the WebView could probably get past it, and only our code keeps the online part away from saved data
+- Keep two apps: The strongest wall, but two installs that must match in version and signature
+- One app, with mini-app traffic blocked by our own code: Simplest to build, but one gap in a script could let a mini-app send saved data out
+
+**Why:** It gives the single install and keeps a block that doesn't depend on our own guards. It must first pass on real phones, and the app refuses to open mini-apps if it finds that it isn't offline. If accepted, it replaces D-033.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
