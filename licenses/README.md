@@ -1,6 +1,6 @@
-# License texts for the Android apps
+# License texts for the Android app
 
-The build writes the licenses of all libraries in an app into its assets, from the app's real dependencies. `ThirdPartyNotices` in [`build.gradle.kts`](../build.gradle.kts) does it for each app and build type.
+The build writes the licenses of all libraries in MiniApps into its assets, from its real dependencies. `ThirdPartyNotices` in [`build.gradle.kts`](../build.gradle.kts) does it for each build type.
 
 | In the app | What it is |
 |---|---|
@@ -8,12 +8,12 @@ The build writes the licenses of all libraries in an app into its assets, from t
 | `licenses/<library>.txt` | Notices that a library brings in its own package, such as LiteRT-LM's list of the code inside it. Android would leave these out |
 | `licenses/instrument-sans-OFL.txt` | The font. It comes from `design/` |
 
-People read them in both apps: under **You** in the platform app, and at the end of the companion's set-up. The same screen shows both ([`Licenses.kt`](../screens/src/main/kotlin/dev/miniapp/screens/Licenses.kt)), and loads a text only when it is opened.
+People read them in MiniApps under **You** ([`Licenses.kt`](../screens/src/main/kotlin/dev/miniapp/screens/Licenses.kt)). The screen loads a text only when it is opened.
 
 A library that says it is only under Apache-2.0 needs nothing. For any other, the build stops until `<group>.txt` exists here. Before you add one, read the license: GPL and AGPL are not allowed. Take the text from the library's own repository, with its copyright line.
 
 ```sh
-./gradlew :app:writeReleaseThirdPartyNotices :companion:writeReleaseThirdPartyNotices
+./gradlew :app:writeReleaseThirdPartyNotices
 ```
 
 ## Why not a plugin

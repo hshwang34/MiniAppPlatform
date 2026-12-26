@@ -31,7 +31,24 @@ Android 17 emulator (`google_apis`, arm64), WebView 149. Two full runs gave the 
 - `stranger` was refused by Android before the platform's code ran.
 - A second process alone protects nothing, because Android gives internet access to the whole app.
 
-## Recommendation: two apps
+## Second run (2026-12-25, emulators only)
+
+The same probe for D-096, with one more line: what Android answers when a process asks for a network socket.
+
+| `denied`, the page's process | Android 17, WebView 149 | Android 12, WebView 91 |
+|---|---|---|
+| Everything the page tried | Nothing arrived | Nothing arrived |
+| Native socket, IPv4 and IPv6 | Refused (`EPERM`) | Refused (`EPERM`) |
+| Java sockets, DNS, `MediaPlayer` | Refused | Refused |
+| `DownloadManager` | Refused | **Worked** |
+
+- `single`, the control, leaked on both. The online process of `denied` got out on both, as it should.
+- On Android 12 `DownloadManager` runs in another app and only looked at whether the app as a whole has the internet. A page can't call it: only the app's own code can, and MiniApps doesn't. It matters only after a page has taken over the process.
+- No real phone was connected, so phone makers' versions of Android are untested. MiniApps therefore asks for a socket before it opens a mini-app, and opens none if it gets one.
+
+## Recommendation of 2026-12-22: two apps
+
+The owner chose the single install on 2026-12-25 and accepted what follows here as its price (D-096).
 
 Both the companion and `<deny-permission>` stopped everything a page tried. They differ in what does the stopping:
 
@@ -44,7 +61,7 @@ Limits of both: code that had taken over the platform's process could still ask 
 
 ## Run it
 
-Start an emulator, then:
+Start an emulator, then (for a real phone set `HOST` for `run.sh` and `LISTEN` for `listen.mjs` to your computer's address on the Wi-Fi):
 
 ```sh
 ./build.sh

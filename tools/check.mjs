@@ -25,7 +25,7 @@ const parts = {
     // the approximate one in any build, also the one for tests, and a license text for every library.
     commands: [['.', './gradlew', '--continue', 'test', 'lint', ':app:checkDebugHasNoInternet', ':app:checkReleaseHasNoInternet',
       ':app:checkDebugLocationIsApproximate', ':app:checkReleaseLocationIsApproximate', ':app:checkIsolationLocationIsApproximate',
-      ':app:writeReleaseThirdPartyNotices', ':companion:writeReleaseThirdPartyNotices']],
+      ':app:writeReleaseThirdPartyNotices']],
     count: gradleTests,
   },
   builder: { setup: ['builder/node_modules', 'npm run setup --prefix builder'], commands: [['builder', 'npm', 'run', 'types'], builderTests] },

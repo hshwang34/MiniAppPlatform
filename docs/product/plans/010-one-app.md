@@ -1,6 +1,6 @@
 # One app to install: implementation plan
 
-**Status:** proposed, not started · **Decision:** D-096, would replace D-033 · **Updated:** 2026-12-25
+**Status:** built · **Decision:** D-096, accepted, replaces D-033 · **Updated:** 2026-12-25
 
 > **For agentic workers:** use superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Steps use checkboxes.
 
@@ -28,6 +28,15 @@ Nothing else should look different.
 - **A mini-app that breaks out of the WebView** could probably reach the internet by calling the kernel directly. Today Android's kernel stops that too. The probe's reading of Android's source suggests this; it was not tested.
 - **The online process could open the database file**, because both processes are one app to Android. Today Android prevents it. After this, only our code structure does.
 - **`<deny-permission>` is missing from Android's manifest reference**, so a phone maker could break it unnoticed. Task 1 tests it, and Task 2 makes the app check it at every start.
+
+- **On Android 12, `DownloadManager` still works from the offline process.** Only the app's own code can call it, not a page, so it adds to the first point.
+
+## What was built differently
+
+- No real phone was connected, so Task 1 ran on Android 12 and 17 emulators only. The owner asked for the merge to go ahead without further questions. The check at every start covers a phone that behaves differently.
+- `Door.isOwnApp` replaced both caller checks. The assistant's own license screen is gone, because the list under **You** covers everything, so `:online` has six components.
+- The build check kept its name, `checkDebugHasNoInternet`. Gradle itself refuses `companion/` depending on `:app`, as a circle.
+- The test for the platform stopping in the middle of an install is gone. In the test build Studio shares its process.
 
 ## Global constraints
 
