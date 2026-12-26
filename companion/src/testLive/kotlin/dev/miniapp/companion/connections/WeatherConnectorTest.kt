@@ -1,6 +1,7 @@
 package dev.miniapp.companion.connections
 
 import dev.miniapp.catalog.Catalog
+import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,6 +24,7 @@ class WeatherConnectorTest {
     private val forecast = saved("forecast")
     private val pastDays = saved("past_days")
     private val week = values(days = 7)
+    private val today = LocalDate.of(2026, 12, 25)
 
     private fun saved(name: String): JsonObject =
         Json.parseToJsonElement(javaClass.getResource("/open-meteo/$name.json")!!.readText()).jsonObject
@@ -49,15 +51,17 @@ class WeatherConnectorTest {
 
     @Test
     fun `the forecast is asked of the one host, with the position, the days and nothing else of the app`() {
-        val address = WeatherConnector.address("forecast", values(days = 3))
+        val address = WeatherConnector.address("forecast", values(days = 3), today)
         assertEquals("https", address.scheme)
         assertEquals("api.open-meteo.com", address.host)
         assertTrue(address.host in Catalog.standard.block("weather")!!.hosts)
         assertEquals("/v1/forecast", address.encodedPath)
-        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "forecast_days"), address.queryParameterNames)
+        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"), address.queryParameterNames)
         assertEquals("52.52", address.queryParameter("latitude"))
         assertEquals("13.41", address.queryParameter("longitude"))
-        assertEquals("3", address.queryParameter("forecast_days"))
+        // The phone's today comes first, also where it is already tomorrow.
+        assertEquals("2026-12-25", address.queryParameter("start_date"))
+        assertEquals("2026-12-27", address.queryParameter("end_date"))
         assertEquals("auto", address.queryParameter("timezone"))
         assertEquals(
             setOf(
@@ -69,12 +73,21 @@ class WeatherConnectorTest {
     }
 
     @Test
-    fun `past days are asked with today, which is the one day that is certain`() {
-        val address = WeatherConnector.address("past_days", values(days = 30))
+    fun `one day is only today, and days go on into the next year`() {
+        val one = WeatherConnector.address("forecast", values(days = 1), today)
+        assertEquals("2026-12-25", one.queryParameter("start_date"))
+        assertEquals("2026-12-25", one.queryParameter("end_date"))
+        val late = WeatherConnector.address("forecast", week, LocalDate.of(2026, 12, 30))
+        assertEquals("2027-01-05", late.queryParameter("end_date"))
+    }
+
+    @Test
+    fun `past days are asked with the phone's today as the last one`() {
+        val address = WeatherConnector.address("past_days", values(days = 30), today)
         assertEquals("/v1/forecast", address.encodedPath)
-        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "past_days", "forecast_days"), address.queryParameterNames)
-        assertEquals("30", address.queryParameter("past_days"))
-        assertEquals("1", address.queryParameter("forecast_days"))
+        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"), address.queryParameterNames)
+        assertEquals("2026-11-25", address.queryParameter("start_date"))
+        assertEquals("2026-12-25", address.queryParameter("end_date"))
         assertFalse("precipitation_probability_max" in address.queryParameter("daily")!!)
     }
 

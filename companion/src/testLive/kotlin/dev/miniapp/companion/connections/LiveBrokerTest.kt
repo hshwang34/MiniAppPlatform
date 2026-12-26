@@ -10,6 +10,7 @@ import dev.miniapp.connections.door.ConnectionStatus
 import dev.miniapp.connections.door.WebRequest
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.time.LocalDate
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.logging.Handler
@@ -79,7 +80,8 @@ class LiveBrokerTest {
         // Rounded here again, whatever the platform did.
         assertEquals("52.52", request.url.queryParameter("latitude"))
         assertEquals("13.41", request.url.queryParameter("longitude"))
-        assertEquals("7", request.url.queryParameter("forecast_days"))
+        val first = LocalDate.parse(request.url.queryParameter("start_date"))
+        assertEquals(first.plusDays(6), LocalDate.parse(request.url.queryParameter("end_date")))
         assertEquals(listOf("api.open-meteo.com"), internet.lookedUp)
         assertEquals(listOf(SERVICE), internet.reached)
     }
