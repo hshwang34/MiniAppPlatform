@@ -10,12 +10,14 @@ import android.os.SystemClock
 import android.util.Base64
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.miniapp.companion.OnlineParts
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.Outside
@@ -49,22 +51,30 @@ import kotlinx.coroutines.withContext
 @HiltAndroidApp
 class PlatformApp : Application() {
     // From the start, because notices from before a restart have to follow what is undone in the history.
-    @Inject lateinit var notices: ChangeNotices
-    @Inject lateinit var remover: Remover
-    @Inject lateinit var gateway: Gateway
-    @Inject @DoorScope lateinit var scope: CoroutineScope
+    // All are lazy, because this class also starts the online process, which must never open the saved data.
+    @Inject lateinit var notices: Lazy<ChangeNotices>
+    @Inject lateinit var remover: Lazy<Remover>
+    @Inject lateinit var gateway: Lazy<Gateway>
+    @Inject @DoorScope lateinit var scope: Lazy<CoroutineScope>
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch {
-            remover.finish()
+        if (getProcessName().endsWith(ONLINE_PROCESS)) return OnlineParts.start(this)
+        notices.get()
+        scope.get().launch {
+            remover.get().finish()
             // Android drops alarms when it stops the app for good, and tells nobody. The saved rows bring them back.
             try {
-                gateway.setNotificationsAgain()
+                gateway.get().setNotificationsAgain()
             } catch (_: Exception) {
                 // They are set at the next start, or when the phone restarts.
             }
         }
+    }
+
+    private companion object {
+        /** As the manifest names it. It has the internet, and Studio, the assistant's panel and the outside services. */
+        const val ONLINE_PROCESS = ":online"
     }
 }
 
@@ -92,8 +102,8 @@ object PlatformModule {
         location: LocationPermission,
     ): Gateway {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        // The only way out of this app, which has no internet: the companion, asked for one listed service or one
-        // approved address at a time.
+        // The only way out of this process, which has no internet: the online one, asked for one listed service or
+        // one approved address at a time.
         val companion = CompanionConnection(context)
         val outside = Outside(
             broker = CompanionBroker(companion::find, done = companion::done),

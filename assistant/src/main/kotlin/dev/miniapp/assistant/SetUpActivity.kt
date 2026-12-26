@@ -114,11 +114,11 @@ class SetUpActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SetUp() = Frame("MiniApps Assistant", onBack = ::finish) { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
+    private fun SetUp() = Frame("Assistant", onBack = ::finish) { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
         Step(
             "Open it from any app",
             if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
-            else "Choose MiniApps Assistant as the phone's digital assistant. It replaces the one you use now.",
+            else "Choose MiniApps as the phone's digital assistant. It replaces the one you use now.",
         ) {
             if (!isAssistant) QuietButton("Choose the assistant", {
                 startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
@@ -126,9 +126,6 @@ class SetUpActivity : ComponentActivity() {
         }
         WhoAnswersStep()
         if (who == WhoAnswers.COMPUTER) ComputerSteps()
-        Step("About this app", "It is built with work that other people share.") {
-            QuietButton("Licenses", { startActivity(Intent(this@SetUpActivity, LicensesActivity::class.java)) })
-        }
     } } }
 
     @Composable

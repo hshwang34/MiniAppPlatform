@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntSize
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.Motion
 import dev.miniapp.screens.Tool
@@ -223,7 +222,7 @@ fun LibraryScreen(
                 // It stays until access is given there, or until it is closed.
                 onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
                 // Setting the assistant up gives it no access to this app, so the card is still true afterwards.
-                onSetUp = if (context.companion() == OtherApp.TRUSTED) ({ context.openAssistantSetUp() }) else null,
+                onSetUp = { context.openAssistantSetUp() },
                 onClose = add::introduced,
             )
             if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
@@ -306,7 +305,7 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWo
  * @param updated true for an app that is not new: an update turned the access off that the assistant had.
  */
 @Composable
-private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: (() -> Unit)?, onClose: () -> Unit) {
+private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: () -> Unit, onClose: () -> Unit) {
     // What it shows while it leaves.
     var last by remember { mutableStateOf(name.orEmpty()) }
     var wasUpdated by remember { mutableStateOf(updated) }
@@ -323,7 +322,7 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
             FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
                 SmallButton("Choose access", onAccess)
                 // Someone whose assistant had access has set it up already.
-                if (onSetUp != null && !wasUpdated) SmallButton("Set up the assistant", onSetUp)
+                if (!wasUpdated) SmallButton("Set up the assistant", onSetUp)
             }
         }
     }

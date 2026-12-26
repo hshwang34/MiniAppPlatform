@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-/** The Blue pencil look, shared by the platform and its companion app. It holds no logic of either. */
+/** The Blue pencil look, shared by the offline and the online part. It holds no logic of either. */
 android {
     namespace = "dev.miniapp.design"
     compileSdk { version = release(37) { minorApiLevel = 2 } }

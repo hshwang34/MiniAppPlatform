@@ -44,7 +44,7 @@ internal interface Timer {
  * @param pause waits that many milliseconds.
  */
 internal class BrokerDoor(
-    private val callers: Callers,
+    private val isPlatform: (uid: Int) -> Boolean,
     private val broker: Broker,
     private val workers: ExecutorService = newWorkers(),
     private val timer: Timer = ThreadTimer(),
@@ -55,12 +55,6 @@ internal class BrokerDoor(
     private val underWay = ConcurrentHashMap<String, Pending>()
     private val handing = Any()
     private var lastLongReply: Long? = null
-
-    /** @throws SecurityException for every caller but the platform. */
-    fun version(uid: Int): Int {
-        if (!callers.isPlatform(uid)) throw SecurityException("Only the platform may ask.")
-        return ConnectionsDoor.VERSION
-    }
 
     fun call(uid: Int, requestId: String?, request: String?, reply: Reply?) =
         ask(uid, requestId, request, reply, ConnectionsDoor.MAX_CALL) { text, asking ->
@@ -74,7 +68,7 @@ internal class BrokerDoor(
 
     /** The request gets its one reply at once, which says that it failed. */
     fun cancel(uid: Int, requestId: String?) {
-        if (requestId == null || !callers.isPlatform(uid)) return
+        if (requestId == null || !isPlatform(uid)) return
         underWay[requestId]?.finish(FAILED, end = true)
     }
 
@@ -94,7 +88,7 @@ internal class BrokerDoor(
         answer: (String, Asking) -> ConnectionReply,
     ) {
         // A stranger gets no reply at all: nothing is sent to an app from someone else.
-        if (reply == null || !callers.isPlatform(uid)) return
+        if (reply == null || !isPlatform(uid)) return
         if (requestId == null || requestId.length > MAX_ID || request == null || request.length > ConnectionsDoor.MAX_CALL) {
             return reply.send(FAILED)
         }
@@ -186,7 +180,7 @@ internal class BrokerDoor(
         private val strict = Json { explicitNulls = false }
         private val FAILED = strict.encodeToString(failed)
 
-        /** Threads that go away when nothing is asked, so that an idle companion holds nothing. */
+        /** Threads that go away when nothing is asked, so that an idle one holds nothing. */
         private fun newWorkers(): ExecutorService =
             ThreadPoolExecutor(THREADS, THREADS, 30, TimeUnit.SECONDS, LinkedBlockingQueue()).apply {
                 allowCoreThreadTimeOut(true)

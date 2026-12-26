@@ -206,8 +206,8 @@ data class MineState(val measures: List<Measure>, val apps: List<MineApp>)
 
 class MineActions(
     val history: () -> Unit, val access: (String) -> Unit,
-    /** Opens the assistant's own set-up. Null if the app that it is in isn't on this phone. */
-    val setUp: (() -> Unit)?,
+    /** Opens the assistant's own set-up. */
+    val setUp: () -> Unit,
     val licenses: () -> Unit,
     /** Both are for developers, and null in a build that people get. */
     val install: (() -> Unit)? = null, val command: (() -> Unit)? = null,
@@ -231,10 +231,8 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
             }
         }
         Section("The assistant")
-        if (actions.setUp != null) {
-            Support("It uses your apps when you ask, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
-            QuietButton("Set up the assistant", actions.setUp)
-        } else Support("It needs MiniApps Assistant, which isn't on this phone.")
+        Support("It uses your apps when you ask, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
+        QuietButton("Set up the assistant", actions.setUp)
         Section("About")
         Rows(listOf("Licenses")) { title ->
             Column(Modifier.fillMaxWidth().tappable(onClick = actions.licenses)) {

@@ -7,6 +7,7 @@ import dev.miniapp.core.Refusal
 import dev.miniapp.core.Gateway
 import dev.miniapp.catalog.Catalog
 import android.app.Activity
+import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
@@ -26,17 +27,14 @@ import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.miniapp.assistant.door.Door
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.design.PlatformTheme
-import dev.miniapp.platform.assistant.CallerCheck
 import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
-import dev.miniapp.platform.install.isFromCompanion
+import dev.miniapp.platform.install.isFromStudio
 import dev.miniapp.platform.ui.openStudio
 import dev.miniapp.studio.door.StudioDoor
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,13 +42,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Who may ask to install, and what the person sees. The companion's own tests go through both apps. */
+/** Who may ask to install, and what the person sees. HandOverTest goes the whole way from Studio. */
 @RunWith(AndroidJUnit4::class)
 class InstallScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -66,26 +63,9 @@ class InstallScreenTest {
         .putExtra(StudioDoor.EXTRA_VERSION, 2)
 
     @Test
-    fun aCallerThatIsNotTheCompanionGetsNothing() {
-        // This app asks itself. It has the permission and the right signature, but not the right name.
-        ActivityScenario.launchActivityForResult<InstallActivity>(request()).use {
-            assertEquals(Activity.RESULT_CANCELED, it.result.resultCode)
-            assertNull(it.result.resultData)
-        }
-    }
-
-    @Test
     fun aStartWithoutACallerGetsNothing() {
         ActivityScenario.launch<InstallActivity>(request()).use {
             assertEquals(Lifecycle.State.DESTROYED, it.state)
-        }
-    }
-
-    @Test
-    fun onlyTheCompanionsNameWithItsSignatureCounts() {
-        val callers = CallerCheck(context)
-        for (name in listOf(null, "", "android", context.packageName, "com.android.settings")) {
-            assertFalse("$name", callers.isCompanion(name))
         }
     }
 
@@ -102,32 +82,28 @@ class InstallScreenTest {
             "content:$folder/packages/a.miniapp",
             "https://$folder/packages/a.miniapp",
             "/packages/a.miniapp",
-        )) assertFalse(link, context.isFromCompanion(Uri.parse(link)))
+            // Studio's folder is this app's own now, so nothing beside the finished packages may be named either.
+            "content://$folder/a.miniapp",
+            "content://$folder/files/a.miniapp",
+            "content://$folder/packages",
+            "content://$folder/packages/more/a.miniapp",
+            "content://$folder/packages/..",
+            "content://$folder/packages/..%2F..%2Fdatabases%2Fplatform.db",
+        )) assertFalse(link, context.isFromStudio(Uri.parse(link)))
+        assertTrue(context.isFromStudio(Uri.parse("content://$folder/packages/a.miniapp")))
     }
 
     @Test
-    fun onlyThisAppMayOpenStudioAndNobodyElseHoldsEitherPermission() {
-        val packages = context.packageManager
-        fun holders(name: String) = packages
-            .getPackagesHoldingPermissions(arrayOf("${context.packageName}.permission.$name"), 0).map { it.packageName }
-        assertEquals(listOf(context.packageName), holders("OPEN_STUDIO"))
-        assertEquals(emptyList<String>(), holders("USE_STUDIO_DOOR") - Door.COMPANION_PACKAGE)
-    }
-
-    @Test
-    fun onlyTheRealCompanionIsOpenedForStudio() {
+    fun studioOpensInThisAppWithNothingButTheWords() {
         val started = mutableListOf<Intent>()
         val here = object : ContextWrapper(context) {
             override fun startActivity(intent: Intent, options: Bundle?) { started += intent }
         }
-        assertFalse(here.openStudio(companion = OtherApp.OTHER_SIGNER))
-        assertFalse(here.openStudio(companion = OtherApp.MISSING))
-        assertEquals(0, started.size)
-        assertTrue(here.openStudio(companion = OtherApp.TRUSTED))
-        assertEquals(Door.COMPANION_PACKAGE, started.single().`package`)
+        here.openStudio()
+        assertEquals(ComponentName(context.packageName, "dev.miniapp.companion.StudioActivity"), started.single().component)
         // Only words that the person chose go along, beside the mark that makes Android show Studio afresh.
         assertEquals(setOf("make"), started.single().extras?.keySet())
-        assertTrue(here.openStudio("Count my tea".repeat(100), OtherApp.TRUSTED))
+        here.openStudio("Count my tea".repeat(100))
         assertEquals(setOf("make", "words"), started.last().extras?.keySet())
         assertEquals(500, started.last().getStringExtra("words")?.length)
     }

@@ -42,7 +42,7 @@ class TrialOutsideTest {
             assertTrue(later, "\"result\"" in later)
             assertFalse(later, "\"error\"" in later)
         }
-        // Neither the companion nor the phone's own data were there to be asked.
+        // Neither the online part nor the phone's own data were there to be asked.
         assertTrue(phone.broker.calls.isEmpty() && phone.health.requests.isEmpty())
         assertTrue(phone.asker.asked.isEmpty())
     }

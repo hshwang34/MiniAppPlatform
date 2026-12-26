@@ -5,14 +5,15 @@ import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
 import android.os.RemoteException
+import dev.miniapp.assistant.door.isOwnApp
 import dev.miniapp.connections.door.IConnectionReply
 import dev.miniapp.connections.door.IConnectionsDoor
 
 /**
- * Where the platform, which has no internet, asks for a listed service or an approved address. Android lets in only
- * who holds the platform's permission, and [BrokerDoor] checks the caller again on every call.
+ * Where the platform, which has no internet, asks for a listed service or an approved address. Android lets in no
+ * other app, and [BrokerDoor] checks the caller again on every call.
  *
- * It needs nothing of the rest of this app, so it also answers when the companion was never opened. It keeps no
+ * It needs nothing of the rest of the online process, so it also answers when Studio was never opened. It keeps no
  * log, no cache and no file, and it is never told which mini-app asked.
  */
 class ConnectionsService : Service() {
@@ -20,7 +21,7 @@ class ConnectionsService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        door = BrokerDoor(Callers(AndroidApps(this)), brokerOf(this))
+        door = BrokerDoor({ isOwnApp(it) }, brokerOf(this))
     }
 
     override fun onBind(intent: Intent): IBinder = binder
@@ -32,8 +33,6 @@ class ConnectionsService : Service() {
 
     // Each call arrives on one of Android's threads and returns at once. The asking happens on the door's own.
     private val binder = object : IConnectionsDoor.Stub() {
-        override fun version(): Int = door.version(Binder.getCallingUid())
-
         override fun call(requestId: String?, request: String?, reply: IConnectionReply?) =
             door.call(Binder.getCallingUid(), requestId, request, reply?.let(::sender))
 

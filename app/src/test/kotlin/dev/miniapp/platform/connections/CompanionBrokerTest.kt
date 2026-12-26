@@ -14,7 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The platform's side of the companion's door: whom it asks, what it believes, and how long it waits. */
+/** The platform's side of the online part's door: whom it asks, what it believes, and how long it waits. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CompanionBrokerTest {
     private class Port : ConnectionsPort {
@@ -38,7 +38,7 @@ class CompanionBrokerTest {
         }
 
         private fun sent(reply: (String?) -> Unit) {
-            if (broken) throw IllegalStateException("The companion is gone")
+            if (broken) throw IllegalStateException("The online part is gone")
             this.reply = reply
             answer?.let(reply)
         }
@@ -61,36 +61,18 @@ class CompanionBrokerTest {
     // Whom it asks
 
     @Test
-    fun `without the companion it says what is needed, and sends nothing`() = runTest {
-        found = Found.Missing
-        assertEquals(Reply.Unavailable(CompanionBroker.NEEDS_COMPANION), forecast())
-        assertTrue("needs the MiniApps Assistant app" in CompanionBroker.NEEDS_COMPANION)
-        assertTrue(port.calls.isEmpty())
-    }
-
-    @Test
-    fun `a companion of another version is asked nothing, and the words say to update both`() = runTest {
-        found = Found.OtherVersion
-        assertEquals(Reply.Unavailable("Update MiniApps and MiniApps Assistant to the same version."), forecast())
-        assertEquals(Reply.Unavailable(CompanionBroker.SAME_VERSION), broker.get("https://api.example.org/v1/a", listOf("https://api.example.org/v1/")))
+    fun `without a connection every request fails`() = runTest {
+        found = Found.Unreachable
+        assertEquals(Reply.Failed, forecast())
+        assertEquals(Reply.Failed, broker.get("https://api.example.org/v1/a", listOf("https://api.example.org/v1/")))
         assertTrue(port.calls.isEmpty() && port.gets.isEmpty())
     }
 
     @Test
-    fun `an app with the companion's name that someone else signed is sent nothing`() = runTest {
-        for (other in listOf(Found.OtherSigner, Found.Unreachable)) {
-            found = other
-            assertEquals(Reply.Failed, forecast())
-            assertEquals(Reply.Failed, broker.get("https://api.example.org/v1/a", listOf("https://api.example.org/v1/")))
-        }
-        assertTrue(port.calls.isEmpty() && port.gets.isEmpty())
-    }
-
-    @Test
-    fun `the companion is looked for again for every request`() = runTest {
+    fun `the online part is looked for again for every request`() = runTest {
         port.answer = """{"status":"offline"}"""
         forecast()
-        found = Found.OtherSigner
+        found = Found.Unreachable
         assertEquals(Reply.Failed, forecast())
         assertEquals(2, finds)
         assertEquals(1, port.calls.size)
@@ -113,7 +95,7 @@ class CompanionBrokerTest {
     }
 
     @Test
-    fun `an id is new for each request and never longer than the companion takes`() = runTest {
+    fun `an id is new for each request and never longer than the online part takes`() = runTest {
         port.answer = """{"status":"offline"}"""
         val long = CompanionBroker(find = { found }, newId = { "x".repeat(500) + ids++ })
         long.call("weather", "forecast", values)
@@ -169,13 +151,13 @@ class CompanionBrokerTest {
     }
 
     @Test
-    fun `a companion that breaks or says nothing readable fails the request`() = runTest {
+    fun `an online part that breaks or says nothing readable fails the request`() = runTest {
         port.broken = true
         assertEquals(Reply.Failed, forecast())
         port.broken = false
         val waiting = async { forecast() }
         runCurrent()
-        // What the door gives when the companion's process died.
+        // What the door gives when the online part's process died.
         port.reply!!(null)
         assertEquals(Reply.Failed, waiting.await())
     }
@@ -201,7 +183,7 @@ class CompanionBrokerTest {
     // How long it waits
 
     @Test
-    fun `it waits for its own time, then fails and tells the companion to stop`() = runTest {
+    fun `it waits for its own time, then fails and tells the online part to stop`() = runTest {
         val waiting = async { forecast() }
         advanceTimeBy(CompanionBroker.TIMEOUT_MILLIS - 1)
         assertFalse(waiting.isCompleted)
@@ -215,7 +197,7 @@ class CompanionBrokerTest {
     }
 
     @Test
-    fun `when the wait is cancelled, the companion is told to stop`() = runTest {
+    fun `when the wait is cancelled, the online part is told to stop`() = runTest {
         val waiting = async { forecast() }
         runCurrent()
         waiting.cancel()

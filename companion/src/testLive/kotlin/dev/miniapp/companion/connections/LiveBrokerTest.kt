@@ -298,16 +298,7 @@ class LiveBrokerTest {
         )
         val replies = ArrayList<String>()
         val door = BrokerDoor(
-            Callers(
-                object : InstalledApps {
-                    override val ownUid = 10
-
-                    override fun signedLikeThisApp(uid: Int) = true
-
-                    override fun packagesOf(uid: Int) = listOf("the.platform")
-                },
-                "the.platform",
-            ),
+            { true },
             broker,
             Now(),
         )

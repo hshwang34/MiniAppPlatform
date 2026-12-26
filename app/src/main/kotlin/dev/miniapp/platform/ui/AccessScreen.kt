@@ -48,7 +48,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.catalog.BlockKind
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AccessState
@@ -261,9 +260,6 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     locationSettingLine(manifest, model.catalog, whereGranted)?.let { line ->
                         Support(line)
                         SmallButton("Open settings", { appSettings(context) })
-                    }
-                    if (manifest.services(model.catalog).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
-                        Support(CompanionBroker.NEEDS_COMPANION)
                     }
                     // Written from the app's description, so that it is true for this app.
                     val address = when (outside.blocks.find { it.name == Grant.WEB }?.state) {

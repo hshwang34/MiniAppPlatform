@@ -8,9 +8,6 @@ import dev.miniapp.assistant.door.IPhoneEvents;
  * Texts are JSON, see Door.kt.
  */
 interface IAssistantDoor {
-    /** Door.VERSION of the platform. Never change or remove this method. */
-    int version();
-
     /** A DoorApps. */
     String listApps();
 

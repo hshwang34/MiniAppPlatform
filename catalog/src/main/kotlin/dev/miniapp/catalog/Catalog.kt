@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
- * Every block a mini-app may ask to use: a phone feature or an outside service. The platform, the companion and the
+ * Every block a mini-app may ask to use: a phone feature or an outside service. The platform, the online part and the
  * builder read the same file, so they can't disagree about what an operation takes and returns.
  */
 class Catalog private constructor(
@@ -146,7 +146,7 @@ private class CatalogFile(val ownAddresses: Boolean, val blocks: List<Block>)
 
 @Serializable
 enum class BlockKind {
-    /** Asked through the companion app, which has the internet. */
+    /** Asked through the online part, which has the internet. */
     @SerialName("service") SERVICE,
 
     /** Answered by the platform itself. */
@@ -155,7 +155,7 @@ enum class BlockKind {
 
 /**
  * @property service who runs it, as the question names them. Null for a phone block.
- * @property hosts the only hosts the companion may ask. For the question and a test: the request itself is code.
+ * @property hosts the only hosts the online part may ask. For the question and a test: the request itself is code.
  * @property credit what an app must show beside the data.
  * @property creditUrl where the credit leads, for the platform's access screen. Nothing is ever fetched from it.
  * @property auth `none` for now.

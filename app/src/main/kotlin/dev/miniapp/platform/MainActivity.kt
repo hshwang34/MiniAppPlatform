@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
         }
         else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
 
-    /** The making chat is in the companion, and the bar there leads back here. */
+    /** The making chat is in the online part, and the bar there leads back here. */
     companion object {
         const val ACTION_PLACE = Door.ACTION_PLACE
         const val EXTRA_PLACE = Door.EXTRA_PLACE

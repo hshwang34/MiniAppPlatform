@@ -1,9 +1,10 @@
 package dev.miniapp.platform
 
+import android.Manifest
 import android.content.pm.ComponentInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.content.pm.PermissionInfo
+import android.content.pm.ServiceInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.platform.assistant.UndoReceiver
@@ -52,38 +53,31 @@ class ManifestTest {
     }
 
     @Test
-    fun whatIsOpenToOtherAppsAsksForAPermissionOnlyOurOwnAppsCanHold() {
+    fun onlyFourPartsBesideTheMainScreenAreOpenToOtherApps() {
         val open = (installed.services.orEmpty().toList() + installed.activities.orEmpty() + installed.providers.orEmpty())
-            .filter { it.exported && it.isOurs() && it.name != MainActivity::class.java.name }
-        assertTrue("the doors are there", open.size >= 3)
-        for (component in open) {
-            val permission = when (component) {
-                is android.content.pm.ServiceInfo -> component.permission
-                is android.content.pm.ActivityInfo -> component.permission
-                is android.content.pm.ProviderInfo -> component.readPermission
-                else -> null
-            }
-            assertTrue("${component.name} needs $permission", permission?.startsWith(context.packageName + ".permission.") == true)
-            val level = context.packageManager.getPermissionInfo(permission!!, 0).protection
-            assertEquals("${component.name}: $permission", PermissionInfo.PROTECTION_SIGNATURE, level)
-        }
+            .filter { it.exported && it.isOurs() }.associate { it.name to (it as? ServiceInfo)?.permission }
+        assertEquals(
+            mapOf(
+                MainActivity::class.java.name to null,
+                // Android asks for these three before it offers an app as the phone's assistant.
+                "dev.miniapp.assistant.SetUpActivity" to null,
+                "dev.miniapp.assistant.NoRecognizer" to null,
+                // Only Android itself holds this permission.
+                "dev.miniapp.assistant.AssistantService" to Manifest.permission.BIND_VOICE_INTERACTION,
+                "dev.miniapp.assistant.PanelService" to Manifest.permission.BIND_VOICE_INTERACTION,
+            ),
+            open,
+        )
     }
 
     @Test
     fun ofThePhonesPositionOnlyTheApproximateOneIsAskedFor() {
         val asked = installed.requestedPermissions.orEmpty().toSet()
-        assertTrue("approximate location is asked for: $asked", android.Manifest.permission.ACCESS_COARSE_LOCATION in asked)
+        assertTrue("approximate location is asked for: $asked", Manifest.permission.ACCESS_COARSE_LOCATION in asked)
         // One grant from Android covers every mini-app, so the app itself can never hold more than any of them may get.
-        // Internet is not looked at here: the build for these tests has it on purpose, and the build check keeps it
-        // out of the others.
-        assertFalse("precise location is asked for: $asked", android.Manifest.permission.ACCESS_FINE_LOCATION in asked)
-        assertFalse("background location is asked for: $asked", android.Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
-        assertEquals("every permission about location: $asked", listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), asked.filter { "LOCATION" in it })
-    }
-
-    @Test
-    fun theOnlyScreenAnyoneCanOpenIsTheMainOne() {
-        val open = installed.activities.orEmpty().filter { it.exported && it.permission == null }.map { it.name }
-        assertEquals(listOf(MainActivity::class.java.name), open.filter { it.startsWith("dev.miniapp.") })
+        // Internet is not looked at here: the build check and OfflineProcessTest do that.
+        assertFalse("precise location is asked for: $asked", Manifest.permission.ACCESS_FINE_LOCATION in asked)
+        assertFalse("background location is asked for: $asked", Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
+        assertEquals("every permission about location: $asked", listOf(Manifest.permission.ACCESS_COARSE_LOCATION), asked.filter { "LOCATION" in it })
     }
 }

@@ -55,7 +55,7 @@ import org.junit.runner.RunWith
 
 /**
  * The screens of the real app that say what a mini-app can reach, and its switches. The apps are installed by the
- * test. Nothing here needs the companion: no request is made.
+ * test. Nothing here needs the online part: no request is made.
  */
 @RunWith(AndroidJUnit4::class)
 class ConnectionsScreenTest {

@@ -45,7 +45,7 @@ enum class RefusalCode {
     PHONE_SETTING_OFF,
     /** No network, and nothing in the app's cache that may still be shown. */
     OFFLINE,
-    /** The companion app is missing or older, or the service gave an error or something unreadable. */
+    /** The online part gave no answer, or the service gave an error or something unreadable. */
     SERVICE_FAILED,
     /** The assistant changes nothing while nobody can see it. */
     PHONE_LOCKED,

@@ -1,9 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Only for instrumentation tests. This build has INTERNET, so the tests check the WebView guards by
-    themselves instead of passing because the permission is missing.
+    Only for instrumentation tests. Here the main process has the internet, so the tests check the WebView guards by
+    themselves instead of passing because Android refuses the network. The process ":offline" is refused it exactly as
+    the main process of a real build is, and holds a page with none of our guards: see OfflineProcessTest.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
-    <application android:usesCleartextTraffic="true" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <processes tools:node="replace">
+            <process android:process="${applicationId}" />
+            <process android:process=":online" />
+            <process android:process=":offline">
+                <deny-permission android:name="android.permission.INTERNET" />
+            </process>
+        </processes>
+
+        <!-- A test can't start a screen in another process, so here Studio is in the main one. -->
+        <activity
+            android:name="dev.miniapp.companion.StudioActivity"
+            android:process="${applicationId}"
+            tools:replace="android:process" />
+
+        <service
+            android:name=".OfflineProbeService"
+            android:exported="false"
+            android:process=":offline" />
+    </application>
 </manifest>

@@ -15,7 +15,7 @@ class PlatformInstaller(private val platform: PlatformLink) : AppInstaller {
         val answer = platform.install(app.packageId, app.version, app.bytes, app.remix)
         return when (answer.result) {
             InstallResult.INSTALLED -> InstallOutcome.Installed(
-                answer.app?.forStudio() ?: throw PlatformAway(PlatformProblem.STOPPED),
+                answer.app?.forStudio() ?: throw PlatformAway(),
                 answer.accessTurnedOff,
             )
             InstallResult.DECLINED -> InstallOutcome.Declined

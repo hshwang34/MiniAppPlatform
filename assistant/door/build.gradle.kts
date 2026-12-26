@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-/** What the platform and its companion app say to each other. Both apps contain this, and nothing else in common. */
+/** What the offline and the online part of MiniApps say to each other across their two processes. */
 android {
     namespace = "dev.miniapp.assistant.door"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
