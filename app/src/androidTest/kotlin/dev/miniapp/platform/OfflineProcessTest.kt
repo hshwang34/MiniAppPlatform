@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcel
 import android.os.ResultReceiver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -70,9 +71,20 @@ class OfflineProcessTest {
         document.title = 'tried';
         </script>"""
 
-    private fun receiver(answer: CompletableDeferred<Bundle?>) = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-        override fun onReceiveResult(code: Int, data: Bundle?) {
-            answer.complete(data)
+    /** Android's own class, because the other process doesn't have the classes of the tests. */
+    private fun receiver(answer: CompletableDeferred<Bundle?>): ResultReceiver {
+        val mine = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(code: Int, data: Bundle?) {
+                answer.complete(data)
+            }
+        }
+        val parcel = Parcel.obtain()
+        return try {
+            mine.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            ResultReceiver.CREATOR.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
         }
     }
 }

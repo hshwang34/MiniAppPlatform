@@ -47,13 +47,6 @@ sealed interface Reply {
     /** The online part gave no answer, or the service gave an error, a redirect, too much or something unreadable. */
     data object Failed : Reply
 
-    /**
-     * Nothing could be asked, and the person can do something about it. It is a failure like [Failed], with [words] in place of "try again later".
-     *
-     * @property words the platform's own, never anything that came from outside.
-     */
-    data class Unavailable(val words: String) : Reply
-
     /** The service or the phone wants fewer requests. */
     data class Limited(val retryAfterSeconds: Int) : Reply
 
@@ -774,7 +767,6 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         }
         Reply.Offline -> No(Refusal(RefusalCode.OFFLINE, "There is no connection right now."))
         Reply.Failed -> No(failed())
-        is Reply.Unavailable -> No(Refusal(RefusalCode.SERVICE_FAILED, reply.words))
         is Reply.Limited -> No(limited(reply.retryAfterSeconds.toLong()))
         Reply.SettingOff -> No(Refusal(RefusalCode.PHONE_SETTING_OFF, "${if (plan.block == "location") "Location" else "This"} is turned off in the phone's settings."))
         Reply.Unsupported -> No(Refusal(RefusalCode.PHONE_UNSUPPORTED, "This phone can't do that."))

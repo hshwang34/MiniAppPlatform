@@ -83,7 +83,6 @@ import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
-import dev.miniapp.platform.ui.studioIntent
 import dev.miniapp.screens.Licenses
 import java.io.File
 import java.time.LocalDate
@@ -97,7 +96,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

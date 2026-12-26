@@ -6,7 +6,6 @@ import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.Gateway
 import dev.miniapp.catalog.Catalog
-import android.app.Activity
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent

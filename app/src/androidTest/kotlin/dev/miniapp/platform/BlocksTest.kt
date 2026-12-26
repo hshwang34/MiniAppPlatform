@@ -244,19 +244,6 @@ class BlocksTest {
         page.close()
     }
 
-    @Test
-    fun aServiceThatCantBeAskedIsSaidInThePlatformsWords() = runBlocking<Unit> {
-        val app = install(WEATHER)
-        gateway.setBlockAccess(app.appId, "weather", on = true)
-        val page = platform.open(app).also { it.ready() }
-        broker.call = { _, _, _ -> Reply.Unavailable("This needs something that isn't on this phone.") }
-        page.send("blocks/call", FORECAST)
-        val late = page.late().single()
-        assertEquals("SERVICE_FAILED", late.reason())
-        assertTrue(late.toString(), "needs something that" in late.toString())
-        page.close()
-    }
-
     // A page that loads again
 
     @Test

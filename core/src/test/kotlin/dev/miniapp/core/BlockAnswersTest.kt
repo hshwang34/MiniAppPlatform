@@ -112,20 +112,6 @@ class BlockAnswersTest {
     // Answers
 
     @Test
-    fun `an online part that can't be asked fails with words about what to do`() = runTest {
-        val phone = Phone(backgroundScope)
-        val (app, page) = weatherApp(phone)
-        phone.broker.call = { _, _, _ -> Reply.Unavailable("Turn on what this needs first.") }
-        val ticket = page.ticket()
-        runCurrent()
-        val late = page.answer(ticket)
-        assertEquals("SERVICE_FAILED", late.reason)
-        assertNull(late.data)
-        assertTrue("what this needs" in late.error.toString())
-        assertEquals(listOf(Outcome.FAILED), phone.log(app).map { it.outcome })
-    }
-
-    @Test
     fun `an answer that doesn't fit the catalog is refused whole, and nothing of it is kept`() = runTest {
         val phone = Phone(backgroundScope)
         val (app, page) = weatherApp(phone)
