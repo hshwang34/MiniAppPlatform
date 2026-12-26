@@ -170,7 +170,7 @@ class HomeWidgets @Inject constructor(
                 settled = false
             }
             // An older picture stays until the new one is there. Without any, the app's name stands in.
-            show(id, app, picture, kept?.label?.takeIf { it.isNotBlank() && picture != null } ?: name)
+            show(id, app, picture, kept?.label?.takeIf { it.isNotBlank() && picture != null }?.let { "$name: $it" } ?: name)
         }
         settled
     }

@@ -45,8 +45,8 @@ describe('checks', { concurrency: 3 }, () => {
     assert.ok(full.passed && full.app);
     assert.deepEqual(blank.ran.slice(-3), ['layout', 'widget', 'listing']);
     assert.ok(blank.app.web.has('widget.html'));
-    assert.equal(full.shots.length, 6);
-    assert.deepEqual(full.shots.slice(-2).map((shot) => shot.name), ['Widget, small', 'Widget, wide']);
+    assert.equal(full.shots.length, 7);
+    assert.deepEqual(full.shots.slice(-3).map((shot) => shot.name), ['Widget, small', 'Widget, wide', 'Widget, tall']);
     assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout', 'widget', 'listing']);
   });
 

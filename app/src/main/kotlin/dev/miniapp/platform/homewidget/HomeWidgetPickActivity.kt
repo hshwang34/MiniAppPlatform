@@ -2,30 +2,40 @@ package dev.miniapp.platform.homewidget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,8 +44,10 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.MainLook
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,6 +61,7 @@ class HomeWidgetPickActivity : ComponentActivity() {
     @Inject lateinit var gateway: Gateway
     @Inject lateinit var painter: WidgetPainter
     @Inject lateinit var widgets: HomeWidgets
+    @Inject lateinit var pictures: WidgetPictures
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,11 +72,12 @@ class HomeWidgetPickActivity : ComponentActivity() {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
         setContent {
             PlatformTheme { MainLook {
-                var apps by remember { mutableStateOf<List<InstalledApp>?>(null) }
-                LaunchedEffect(Unit) {
+                var apps by remember { mutableStateOf<List<Choice>?>(null) }
+                val dark = isSystemInDarkTheme()
+                LaunchedEffect(dark) {
                     apps = try {
                         val all = gateway.board().map { it.app }
-                        withContext(Dispatchers.IO) { all.filter(painter::hasWidget) }
+                        withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { Choice(it, picture(it, dark)) } }
                     } catch (_: Exception) {
                         emptyList()
                     }
@@ -77,20 +91,16 @@ class HomeWidgetPickActivity : ComponentActivity() {
                             "None of your apps has a widget yet. Every app you make from now on gets one.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        else -> LazyColumn {
-                            items(found, key = { it.appId }) { app ->
-                                Text(
-                                    visibleText(app.name),
-                                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                        .clickable(role = Role.Button) {
-                                            widgets.choose(id, app.appId)
-                                            setResult(RESULT_OK, answer)
-                                            finish()
-                                        }
-                                        .wrapContentHeight(Alignment.CenterVertically),
-                                    style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                )
-                                HorizontalDivider()
+                        else -> LazyVerticalGrid(
+                            GridCells.Adaptive(150.dp), contentPadding = PaddingValues(bottom = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
+                        ) {
+                            items(found, key = { it.app.appId }) { choice ->
+                                Choice(choice) {
+                                    widgets.choose(id, choice.app.appId)
+                                    setResult(RESULT_OK, answer)
+                                    finish()
+                                }
                             }
                         }
                     }
@@ -98,4 +108,31 @@ class HomeWidgetPickActivity : ComponentActivity() {
             } }
         }
     }
+
+    /** What the app's tile on Home shows. Null if it was never drawn in this light or dark. */
+    private suspend fun picture(app: InstalledApp, dark: Boolean): ImageBitmap? = try {
+        pictures.latest(app.appId, dark)?.open()?.use(BitmapFactory::decodeStream)?.asImageBitmap()
+    } catch (_: IOException) {
+        null
+    }
 }
+
+private class Choice(val app: InstalledApp, val picture: ImageBitmap?)
+
+/** The widget as it is now, with the app's name under it. */
+@Composable
+private fun Choice(choice: Choice, onChoose: () -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Column(Modifier.clip(shape).clickable(role = Role.Button, onClick = onChoose)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(SMALL_TILE).clip(shape).background(MaterialTheme.colorScheme.surface)) {
+            if (choice.picture != null) Image(choice.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Text(
+            visibleText(choice.app.name), Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** As wide and high as a small widget is drawn. */
+private const val SMALL_TILE = 170f / 136f

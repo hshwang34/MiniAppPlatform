@@ -3,6 +3,7 @@ package dev.miniapp.platform
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.webkit.WebViewFeature
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.platform.data.DiskAppFiles
@@ -25,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -258,6 +260,49 @@ class WidgetTest {
             page.close()
         }
         assertEquals("waited", picture(key).label)
+    }
+
+    @Test
+    fun anAppsWidgetIsDrawnWhileItsPageIsOutOfSightAndThePageGoesOn() = runBlocking<Unit> {
+        assumeTrue(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE))
+        val app = install("Left", ASKS_FOR_EVERYTHING)
+        val page = platform.open(app)
+        try {
+            page.loaded()
+            page.run("window.typed = 'half a sentence'")
+            // Saved in the app, and then the person goes to the phone's home screen.
+            platform.save(app, "note", note("milk"))
+            withContext(Dispatchers.Main) { page.page.away = true }
+            val key = key(app)
+            ask(key)
+            assertTrue(picture(key).label.startsWith("small 1 "))
+            withContext(Dispatchers.Main) { page.page.away = false }
+            assertEquals("the page is as it was left", "\"half a sentence\"", page.run("window.typed"))
+        } finally {
+            page.close()
+        }
+    }
+
+    @Test
+    fun aStuckWidgetDoesNotHoldUpThePersonWhoComesBack() = runBlocking<Unit> {
+        assumeTrue(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE))
+        val app = install("Looping", "for (;;) {}")
+        val page = platform.open(app)
+        try {
+            page.loaded()
+            withContext(Dispatchers.Main) { page.page.away = true }
+            val key = key(app)
+            ask(key)
+            aPageIsThere()
+            withContext(Dispatchers.Main) { page.page.away = false }
+            assertEquals("true", withTimeout(2_000) { page.run("window.isApp === true") })
+            assertFalse("giving way is no failure", withContext(Dispatchers.Main) { painter.isStopped(key) })
+            delay(1_500)
+            assertFalse("nothing is drawn beside an app that is used", withContext(Dispatchers.Main) { MiniAppPage.free.value })
+        } finally {
+            page.close()
+        }
+        stopped(key(app))
     }
 
     @Test

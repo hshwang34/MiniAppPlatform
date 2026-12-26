@@ -4,10 +4,11 @@
 
 ## What is built (2026-12-26)
 - The builder makes the app first. Once it passes, the agent gets a picture of its first screen and writes `src/Widget.tsx`, which has its own checks and repairs. If no widget passes, the app is handed over without one. The design rules are in `builder/template/WIDGET.md`: a widget must be recognized as its app without reading a word.
-- Home draws each widget in the main process, one at a time and only while no app is open, and keeps the picture.
+- Home draws each widget in the main process, one at a time, and keeps the picture. It never draws beside an app someone can see. An app that is out of sight stays open, and widgets are drawn meanwhile in a browser profile of their own.
+- A widget can go on the phone's home screen. The person picks the app from pictures of its widgets, and a tap opens the app. Two cells by two are higher there than a tile on Home, so the builder checks and shows each small widget in that box too.
 - Different from the idea below: there is no process of its own for drawing, an older picture of the same size and light or dark is shown dimmed while a new one is drawn, and the widget is a design of its own, not the first screen's drawing.
-- The unit tests and the builder's tests pass. The tests on a device (`WidgetTest`) have not run.
-- The demo apps in `gallery/` have no widget yet, so their tiles look as before.
+- The unit tests, the builder's tests and the tests in an emulator pass. Nothing has run on a phone, and no real AI has made a widget yet.
+- 16 of the 20 demo apps in `gallery/` have a widget. The four older ones keep the picture of their last screen.
 
 ## What the owner decided
 - Every app can be a widget. The tile shows a simpler version of the app, and a tap opens the app.

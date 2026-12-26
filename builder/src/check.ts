@@ -30,11 +30,14 @@ const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 const BROWSER_MS = 110_000;
 /** An app that uses something outside is opened many more times. */
 const OUTSIDE_MS = 170_000;
-/** The first screens, and the widget at both sizes. */
-const MAX_SHOTS = 6;
+/** The first screens, and the widget in its three boxes. */
+const MAX_SHOTS = 7;
 /** The boxes a widget is drawn in on Home, in CSS pixels. */
 export const WIDGET_SIZES = { small: { width: 170, height: 136 }, wide: { width: 360, height: 176 } } as const;
 type WidgetSize = keyof typeof WIDGET_SIZES;
+/** The small widget on the phone's own home screen, where two cells by two are higher than they are wide. */
+const TALL = { width: 170, height: 200 };
+type WidgetBox = WidgetSize | 'tall';
 /** How long a widget has to say that it is drawn. */
 const WIDGET_MS = 4000;
 /** A picture with less than this part of it in another tone than the rest shows nothing. */
@@ -810,24 +813,24 @@ class Trial {
 
   /**
    * The widget for Home is a page of its own. It is opened as the phone opens it: with a session that can only read
-   * the saved items, in the box of a tile, once for each size. See template/WIDGET.md, "Checked on every build".
+   * the saved items, in the box of a tile, once for each size, and small also in the higher box of the phone's home screen. See template/WIDGET.md, "Checked on every build".
    */
   async widget(): Promise<string[]> {
     const sets: [string, Saved][] = this.manifest.dataTypes.length
       ? [['with the examples', this.examples], ['with nothing saved', {}], ['with 400 items', this.many()]] : [['with nothing saved', {}]];
-    const sizes = Object.keys(WIDGET_SIZES) as WidgetSize[];
+    const sizes: WidgetBox[] = ['small', 'wide', 'tall'];
     const found: string[] = [];
     for (const [i, [name, saved]] of sets.entries()) {
       // The same mistake shows at both sizes and by day and by night. It is said once, with the first place it was seen.
       const said = new Map<string, string>();
       const modes = i < 2 ? [false, true] : [false];
-      const drawn = await Promise.all(sizes.flatMap((size) => modes.map(async (dark) => ({ size, dark, ...await this.drawWidget(size, saved, dark, i === 0 && !dark) }))));
+      const drawn = await Promise.all(sizes.flatMap((size) => (size === 'tall' ? [false] : modes).map(async (dark) => ({ size, dark, ...await this.drawWidget(size, saved, dark, i === 0 && !dark) }))));
       for (const size of sizes) for (const { png } of drawn.filter((d) => d.size === size)) if (png) this.shots.push({ name: `Widget, ${size}`, png });
       for (const { size, dark, problems } of drawn) for (const problem of problems) if (!said.has(problem)) said.set(problem, `Widget, ${size}, ${name}${dark ? ', dark' : ''}`);
       found.push(...[...said].map(([problem, where]) => `${where}: ${problem}`));
       if (found.length) return found;
       if (i > 0) continue;
-      const [small, wide] = sizes.map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
+      const [small, wide] = (['small', 'wide'] as const).map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
       if (!small || !wide) continue;
       if (small.texts.join('\n') === wide.texts.join('\n') && small.shapes === wide.shapes) {
         return [`Widget: wide is small stretched. Both show the same ${small.texts.length ? `words (${small.texts.slice(0, 4).map((t) => `"${t.slice(0, 30)}"`).join(', ')})` : 'picture'} and the same ${small.shapes} shapes, ${name}. `
@@ -840,8 +843,9 @@ class Trial {
   }
 
   /** Opens the widget once and reads it. `keep` hands back its picture, for the agent to look at. */
-  private async drawWidget(size: WidgetSize, saved: Saved, dark: boolean, keep: boolean): Promise<{ problems: string[]; look?: WidgetLook; png?: Uint8Array }> {
-    const look: Look = { ...PLACES[0]!, ...WIDGET_SIZES[size], dark, scale: 2 };
+  private async drawWidget(box: WidgetBox, saved: Saved, dark: boolean, keep: boolean): Promise<{ problems: string[]; look?: WidgetLook; png?: Uint8Array }> {
+    const size: WidgetSize = box === 'tall' ? 'small' : box;
+    const look: Look = { ...PLACES[0]!, ...(box === 'tall' ? TALL : WIDGET_SIZES[box]), dark, scale: 2 };
     const session = this.gateway(saved, look).openWidget();
     const app = await this.browser.open(this.web, session, look, `${WIDGET_PAGE}?size=${size}`);
     try {

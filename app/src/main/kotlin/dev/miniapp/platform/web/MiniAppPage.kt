@@ -57,6 +57,10 @@ import kotlinx.coroutines.withContext
  * Only one page exists at a time. Closing a page ends the process running its code, because a script in
  * an endless loop survives its WebView. Pages can share that process, so a second page would be stopped
  * along with the first.
+ *
+ * The one exception is a page that draws a widget while the app on screen is out of sight, because the person went to
+ * the phone's home screen. It has a browser profile of its own, and pages of different profiles never share a
+ * process. It goes as soon as the person comes back.
  */
 @MainThread
 // Mini-apps are JavaScript, and WebViewSupport checks every required feature before the WebView is made.
@@ -87,6 +91,15 @@ class MiniAppPage private constructor(
         .build()
     private val history = PageHistory()
     private var closed = false
+
+    /** True while nobody can see this app's page. It stays open, and a widget may be drawn meanwhile. */
+    var away = false
+        set(now) {
+            field = now
+            if (closed || live !== this) return
+            if (!now) drawing?.gaveWay()
+            tellFree()
+        }
 
     /** True while Android's Back belongs to the app, because it shows an inner screen. */
     val canGoBack: StateFlow<Boolean> get() = history.canGoBack
@@ -131,7 +144,7 @@ class MiniAppPage private constructor(
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profile = ProfileStore.getInstance().getOrCreateProfile(profileName(appId))
+            val profile = ProfileStore.getInstance().getOrCreateProfile(if (widgetSize == null) profileName(appId) else widgetProfileName(appId))
             WebViewCompat.setProfile(view, profile.name)
             profile.cookieManager.setAcceptCookie(false)
             storage = profile.webStorage
@@ -230,10 +243,9 @@ class MiniAppPage private constructor(
 
     private fun finish() {
         if (gone.isCompleted) return
-        if (live === this) {
-            live = null
-            _free.value = true
-        }
+        if (live === this) live = null
+        if (drawing === this) drawing = null
+        tellFree()
         view.destroy()
         BrowserStorage.delete(storage, origin)
         // Last, because a waiting open() continues inside this call and must not find this page still live.
@@ -267,6 +279,8 @@ class MiniAppPage private constructor(
         load.ended = true
         onLoadEnded(load)
     }
+
+    private fun gaveWay() = stop("This app was paused because another one started.", PageStop.GAVE_WAY)
 
     private fun stop(reason: String, why: PageStop) {
         if (closed) return
@@ -388,10 +402,21 @@ class MiniAppPage private constructor(
         @SuppressLint("StaticFieldLeak")
         private var live: MiniAppPage? = null
 
+        /** The page that draws a widget now. */
+        @SuppressLint("StaticFieldLeak")
+        private var drawing: MiniAppPage? = null
+
         private val _free = MutableStateFlow(true)
 
-        /** False while a page exists: an app's, a tool's or a widget's, until the process that ran it has ended. */
+        /**
+         * Whether a widget may be drawn now. False while a page exists: an app's, a tool's or a widget's, until the
+         * process that ran it has ended. An app's page that nobody can see is no obstacle.
+         */
         val free: StateFlow<Boolean> = _free.asStateFlow()
+
+        private fun tellFree() {
+            _free.value = drawing == null && live.let { it == null || (it.away && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) }
+        }
 
         /**
          * Makes a page once the previous one has ended, stopping that one if it is still open.
@@ -411,21 +436,24 @@ class MiniAppPage private constructor(
             onLoadEnded: (PageLoad) -> Unit = {},
         ): MiniAppPage {
             while (true) {
-                val previous = live ?: break
-                previous.stop("This app was paused because another one started.", PageStop.GAVE_WAY)
+                val previous = drawing ?: live ?: break
+                previous.gaveWay()
                 previous.gone.await()
             }
             // No suspension from here on, so two callers can't both get through.
-            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped, onLoadEnded).also { taken(it) }
+            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped, onLoadEnded).also {
+                live = it
+                tellFree()
+            }
         }
 
         /**
-         * Makes a page that only draws an app's tile, and only if no page exists now. It never stops another page:
-         * what a person or the assistant is using always goes first, and [open] stops this one at once.
+         * Makes a page that only draws an app's tile, and only while [free]. It never stops another page: what a
+         * person or the assistant is using always goes first, and stops this one at once.
          *
          * @param size the tile's size as the page is told it: "small" or "wide".
          * @param onEnded called when the page ends by itself, with the reason. Not called for [close].
-         * @return null if another page exists. Whoever asked waits for [free] and asks again.
+         * @return null if it is not [free]. Whoever asked waits for [free] and asks again.
          */
         @MainThread
         fun openWidget(
@@ -437,13 +465,11 @@ class MiniAppPage private constructor(
             size: String,
             onEnded: (PageStop) -> Unit,
         ): MiniAppPage? {
-            if (live != null) return null
-            return MiniAppPage(context, appId, folder, hostLabel, handler, {}, {}, size, onEnded).also { taken(it) }
-        }
-
-        private fun taken(page: MiniAppPage) {
-            live = page
-            _free.value = false
+            if (!_free.value) return null
+            return MiniAppPage(context, appId, folder, hostLabel, handler, {}, {}, size, onEnded).also {
+                drawing = it
+                tellFree()
+            }
         }
 
         /**
@@ -453,20 +479,25 @@ class MiniAppPage private constructor(
          */
         @MainThread
         suspend fun forget(appId: String): Boolean {
-            live?.takeIf { it.appId == appId }?.let { page ->
+            for (page in listOfNotNull(drawing, live).filter { it.appId == appId }) {
                 page.stop("This app was removed.", PageStop.REMOVED)
                 page.gone.await()
             }
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return true
-            return try {
-                ProfileStore.getInstance().deleteProfile(profileName(appId))
-                true
-            } catch (_: IllegalStateException) {
-                false
-            }
+            // Both are tried, whatever comes of the first.
+            return listOf(profileName(appId), widgetProfileName(appId)).map { name ->
+                try {
+                    ProfileStore.getInstance().deleteProfile(name)
+                    true
+                } catch (_: IllegalStateException) {
+                    false
+                }
+            }.all { it }
         }
 
         internal fun profileName(appId: String) = "app-$appId"
+
+        internal fun widgetProfileName(appId: String) = "widget-$appId"
 
         private fun blocked() = WebResourceResponse(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),

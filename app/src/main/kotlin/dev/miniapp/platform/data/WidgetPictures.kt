@@ -130,6 +130,14 @@ class WidgetPictures(private val root: File) : KeptForApps {
         }
     }
 
+    /** What the app's small tile on Home last showed in light or in dark, or its wide one. Null if it never drew any. */
+    suspend fun latest(appId: String, dark: Boolean): KeptWidget? = onDisk {
+        val files = File(root, appId).listFiles().orEmpty()
+        val look = if (dark) "dark" else "light"
+        listOf("small-$look-", "wide-$look-").firstNotNullOfOrNull { place -> files.filter { it.name.startsWith(place) }.maxByOrNull { it.lastModified() } }
+            ?.let { KeptWidget(it, "", current = false) }
+    }
+
     /** Deletes the pictures of every app that isn't here any more. */
     suspend fun keepOnly(appIds: Set<String>) = onDisk {
         root.listFiles().orEmpty().filter { it.name !in appIds }.forEach { it.deleteRecursively() }

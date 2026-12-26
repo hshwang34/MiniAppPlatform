@@ -430,7 +430,7 @@ const widgetRequest = (has: boolean, picture: boolean) => [
   `The app is done and passed every check. Now ${has ? 'bring its widget up to date with it' : 'make its widget'}, in ${WIDGET}, as "The widget" in your instructions says.`,
   picture ? "The picture is the app's first screen as it is now. The widget must be recognized as this app without reading a word: the same ground, object, colors and type, laid out for the tile." : '',
   has ? 'If the widget is still right, leave it as it is.' : '',
-  "Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards. Then call check_app, look at the two pictures of the widget, fix what looks wrong, and stop.",
+  "Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards. Then call check_app, look at the three pictures of the widget, fix what looks wrong, and stop.",
 ].filter(Boolean).join('\n');
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };

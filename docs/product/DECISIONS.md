@@ -1179,17 +1179,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
 
-## D-098: Home draws widgets in the main process, read-only, and only while no app is open
+## D-098: Home draws widgets in the main process, read-only, and never beside an app someone can see
 
 **Status:** Proposed · **Date:** 2026-12-26
 
 **Context:** D-060 proposed one hidden page that draws each widget when its data changes. D-020 allows one mini-app page at a time, and D-096 keeps the main process offline.
 
-- **A queue in the main process: one widget at a time through the read-only tile session, giving way to any app or tool call** (recommended): No new process or permission, and a widget can't save. Tiles update only between uses of apps, and a stuck widget costs the others four seconds twice
+- **A queue in the main process: one widget at a time through the read-only tile session, giving way to any app or tool call** (recommended): No new process or permission, and a widget can't save. Tiles update only while no app is on screen, and a stuck widget costs the others four seconds twice
 - A separate process for drawing: Could draw while an app is open, but it would be a third process to keep offline
 - Keep widgets running (D-039): Live and touchable, but memory allows about four
 
-**Why:** Decided by the lead under the owner's delegation. A picture is kept for each tile by version, saved state, day, light or dark, text size and tile size, so an old one is never shown as current. A widget that fails twice is left alone until its data or version changes. Unit tests pass. It has not run in an emulator or on a phone, so the hidden display, the timing and what a screen reader says are untested.
+**Why:** Decided by the lead under the owner's delegation. A picture is kept for each tile by version, saved state, day, light or dark, text size and tile size, so an old one is never shown as current. A widget that fails twice is left alone until its data or version changes. At first a widget waited until no app page existed. On the phone's home screen that left an old picture, because the app someone leaves stays open. Now it is also drawn while that app is out of sight, in a browser profile of its own, which runs in another process, and it stops when the person comes back. This is the one exception to D-020. The unit tests and the emulator tests pass, also with a widget stuck in a loop beside an open app. It has not run on a phone, and no screen reader was used.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md)
 
@@ -1216,6 +1216,6 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - A widget built from Android's own views for each app: Could have real buttons, but an app could only use shapes the platform knows
 - Shortcuts only, as before: Opens the app but shows nothing
 
-**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save from the home screen are not built: they would need actions that an app declares and the platform draws, and they would end the rule that a widget never saves. The unit tests pass. It has not run in an emulator or on a phone.
+**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save from the home screen are not built: they would need actions that an app declares and the platform draws, and they would end the rule that a widget never saves. Two cells by two are higher there than a tile on Home, so the builder also checks each small widget in that box. In the emulator a widget was added, opened its app, followed a change and dark mode, and was resized. It has not run on a phone.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)

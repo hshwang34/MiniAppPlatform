@@ -104,7 +104,9 @@ abstract class PageViewModel : PlatformViewModel() {
     /** Called with every change, and once before a page is opened. */
     fun shown(now: Boolean) {
         visible = now
-        open.value?.session?.let { if (now) it.show() else it.hide() }
+        val app = open.value ?: return
+        if (now) app.session.show() else app.session.hide()
+        app.page.away = !now
     }
 
     /** @param profile the browser profile, and [host] the web origin. Neither may be shared with another app. */
@@ -142,7 +144,10 @@ abstract class PageViewModel : PlatformViewModel() {
         open.value = OpenApp(app.session, page, app.close)
         // Whatever happened to the screen while this was opening. From here on, [shown] finds the session itself.
         // Both run on the main thread, so no change can fall between the two.
-        if (!visible) app.session.hide()
+        if (!visible) {
+            app.session.hide()
+            page.away = true
+        }
         page.load()
     }
 

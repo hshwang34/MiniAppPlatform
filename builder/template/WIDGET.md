@@ -40,13 +40,16 @@ app should have one: see "one object" in `DESIGN.md`.
 
 | | Small | Wide |
 |---|---|---|
-| Box | about 170 by 136 | about 360 by 176 |
+| Box | about 170 by 136, and up to 170 by 200 on the phone's own home screen | about 360 by 176 |
 | Holds | **The picture and its one reading** | The same, plus **one layer** that explains it |
 | Words | The reading, and at most one short line or label | Up to three short pieces beside the picture |
 
 The box changes with the phone and with text size, so fill it: 100% wide and high, no fixed pixel sizes for the
 layout. The drawing is made for the box. It is not the app's square picture squeezed, cut off or left floating in
 the middle with empty bands at its sides: the ground runs to every edge, and the object is placed for this shape.
+
+Small has to hold in both of its boxes. Place the reading and the object by the edges they belong to, and give each its
+own part of the box, so that a higher box gives the object more room and never pushes it into the words.
 
 Wide is not small stretched. Either the picture takes one side and the reading with one layer the other (the week,
 what comes next, how far to go), or the picture itself grows sideways into something small had no room for: seven
@@ -115,7 +118,8 @@ and not "widget". Everything drawn inside is hidden from the screen reader, so i
 
 ## Checked on every build
 
-Both sizes, with nothing saved and with the example items, in light and in dark, and at twice the text size:
+Both sizes, with nothing saved and with the example items, in light and in dark, and at twice the text size. Small is
+also checked in the tall box of the phone's home screen, by day:
 
 1. It reports that it is drawn within 4 seconds.
 2. It is not blank.
@@ -127,8 +131,8 @@ Both sizes, with nothing saved and with the example items, in light and in dark,
 8. Wide is not small stretched.
 9. It is not the first screen made small.
 
-Code can't check that a widget looks like its app. Look at both pictures beside the app's first screen before
-calling it done.
+Code can't check that a widget looks like its app. Look at its three pictures beside the app's first screen
+before calling it done.
 
 ## One good widget
 
