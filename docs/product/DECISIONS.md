@@ -1164,3 +1164,44 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The owner chose the single install. It keeps a block that doesn't depend on our own guards: Android refuses the internet to the process that runs mini-apps, the build fails if that changes, and no mini-app opens if Android hands out a network socket anyway. It has not run on a real phone. It replaces D-033.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
+
+## D-097: A widget is its own small design, written and checked with every app
+
+**Status:** Proposed · **Date:** 2026-12-26
+
+**Context:** The owner turned down tiles that show a cut-out of the app's screen, and asked that the builder makes a real widget with each app, with design rules of its own. D-060 said how a widget is drawn, and described it as the drawing from the app's first screen.
+
+- **The coding agent writes src/Widget.tsx for the tile, by rules in WIDGET.md, and the build checks it** (recommended): One answer said large, at two sizes that differ. Costs the agent a file and the build about a dozen page loads
+- Reuse a drawing from the app's first screen: Can't disagree with the app, but it is laid out for a screen, not for a tile
+- The app describes a picture and the platform draws it: Safe and light, but only shapes the platform knows
+
+**Why:** Decided by the lead under the owner's delegation, so it stays proposed. The rules take one hero value, a small label and much empty room from the house style, and the rest from Apple's and Android's widget guidance. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, has a control, saves, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
+
+**Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
+
+## D-098: Home draws widgets in the main process, read-only, and only while no app is open
+
+**Status:** Proposed · **Date:** 2026-12-26
+
+**Context:** D-060 proposed one hidden page that draws each widget when its data changes. D-020 allows one mini-app page at a time, and D-096 keeps the main process offline.
+
+- **A queue in the main process: one widget at a time through the read-only tile session, giving way to any app or tool call** (recommended): No new process or permission, and a widget can't save. Tiles update only between uses of apps, and a stuck widget costs the others four seconds twice
+- A separate process for drawing: Could draw while an app is open, but it would be a third process to keep offline
+- Keep widgets running (D-039): Live and touchable, but memory allows about four
+
+**Why:** Decided by the lead under the owner's delegation. A picture is kept for each tile by version, saved state, day, light or dark, text size and tile size, so an old one is never shown as current. A widget that fails twice is left alone until its data or version changes. Unit tests pass. It has not run in an emulator or on a phone, so the hidden display, the timing and what a screen reader says are untested.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md)
+
+## D-099: Make lists only drafts, and Change starts from the app's tile
+
+**Status:** Proposed · **Date:** 2026-12-26
+
+**Context:** The owner found "Change one you made" under the + button confusing: + is for making a new app.
+
+- **+ shows the idea box and drafts only; holding a tile offers Change, which opens the chat the app was made in** (recommended): Each place does one thing. An app without a chat on this phone can't be changed, and Studio says so
+- Keep finished apps in the list under +: Two jobs behind one button
+
+**Why:** Decided by the lead after the owner's complaint. "Not finished yet" became "Drafts".
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)

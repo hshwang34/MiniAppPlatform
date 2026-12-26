@@ -1,6 +1,13 @@
 # Live widgets on the Board
 
-**Status:** proposed, prototype works in the emulator · **Decision:** D-060, instead of D-039's way of running · **Updated:** 2026-12-24
+**Status:** built on a branch, not yet run in an emulator or on a phone · **Decisions:** D-060, D-097 (the widget's design and checks), D-098 (how Home draws it) · **Updated:** 2026-12-26
+
+## What is built (2026-12-26)
+- The builder writes `src/Widget.tsx` with every app and checks it. The design rules are in `builder/template/WIDGET.md`.
+- Home draws each widget in the main process, one at a time and only while no app is open, and keeps the picture.
+- Different from the idea below: there is no process of its own for drawing, an older picture of the same size and light or dark is shown dimmed while a new one is drawn, and the widget is a design of its own, not the first screen's drawing.
+- The unit tests and the builder's tests pass. The tests on a device (`WidgetTest`) have not run.
+- The demo apps in `gallery/` have no widget yet, so their tiles look as before.
 
 ## What the owner decided
 - Every app can be a widget. The tile shows a simpler version of the app, and a tap opens the app.
