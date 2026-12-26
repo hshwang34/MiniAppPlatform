@@ -15,7 +15,7 @@ import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
 import type { Conditions, WebAnswer } from './gateway/outside.ts';
 import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
 import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
-import { KIT, type Problem, type Source } from './source.ts';
+import { KIT, WIDGET, type Problem, type Source } from './source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
 export const TODAY = '2026-07-15';
@@ -71,6 +71,15 @@ const AS_MARKUP = /dangerouslySetInnerHTML|\b(?:innerHTML|outerHTML|insertAdjace
  * characters as codes, but it can't tell a tag from a place name: only showing it as text keeps a tag from working.
  * The kit is ours and is not read here.
  */
+/** A widget that reads nothing shows nothing true. The starting widget is one of these, and so is a drawing that never changes. */
+export function widgetProblems(source: Source, manifest: Manifest): string[] {
+  // Without its comments, which may name `records` and read nothing.
+  const widget = source.get(WIDGET)?.toString().replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  // It may read through one of the app's own files, which this doesn't follow.
+  if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/)/.test(widget)) return [];
+  return [`${WIDGET} reads nothing that is saved, so it would show the same on every day. In \`load\`, read what the widget needs with \`records\`, and draw this app's one answer from it, as "The widget" says.`];
+}
+
 export function markupProblems(source: Source, manifest: Manifest): string[] {
   const outside = manifest.access.some((a) => isOutside(a) && (a.capability === 'web'
     || a.operations.some((name) => CATALOG.find((b) => b.name === a.name)?.operations.find((o) => o.name === name)?.text)));
@@ -115,7 +124,7 @@ export class AppChecker implements Checker {
     const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
-    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest)];
+    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...widgetProblems(source, manifest)];
     if (early.length) return failed(as('rules', early));
 
     if (earlier) {

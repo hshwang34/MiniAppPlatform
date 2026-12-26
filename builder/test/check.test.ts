@@ -132,7 +132,7 @@ describe('checks', { concurrency: 3 }, () => {
   });
   const SAVES: [string, string][] = [["import { allBooks } from './books';", "import { addBook, allBooks } from './books';"], ['  return { books: await allBooks() };', "  await addBook('From the widget');\n  return { books: await allBooks() };"]];
   const LINE = '        <div className="widget-line">{line}</div>\n';
-  const EMPTY = "import type { WidgetProps } from './kit/host';\nexport async function load() { return {}; }\nexport function Widget(_: WidgetProps<typeof load>) { return <div className=\"widget\" role=\"img\" aria-label=\"Three books on the shelf\" />; }\n";
+  const EMPTY = "import { allBooks } from './books';\nimport type { WidgetProps } from './kit/host';\nexport async function load() { return { books: await allBooks() }; }\nexport function Widget(_: WidgetProps<typeof load>) { return <div className=\"widget\" role=\"img\" aria-label=\"Three books on the shelf\" />; }\n";
   const badWidgets: [string, Record<string, string>, RegExp][] = [
     ['saves', widget(...SAVES), /\[widget\] Widget, small, with the examples: The widget tried to save\. A widget only shows\./],
     ['is blank', { [WIDGET]: EMPTY }, /\[widget\] Widget, small, with the examples: It is blank: nothing in the picture can be told from its background/],
@@ -234,4 +234,15 @@ test('a browser that crashes at its start is started again', async (t) => {
   const browser = await AppBrowser.launch();
   await browser.close();
   assert.equal(await readFile(starts, 'utf8'), 'x\nx\n');
+});
+
+test('a widget that reads nothing saved is refused, unless the app saves nothing', async () => {
+  const { widgetProblems } = await import('../src/check.ts');
+  const starter = await readFile(join(import.meta.dirname, '../template/src/Widget.tsx'));
+  const saves = { dataTypes: [{}] } as never, savesNothing = { dataTypes: [] } as never;
+  assert.match(widgetProblems(new Map([[WIDGET, starter]]), saves)[0] ?? '', /reads nothing that is saved/);
+  assert.deepEqual(widgetProblems(new Map([[WIDGET, starter]]), savesNothing), []);
+  assert.deepEqual(widgetProblems(new Map([[WIDGET, Buffer.from("import { records } from './kit/host';")]]), saves), []);
+  assert.deepEqual(widgetProblems(new Map([[WIDGET, Buffer.from("import { allBooks } from './books';")]]), saves), [], 'it may read through its own file');
+  assert.deepEqual(widgetProblems(new Map(), saves), [], 'a stored version from before widgets');
 });
