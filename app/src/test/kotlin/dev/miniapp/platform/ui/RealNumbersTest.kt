@@ -101,4 +101,15 @@ class RealNumbersTest {
         assertTrue("in the same moment", changedOutside(listOf(change(Actor.ASSISTANT, 50)), openedAt = 50))
         assertTrue("undone in Activity or a notice", changedOutside(listOf(change(Actor.TOUCH, 40, undoneAt = 60)), openedAt = 50))
     }
+
+    /** A tile never shows a picture that is no longer true, and never the app's name a second time. */
+    @Test
+    fun aTileShowsAPictureOrSaysWhatIsSaved() {
+        assertEquals("nothing flashes before it is known", Face.NOTHING, face(known = false, picture = false, kept = false, keep = false))
+        assertEquals(Face.PICTURE, face(known = true, picture = true, kept = false, keep = false))
+        assertEquals("undone in Activity, changed by the assistant, or never opened", Face.WORDS, face(known = true, picture = false, kept = false, keep = false))
+        assertEquals("the one from before is no longer true", Face.WORDS, face(known = true, picture = false, kept = true, keep = false))
+        assertEquals("while arranging, a tile doesn't turn blank under the finger", Face.PICTURE, face(known = true, picture = false, kept = true, keep = true))
+        assertEquals(Face.WORDS, face(known = true, picture = false, kept = false, keep = true))
+    }
 }

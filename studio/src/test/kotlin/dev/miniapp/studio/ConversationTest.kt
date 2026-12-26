@@ -233,7 +233,7 @@ class ConversationTest {
         val ready = project(said, file(1))
         assertEquals("Ready to install", ready.status)
         val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
-        assertEquals("Installed. Open to change it", installed.status)
+        assertEquals("Installed", installed.status)
         assertEquals("Checked name", installed.title)
     }
 

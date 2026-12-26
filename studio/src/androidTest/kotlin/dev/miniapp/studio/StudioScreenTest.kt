@@ -251,7 +251,7 @@ class StudioScreenTest {
         tap("Try the demo")
         make("My year")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Demo. Installed. Open to change it")
+        waitFor("Demo. Installed")
 
         // Removed in the platform meanwhile.
         installer.apps = emptyList()
@@ -277,11 +277,11 @@ class StudioScreenTest {
         waitFor("Not finished yet")
         val row = hasText("My year") and hasClickAction()
         compose.onNode(row).performTouchInput { longClick() }
-        waitFor("Remove this chat?")
+        waitFor("Remove “My year”?")
         waitFor("Its words and drawings go.")
         assertFalse("nothing was installed from it", shows("The installed app stays."))
         tap("Keep")
-        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove this chat?") }
+        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove “My year”?") }
         assertEquals(1, projects().size)
 
         compose.onNode(row).performTouchInput { longClick() }

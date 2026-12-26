@@ -172,8 +172,8 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                             Choices("Make it", actions.make, "Keep looking", actions.look)
                         }
                         FirstStep.GAP -> {
-                            // Something close exists, so only the first of these would be untrue.
-                            Say(if (state.near == null) "Nobody has made that yet" else "Then let's make yours")
+                            // Nobody has looked whether someone made this, so nothing is said about it.
+                            Say("Let's make yours")
                             // What they typed is the description already.
                             Soft(if (state.words.isBlank()) "Describe it, then pick how it looks." else "Next, pick how it looks.")
                             Choices("Make it", actions.make, "Keep looking", actions.look)
@@ -219,18 +219,13 @@ private fun ColumnScope.Look(state: FirstState, actions: FirstActions, text: Str
     SearchBox(text, onType, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background, onGo = go)
     AnimatedVisibility(asked || state.added, enter = expandVertically(Motion.settle()) + fadeIn(Motion.move()), exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.tap())) {
         val found = matching(text, state.pieces)
-        // One letter that names nothing is no app to make yet. The ideas stay until there is something to offer.
-        val enough = typed.length >= WORDS_TO_MAKE
-        // One row that scrolls sideways, whatever is in it. So typing changes what is offered and never how high the panel is.
-        AnimatedContent(found.isEmpty() && !enough, Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "found") { blank ->
+        // One row that scrolls sideways, whatever is in it. So typing changes what is offered and never how high the panel
+        // is. The ideas stay while nothing on the wall answers. Making an app from the words is the arrow in the field.
+        AnimatedContent(found.isEmpty(), Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "found") { blank ->
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
                 if (blank) state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) }
-                else {
-                    // First, where it is always in sight: these words become an app, as the arrow in the field says too.
-                    if (enough) SmallButton("Make ${inQuotes(typed)}", { actions.describe(typed) }, "Make an app from “$typed”")
-                    // What is on the wall answers while the person types.
-                    for (piece in found) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
-                }
+                // What is on the wall answers while the person types.
+                else for (piece in found) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
             }
         }
     }

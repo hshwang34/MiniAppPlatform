@@ -175,11 +175,13 @@ class MiniAppPage private constructor(
      * What the page shows now, from the top and as high as it is wide. Null if it shows nothing yet.
      *
      * It is drawn once more instead of copied from the screen, so nothing that lies over the page can be in it.
+     *
+     * @param whole true for all of what the page shows, however high.
      */
-    fun picture(): Bitmap? {
+    fun picture(whole: Boolean = false): Bitmap? {
         if (closed || view.width == 0 || view.height == 0) return null
         val scale = minOf(1f, PICTURE_WIDTH / view.width)
-        val side = minOf(view.width, view.height)
+        val side = if (whole) view.height else minOf(view.width, view.height)
         val picture = createBitmap((view.width * scale).toInt(), (side * scale).toInt())
         picture.applyCanvas {
             scale(scale, scale)

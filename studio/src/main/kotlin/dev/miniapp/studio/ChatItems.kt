@@ -220,8 +220,8 @@ private fun Notes(event: BuilderEvent.Notes) = FromBuilder(event) {
         }
         PlainText(note.text)
     }
-    // Said once for the card.
-    if (notes.any { it.guess }) Support("My guess. Tell me if it's different.")
+    // The marks say which lines are guesses. This only says what to do about one.
+    if (notes.any { it.guess }) Support("Tell me if a guess is wrong.")
 }
 
 /** The drawing itself is at the top. This says what changed in it. */
@@ -270,7 +270,7 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
     PlainList("What changes in your app", event.changes)
     PlainList("What it will do", event.statements)
     PlainList("What I guessed", event.guesses)
-    if (event.changes.isNotEmpty()) Text("Your app stays as it is until you approve the new one.")
+    if (event.changes.isNotEmpty()) Text("Your app stays as it is until you update it.")
     // The demo makes the same app every time. Once that is on the phone, this says so before the build and not after
     // it. Only the demo has to ask the platform, and its buttons come with the answer, so none changes under a finger.
     val asks = remember(event.id) { demoVersion(scene.project, event, scene.model.isOnPhone) != null }
@@ -453,6 +453,8 @@ private fun Ready(
                         picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
                         Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture)
                             .then(if (isSystemInDarkTheme()) Modifier.border(1.dp, LocalPlatformColors.current.line, SmallPicture) else Modifier),
+                        // The check before the install showed it, so the card is whole when it turns into this one.
+                        have = remember(picture) { model.pictures.kept(picture) },
                     ) { model.pictures.drawn(picture) }
                 }
             Heading("It's ready")
@@ -518,13 +520,14 @@ private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modif
  * What was loaded for [id]: null while loading, and empty when there is nothing to show.
  *
  * @param again loads once more when it changes and there is nothing to show yet.
+ * @param have what is known already, which is there from the first frame.
  */
 @Composable
-internal fun <T : Any> loaded(id: String, again: Any?, load: suspend () -> T?): Result<T?>? =
+internal fun <T : Any> loaded(id: String, again: Any?, have: T? = null, load: suspend () -> T?): Result<T?>? =
     // Begins anew for another picture. What is remembered would otherwise belong to the place on the screen, and the
     // drawing of one version would stay there for the next.
     key(id) {
-        val result by produceState<Result<T?>?>(null, again) {
+        val result by produceState(have?.let { Result.success<T?>(it) }, again) {
             if (value?.getOrNull() == null) value = Result.success(load())
         }
         result
@@ -533,13 +536,14 @@ internal fun <T : Any> loaded(id: String, again: Any?, load: suspend () -> T?): 
 /**
  * @param description null where the picture stands inside something that already says what it is.
  * @param photo true for the person's own photo, which is shown as it is in light and dark.
+ * @param have the picture, where it is at hand already. It is then drawn in the first frame, with what is around it.
  */
 @Composable
 internal fun Loaded(
     id: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
-    photo: Boolean = false, load: suspend () -> ImageBitmap?,
+    photo: Boolean = false, have: ImageBitmap? = null, load: suspend () -> ImageBitmap?,
 ) {
-    val result = loaded(id, again, load)
+    val result = loaded(id, again, have, load)
     val image = result?.getOrNull()
     val still = reducedMotion()
     // A drawing is mostly white paper. In the dark it is turned down a little, so that it doesn't glare. Its colors stay.
@@ -548,7 +552,7 @@ internal fun Loaded(
     // took a while fades in.
     val shown = key(id) {
         val began = remember { TimeSource.Monotonic.markNow() }
-        val shown = remember { Animatable(0f) }
+        val shown = remember { Animatable(if (image != null) 1f else 0f) }
         LaunchedEffect(image != null) {
             if (image == null) return@LaunchedEffect
             if (still || began.elapsedNow() < AT_ONCE) shown.snapTo(1f) else shown.animateTo(1f, Motion.move())

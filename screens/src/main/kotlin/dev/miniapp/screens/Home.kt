@@ -45,6 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -88,6 +93,8 @@ data class HomeTile(
     val line: String,
     val wide: Boolean = false,
     val status: TileStatus = TileStatus.READY,
+    /** True while the tile says [line] where its picture would be. It is then not said a second time under the name. */
+    val lineAbove: Boolean = false,
 )
 
 /**
@@ -256,6 +263,9 @@ private fun EmptyBoard(actions: HomeActions) {
     }
 }
 
+/** How far up from its lower edge a tile's picture fades into the tile. */
+private val PICTURE_FADE = 24.dp
+
 /** The narrowest a small tile gets while another fits beside it. */
 private val SMALL_TILE = 150.dp
 
@@ -298,8 +308,9 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
                 }
                 // The same box in both cases, so a tile that leaves keeps its picture. Then it is only a picture of
                 // what was there: nothing in it can be tapped or read aloud.
+                // A tile that glides is done once it is within a pixel, so nothing creeps on after it looks still.
                 Box(
-                    if (!left) Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle() })
+                    if (!left) Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) })
                     else Modifier.graphicsLayer { alpha = shown.value }.clearAndSetSemantics { }.pointerInput(Unit) {
                         awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
                     },
@@ -412,7 +423,14 @@ private fun Tile(
         Column {
             Box(
                 Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 176.dp else 136.dp)
-                    .background(if (draft) Color.Transparent else colors.sheetInset),
+                    .background(if (draft) Color.Transparent else colors.sheetInset)
+                    // A picture is cut where the tile ends. It fades into the tile there, so that a button or a line
+                    // of words that is cut through never looks broken.
+                    .then(if (draft) Modifier else Modifier.drawWithContent {
+                        drawContent()
+                        val fade = PICTURE_FADE.toPx()
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.sheet), size.height - fade, size.height), Offset(0f, size.height - fade), size.copy(height = fade))
+                    }),
             ) {
                 when (tile.status) {
                     TileStatus.STARTING -> Unit
@@ -428,13 +446,17 @@ private fun Tile(
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
                 Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val status = when (tile.status) {
+                    TileStatus.STARTING -> "Starting…"
+                    TileStatus.UPDATING -> "Updating…"
+                    TileStatus.CHANGED -> "Just changed"
+                    else -> null
+                }
                 Text(
-                    when (tile.status) {
-                        TileStatus.STARTING -> "Starting…"
-                        TileStatus.UPDATING -> "Updating…"
-                        TileStatus.CHANGED -> "Just changed"
-                        else -> tile.line
-                    },
+                    status ?: tile.line,
+                    // Said large above already. It keeps its room, so the tile is as high as its neighbors and
+                    // nothing moves when a picture arrives, and a screen reader still hears it with the name.
+                    if (status == null && tile.lineAbove) Modifier.drawWithContent { } else Modifier,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (draft) colors.draftText else colors.inkSoft,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,

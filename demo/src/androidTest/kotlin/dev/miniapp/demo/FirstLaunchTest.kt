@@ -44,7 +44,7 @@ class FirstLaunchTest {
     /** Makes the first app and stops where it is ready to be tried. */
     private fun make(): String {
         rule.runOnUiThread { first.look(); first.idea(0) }
-        waitFor("Nobody has made that yet"); tap("Make it")
+        waitFor("Let's make yours"); tap("Make it")
         waitFor("On a shelf"); rule.onNodeWithText("On a shelf").performScrollTo().performClick()
         waitFor("By color"); tap("By color")
         waitFor("Finish"); tap("Finish")
@@ -103,8 +103,8 @@ class FirstLaunchTest {
     @Test fun somethingCloseComesForwardButTheirOwnIsStillAChoice() {
         rule.runOnUiThread { first.look(); first.search("count my coffee") }
         waitFor("Coffee Count might fit"); tap("Make my own")
-        // Something like it exists, so the app doesn't say that nobody made it.
-        waitFor("Then let's make yours")
+        // Nobody looked whether someone made it, so the app doesn't say that nobody did.
+        waitFor("Let's make yours")
         rule.onNodeWithText("Nobody has made that yet").assertDoesNotExist()
         rule.runOnIdle { assertEquals("Count my coffee", first.words) }
     }

@@ -287,7 +287,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                         "Without sound. $name writes them and sets the time. Up to 6 a day.",
                         outside.facts.notificationsOn,
                         enabled = !off,
-                        state = if (!off) null else if (outside.facts.notificationsOn) "On, but notifications are off in settings" else "Off, and notifications are off in settings",
+                        state = if (off) "Off, because notifications are off for MiniApps in the phone's settings" else null,
                     ) { on -> model.setNotifications(appId, on) }
                 }
                 Panel {
@@ -376,28 +376,25 @@ private fun openLink(context: Context, link: String) = try {
 }
 
 /**
- * What "Can make changes" means as the two switches stand, in the gateway's own terms: adding an item needs no
- * reading, the platform's change and delete do, and an action of the app's own runs either way. While the switch is
- * off, it says what turning it on would allow.
+ * What "Can make changes" means as the reading switch stands, in the gateway's own terms: adding an item needs no
+ * reading, the platform's change and delete do, and an action of the app's own runs either way. The words are the
+ * same whether the switch is on or off: the switch itself shows that.
  *
  * @param manifest null when the app's description can't be read. Then the assistant has no tools for it at all.
  */
 internal fun changesLine(access: AssistantAccess, manifest: Manifest?, name: String): String {
-    val on = access.change
     val usable = manifest?.offeredTools.orEmpty().filter { !it.readOnly }
-    if (access.read && usable.isNotEmpty()) {
-        return if (on) "It saves at once, deletions too, and you can undo in Activity."
-        else "It would save at once, deletions too, and you could undo in Activity."
-    }
+    if (usable.isEmpty()) return "$name has nothing the assistant can change."
+    if (access.read) return "It saves at once, deletions too. Undo in Activity."
     val adds = usable.any { it.provider == ToolProvider.PLATFORM && it.annotations.destructive != true }
     val own = usable.any { it.provider == ToolProvider.APP }
     val only = when {
-        adds && own -> "add items and use $name's own actions"
-        adds -> "add items"
-        own -> "use $name's own actions"
-        else -> return if (usable.isEmpty()) "$name has nothing the assistant can change." else "Without reading, it ${if (on) "can't" else "couldn't"} change anything."
+        adds && own -> "adds and $name's own actions only"
+        adds -> "adds only"
+        own -> "$name's own actions only"
+        else -> return "Without reading: no changes."
     }
-    return "Without reading, it ${if (on) "can" else "could"} only $only, with Undo in Activity."
+    return "Without reading: $only. Undo in Activity."
 }
 
 /** The one notice about Android's own setting. It names what is lost by it. */
@@ -430,8 +427,10 @@ private fun notificationSettings(context: Context) = context.startActivity(
 private fun Choice(
     title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, onChange: (Boolean) -> Unit,
 ) {
+    // One that can't be used never looks on, and a screen reader is told what is shown. [state] says why.
+    val shown = on && enabled
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(shown, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .semantics { state?.let { stateDescription = it } }
             .padding(vertical = Space.S.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
@@ -441,10 +440,10 @@ private fun Choice(
             Text(title)
             Support(detail)
         }
-        // One that can't be used never looks on. Its outline stays, in dark too, so the row still reads as a switch.
+        // Its outline stays, in dark too, so the row still reads as a switch.
         val quiet = MaterialTheme.colorScheme.outlineVariant
         Switch(
-            checked = on && enabled, onCheckedChange = null, enabled = enabled,
+            checked = shown, onCheckedChange = null, enabled = enabled,
             colors = SwitchDefaults.colors(disabledUncheckedTrackColor = Color.Transparent, disabledUncheckedBorderColor = quiet, disabledUncheckedThumbColor = quiet),
         )
     }

@@ -108,7 +108,8 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         projects?.find { it.key == removing }?.let { asked = it }
         AnimatedVisibility(removing != null && asked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
             val project = asked ?: return@AnimatedVisibility
-            BottomPanel("Remove this chat?", { removing = null }) {
+            // Named, because the list behind it has several. One line of it, as in the list.
+            BottomPanel("Remove “${plainLine(project.title, REMOVED_TITLE)}”?", { removing = null }) {
                 Column(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
                     // What goes, and what doesn't. It can't be brought back, so the button has the color for deleting.
                     Text(if (project.installed != null) "Its words and drawings go. The installed app stays." else "Its words and drawings go.")
@@ -131,6 +132,9 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         }
     }
 }
+
+/** As much of a chat's title as fits the title of the panel in one line. */
+private const val REMOVED_TITLE = 24
 
 /** The one button here that deletes for good, in the same color as the platform's button for removing an app. */
 @Composable

@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -64,6 +67,9 @@ fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, onIdea:
     val ready by model.ready.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val problem by model.problem.collectAsStateWithLifecycle()
+    // Leaving for another place or for Studio ends the typing, so the keyboard isn't back with this screen.
+    val focus = LocalFocusManager.current
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { focus.clearFocus() }
     val apps = ready ?: return Frame("Playground", bar = true) { problem?.let { Scrolling { Failed(it) { model.load() } } } }
     val ideas = ideasBeside(apps.map { it.name })
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(

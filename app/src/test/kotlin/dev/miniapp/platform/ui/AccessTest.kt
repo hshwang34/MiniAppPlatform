@@ -42,26 +42,26 @@ class AccessTest {
     @Test
     fun changesWithoutReadingAreSaidAsWhatTheyAre() {
         val changeOnly = AssistantAccess(change = true)
-        assertEquals("Without reading, it can only add items, with Undo in Activity.", changesLine(changeOnly, manifest(all), "Days"))
+        assertEquals("Without reading: adds only. Undo in Activity.", changesLine(changeOnly, manifest(all), "Days"))
         assertEquals(
-            "Without reading, it can only add items and use Days's own actions, with Undo in Activity.",
+            "Without reading: adds and Days's own actions only. Undo in Activity.",
             changesLine(changeOnly, manifest(all, ownAction), "Days"),
         )
         assertEquals(
-            "Without reading, it can only use Days's own actions, with Undo in Activity.",
+            "Without reading: Days's own actions only. Undo in Activity.",
             changesLine(changeOnly, manifest(""""find","change"""", ownAction), "Days"),
         )
-        assertEquals("Without reading, it can't change anything.", changesLine(changeOnly, manifest(""""find","delete""""), "Days"))
+        assertEquals("Without reading: no changes.", changesLine(changeOnly, manifest(""""find","delete""""), "Days"))
         assertEquals("Days has nothing the assistant can change.", changesLine(changeOnly, null, "Days"))
     }
 
-    /** Before the switch is on, the same facts are told as what it would allow. */
+    /** On or off, the words are the same. The switch itself shows which it is. */
     @Test
     fun whileOffTheSwitchSaysWhatItWouldAllow() {
-        assertEquals("Without reading, it could only add items, with Undo in Activity.", changesLine(AssistantAccess(), manifest(all), "Days"))
-        assertEquals("Without reading, it couldn't change anything.", changesLine(AssistantAccess(), manifest(""""find","delete""""), "Days"))
+        assertEquals("Without reading: adds only. Undo in Activity.", changesLine(AssistantAccess(), manifest(all), "Days"))
+        assertEquals("Without reading: no changes.", changesLine(AssistantAccess(), manifest(""""find","delete""""), "Days"))
         assertEquals(
-            "It would save at once, deletions too, and you could undo in Activity.",
+            "It saves at once, deletions too. Undo in Activity.",
             changesLine(AssistantAccess(read = true), manifest(all), "Days"),
         )
     }
@@ -69,7 +69,7 @@ class AccessTest {
     @Test
     fun withReadingTheSwitchSaysAllOfIt() {
         val both = AssistantAccess(read = true, change = true)
-        assertEquals("It saves at once, deletions too, and you can undo in Activity.", changesLine(both, manifest(all), "Days"))
+        assertEquals("It saves at once, deletions too. Undo in Activity.", changesLine(both, manifest(all), "Days"))
         assertEquals("Days has nothing the assistant can change.", changesLine(both, null, "Days"))
     }
 

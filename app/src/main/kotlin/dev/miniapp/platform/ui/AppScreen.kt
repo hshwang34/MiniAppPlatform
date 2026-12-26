@@ -4,7 +4,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import dev.miniapp.platform.data.NORMAL_TEXT
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +73,6 @@ import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.web.MiniAppPage
 import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.AppScreen as AppFrame
-import dev.miniapp.screens.NameFace
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -158,13 +167,24 @@ class AppViewModel @Inject constructor(
 ) : PageViewModel() {
     private var openedAt = 0L
 
-    /** Keeps what the app shows now for its tile. A tile without a picture is fine, so nobody hears if it fails. */
-    fun keepPicture() {
-        val app = open.value ?: return
+    private var kept: ImageBitmap? = null
+    private var keptAt = 0L
+
+    /**
+     * Keeps what the app shows now for its tile. A tile without a picture is fine, so nobody hears if it fails.
+     *
+     * @return all of what the page shows now, to stand in for the page while the screen goes. Null if it shows nothing.
+     */
+    fun keepPicture(): ImageBitmap? {
+        val app = open.value ?: return null
         // Before it is drawn, so a change that comes in between makes the picture old.
         val at = PhoneClock.wallMillis()
-        val dark = app.page.view.resources.configuration.isNightModeActive
-        val picture = app.page.picture() ?: return
+        // Leaving a screen asks twice in a row: when it starts to go, and when it has stopped.
+        kept?.let { if (at - keptAt in 0..<ASKED_AGAIN_MILLIS) return it }
+        val look = app.page.view.resources.configuration
+        val whole = app.page.picture(whole = true) ?: return null
+        // The tile shows its top.
+        val picture = Bitmap.createBitmap(whole, 0, 0, whole.width, minOf(whole.width, whole.height))
         // The screen is about to go.
         val since = openedAt
         scope.launch {
@@ -172,13 +192,22 @@ class AppViewModel @Inject constructor(
                 val shown = app.session.app
                 val now = gateway.app(shown.appId)
                 if (now.revision != shown.revision || changedOutside(gateway.activity(shown.appId), since)) return@launch
-                screens.keep(app.session.app.appId, dark, at) { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it) }
+                screens.keep(app.session.app.appId, look.isNightModeActive, at, (look.fontScale * NORMAL_TEXT).roundToInt()) {
+                    picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it)
+                }
             } catch (_: IOException) {
                 // The tile stays plain.
             } catch (_: Refusal) {
                 // The app is gone.
             }
         }
+        keptAt = at
+        return whole.asImageBitmap().also { kept = it }
+    }
+
+    override fun onCleared() {
+        kept = null
+        super.onCleared()
     }
 
     /** The app's name, known before its page is open, so the title doesn't arrive late. */
@@ -192,10 +221,13 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    /** What the app showed when the person left it, to look at while it opens. Null if something has changed since. */
-    internal suspend fun lastPicture(appId: String, dark: Boolean): ImageBitmap? = try {
+    /**
+     * What the app showed when the person left it, to look at while it opens. Null if something has changed since, and
+     * if the page would look different now: only a picture that the page will look just like can stand in for it.
+     */
+    internal suspend fun lastPicture(appId: String, dark: Boolean, textSize: Int): ImageBitmap? = try {
         val app = gateway.app(appId)
-        decode { screens.find(appId, dark, lastChange(app, gateway.activity(appId)))?.inputStream() }
+        screens.find(appId, dark, lastChange(app, gateway.activity(appId)), textSize)?.takeIf { it.exact }?.let { decode { it.file.inputStream() } }
     } catch (_: Refusal) {
         null
     }
@@ -222,9 +254,11 @@ internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Bool
  * tile. So it shows as soon as it has drawn itself, and nothing else is waited for.
  *
  * @param onGround tells the color at the page's lower edge once it shows something, for what lies below the page.
+ * @param moving true while the screen grows out of its tile or shrinks back into it. Then only [waiting] is seen, so
+ * the page and a picture of it never show through each other, and the two change places once the screen stands.
  */
 @Composable
-internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit = {}, waiting: @Composable () -> Unit = {}) {
+internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit = {}, moving: Boolean = false, waiting: @Composable () -> Unit = {}) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -276,7 +310,12 @@ internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit =
         }
         DisposableEffect(app) { onDispose { ground(null) } }
         // It lies over the page and fades away. The page itself is never faded, so it draws from its first moment.
-        val cover by animateFloatAsState(if (drawn) 0f else 1f, Motion.move(), label = "opening")
+        // It is back at once when the screen starts to go. With animations turned off in Android nothing fades.
+        val still = motionOff()
+        val seen = drawn && !moving
+        val fade = remember(app) { Animatable(1f) }
+        LaunchedEffect(seen, still) { if (seen && !still) fade.animateTo(0f, Motion.move()) else fade.snapTo(if (seen) 0f else 1f) }
+        val cover = if (seen) fade.value else 1f
         if (cover > 0f) Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = cover }.background(LocalPlatformColors.current.sheetInset)
                 .semantics { if (!drawn) contentDescription = "Opening" },
@@ -292,6 +331,9 @@ internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit =
     }
 }
 
+/** A picture this new is not taken once more. */
+private const val ASKED_AGAIN_MILLIS = 1000L
+
 /** From here on, a wait is said in words. */
 private const val SLOW_MILLIS = 1000L
 private const val SHOWN_ANYWAY_MILLIS = 3000L
@@ -303,32 +345,60 @@ internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArran
     MainButton("Try again", onAgain)
 }
 
-/** @param modifier where the screen takes the bounds that it shares with its tile on Home. */
+/** How the screen comes and goes. The default is a screen that is simply there. */
+class AppArrival(
+    /** The screen's own way in and out, or null if nothing moves. */
+    val visible: AnimatedVisibilityScope? = null,
+    /** True the first time it opens from its tile on Home. It then grows out of the tile. */
+    val fromTile: Boolean = false,
+    /** True while its tile on Home is what Back leads to. It then shrinks into the tile. */
+    val toTile: Boolean = false,
+)
+
+/**
+ * The tile and the screen share one picture, and only that is seen while one becomes the other. The tile has it at
+ * its very top, so the screen starts with its bar above the edge and lets it come down while it grows. Once it
+ * stands, the page takes the picture's place where it is. On the way back a new picture takes the page's place first.
+ *
+ * @param modifier where the screen takes the bounds that it shares with its tile on Home.
+ */
 @Composable
-fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, model: AppViewModel = hiltViewModel()) {
+fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, arrival: AppArrival = AppArrival(), model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
     // What its tile said, before the first frame, so the bar never stands empty while the screen grows.
     val told = remember(appId) { model.faces.name(appId).orEmpty() }
     val name by model.name.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.known(appId) }
-    // On the way back, on the way to another screen and when the phone's own home screen comes.
+    // On the way to another screen and when the phone's own home screen comes.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.keepPicture() }
     // What the page ends in goes on under the phone's gesture area. Until that is known, it is the sheet it opens on.
     var ground by remember { mutableStateOf<Color?>(null) }
     val below by animateColorAsState(ground ?: LocalPlatformColors.current.sheetInset, Motion.move(), label = "below")
+    val transition = arrival.visible?.transition
+    // A screen further in lies over this one. Nothing shrinks then.
+    val further = navigation.currentBackStackEntryAsState().value?.destination?.hasRoute<AccessRoute>() == true
+    val growing = arrival.fromTile && transition != null && transition.currentState == EnterExitState.PreEnter
+    val shrinking = arrival.toTile && !further && transition?.targetState == EnterExitState.PostExit
+    // The same spring as the bounds, so the bar is down exactly when the screen is whole.
+    val grown = transition?.animateFloat({ Motion.settle() }, "grown") {
+        when (it) {
+            EnterExitState.PreEnter -> if (arrival.fromTile) 0f else 1f
+            EnterExitState.Visible -> 1f
+            EnterExitState.PostExit -> if (arrival.toTile && !further) 0f else 1f
+        }
+    }
+    // What the page shows when the screen starts to go, in the same frame, so the page is never seen shrinking.
+    val left = remember(shrinking) { if (shrinking) model.keepPicture() else null }
+    val dark = isSystemInDarkTheme()
+    val textSize = (LocalDensity.current.fontScale * NORMAL_TEXT).roundToInt()
+    // What its tile shows, from the first frame, so the tile seems to open. Only if the page will look just like it:
+    // otherwise the screen grows as a plain sheet, and nothing has to change places that doesn't fit.
+    val last by produceState(if (arrival.fromTile) model.faces.exact(appId) else null, appId, dark, textSize) {
+        model.lastPicture(appId, dark, textSize)?.let { value = it }
+    }
     Box(modifier.fillMaxSize()) {
-        AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, navigation::back, { navigation.open(AccessRoute(appId)) }, below) {
-            Page(model, appId, { ground = it }) {
-                // What its tile shows, from the first frame and over the whole page, so the tile seems to open.
-                val last by shownPicture(appId, now = { model.faces.picture(appId, it) }) { model.lastPicture(appId, it) }
-                when (val now = last) {
-                    is Shown.Bitmap -> AppPicture(now.image)
-                    // A tile without a picture shows the app's name, and so does this.
-                    Shown.None -> NameFace(name.ifEmpty { told })
-                    // The tile it comes from had no picture either, or it would be here already.
-                    Shown.Loading -> if (told.isNotEmpty()) NameFace(told)
-                }
-            }
+        AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, navigation::back, { navigation.open(AccessRoute(appId)) }, below, grown = { grown?.value ?: 1f }) {
+            Page(model, appId, { ground = it }, growing || shrinking) { (if (shrinking) left else last)?.let { AppPicture(it) } }
         }
     }
 }

@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,7 +60,12 @@ import dev.miniapp.screens.HomeScreen
 import dev.miniapp.screens.HomeState
 import dev.miniapp.screens.HomeTile
 import dev.miniapp.screens.SmallButton
-import dev.miniapp.screens.NameFace
+import dev.miniapp.screens.SavedFace
+import dev.miniapp.platform.data.NORMAL_TEXT
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -102,8 +108,9 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
-    internal suspend fun picture(app: InstalledApp, dark: Boolean): ImageBitmap? = decode {
-        screens.find(app.appId, dark, lastChange(app, gateway.activity(app.appId)))?.inputStream()
+    internal suspend fun picture(app: InstalledApp, dark: Boolean, textSize: Int): TilePicture? {
+        val kept = screens.find(app.appId, dark, lastChange(app, gateway.activity(app.appId)), textSize) ?: return null
+        return decode { kept.file.inputStream() }?.let { TilePicture(it, kept.exact) }
     }
 
     fun answerAboutChanges(allow: Boolean) = changesOff.value.map { it.appId }.let { shown ->
@@ -175,6 +182,8 @@ fun LibraryScreen(
     val known = remember { mutableMapOf<String, BoardApp>() }
     board?.forEach { known[it.app.appId] = it }
     val new = board?.find { it.app.packageId == added }?.app?.appId
+    // The tiles that say in words what is saved, where others show a picture.
+    val inWords = remember { mutableStateMapOf<String, Boolean>() }
     val unknown by add.new.collectAsStateWithLifecycle()
     val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
     // It has been seen once the person leaves.
@@ -182,7 +191,7 @@ fun LibraryScreen(
 
     HomeScreen(
         HomeState(
-            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE) },
+            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE, lineAbove = inWords[it.app.appId] == true) },
             arranging = arranging,
             selected = selected,
             canUndoStep = steps.isNotEmpty(),
@@ -229,36 +238,58 @@ fun LibraryScreen(
         tileMotion = tileMotion,
     ) { id, _ ->
         val here = board.orEmpty().find { it.app.appId == id }
-        (here ?: known[id])?.let { TileArt(it, model, keep = arranging || here == null) }
+        (here ?: known[id])?.let { TileArt(it, model, keep = arranging || here == null) { words -> if (words) inWords[id] = true else inWords.remove(id) } }
     }
     Removing(removal) { selected = null }
     // Without a tile there is nothing to arrange.
     LaunchedEffect(board?.isEmpty()) { if (board?.isEmpty() == true) onArranging(false) }
 }
 
+/** What a tile shows where an app would draw its own. */
+internal enum class Face { NOTHING, PICTURE, WORDS }
+
 /**
- * The app as the person left it. Before that, and once something else has changed it, its name.
+ * A picture of the app as long as one is true: the one that was just read, or while [keep] the one from before. Without
+ * one, the tile says in words what is saved. Until it is known, nothing takes their place for a moment.
+ */
+internal fun face(known: Boolean, picture: Boolean, kept: Boolean, keep: Boolean): Face = when {
+    picture || (kept && keep) -> Face.PICTURE
+    known -> Face.WORDS
+    else -> Face.NOTHING
+}
+
+/**
+ * The app as the person left it. Before that, and once something else has changed it, how much is saved in it: the
+ * name stands below already, and a picture that is no longer true is never shown.
  *
  * @param keep true while tiles are arranged or one fades away. Its picture then stays as it was, because moving or
  * removing a tile is no news about what is in the app, and a tile that turns blank under the finger looks broken.
+ * @param inWords told whether the tile says what is saved in place of a picture.
  */
 @Composable
-private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean) {
+private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWords: (Boolean) -> Unit) {
     val version by model.pictures.collectAsStateWithLifecycle()
     val changes by model.changes.collectAsStateWithLifecycle()
-    val shown by shownPicture(tile.app, version, changes) { model.picture(tile.app, it) }
-    var last by remember { mutableStateOf<ImageBitmap?>(null) }
-    val now = shown
-    LaunchedEffect(now) { if (now is Shown.Bitmap) last = now.image }
-    val kept = last.takeIf { keep }
     val dark = isSystemInDarkTheme()
+    val textSize = (LocalDensity.current.fontScale * NORMAL_TEXT).roundToInt()
+    // While a new one is read, the old one stays.
+    var known by remember { mutableStateOf(false) }
+    val now by produceState<TilePicture?>(null, tile.app, version, changes, dark, textSize) {
+        value = model.picture(tile.app, dark, textSize)
+        known = true
+    }
+    var last by remember { mutableStateOf<TilePicture?>(null) }
+    LaunchedEffect(now) { now?.let { last = it } }
+    val face = face(known, now != null, last != null, keep)
     // Told as soon as it is known, so the app's screen opens on what this tile shows.
-    if (now != Shown.Loading) SideEffect { model.faces.show(tile.app.appId, tile.app.name, dark, (now as? Shown.Bitmap)?.image) }
-    when {
-        now is Shown.Bitmap -> AppPicture(now.image)
-        kept != null -> AppPicture(kept)
-        now == Shown.None -> NameFace(tile.app.name)
-        else -> Unit
+    if (known) SideEffect {
+        model.faces.show(tile.app.appId, tile.app.name, now)
+        inWords(face == Face.WORDS)
+    }
+    when (face) {
+        Face.PICTURE -> (now ?: last)?.let { AppPicture(it.image) }
+        Face.WORDS -> SavedFace(saved(tile.savedItems))
+        Face.NOTHING -> Unit
     }
 }
 
@@ -277,7 +308,9 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
     AnimatedVisibility(
         name != null,
         enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
-        exit = shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeOut(Motion.tap()),
+        // Its room is given up at once, and it fades where it stood. The tiles glide up by themselves, so they are
+        // moved once, and not a second time by a card that shrinks slowly.
+        exit = shrinkVertically(snap(), clip = false) + fadeOut(Motion.tap()),
     ) {
         Panel(Modifier.padding(bottom = Space.XL.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {

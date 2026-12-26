@@ -43,26 +43,35 @@ class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
 }
 
 /**
- * What each tile on Home shows now. An app's screen opens on the same face from its first frame, so the tile seems to
- * open and nothing arrives late. Only used on the main thread. The pictures are not kept alive here: Home holds them
- * while its tiles are there, and the app's screen takes over the one it needs.
+ * An app's last picture on its tile.
+ *
+ * @property exact false if the app's page would look different now, in light or dark or in its text size. What the
+ * picture shows is still true.
+ */
+internal class TilePicture(val image: ImageBitmap, val exact: Boolean)
+
+/**
+ * What each tile on Home shows now. An app's screen opens on the same picture from its first frame, so the tile seems
+ * to open and nothing arrives late. Only used on the main thread. The pictures are not kept alive here: Home holds
+ * them while its tiles are there, and the app's screen takes over the one it needs.
  */
 @Singleton
 class TileFaces @Inject constructor() {
-    private val pictures = HashMap<Pair<String, Boolean>, WeakReference<ImageBitmap>>()
+    private val pictures = HashMap<String, WeakReference<TilePicture>>()
     private val names = HashMap<String, String>()
 
-    /** @param picture null for a tile that shows only the app's name. */
-    internal fun show(appId: String, name: String, dark: Boolean, picture: ImageBitmap?) {
+    /** @param picture null for a tile that says in words what is saved. */
+    internal fun show(appId: String, name: String, picture: TilePicture?) {
         names[appId] = name
-        if (picture == null) pictures.remove(appId to dark) else pictures[appId to dark] = WeakReference(picture)
+        if (picture == null) pictures.remove(appId) else pictures[appId] = WeakReference(picture)
     }
 
-    internal fun picture(appId: String, dark: Boolean): ImageBitmap? = pictures[appId to dark]?.get()
+    /** The picture on the app's tile, if the app's page will look just like it. Only that one can grow into the page. */
+    internal fun exact(appId: String): ImageBitmap? = pictures[appId]?.get()?.takeIf { it.exact }?.image
     internal fun name(appId: String): String? = names[appId]
 
     internal fun keepOnly(appIds: Set<String>) {
-        pictures.keys.retainAll { it.first in appIds }
+        pictures.keys.retainAll(appIds)
         names.keys.retainAll(appIds)
     }
 }

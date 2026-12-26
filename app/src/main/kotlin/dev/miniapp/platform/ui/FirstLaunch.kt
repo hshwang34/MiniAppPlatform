@@ -144,7 +144,8 @@ fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?
     BackHandler(state.back() != null, model::back)
     Column {
         FirstBar(
-            when (state.step) { FirstStep.ARRIVE -> 1; FirstStep.GAP -> 3; else -> 2 }, 3, onLeave,
+            // "Make it" is the last part, whether it was reached by a tap on an idea or by the person's own words.
+            when (state.step) { FirstStep.ARRIVE -> 1; FirstStep.GAP, FirstStep.IDEA -> 3; else -> 2 }, 3, onLeave,
             out = if (state.added) "To Home" else "Skip",
         )
         if (state.pieces.isEmpty()) {

@@ -34,6 +34,8 @@ import dev.miniapp.core.visibleText
 import dev.miniapp.platform.ui.DropObscuredTouches
 import dev.miniapp.platform.ui.SheetHandle
 import dev.miniapp.design.Heading
+import androidx.compose.ui.Alignment
+import dev.miniapp.screens.Tool
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
@@ -104,7 +106,7 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, from, catalog, name, verb) }
+            ) { Contents(plan, from, catalog, name, verb, onClose) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
                 // The title names the app. The choice is felt here, and the new tile is felt when it lands.
@@ -127,11 +129,15 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
 
 /** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
-private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String) {
+private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String, onClose: () -> Unit) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
-        Heading("$verb $name?")
+        // As every sheet that asks: the question, and a way out beside it. It does what "Not now" does.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Heading("$verb $name?", Modifier.weight(1f))
+            Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
+        }
         Support(
             when (val old = plan.replaces) {
                 null -> "New app from $from. Version $version."

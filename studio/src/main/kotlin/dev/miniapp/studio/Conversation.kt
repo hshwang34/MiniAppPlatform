@@ -218,7 +218,7 @@ internal val Project.status: String
         }
     }
 
-private const val INSTALLED = "Installed. Open to change it"
+private const val INSTALLED = "Installed"
 private const val ALREADY_THERE = "Already on this phone"
 
 /** The newest version is on the phone, or one that keeps it from being installed, and nothing waits for the person. */

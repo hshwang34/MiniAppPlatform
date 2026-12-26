@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,7 +58,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -87,6 +93,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -99,7 +106,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onPair: () -> Unit) {
     val connection = studio.connection(projectKey)
     if (connection == null) {
-        Frame("New app", onBack) {
+        Frame(NEW_APP, onBack) {
             Text("This version can't connect to a computer, so it can't make apps.", Modifier.padding(Space.L.dp))
         }
         return
@@ -141,7 +148,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     BackHandler(closer) { look.isCloser = false }
     Frame(
         // The same name as in the list of chats: the app's once it has one, and the person's first words until then.
-        project.title,
+        // Before anything is sent, words that wait in the field are right below and are not said twice.
+        if (conversation.items.isEmpty()) NEW_APP else project.title,
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
             if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
@@ -171,49 +179,101 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         // What the person asked for with a tap, until the next card decides again. Large text leaves room for little else.
         var asked by rememberSaveable(small) { mutableStateOf<Boolean?>(null) }
         val slim = !beside && (asked ?: (small || density.fontScale >= LARGE_TEXT))
+        // Upright, the one large screen lies over the drawings and the talk and fades in, once its picture is there.
+        // What is under it stays drawn until it covers everything, so no frame in between is empty.
+        val large = closer && !beside
+        val still = reducedMotion()
+        val cover = remember { Animatable(if (large) 1f else 0f) }
+        var pictured by remember { mutableStateOf(false) }
+        LaunchedEffect(large) {
+            if (large) withTimeoutOrNull(PICTURE_WAIT) { snapshotFlow { pictured }.first { it } }
+            val to = if (large) 1f else 0f
+            if (still) cover.snapTo(to) else cover.animateTo(to, Motion.move())
+            if (!large) pictured = false
+        }
+        val covered by remember { derivedStateOf { cover.value >= 1f } }
+        val covers by remember { derivedStateOf { cover.value > 0f } }
+        // Under the large screen there is nothing to see, to tap or to read aloud.
+        val under = !large || !covered
         val drawing: @Composable ColumnScope.() -> Unit = {
             if (shown != null) {
-                if (closer) Closer(shown, model, look)
+                if (closer && beside) Closer(shown, model, look)
                 // Its own ground, above the talk, so that nothing of the talk shows around the drawings.
-                else if (!onlyTalk) Settling(slim, Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background)) {
+                else if (!onlyTalk && under) Settling(slim, Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background)) {
                     if (slim) DraftStrip(shown, model) { asked = false }
                     else Column { DraftAtTheTop(shown, conversation.drafts, model, look, typing) }
                 }
             }
         }
-        if (!beside) drawing()
-        // The field is always at the same place in here, so nothing takes the focus from it.
-        Row(if (closer && !beside) Modifier else Modifier.weight(1f)) {
-            if (beside && shown != null && !onlyTalk) Column(
-                if (closer) Modifier.weight(1f) else Modifier.weight(1f).verticalScroll(rememberScrollState()), content = drawing,
-            )
-            Column(Modifier.weight(1f)) {
-                if (!closer || beside) Thread(model, project, conversation, install, look, Modifier.weight(1f))
-                if (conversation.working != null) Working(conversation, model::stop)
-                Composer(
-                    model, dictation, conversation, project.draft.photos, scripted, onPair,
-                    hint = when {
-                        conversation.items.isEmpty() -> START_HINT
-                        shown?.part != null -> "Say what to change about it"
-                        shown != null && !shown.isNewest -> "Say what to change in drawing ${shown.number}"
-                        conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
-                        conversation.open is BuilderEvent.Similar -> "Or say what yours should do"
-                        conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
-                        shown != null && conversation.canWrite -> "Say what to change"
-                        else -> "Reply or change something"
-                    },
-                    // On a phone on its side, a little more space would push the words out of the field.
-                    modifier = Modifier.padding(horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp),
-                    about = shown?.takeIf { it.part != null || !it.isNewest }?.let { { AboutWords(it, look) } },
-                    // There would be nobody to answer.
-                    canWrite = !project.isUsedUp,
-                ) { model.send(shown?.about(closer)) }
+        // How high the message field is with what stands on it. The large screen ends where that begins.
+        var field by remember { mutableIntStateOf(0) }
+        // Beside the large screen, the line for a part has its room in the message box before a part is tapped.
+        val partRoom = closer && !shown?.screen?.parts.isNullOrEmpty()
+        // The box takes a moment to grow by that line, and to give it back. The large screen has its final height from
+        // its first frame and keeps it on its way out, so the drawing in it never changes size while it fades.
+        val line = with(density) { dev.miniapp.design.Size.TOUCH.dp.roundToPx() }
+        val grows = large && partRoom && shown?.part == null && shown?.isNewest == true
+        val held = remember(large) { Snapshot.withoutReadObservation { field } + if (grows) line else 0 }
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize()) {
+                if (!beside) drawing()
+                // The field is always at the same place in here, so nothing takes the focus from it.
+                Row(Modifier.weight(1f)) {
+                    if (beside && shown != null && !onlyTalk) Column(
+                        if (closer) Modifier.weight(1f) else Modifier.weight(1f).verticalScroll(rememberScrollState()), content = drawing,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        if (under) Thread(model, project, conversation, install, look, Modifier.weight(1f))
+                        else Spacer(Modifier.weight(1f))
+                        Column(Modifier.onSizeChanged { field = it.height }) {
+                            if (conversation.working != null) Working(conversation, model::stop)
+                            Composer(
+                                model, dictation, conversation, project.draft.photos, scripted, onPair,
+                                hint = when {
+                                    conversation.items.isEmpty() -> START_HINT
+                                    shown?.part != null -> "Say what to change about it"
+                                    shown != null && !shown.isNewest -> "Say what to change in drawing ${shown.number}"
+                                    conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
+                                    conversation.open is BuilderEvent.Similar -> "Or say what yours should do"
+                                    conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
+                                    shown != null && conversation.canWrite -> "Say what to change"
+                                    else -> "Reply or change something"
+                                },
+                                // On a phone on its side, a little more space would push the words out of the field.
+                                modifier = Modifier.padding(horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp),
+                                about = shown?.takeIf { it.part != null || !it.isNewest || partRoom }?.let { { AboutWords(it, look, large = closer) } },
+                                // There would be nobody to answer.
+                                canWrite = !project.isUsedUp,
+                                // An empty chat is for writing, so the keyboard is there. A chat with words in it is for reading.
+                                writesFirst = conversation.items.isEmpty(),
+                            ) { model.send(shown?.about(closer)) }
+                        }
+                    }
+                }
             }
+            if ((large || covers) && shown != null) Column(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val height = (constraints.maxHeight - maxOf(field, held)).coerceAtLeast(0)
+                        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
+                    .graphicsLayer { alpha = cover.value }
+                    .background(MaterialTheme.colorScheme.background)
+                    // A touch beside the drawing doesn't reach the talk under it.
+                    .pointerInput(Unit) { },
+            ) { Closer(shown, model, look) { pictured = true } }
         }
     }
 }
 
 internal const val START_HINT = "An app that…"
+
+/** The top bar of a chat in which nothing has been sent. */
+private const val NEW_APP = "New app"
+
+/** How long the large drawing waits for its picture before it comes in without it, in milliseconds. */
+private const val PICTURE_WAIT = 300L
 
 /** Said once on a screen, wherever the answers come from a stand-in. */
 internal const val DEMO_NOTE = "Demo. Answers are prepared."
@@ -301,6 +361,16 @@ private fun Thread(
             items = total
         }
     }
+    // A card at the end that changes its height, as one does that closes after a choice or turns into the installed app,
+    // has no new item for the scroll above to go to. A talk that rested at its end is measured from its end again, in
+    // the same frame, so the card never stands cut off or leaves older words in its place for a moment.
+    val rested = remember { Rested() }
+    if (opened && count > 0 && count == rested.count && (conversation !== rested.conversation || install != rested.install) &&
+        !finger && Snapshot.withoutReadObservation { !list.canScrollForward && !list.isScrollInProgress }
+    ) list.requestScrollToItem(count)
+    rested.count = count
+    rested.conversation = conversation
+    rested.install = install
     val still = reducedMotion()
     // Words that were already here appear at once when the person comes back.
     var read by rememberSaveable { mutableIntStateOf(project.lastEventId) }
@@ -359,6 +429,13 @@ private fun Thread(
         // Scrolling here shows the end of the last card, however tall it is.
         if (count > 0) item("end") { Spacer(Modifier.height(1.dp)) }
     }
+}
+
+/** What the talk showed when it was last put together. Not state: it only tells one change from the next. */
+private class Rested {
+    var count = 0
+    var conversation: Conversation? = null
+    var install: InstallState? = null
 }
 
 /** Longer than the keyboard takes to leave, in milliseconds. */

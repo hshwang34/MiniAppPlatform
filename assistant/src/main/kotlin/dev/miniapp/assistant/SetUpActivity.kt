@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import dev.miniapp.assistant.door.PhoneAnswers
 import dev.miniapp.assistant.door.PhoneState
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
@@ -113,7 +114,7 @@ class SetUpActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SetUp() = Frame("MiniApps Assistant") { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
+    private fun SetUp() = Frame("MiniApps Assistant", onBack = ::finish) { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
         Step(
             "Open it from any app",
             if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
@@ -136,11 +137,15 @@ class SetUpActivity : ComponentActivity() {
             val canAnswer = phone?.canAnswer == true
             Choice(
                 WhoAnswers.PHONE,
-                "No computer is needed, and nothing is sent anywhere. It takes longer and makes more mistakes." +
-                    if (phone != null && !canAnswer) " It can't answer yet. The files it needs are missing or broken. Use your computer for now." else "",
+                // One sentence each. While it can't be chosen, the reason is what matters.
+                when (phone?.answers) {
+                    PhoneAnswers.MISSING -> "It isn't set up on this phone yet."
+                    PhoneAnswers.DAMAGED -> "Its files on this phone are damaged."
+                    else -> "Nothing leaves the phone, but it is slower and makes more mistakes."
+                },
                 enabled = canAnswer,
             )
-            Choice(WhoAnswers.COMPUTER, "The assistant runs there. It can use a cloud service.")
+            Choice(WhoAnswers.COMPUTER, "It can use a cloud service.")
         }
     }
 
@@ -169,9 +174,9 @@ class SetUpActivity : ComponentActivity() {
         }
         Step(
             "Connect to your computer",
-            "The assistant runs there. It shows an address and a pairing code when it starts. What you type or say, and what " +
-                "it reads from apps you allowed, goes to that computer." +
-                if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices. That means this computer." else "",
+            "The assistant runs there and shows an address and a pairing code. What you type or say, and what it reads " +
+                "from apps you allowed, goes to that computer." +
+                if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices: that is this computer." else "",
         ) {
             var address by rememberSaveable { mutableStateOf(computer.address) }
             var code by rememberSaveable { mutableStateOf("") }

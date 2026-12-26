@@ -95,7 +95,7 @@ class MakingChatTest {
     @Test
     fun nothingIsBuiltBeforeBuildItAndNothingInstalledWithoutThePlatform() = with(chat()) {
         toTheDrawing()
-        waitFor("My guess. Tell me if it's different.")
+        waitFor("Tell me if a guess is wrong.")
         tap("Finish")
         waitFor("Shall I build it?")
         assertEquals("asking for the check isn't something the person said", 1, events().count { it is BuilderEvent.Said && it.from == BuilderEvent.Speaker.PERSON })

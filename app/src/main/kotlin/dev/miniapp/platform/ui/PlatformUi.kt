@@ -68,7 +68,6 @@ import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.design.Space
-import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.playground.IDEAS
@@ -157,7 +156,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
     var studioMissing by rememberSaveable { mutableStateOf(false) }
     // What just happened, in a few words. It is told above the bar, whichever screen is left to tell it.
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
-    val still = reducedMotion()
+    val still = motionOff()
     // A place that is on its way in while another screen is still the current one: a back gesture uncovers it before
     // it is let go. Its bar belongs to it from then on, and leaves again if the gesture is given up.
     var coming by remember { mutableStateOf<Place?>(null) }
@@ -200,7 +199,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                         LibraryScreen(
                             navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) },
                             // No tile grows into a screen that a request opens.
-                            tileMotion = { if (direct != null && navigation.currentBackStackEntry?.id == direct) Modifier else shared.appBounds(it, visible, still) },
+                            tileMotion = { if (still || direct != null && navigation.currentBackStackEntry?.id == direct) Modifier else shared.appBounds(it, visible) },
                         )
                     }
                     composable<PlaygroundRoute> {
@@ -224,7 +223,20 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                         val asked = it.id == direct
                         if (asked) Asked(shown) { direct = null }
                         val appId = it.toRoute<AppRoute>().appId
-                        AppScreen(appId, navigation, if (asked) Modifier else shared.appBounds(appId, this, still, above = true))
+                        val model: AppViewModel = hiltViewModel()
+                        // It grows out of its tile the first time only. Coming back from a screen further in, it is
+                        // just there. Kept with the screen, which is drawn anew each time it comes back.
+                        var seen by rememberSaveable { mutableStateOf(false) }
+                        val first = remember { !seen }
+                        LaunchedEffect(Unit) { seen = true }
+                        val home = remember { navigation.previousBackStackEntry?.destination?.hasRoute<LibraryRoute>() == true }
+                        // Whether it starts as the picture that its tile shows.
+                        val picture = remember { model.faces.exact(appId) != null }
+                        val grows = !asked && !still
+                        AppScreen(
+                            appId, navigation, if (grows) shared.appBounds(appId, this, above = true, cut = picture) else Modifier,
+                            AppArrival(this, fromTile = grows && first && home, toTile = grows && home), model,
+                        )
                     }
                     composable<AccessRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
@@ -246,12 +258,12 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             }
             NavHost(
                 navigation, graph,
-                // With animations turned off in Android, these end at once. The two for going back also follow the back
-                // gesture, which can turn around at any point.
-                enterTransition = { if (targetState.id == direct) EnterTransition.None else arriving(back = false) },
-                exitTransition = { if (targetState.id == direct) ExitTransition.None else leaving(back = false) },
-                popEnterTransition = { arriving(back = true) },
-                popExitTransition = { leaving(back = true) },
+                // With animations turned off in Android, a screen is there at once: these would run their time all the
+                // same. The two for going back also follow the back gesture, which can turn around at any point.
+                enterTransition = { if (still || targetState.id == direct) EnterTransition.None else arriving(back = false) },
+                exitTransition = { if (still || targetState.id == direct) ExitTransition.None else leaving(back = false) },
+                popEnterTransition = { if (still) EnterTransition.None else arriving(back = true) },
+                popExitTransition = { if (still) ExitTransition.None else leaving(back = true) },
             )
         }
         val here = navigation.currentBackStackEntryAsState().value?.destination
@@ -415,21 +427,24 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.leaving(back: Bool
 /**
  * Put on a tile and on its app's screen, it lets one grow into the other and shrink back, also under a back gesture.
  * What is inside is scaled and never measured again on the way, because a page can't be laid out for every frame.
- * The app's bar is part of what grows, and fades in with it.
  * Without a tile to come from, as from a shortcut, the app only fades in.
  *
+ * The two never fade through each other while they differ in size, or every word would show twice. The screen lies
+ * over its tile from the first frame, as the same picture in the same place. On the way back it stays whole until it
+ * is as small as the tile, and only then gives way to it.
+ *
  * @param above true for the app, which lies over its tile while both are there.
+ * @param cut true if the app starts as the picture that its tile shows. Otherwise it starts as a plain sheet, which
+ * fades in over the tile.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun SharedTransitionScope.appBounds(appId: String, visible: AnimatedVisibilityScope, still: Boolean, above: Boolean = false): Modifier =
-    if (still) Modifier else Modifier.sharedBounds(
+private fun SharedTransitionScope.appBounds(appId: String, visible: AnimatedVisibilityScope, above: Boolean = false, cut: Boolean = false): Modifier =
+    Modifier.sharedBounds(
         rememberSharedContentState("app:$appId"), visible,
-        // On the way in, the tile is gone before the app can be read, so the two never show as doubled words. On
-        // the way back the app stays whole over its tile until it is nearly there, and only then fades. The tile is
-        // all there under it by then. So a slow back gesture never shows the words of both through each other.
-        enter = if (above) fadeIn(Motion.move(MotionMillis.TAP / 2)) else fadeIn(Motion.tap()),
-        exit = fadeOut(Motion.tap(if (above) MotionMillis.MOVE else 0)),
+        enter = if (above && cut) EnterTransition.None else fadeIn(Motion.tap()),
+        // The tile goes once the app covers it.
+        exit = fadeOut(Motion.tap(if (above) MotionMillis.MOVE + MotionMillis.TAP else MotionMillis.TAP)),
         boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
         resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
         zIndexInOverlay = if (above) 1f else 0f,

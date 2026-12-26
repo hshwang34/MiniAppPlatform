@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,6 +93,9 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
     val looking = state.query.isNotBlank()
     val scroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    // A tap on what was found ends the typing. The field lets go too, or the keyboard would be back with the screen.
+    fun done() { focus.clearFocus(); keyboard?.hide() }
     // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
     LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     // The last result can come up over the keyboard.
@@ -99,7 +103,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
         top()
         if (state.ready.isNotEmpty()) {
             if (looking) Section("Ready to try", first = true)
-            Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { actions.open(app.id) }) { art(app.id) } }
+            Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { done(); actions.open(app.id) }) { art(app.id) } }
         }
         if (state.ideas.isNotEmpty()) {
             Section("Ideas to make", first = state.ready.isEmpty())
@@ -110,7 +114,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
                     repeat(columns) { column ->
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
                             state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
-                                Column(Modifier.tappable("See the idea") { actions.pick(idea) }) {
+                                Column(Modifier.tappable("See the idea") { done(); actions.pick(idea) }) {
                                     Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
                                     Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
                                     Support(idea.tagline)
@@ -126,7 +130,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
             val words = state.query.trim()
             TextAndAction(
                 Modifier.fillMaxWidth().padding(top = if (found == 0) 0.dp else Space.XL.dp),
-                action = { SmallButton("Make ${inQuotes(words)}", { actions.make(words) }, "Make an app from “$words”") },
+                action = { SmallButton("Make ${inQuotes(words)}", { done(); actions.make(words) }, "Make an app from “$words”") },
             ) {
                 // Told when the results change, because they are below what was typed.
                 Text(
@@ -251,13 +255,14 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
 }
 
 /**
- * What a tile shows before there is a picture of its app: the app's name, as large as a title. Nothing in it looks
- * like something that is still loading, because nothing is.
+ * What a tile shows while there is no true picture of its app: how much is saved in it, as large as a title. The
+ * app's name stands below the tile already. Nothing in it looks like something that is still loading, because nothing
+ * is. A screen reader hears the same words from the tile itself.
  */
 @Composable
-fun NameFace(name: String) = Box(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet).clearAndSetSemantics { }) {
+fun SavedFace(line: String) = Box(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet).clearAndSetSemantics { }) {
     Text(
-        name, Modifier.padding(Space.L.dp), LocalPlatformColors.current.ink,
+        line, Modifier.padding(Space.L.dp), LocalPlatformColors.current.ink,
         style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
     )
 }
