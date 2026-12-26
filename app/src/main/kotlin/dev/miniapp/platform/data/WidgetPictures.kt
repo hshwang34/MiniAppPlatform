@@ -27,6 +27,8 @@ import kotlinx.coroutines.withContext
  * @property date the local day, because a widget may say "today".
  * @property textSize in percent of the normal one.
  * @property wide the size the page was told. [width] and [height] are the picture's, in pixels.
+ * @property where what shows the picture, if not the app's tile on Home: a widget on the phone's home screen has a
+ * size of its own, and its picture must not take the place of the tile's.
  */
 data class WidgetKey(
     val appId: String,
@@ -38,16 +40,17 @@ data class WidgetKey(
     val wide: Boolean,
     val width: Int,
     val height: Int,
+    val where: String = "",
 ) {
     /** One tile's picture in light or in dark. Only one is kept for each. */
-    internal val place get() = "${if (wide) "wide" else "small"}-${if (dark) "dark" else "light"}"
+    internal val place get() = "$where${if (wide) "wide" else "small"}-${if (dark) "dark" else "light"}"
 
     /** The same for every picture that shows the same saved items in the same version of the app. */
     val state get() = Triple(appId, revision, stamp)
 
     internal val fileName: String
         get() {
-            val all = listOf(appId, revision, stamp, date, dark, textSize, wide, width, height).joinToString("\u0000")
+            val all = listOf(appId, revision, stamp, date, dark, textSize, wide, width, height, where).joinToString("\u0000")
             val hash = MessageDigest.getInstance("SHA-256").digest(all.encodeToByteArray())
             return place + "-" + hash.take(16).joinToString("") { "%02x".format(it) }
         }

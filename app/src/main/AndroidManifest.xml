@@ -99,6 +99,27 @@
             </intent-filter>
         </receiver>
 
+        <!-- A mini-app's widget on the phone's home screen. Only Android sends to it, and it shows a picture the
+             app drew earlier. It runs in the main process, which has no internet. -->
+        <receiver
+            android:name=".homewidget.HomeWidgetReceiver"
+            android:exported="false"
+            android:label="@string/home_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info" />
+        </receiver>
+
+        <!-- Asks which app a new widget shows. Android opens it for the home screen. -->
+        <activity
+            android:name=".homewidget.HomeWidgetPickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
+
         <service
             android:name=".install.StudioDoorService"
             android:exported="false" />

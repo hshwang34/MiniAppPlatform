@@ -2,6 +2,12 @@
 <resources>
     <string name="app_name">MiniApps</string>
     <color name="icon_background">#23424A</color>
+    <color name="home_widget_ground">#FFFFFF</color>
+    <color name="home_widget_ink">#000000</color>
+    <string name="home_widget_name">An app\'s widget</string>
+    <string name="home_widget_about">Shows one of your apps, as it is now.</string>
+    <string name="home_widget_choose">Choose an app</string>
+    <string name="home_widget_removed">This app was removed</string>
     <style name="Theme.Platform" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>

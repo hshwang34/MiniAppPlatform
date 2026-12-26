@@ -50,8 +50,8 @@ class WidgetQueue(
     private val rest: () -> Unit = {},
     private val limitMillis: Long = LIMIT_MILLIS,
 ) {
-    private data class Tile(val appId: String, val wide: Boolean)
-    private val WidgetKey.tile get() = Tile(appId, wide)
+    private data class Tile(val appId: String, val wide: Boolean, val where: String)
+    private val WidgetKey.tile get() = Tile(appId, wide, where)
 
     private val waiting = ArrayDeque<WidgetKey>()
     private var drawing: WidgetKey? = null

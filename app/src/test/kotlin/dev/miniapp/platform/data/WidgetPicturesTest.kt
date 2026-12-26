@@ -71,6 +71,22 @@ class WidgetPicturesTest {
     }
 
     @Test
+    fun aWidgetOnTheHomeScreenKeepsItsOwnPictureBesideTheTiles() = runTest {
+        val home = key.copy(width = 446, height = 357, where = "home7-")
+        keep(key, "tile")
+        keep(home, "home")
+        keep(home.copy(where = "home71-"), "another")
+        assertEquals("tile" to true, shown(key))
+        assertEquals("home" to true, shown(home))
+        assertEquals(3, files())
+        // Its next picture replaces only its own.
+        keep(home.copy(stamp = "s2"), "newer")
+        assertEquals("tile" to true, shown(key))
+        assertEquals("newer" to false, shown(home))
+        assertEquals(3, files())
+    }
+
+    @Test
     fun theSameKeyDrawnAgainReplacesThePicture() = runTest {
         keep(key, "first")
         keep(key, "again")
