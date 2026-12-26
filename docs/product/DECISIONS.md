@@ -1205,3 +1205,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Decided by the lead after the owner's complaint. "Not finished yet" became "Drafts".
 
 **Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-100: An app's widget can go on the phone's home screen, as a picture that opens the app
+
+**Status:** Proposed · **Date:** 2026-12-26
+
+**Context:** The owner asked to use the apps' widgets on the Android home screen too, not only on Home inside MiniApps.
+
+- **One Android widget of MiniApps: the person picks an app, and it shows the picture that app's widget draws** (recommended): Nothing of a mini-app runs on the home screen, and no new process or permission. While MiniApps is closed, a new day or dark mode shows only when Android asks, about twice an hour
+- A widget built from Android's own views for each app: Could have real buttons, but an app could only use shapes the platform knows
+- Shortcuts only, as before: Opens the app but shows nothing
+
+**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save from the home screen are not built: they would need actions that an app declares and the platform draws, and they would end the rule that a widget never saves. The unit tests pass. It has not run in an emulator or on a phone.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)
