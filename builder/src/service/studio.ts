@@ -634,7 +634,6 @@ export class Studio {
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
       if (preview) return preview(entry);
-      if (refused(entry, report.plan)) return;
       if (report.outcome === 'declined') {
         this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
         // Neither an app that was turned away nor its half-finished files are a place to go on from.
@@ -642,6 +641,7 @@ export class Studio {
         delete next.fix;
         return stop(entry, 'declined', report.message);
       }
+      if (refused(entry, report.plan)) return;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
       if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
         next.attempt = next.runs;

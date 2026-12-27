@@ -36,17 +36,21 @@ export const planParts = (request: string, photos: Uint8Array[] = []): Part[] =>
   material('What is about to be built:', request), ...photos.map((photo): Part => ({ picture: Buffer.from(photo), type: 'image/jpeg' })),
 ];
 
-const MOST_PICTURES = 8;
+/** The checks take at most four. */
+const MOST_SHOTS = 8;
+/** More picture files than this are refused, so that none is left out of the check. */
+export const MOST_PICTURE_FILES = 30;
 /** A finished app, whole. The rules for code see to it that it isn't too long to be read. */
 export function appParts({ request, source, shots }: { request: string; source: Source; shots: Shot[] }): Part[] {
   const texts = [...source].filter(([path]) => isText(path) && !path.startsWith(KIT)).map(([path, bytes]) => `=== ${path}\n${bytes.toString()}`);
   return [
     material('What was asked for:', middleOut(request)), material('The app that was made:', texts.join('\n\n')),
-    ...shots.slice(0, MOST_PICTURES).flatMap(({ name, png }): Part[] => [material('A picture of this screen:', name), { picture: Buffer.from(png), type: 'image/png' }]),
+    ...shots.slice(0, MOST_SHOTS).flatMap(({ name, png }): Part[] => [material('A picture of this screen:', name), { picture: Buffer.from(png), type: 'image/png' }]),
     // What nobody sees in a picture of the app, its own picture files, is shown too.
-    ...[...source].flatMap(([path, bytes]): Part[] => (TYPE[ending(path)] ? [material('A picture file in it:', path), { picture: bytes, type: TYPE[ending(path)]! }] : [])).slice(0, 2 * MOST_PICTURES),
+    ...[...source].flatMap(([path, bytes]): Part[] => (TYPE[ending(path)] ? [material('A picture file in it:', path), { picture: bytes, type: TYPE[ending(path)]! }] : [])),
   ];
 }
 const ending = (path: string) => path.split('.').at(-1)!;
+export const isPicture = (path: string) => TYPE[ending(path)] !== undefined;
 export const isText = (path: string) => /\.(?:json|tsx?|css|svg)$/.test(path);
 const TYPE: Record<string, 'image/png' | 'image/jpeg' | 'image/webp' | undefined> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };

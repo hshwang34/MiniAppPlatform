@@ -55,7 +55,7 @@ try {
   const guard = new AiGuard(ai, model);
   const only = values.only?.split(',');
   const chosen = QUERIES.filter((q: Query) => !only || only.includes(q.id));
-  const folder = join(home, `${new Date().toISOString().slice(0, 16).replaceAll(':', '-')}-${model.replace(/\W+/g, '-')}`);
+  const folder = join(home, `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}-${model.replace(/\W+/g, '-')}`);
   await mkdir(folder, { recursive: true, mode: 0o700 });
   console.log(`${chosen.length} requests${values.apps ? ' and the apps' : ''} with ${model}, at most $${limitUsd}. Kept in ${folder}\n`);
 

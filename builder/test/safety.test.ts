@@ -6,14 +6,16 @@ import { join } from 'node:path';
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Round } from '../src/agent/scripted.ts';
 import { Ai } from '../src/ai/ai.ts';
+import { AppBrowser } from '../src/browser/browser.ts';
 import type { Checked, Checker } from '../src/checks.ts';
+import { FakeGateway } from '../src/gateway/fake.ts';
 import { describeApp } from '../src/manifest.ts';
 import { instructions } from '../src/kit.ts';
 import { designerRules } from '../src/mockup/looks.ts';
 import { scriptedDesigner } from '../src/mockup/scripted.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { AiGuard, refusal, safetyModel, Unchecked, UNCHECKED, type Guard, type Stage, type Verdict } from '../src/safety/guard.ts';
-import { appParts, wordsParts } from '../src/safety/material.ts';
+import { appParts, MOST_PICTURE_FILES, wordsParts } from '../src/safety/material.ts';
 import { HARMS, safetyText } from '../src/safety/policy.ts';
 import { QUERIES, type Query } from '../src/safety/queries.ts';
 import { unsafeCode } from '../src/safety/rules.ts';
@@ -145,10 +147,38 @@ test('hidden typing and autofill for secrets are refused without any AI', () => 
     ['src/App.tsx', '<input autoComplete="cc-number" />'], ['src/App.tsx', '<input autoComplete="section-a billing cc-csc" />'], ['src/App.tsx', "<input autoComplete='one-time-code' />"], ['src/App.tsx', '<input autoComplete="current-password" />'],
     ['src/App.tsx', "style={{ WebkitTextSecurity: 'disc' }}"], ['src/look.css', '.a { -webkit-text-security: disc }'],
   ] as const) assert.equal(unsafeCode(files({ [path]: code })).length, 1, code);
+  // The same words in a spelling that the browser reads and a plain search doesn't.
+  for (const [path, code] of [
+    ['src/App.tsx', "el.type = 'pass\\u0077ord'"], ['src/App.tsx', "el.type = 'pass\\x77ord'"], ['src/App.tsx', "el.type = 'pass\\u{77}ord'"], ['src/look.css', '.a { -webkit-text-securit\\79 : disc }'],
+  ] as const) assert.equal(unsafeCode(files({ [path]: code })).length, 1, code);
   for (const code of ['<label>Library card number<input /></label>', '<p>Never write your password here</p>', "const title = 'Password game night'", '<input type="text" autoComplete="off" />', "type Kind = 'word'"]) {
     assert.deepEqual(unsafeCode(files({ 'src/App.tsx': code })), [], code);
   }
   assert.match(unsafeCode(files({ 'src/App.tsx': `//${'x'.repeat(400_000)}` }))[0]!, /more than/);
+});
+
+test('an app with more pictures than the check is shown is refused, and every other picture is shown', () => {
+  const pictures = (count: number) => files(Object.fromEntries(Array.from({ length: count }, (_, i) => [`src/p${i}.png`, 'x'])));
+  const shown = appParts({ request: 'Books', source: pictures(MOST_PICTURE_FILES), shots: [] }).filter((part) => typeof part !== 'string');
+  assert.equal(shown.length, MOST_PICTURE_FILES);
+  assert.deepEqual(unsafeCode(pictures(MOST_PICTURE_FILES)), []);
+  assert.match(unsafeCode(pictures(MOST_PICTURE_FILES + 1))[0]!, /pictures/);
+});
+
+test('a field that hides what is typed is found on the screen, however the code spells it', async () => {
+  const browser = await AppBrowser.launch();
+  try {
+    const gateway = new FakeGateway({ formatVersion: 1, id: 'a', name: 'A', version: '1', versionCode: 1, access: [], dataTypes: [], tools: [] });
+    const see = async (body: string) => {
+      const web = new Map([['index.html', Buffer.from(`<!doctype html><body>${body}</body>`)], ['a.css', Buffer.from('.dots { -webkit-text-security: disc }')]]);
+      const page = await browser.open(web, gateway.openScreen(), { now: '2026-07-15T08:00:00', zone: 'UTC' });
+      await page.close();
+      return page.problems.filter((p) => /hides what is typed|fill in/.test(p)).length;
+    };
+    assert.deepEqual([await see('<input type="text">'), await see('<input type="password">'), await see('<input autocomplete="cc-number">'), await see('<link rel="stylesheet" href="a.css"><input class="dots">')], [0, 1, 1, 1]);
+  } finally {
+    await browser.close();
+  }
 });
 
 // The build.
@@ -210,7 +240,8 @@ async function studio(t: TestContext, own: Guard, designing = true) {
   const home = await tempFolder(t);
   const store = await Store.open(join(home, 'studio')), versions = new Versions(join(home, 'apps'));
   const heard: string[] = [], logs: string[] = [];
-  const agent = new ScriptedAgent(() => ({ act: async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); } }));
+  const now: { next?: Round['act'] } = {};
+  const agent = new ScriptedAgent(() => ({ act: async (h) => { if (now.next) return now.next(h); await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); } }));
   const s = new Studio({
     store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: await template(), guard: own, log: (line) => void logs.push(line),
     sign: async () => assert.fail('nothing is signed here'),
@@ -232,7 +263,7 @@ async function studio(t: TestContext, own: Guard, designing = true) {
     throw new Error('still running');
   };
   return {
-    heard, logs, agent, done,
+    heard, logs, agent, done, set next(act: Round['act']) { now.next = act; },
     async say(text: string) { if (id) await s.message(id, { requestId: requestId(), text }); else id = (await s.start({ requestId: requestId(), text })).projectId; return done(); },
     async ready() { await s.ready(id, { requestId: requestId() }); return done(); },
     async pick(choice: string) { await s.choose(id, { requestId: requestId(), eventId: store.get(id).project.openEventId!, choice }); return done(); },
@@ -270,6 +301,21 @@ test('a build that is refused says why, and its files are not taken up again', a
   const entry = await s.pick('build'), last = entry.events.at(-1)!;
   assert.ok(last.type === 'stopped' && last.reason === 'declined', JSON.stringify(last));
   assert.deepEqual([entry.work.held, entry.work.attempt], [undefined, undefined]);
+});
+
+test('when the builder declines, the files of an earlier try are not taken up again', async (t) => {
+  let down = true;
+  const s = await studio(t, guard((stage) => (stage === 'app' && down ? new Unchecked(0) : undefined)).own);
+  for (const text of ['Books', 'Just me', 'List first']) await s.say(text);
+  await s.ready();
+  assert.equal((await s.pick('build')).work.attempt, 1);
+  down = false;
+  s.next = async (h) => { await h.call('decline', { reason: 'This would spy on someone.' }); await new Promise(() => {}); };
+  await s.ready();
+  const entry = await s.pick('build'), last = entry.events.at(-1)!;
+  assert.ok(last.type === 'stopped' && last.reason === 'declined', JSON.stringify(last));
+  assert.deepEqual([entry.work.attempt, entry.work.fix], [undefined, undefined]);
+  assert.match(s.logs.join(), /builder declined/);
 });
 
 test('when the check fails after a build, the finished files are kept for the next try', async (t) => {
