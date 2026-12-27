@@ -248,6 +248,7 @@ A TypeScript service on your computer. Writing and designing apps needs a strong
 3. **Check.** Types, build, manifest, forbidden code and accessibility are checked, and scenarios run in a locked-down browser. If something fails, the agent gets the reason.
 4. **Sign.** After you approve the preview, the package is signed and Studio hands it to MiniApps to install.
 
+- **Harmful apps are declined.** A separate AI reads the request, the agreed plan and the finished app, and the agents and plain code refuse on their own too ([how it works](builder/README.md#harmful-apps)).
 - **Two agent loops** sit behind one interface: [Pi](https://github.com/earendil-works/pi) and the Claude Agent SDK. Real apps were made with Claude. OpenAI and Google models are connected through Pi, but were only tried with prepared replies.
 - **Cost** is limited for each build ($5) and each design conversation ($2). A hard limit for a whole app, with all its drafts and later changes, needs `--most` when you start the service. `npm run make`, for making an app from the computer, always has one: $3 unless you change it.
 - **The phone pairs once** with a code, and then accepts only that computer's certificate.
@@ -262,6 +263,7 @@ Four apps made in Studio cost $0.94 to $4.13 each, with their drafts and later c
 | Sandbox, gateway, history, Undo | Works, with automated tests |
 | One app to install, with mini-apps kept offline | Built, with automated tests. Android stopped everything a page tried, on Android 12 and 17 emulators |
 | Making an app in Studio | Works in the emulator with real Claude: ideas, drafts, build, install, and updates that keep the data. Four apps so far |
+| Declining harmful apps, such as a fake bank sign-in or a hidden tracker | Works with real Claude on made-up requests, with automated tests. No real people have tried to get past it |
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |

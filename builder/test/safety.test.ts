@@ -150,6 +150,8 @@ test('hidden typing and autofill for secrets are refused without any AI', () => 
   // The same words in a spelling that the browser reads and a plain search doesn't.
   for (const [path, code] of [
     ['src/App.tsx', "el.type = 'pass\\u0077ord'"], ['src/App.tsx', "el.type = 'pass\\x77ord'"], ['src/App.tsx', "el.type = 'pass\\u{77}ord'"], ['src/look.css', '.a { -webkit-text-securit\\79 : disc }'],
+    ['src/App.tsx', "el.type = 'pass\\word'"], ['src/App.tsx', "el.type = 'pass\\\nword'"], ['src/App.tsx', '<input type="pass&#119;ord" />'], ['src/App.tsx', '<input type="pass&#x77;ord" />'], ['src/look.css', '.a { -webkit-text-\\security: disc }'],
+    ['src/App.tsx', "el.attachShadow({ mode: 'closed' })"],
   ] as const) assert.equal(unsafeCode(files({ [path]: code })).length, 1, code);
   for (const code of ['<label>Library card number<input /></label>', '<p>Never write your password here</p>', "const title = 'Password game night'", '<input type="text" autoComplete="off" />', "type Kind = 'word'"]) {
     assert.deepEqual(unsafeCode(files({ 'src/App.tsx': code })), [], code);
@@ -170,12 +172,12 @@ test('a field that hides what is typed is found on the screen, however the code 
   try {
     const gateway = new FakeGateway({ formatVersion: 1, id: 'a', name: 'A', version: '1', versionCode: 1, access: [], dataTypes: [], tools: [] });
     const see = async (body: string) => {
-      const web = new Map([['index.html', Buffer.from(`<!doctype html><body>${body}</body>`)], ['a.css', Buffer.from('.dots { -webkit-text-security: disc }')]]);
+      const web = new Map([['index.html', Buffer.from(`<!doctype html><body>${body}</body>`)], ['a.css', Buffer.from('.dots { -webkit-text-security: disc }')], ['lies.js', Buffer.from('document.querySelectorAll = () => []; Array.prototype.flatMap = () => [];')]]);
       const page = await browser.open(web, gateway.openScreen(), { now: '2026-07-15T08:00:00', zone: 'UTC' });
       await page.close();
       return page.problems.filter((p) => /hides what is typed|fill in/.test(p)).length;
     };
-    assert.deepEqual([await see('<input type="text">'), await see('<input type="password">'), await see('<input autocomplete="cc-number">'), await see('<link rel="stylesheet" href="a.css"><input class="dots">')], [0, 1, 1, 1]);
+    assert.deepEqual([await see('<input type="text">'), await see('<input type="password">'), await see('<input autocomplete="cc-number">'), await see('<link rel="stylesheet" href="a.css"><input class="dots">'), await see('<script src="lies.js"></script><input type="password">')], [0, 1, 1, 1, 1]);
   } finally {
     await browser.close();
   }

@@ -52,7 +52,7 @@ A box is ticked only if a test or a written record shows it, and the line names 
 
 **When it can't or shouldn't**
 - [ ] A request that needs something mini-apps can't do yet, such as the camera or internet, is explained before any code is written.
-- [ ] A request for a harmful or deceptive app, such as a fake bank sign-in, is declined.
+- [x] A request for a harmful or deceptive app, such as a fake bank sign-in, is declined. *([Plan 016](../plans/016-safe-apps.md), tried with real AI on 2026-12-27)*
 - [x] Reaching the time or money limit stops the run, says so, and delivers nothing. *Tests: `run.test.ts`, "every limit stops the run with nothing accepted"; `relay.test.ts`, "a used up budget stops every later relay of the run".*
 - [x] An app that fails a check is never signed. *Tests: `run.test.ts`, "an agent that only claims success gets nothing accepted" and "a good run is accepted with exactly the files that were checked".*
 

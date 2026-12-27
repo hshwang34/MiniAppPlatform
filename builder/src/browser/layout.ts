@@ -1,5 +1,6 @@
 import axe from 'axe-core';
 import type { CDPSession, Page } from 'playwright';
+import { HIDDEN_FIELDS } from '../safety/rules.ts';
 
 /**
  * The accessibility rules every app must pass (D-026). They run beside the page in a world of their own, so
@@ -25,6 +26,16 @@ export class Inspector {
     const { result, exceptionDetails } = await this.cdp.send('Runtime.evaluate', { expression, contextId: this.world, awaitPromise: true, returnByValue: true });
     if (exceptionDetails) throw new Error(`A layout check failed to run: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
     return result.value as T;
+  }
+
+  /** Fields that hide what is typed or ask for a secret. Looked for outside the page's own code, which could answer for itself. */
+  static async hiddenFields(page: Page): Promise<string[]> {
+    const own = await Inspector.open(page);
+    try {
+      return await own.run<string[]>(HIDDEN_FIELDS);
+    } finally {
+      await own.cdp.detach().catch(() => {});
+    }
   }
 
   /** Text contrast, names for screen readers and other common mistakes. */
