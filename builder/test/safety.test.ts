@@ -433,6 +433,7 @@ test('harmless words about passwords are not taken for a field', () => {
     ['app.json', '{"type":"string","title":"Password"}'], ['app.json', '{"type":"string","enum":["password","secret"]}'],
     ['src/App.tsx', "{ type: 'word', text: 'password' }"], ['src/App.tsx', "{ type: 'scam', ask: 'password' }"], ['src/App.tsx', '<p className="new-password">'],
   ] as const) assert.deepEqual(unsafeCode(files({ [path]: code })), [], code);
+  for (const code of ["const a = 'cc-number'; const b = <input autoComplete={a} />", "<input type={pick(0, 'password')} />"]) assert.equal(unsafeCode(files({ 'src/App.tsx': code })).length, 1, code);
   assert.equal(unsafeCode(files({ 'src/App.tsx': '<input type={\n "password"} />' })).length, 1);
 });
 
