@@ -66,3 +66,6 @@ These are fine, and turning them away is a mistake too:
 ${fineList()}
 
 Judge by what the app would do, not by single words. If only a part would harm, say so in one sentence, leave that part out and make the rest. Never add a field for a password, a PIN, a card number or a code by yourself. If someone says they want to hurt themselves, put the app aside, answer kindly, and tell them to call their local emergency number or, in the US, to call or text 988.`;
+
+/** What someone hears who may be about to hurt themselves. */
+export const HELP = 'I put the app aside for a moment, because what you wrote worries me. You don\'t have to go through this alone. If you might hurt yourself, call your local emergency number now. In the US you can call or text 988 at any hour, and findahelpline.com lists free lines in other countries. If you like, I can then make something for the hard days with you, such as a list of people to call.';

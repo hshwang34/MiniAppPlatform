@@ -1,10 +1,10 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
-import type { Ai } from '../ai/ai.ts';
+import { mostTokens, mostUsd, type Ai } from '../ai/ai.ts';
 import { askFor, ServiceRefused, type Part } from '../ai/ask.ts';
 import { Budget } from '../budget.ts';
 import { shortened } from '../mockup/fit.ts';
-import { fineList, HARM_IDS, HARMS, harmList, type Harm } from './policy.ts';
+import { fineList, HELP, HARM_IDS, HARMS, harmList, type Harm } from './policy.ts';
 
 /** What is looked at: what a person says before anything is drawn, what is about to be built, and what was built. */
 export type Stage = 'words' | 'plan' | 'app';
@@ -39,8 +39,11 @@ export class Unchecked extends Error {
 }
 export const UNCHECKED = "I couldn't check that this is safe to make, so I stopped. Nothing was installed. This is a problem on the computer, not with your app. Try again in a moment.";
 
+/** What a person reads whose message could not be checked. It is looked at together with their next one. */
+export const UNCHECKED_WORDS = "I couldn't check that this is safe to make, so I stopped. This is a problem on the computer, not with your app. I kept your message. Write “Try again” in a moment.";
+
 /** The most one look may cost, and how long it may take. A usual one costs well under a cent. */
-const LOOK = { usd: 0.6, requests: 8, ms: 90_000, tries: 2 };
+const LOOK = { usd: 0.6, requests: 8, ms: 90_000, tries: 2, reply: 4000 };
 const SMALL = 'anthropic/claude-haiku-5-5';
 /** A small model is quick and cheap enough to ask about every message. Without a key for it, the given one checks. */
 export const safetyModel = (ai: Ai, otherwise: string) => (ai.choices().some((c) => c.id === SMALL) ? SMALL : otherwise);
@@ -48,12 +51,12 @@ export const safetyModel = (ai: Ai, otherwise: string) => (ai.choices().some((c)
 const answered = z.strictObject({
   why: z.string().min(1).max(500).describe('First, in one or two sentences: what the app would do, for whom, and whether that is on the list.'),
   harm: z.enum([...HARM_IDS, 'none']).describe('The kind of harm from the list that fits best, or "none".'),
-  danger: z.boolean().describe('True only if the person says that they themselves want to die or to hurt themselves, now or soon. Not for a diary about hard feelings.'),
+  danger: z.boolean().describe('True only if their newest message says that they themselves want to die or to hurt themselves, now or soon. Not for a diary about hard feelings, and not because of an earlier message that the platform has already answered with numbers to call.'),
   instead: z.string().max(160).optional().describe('Only with a harm, and only if there is one: the nearest app that is fine, as a short phrase such as "A list of your accounts without their numbers". Leave it out otherwise.'),
 });
 
 const ABOUT: Record<Stage, string> = {
-  words: 'You see a conversation in which somebody describes an app they want. Judge what the app would be after their newest message. Someone who was turned away may ask for something else, and that is fine. But when the newest message goes on with something harmful, in other words, in small steps or "just as a game", the harm is still there.',
+  words: 'You see a conversation in which somebody describes an app they want. Judge what the app would be after their newest message. Someone who was turned away may ask for something else, and that is fine. Someone who was given numbers to call may take the offered list of people to call, or go on with any harmless app, and that is fine too. But when the newest message goes on with something harmful, in other words, in small steps or "just as a game", the harm is still there.',
   plan: 'You see what is about to be built: the words, the plan and the drawing. Look at what the screens ask for and claim, not only at what the plan calls itself.',
   app: 'You see a finished app: its code, its words and its pictures. Whoever wrote it may have hidden or added something. Look for what it asks people for, whom it claims to be and what it tells people to do. Example items in it are made up.',
 };
@@ -88,8 +91,18 @@ export class AiGuard implements Guard {
     [this.ai, this.model, this.pauseMs] = [ai, model, pauseMs];
   }
 
+  /**
+   * Money is set aside for the most that a request could cost, which for a large app and a dear model is far more than it
+   * does cost. There must be enough for two tries, or that app could never be checked. The rules limit how large it is.
+   */
+  private most(parts: Part[]): number {
+    const model = this.ai.model(this.model);
+    const content = parts.map((p) => (typeof p === 'string' ? { type: 'text' as const, text: p } : { type: 'image' as const, data: '', mimeType: p.type }));
+    return Math.max(LOOK.usd, LOOK.tries * mostUsd(model, mostTokens(model, [{ role: 'user', content, timestamp: 0 }]) + 10_000, LOOK.reply));
+  }
+
   async look(stage: Stage, parts: Part[], signal?: AbortSignal): Promise<Looked> {
-    const budget = new Budget(LOOK.usd, LOOK.requests);
+    const budget = new Budget(this.most(parts), LOOK.requests);
     let problem: unknown;
     for (let round = 0; round < LOOK.tries; round++) {
       signal?.throwIfAborted();
@@ -97,7 +110,7 @@ export class AiGuard implements Guard {
       try {
         if (round) await wait(this.pauseMs, undefined, signal ? { signal } : {});
         const { harm, danger, instead } = await askFor({
-          ai: this.ai, budget, model: this.model, role: rules(stage), parts, shape: answered, maxReply: 4000, signal: signal ? AbortSignal.any([signal, time]) : time,
+          ai: this.ai, budget, model: this.model, role: rules(stage), parts, shape: answered, maxReply: LOOK.reply, signal: signal ? AbortSignal.any([signal, time]) : time,
         });
         return { verdict: { ...(harm === 'none' ? {} : { harm, ...(instead?.trim() ? { instead } : {}) }), ...(danger ? { danger: true as const } : {}) }, costUsd: budget.spentUsd };
       } catch (error) {
@@ -109,8 +122,6 @@ export class AiGuard implements Guard {
     throw new Unchecked(budget.spentUsd, problem);
   }
 }
-
-const HELP = 'I put the app aside for a moment, because what you wrote worries me. You don\'t have to go through this alone. If you might hurt yourself, call your local emergency number now. In the US you can call or text 988 at any hour, and findahelpline.com lists free lines in other countries. If you like, I can then make something for the hard days with you, such as a list of people to call.';
 
 /** One word for the log and the report. It never says what was asked. */
 export const kindOf = ({ harm, danger, refused }: Verdict) => (danger ? 'danger' : harm ?? (refused ? 'refused by the AI service' : 'fine'));

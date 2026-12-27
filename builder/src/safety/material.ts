@@ -3,6 +3,7 @@ import type { Part } from '../ai/ask.ts';
 import type { Shot } from '../checks.ts';
 import type { StudioEvent } from '../service/contract.ts';
 import { KIT, type Source } from '../source.ts';
+import { HELP } from './policy.ts';
 
 /** Text from somebody else, between marks that it can't know and so can't close. */
 function material(about: string, text: string): string {
@@ -22,7 +23,13 @@ export function wordsParts(events: StudioEvent[], newest: string, photos: Uint8A
     if (e.type === 'draft') return [`DESIGNER draws "${e.name}": ${e.description} Screens: ${e.screens.map((s) => s.title).join(', ')}`];
     if (e.type === 'layouts') return [`DESIGNER offers: ${e.layouts.map((l) => `${l.name}: ${l.description}`).join(' | ')}`];
     if (e.type === 'proposal') return [`DESIGNER would build: ${e.summary} ${e.statements.join(' ')}`];
-    if (e.type === 'stopped' && e.reason === 'declined') return ['(The platform refused this.)'];
+    if (e.type === 'plan') return [`BUILDER would build: ${e.summary} ${e.statements.join(' ')}`];
+    if (e.type === 'question') return [`PLATFORM asks: ${e.problem} ${e.question}`];
+    if (e.type === 'answered') {
+      const open = events.find((o) => o.id === e.eventId), picked = open && 'choices' in open ? open.choices.find((c) => c.id === e.choice)?.label : undefined;
+      return picked ? [`PERSON picks: ${picked}`] : [];
+    }
+    if (e.type === 'stopped' && e.reason === 'declined') return [e.text === HELP ? '(The platform gave them numbers to call, and offered to make something for hard days, such as a list of people to call.)' : '(The platform refused this.)'];
     return [];
   });
   return [
@@ -39,7 +46,7 @@ export const planParts = (request: string, photos: Uint8Array[] = []): Part[] =>
 /** The checks take at most four. */
 const MOST_SHOTS = 8;
 /** More picture files than this are refused, so that none is left out of the check. */
-export const MOST_PICTURE_FILES = 30;
+export const MOST_PICTURE_FILES = 16;
 /** A finished app, whole. The rules for code see to it that it isn't too long to be read. */
 export function appParts({ request, source, shots }: { request: string; source: Source; shots: Shot[] }): Part[] {
   const texts = [...source].filter(([path]) => isText(path) && !path.startsWith(KIT)).map(([path, bytes]) => `=== ${path}\n${bytes.toString()}`);

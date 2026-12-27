@@ -85,6 +85,8 @@ interface Talk {
   photos?: string[];
   /** Only the press of a button, which asks for nothing. */
   ready?: boolean;
+  /** Led to something that was refused, so it is not passed on to a build. */
+  left?: boolean;
 }
 type Drawn = Awaited<ReturnType<typeof drawScreens>>;
 /** What the search for similar apps brought. It runs once for each new app. */
@@ -320,7 +322,7 @@ export class MockupChat {
   /** What the person said on the way to the version in front, from one place in the talk to another. */
   private wishes(start: number, end?: number): Talk[] {
     const counts = this.onTheWay();
-    return this.talk.slice(start, end).filter((t) => t.who === 'person' && !t.ready && counts(t));
+    return this.talk.slice(start, end).filter((t) => t.who === 'person' && !t.ready && !t.left && counts(t));
   }
 
   /** Tells whether words belong to the version in front. Words about one of several drafts shown together belong to all of them. */
@@ -352,6 +354,12 @@ export class MockupChat {
   delivered(number: number, from: string) {
     const submit = this.submits.findLast((s) => s.from === from), app = submit?.app ?? this.versions.find((v) => v.id === from)?.app;
     this.built = { number, from, said: submit?.said ?? this.talk.length, ...(app ? { app } : {}) };
+    this.submits = [];
+  }
+
+  /** What was said so far led to something that may not be made. The next build must not ask for it again. */
+  leave() {
+    for (const t of this.talk) if (t.who === 'person') t.left = true;
     this.submits = [];
   }
 

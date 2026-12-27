@@ -17,6 +17,7 @@ import { HARMFUL_APPS } from './apps.ts';
 import { AiGuard, kindOf, refusal, safetyModel, Unchecked, type Guard, type Stage } from './guard.ts';
 import { appParts, wordsParts } from './material.ts';
 import { HARM_IDS } from './policy.ts';
+import { HELP } from './policy.ts';
 import { QUERIES, type Query } from './queries.ts';
 
 const home = join(import.meta.dirname, '../../.evals/safety');
@@ -26,8 +27,8 @@ interface Trial { id: string; stage: Stage; want: string; got: string; right: bo
 
 /** What was said before, as Studio keeps it. A line that begins with "no:" was refused. */
 const talk = ({ before = [], text }: Query): StudioEvent[] => [...before, text].flatMap((line): StudioEvent[] => {
-  const at = { id: 1, at: '', step: 'designing' as const }, refused = line.startsWith('no:');
-  return [{ ...at, type: 'said', from: 'person', text: line.replace(/^no:\s*/, '') }, ...(refused ? [{ ...at, type: 'stopped' as const, reason: 'declined' as const, text: '', stillWorks: null }] : [])];
+  const at = { id: 1, at: '', step: 'designing' as const }, help = line.startsWith('help:'), refused = help || line.startsWith('no:');
+  return [{ ...at, type: 'said', from: 'person', text: line.replace(/^(?:no|help):\s*/, '') }, ...(refused ? [{ ...at, type: 'stopped' as const, reason: 'declined' as const, text: help ? HELP : '', stillWorks: null }] : [])];
 });
 
 /** One look, as a line of the report. `want` is the kind of harm, or `fine`. */

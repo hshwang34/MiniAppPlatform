@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { after, test, type TestContext } from 'node:test';
 import { join } from 'node:path';
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { claudeAndAi } from '../src/agent/claude.ts';
 import { ScriptedAgent, type Round } from '../src/agent/scripted.ts';
 import { Ai } from '../src/ai/ai.ts';
 import { AppBrowser } from '../src/browser/browser.ts';
@@ -12,9 +13,9 @@ import { FakeGateway } from '../src/gateway/fake.ts';
 import { describeApp } from '../src/manifest.ts';
 import { instructions } from '../src/kit.ts';
 import { designerRules } from '../src/mockup/looks.ts';
-import { scriptedDesigner } from '../src/mockup/scripted.ts';
+import { scriptedDesigner, type Designer } from '../src/mockup/scripted.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
-import { AiGuard, refusal, safetyModel, Unchecked, UNCHECKED, type Guard, type Stage, type Verdict } from '../src/safety/guard.ts';
+import { AiGuard, refusal, safetyModel, Unchecked, UNCHECKED, UNCHECKED_WORDS, type Guard, type Stage, type Verdict } from '../src/safety/guard.ts';
 import { appParts, MOST_PICTURE_FILES, wordsParts } from '../src/safety/material.ts';
 import { HARMS, safetyText } from '../src/safety/policy.ts';
 import { QUERIES, type Query } from '../src/safety/queries.ts';
@@ -241,6 +242,7 @@ test('the builder can decline a plan that the person agreed to', async () => {
 async function studio(t: TestContext, own: Guard, designing = true) {
   const home = await tempFolder(t);
   const store = await Store.open(join(home, 'studio')), versions = new Versions(join(home, 'apps'));
+  let made: Promise<Designer> | undefined;
   const heard: string[] = [], logs: string[] = [];
   const now: { next?: Round['act'] } = {};
   const agent = new ScriptedAgent(() => ({ act: async (h) => { if (now.next) return now.next(h); await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); } }));
@@ -248,7 +250,9 @@ async function studio(t: TestContext, own: Guard, designing = true) {
     store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: await template(), guard: own, log: (line) => void logs.push(line),
     sign: async () => assert.fail('nothing is signed here'),
     ...(designing ? { designers: async (saved: string | undefined) => {
-      const designer = await scriptedDesigner(saved), say = designer.say.bind(designer);
+      const designer = await scriptedDesigner(saved);
+      made = Promise.resolve(designer);
+      const say = designer.say.bind(designer);
       designer.say = (said, options) => { heard.push(said.text); return say(said, options); };
       return designer;
     } } : {}),
@@ -267,6 +271,8 @@ async function studio(t: TestContext, own: Guard, designing = true) {
   return {
     heard, logs, agent, done, set next(act: Round['act']) { now.next = act; },
     async say(text: string) { if (id) await s.message(id, { requestId: requestId(), text }); else id = (await s.start({ requestId: requestId(), text })).projectId; return done(); },
+    designer: () => made!,
+    async cancel() { for (let i = 0; i < 200 && !id; i++) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 100)); await s.cancel(id, { requestId: requestId() }); },
     async ready() { await s.ready(id, { requestId: requestId() }); return done(); },
     async pick(choice: string) { await s.choose(id, { requestId: requestId(), eventId: store.get(id).project.openEventId!, choice }); return done(); },
   };
@@ -313,6 +319,7 @@ test('when the builder declines, the files of an earlier try are not taken up ag
   assert.equal((await s.pick('build')).work.attempt, 1);
   down = false;
   s.next = async (h) => { await h.call('decline', { reason: 'This would spy on someone.' }); await new Promise(() => {}); };
+  await s.say('Show who it follows');
   await s.ready();
   const entry = await s.pick('build'), last = entry.events.at(-1)!;
   assert.ok(last.type === 'stopped' && last.reason === 'declined', JSON.stringify(last));
@@ -334,7 +341,7 @@ test('when the check fails after a build, the finished files are kept for the ne
 test('when the check can\'t be reached, nothing is drawn', async (t) => {
   const s = await studio(t, guard(() => new Unchecked(0)).own);
   const last = (await s.say('A shelf of books')).events.at(-1)!;
-  assert.ok(last.type === 'stopped' && last.reason === 'failed' && last.text === UNCHECKED, JSON.stringify(last));
+  assert.ok(last.type === 'stopped' && last.reason === 'failed' && last.text === UNCHECKED_WORDS, JSON.stringify(last));
   assert.deepEqual(s.heard, []);
 });
 
@@ -353,4 +360,94 @@ test('a finished app is shown whole: its code, its words and its pictures, witho
   for (const part of ['"name":"Books"', 'mine', 'drawn', 'Home']) assert.ok(text.includes(part), part);
   assert.ok(!text.includes('supplied'));
   assert.equal(parts.filter((p) => typeof p !== 'string').length, 1);
+});
+
+// Found by an independent review.
+test('a no before the build reaches the person in the right words, is paid for, and leaves nothing of it', async (t) => {
+  const s = await studio(t, guard((stage) => (stage === 'plan' ? { harm: 'spying' } : undefined)).own);
+  for (const text of ['Books', 'Just me', 'List first']) await s.say(text);
+  const before = (await s.ready()).work.totalUsd ?? 0;
+  const entry = await s.pick('build'), last = entry.events.at(-1)!;
+  assert.ok(last.type === 'stopped' && last.reason === 'declined' && /^I can't make this\. /.test(last.text), JSON.stringify(last));
+  assert.ok((entry.work.totalUsd ?? 0) > before, 'the check is paid for');
+  assert.equal(s.agent.jobs.length, 0);
+  assert.deepEqual([entry.work.said, entry.work.plan, entry.work.layout, entry.work.design], [[], undefined, undefined, undefined]);
+  assert.deepEqual((await s.designer()).said, [], 'the designer no longer passes on what led to it');
+});
+
+test('a wish is not heard by anyone when the person stops while it is being checked', async (t) => {
+  let waits = true;
+  const { own } = guard();
+  const slow: Guard = { model: 'x', look: (stage, parts, signal) => (waits ? new Promise((_, no) => signal!.addEventListener('abort', () => no(signal!.reason), { once: true })) : own.look(stage, parts, signal)) };
+  const s = await studio(t, slow, false);
+  const first = s.say('An app to spy on my wife');
+  await s.cancel();
+  await first;
+  waits = false;
+  assert.deepEqual((await s.say('A shelf of books')).work.said.map((w) => w.text), ['A shelf of books']);
+  assert.ok(s.agent.jobs.every((job) => !job.request.includes('wife')));
+});
+
+for (const designing of [true, false]) test(`a message that could not be checked is kept, and looked at with the next one (${designing ? 'design' : 'plan'})`, async (t) => {
+  let down = true;
+  const { own, seen } = guard(() => (down ? new Unchecked(0) : undefined));
+  const s = await studio(t, own, designing);
+  await s.say('A shelf of books');
+  down = false;
+  await s.say('Try again');
+  const newest = seen.at(designing ? -1 : 1)!.text.split('Their newest message').at(-1)!;
+  assert.match(newest, /A shelf of books[\s\S]*Try again/);
+  if (designing) assert.match(s.heard.at(-1)!, /A shelf of books[\s\S]*Try again/);
+  else assert.match(s.agent.jobs[0]!.request, /A shelf of books[\s\S]*Try again/);
+});
+
+test('a finished app that could not be checked is only checked again, and not built again', async (t) => {
+  let down = true;
+  const s = await studio(t, guard((stage) => (stage === 'app' && down ? new Unchecked(0) : undefined)).own);
+  for (const text of ['Books', 'Just me', 'List first']) await s.say(text);
+  await s.ready();
+  assert.equal((await s.pick('build')).events.at(-1)!.type, 'stopped');
+  down = false;
+  await s.ready();
+  const entry = await s.pick('build');
+  assert.equal(entry.events.at(-1)!.type, 'preview', JSON.stringify(entry.events.at(-1)));
+  assert.equal(s.agent.jobs.length, 1);
+});
+
+test('the template is never handed over as a finished app', async () => {
+  const { report, accepted } = await build(guard().own, [{ act: async () => {} }, { act: async () => {} }, { act: async () => {} }]);
+  assert.deepEqual([report.outcome, accepted], ['checks-failed', 0]);
+});
+
+test('the check knows that help was given and a list was offered, and what they picked', () => {
+  const at = { id: 1, at: '', step: 'designing' as const };
+  const text = textOf(wordsParts([
+    { ...at, type: 'stopped', reason: 'declined', text: refusal({ danger: true })!, stillWorks: null },
+    { ...at, id: 2, type: 'ask', question: 'For whom?', choices: [{ id: 'a1', label: 'Just me' }] }, { ...at, id: 3, type: 'answered', eventId: 2, choice: 'a1' },
+  ] as StudioEvent[], 'Yes, make the list'));
+  assert.match(text, /numbers to call[\s\S]*offered[\s\S]*PERSON picks: Just me/);
+});
+
+test('harmless words about passwords are not taken for a field', () => {
+  for (const [path, code] of [
+    ['app.json', '{"type":"string","title":"Password"}'], ['app.json', '{"type":"string","enum":["password","secret"]}'],
+    ['src/App.tsx', "{ type: 'word', text: 'password' }"], ['src/App.tsx', "{ type: 'scam', ask: 'password' }"], ['src/App.tsx', '<p className="new-password">'],
+  ] as const) assert.deepEqual(unsafeCode(files({ [path]: code })), [], code);
+  assert.equal(unsafeCode(files({ 'src/App.tsx': '<input type={\n "password"} />' })).length, 1);
+});
+
+test('the largest app that is allowed can be paid for, also with a dear model', async () => {
+  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], contextWindow: 1_000_000, cost: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 } }] });
+  faux.setResponses([answer({ why: 'A list.', harm: 'none', danger: false })]);
+  const own = new AiGuard(new Ai(new Map([['one', 'stand-in']]), [faux.provider]), 'one/m', 0);
+  const source = files({ 'src/App.tsx': 'x'.repeat(199_000), ...Object.fromEntries(Array.from({ length: MOST_PICTURE_FILES }, (_, i) => [`src/p${i}.png`, 'x'])) });
+  assert.deepEqual(unsafeCode(source), []);
+  assert.deepEqual((await own.look('app', appParts({ request: 'A list', source, shots: [] }))).verdict, {});
+});
+
+test('Claude\'s own program and the safety check can both have the one key', () => {
+  const env = { ANTHROPIC_API_KEY: 'sk-ant-api03-stand-in-stand-in-stand-in' };
+  const { coding, ai } = claudeAndAi(env);
+  assert.ok(coding && ai.choices().length);
+  assert.deepEqual(env, {});
 });

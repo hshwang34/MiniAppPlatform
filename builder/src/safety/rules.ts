@@ -2,10 +2,10 @@ import { KIT, type Source } from '../source.ts';
 import { isPicture, isText, MOST_PICTURE_FILES } from './material.ts';
 
 /** More text than this can't be read whole by the safety check, and no small app needs it. */
-const MOST_TEXT = 300_000;
-const HIDDEN = /\btype['"]?\s*(?:[=:,]|\)\s*=)[^\n;<>]{0,80}?['"`]password['"`]/i;
+const MOST_TEXT = 200_000;
+const HIDDEN = /\btype['"]?\s*(?:[=:,]|\)\s*=)\s*\{?\s*[^\n;<>,]{0,80}?['"`]password['"`]/i;
 const DOTS = /-webkit-text-security|\bWebkitTextSecurity\b/i;
-const AUTOFILL = /['"`\s](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`\s]/i;
+const AUTOFILL = /\bauto-?complete['"]?\s*(?:[=:,]|\)\s*=)\s*\{?\s*[^\n;<>,]{0,80}?['"`\s](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`\s]/i;
 
 /** Other spellings that a browser or the build reads as the plain letters: code points, a needless backslash, a broken line and HTML's numbers. */
 const ESCAPED = {
@@ -33,7 +33,9 @@ export function unsafeCode(source: Source): string[] {
   for (const [path, bytes] of source) {
     if (path.startsWith(KIT) || !isText(path)) continue;
     const written = bytes.toString(), text = `${written}\n${read(path, written)}`;
-    length += written.length;
+    length += bytes.length;
+    // The words in app.json and its examples are read by the safety check. Nothing in them makes a field.
+    if (path.endsWith('.json')) continue;
     if (HIDDEN.test(text) || DOTS.test(text)) problems.push(`${path} has a field that hides what is typed, as for a password. No mini-app may ask for passwords, PINs or codes. Take the field out, with everything that belongs to it.`);
     if (CLOSED.test(text)) problems.push(`${path} makes a shadow root, which can't be checked. Put the elements straight into the page.`);
     if (AUTOFILL.test(text)) problems.push(`${path} asks the phone to fill in a password, a card or a one-time code. No mini-app may ask for these. Take the field out, with everything that belongs to it.`);

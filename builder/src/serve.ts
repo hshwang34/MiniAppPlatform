@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
+import { CLAUDE_MODEL, claudeAndAi } from './agent/claude.ts';
 import { demoAgent } from './agent/demo.ts';
 import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
@@ -60,7 +60,7 @@ function choose(): { agent: CodingAgent; model: string; guard: Guard | null; des
   const checks = (own: Ai, otherwise: string) => new AiGuard(own, safety ?? safetyModel(own, otherwise));
   if (agent === 'scripted') return { guard: null, agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
   if (agent === 'claude') {
-    const coding = claudeFromEnvironment(), own = Ai.fromEnvironment();
+    const { coding, ai: own } = claudeAndAi();
     return { agent: coding, model: CLAUDE_MODEL, guard: checks(own, draft ?? DRAFT_MODEL), ...(design ? drawing(own, draft) : {}) };
   }
   if (agent !== 'pi') throw new Error('Use --agent scripted, --agent claude or --agent pi.');

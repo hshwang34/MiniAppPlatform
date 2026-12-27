@@ -81,6 +81,8 @@ export interface RunOptions {
   checker: Checker;
   /** Looks at what is to be built and at the finished app, and can stop both. `null` only where no person's words are built. */
   guard: Guard | null;
+  /** `start` passed every check before. `same`: nothing new was asked since, so it may be handed over as it is. */
+  finished?: 'same' | 'more';
   /** Files that the agent may not change, such as the design the person agreed to. They are put back before every check. */
   kept?: Source;
   /** True when this changes an app the person already has. */
@@ -227,7 +229,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
-      : files === atStart ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      : files === atStart && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
     if (!signal.aborted) last = { files, result };
@@ -316,6 +318,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)], crashed: true });
   };
   try {
+    await mkdir(work); // First, because it is copied at the end whatever happens.
     await mayGoOn('plan', planParts(options.request, options.photos));
     interrupted();
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
@@ -323,7 +326,17 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     let session: string | undefined;
     let agentUsd = 0;
     let before: { files: string | undefined; problems: string } | undefined;
-    for (let round = 0; ; round++) {
+    // It was finished before, and only its safety check is missing. Building it again would only cost more.
+    let whole = false;
+    if (options.finished === 'same' && report.plan) {
+      const result = await check(true);
+      interrupted();
+      if (result.passed && result.app) {
+        await handOver({ ...result, app: result.app }, report.plan, undefined);
+        whole = true;
+      }
+    }
+    for (let round = 0; !whole; round++) {
       const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';

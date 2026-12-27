@@ -1,4 +1,5 @@
 import { refusal, Unchecked, UNCHECKED, type Guard } from '../safety/guard.ts';
+import type { StudioEvent } from '../service/contract.ts';
 import { wordsParts } from '../safety/material.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -43,6 +44,8 @@ export interface Entry {
   /** Names of the same photos, once they can be seen. */
   pictures?: string[];
   problem?: boolean;
+  /** Turned away by the safety check. */
+  declined?: true;
   steps?: string[];
   /** Until something could be seen, and until it was done. */
   firstSeconds?: number;
@@ -202,6 +205,8 @@ export async function startSimulator(options: SimulatorOptions) {
     const stop = new AbortController(), since = Date.now();
     drawing = { since, stop };
     const mine: Entry = { who: 'you', text, ...(about ? { about } : {}), ...(photos.length ? { photos: photos.length } : {}) };
+    // The conversation as Studio keeps it, so that the check judges the same thing here.
+    const before = log.map((e, id): StudioEvent => ({ id, at: '', step: 'designing', ...(e.declined ? { type: 'stopped', reason: 'declined', text: e.text, stillWorks: null } : { type: 'said', from: e.who === 'you' ? 'person' : 'agent', text: e.text }) }));
     log.push(mine);
     tell();
     const seconds = () => Math.round((Date.now() - since) / 100) / 10;
@@ -218,8 +223,12 @@ export async function startSimulator(options: SimulatorOptions) {
         }));
         tell();
       }
-      const no = wantsBuild || !options.guard ? undefined : refusal((await options.guard.look('words', wordsParts([], [...log.filter((e) => e.who === 'you').map((e) => e.text)].join('\n'), clean.map((p) => p.jpeg)), stop.signal)).verdict);
-      if (no) throw new Declined(no);
+      if (options.guard && !wantsBuild) {
+        const { verdict, costUsd } = await options.guard.look('words', wordsParts(before, text, clean.map((p) => p.jpeg)), stop.signal);
+        buildUsd += costUsd;
+        const no = refusal(verdict);
+        if (no) throw new Declined(no);
+      }
       const round = await chat.say({ text: text || (clean.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
         onSay: (words) => { saying = words; tell(); },
@@ -243,9 +252,10 @@ export async function startSimulator(options: SimulatorOptions) {
       // The designer checks first, but the person can always build, even when the designer can't be reached.
       if (wantsBuild && ['limit', 'failed'].includes(round.outcome)) entry.ready = { version: chat.current!.id };
     } catch (error) {
-      const told = error instanceof BadPhoto || error instanceof Declined ? error.message : error instanceof Unchecked ? UNCHECKED : undefined;
+      const told = error instanceof BadPhoto || error instanceof Declined ? error.message : error instanceof Unchecked ? UNCHECKED : stop.signal.aborted ? 'Stopped. Nothing was changed.' : undefined;
+      if (error instanceof Unchecked) buildUsd += error.costUsd;
       if (!told) failed(error);
-      entry = { who: 'ai', text: told ? told : 'Something went wrong. Nothing was changed.', problem: true };
+      entry = { who: 'ai', text: told ? told : 'Something went wrong. Nothing was changed.', problem: true, ...(error instanceof Declined ? { declined: true as const } : {}) };
     }
     log.push(entry);
     drawing = undefined;
