@@ -3,11 +3,11 @@ import { isPicture, isText, MOST_PICTURE_FILES } from './material.ts';
 
 /** More text than this can't be read whole by the safety check, and no small app needs it. */
 const MOST_TEXT = 200_000;
-// Spaces are counted, because without a limit a long run of them would take minutes to search.
-const HIDDEN = /\btype['"]?\s{0,20}(?:[=:,]|\)\s{0,20}=)\s{0,20}\{?\s{0,20}[^\n;<>,]{0,80}?['"`]password['"`]|\btype=\{[^{}<>;]*['"`]password['"`]/i;
+// These read text in which every gap is one character long. A long run of spaces would hide a field, or take minutes to search.
+const HIDDEN = /\btype['"]?\s?(?:[=:,]|\)\s?=)\s?\{?\s?[^\n;<>,]{0,80}?['"`]password['"`]|\btype=\{[^{}<>;]*['"`]password['"`]/i;
 const DOTS = /-webkit-text-security|\bWebkitTextSecurity\b/i;
 /** The names are also refused as a whole string anywhere but in a class name, because they mean nothing else. */
-const AUTOFILL = /\bauto-?complete['"]?\s{0,20}(?:[=:,]|\)\s{0,20}=)\s{0,20}\{?\s{0,20}[^\n;<>,]{0,80}?['"`\s](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`\s]|(?<!\bclass(?:Name)?\s{0,20}[=:]\s{0,20}\{?\s{0,20})['"`](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`]/i;
+const AUTOFILL = /\bauto-?complete['"]?\s?(?:[=:,]|\)\s?=)\s?\{?\s?[^\n;<>,]{0,80}?['"`\s](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`\s]|(?<!\bclass(?:Name)?\s?[=:]\s?\{?\s?)['"`](?:current-password|new-password|one-time-code|cc-(?:name|given-name|additional-name|family-name|number|exp|exp-month|exp-year|csc|type))['"`]/i;
 
 /** Other spellings that a browser or the build reads as the plain letters: code points, a needless backslash, a broken line and HTML's numbers. */
 const ESCAPED = {
@@ -34,7 +34,7 @@ export function unsafeCode(source: Source): string[] {
   let length = 0;
   for (const [path, bytes] of source) {
     if (path.startsWith(KIT) || !isText(path)) continue;
-    const written = bytes.toString(), text = `${written}\n${read(path, written)}`;
+    const written = bytes.toString(), text = `${written}\n${read(path, written)}`.replace(/\s+/g, (gap) => (gap.includes('\n') ? '\n' : ' '));
     length += bytes.length;
     // The words in app.json and its examples are read by the safety check. Nothing in them makes a field.
     if (path.endsWith('.json')) continue;

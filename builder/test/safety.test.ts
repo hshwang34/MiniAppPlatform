@@ -441,6 +441,9 @@ test('long runs of spaces do not hold up the rules', () => {
   const gap = ' '.repeat(60_000), from = Date.now();
   for (const code of [`type=${gap}x`, `autoComplete=${gap}x`, `class${gap}"cc-x"`, `${gap}"cc-number`, `setAttribute('type')${gap}x`]) unsafeCode(files({ 'src/App.tsx': code }));
   assert.ok(Date.now() - from < 1000, `${Date.now() - from} ms`);
+  for (const code of [`<input type${' '.repeat(50)}="password" />`, `<input type=${'\n'.repeat(50)}"password" />`, `<input autoComplete${' '.repeat(50)}="section-a cc-number" />`]) {
+    assert.equal(unsafeCode(files({ 'src/App.tsx': code })).length, 1, 'and nothing hides behind them');
+  }
 });
 
 test('the largest app that is allowed can be paid for, also with a dear model', async () => {
