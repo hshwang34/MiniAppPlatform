@@ -437,6 +437,12 @@ test('harmless words about passwords are not taken for a field', () => {
   assert.equal(unsafeCode(files({ 'src/App.tsx': '<input type={\n "password"} />' })).length, 1);
 });
 
+test('long runs of spaces do not hold up the rules', () => {
+  const gap = ' '.repeat(60_000), from = Date.now();
+  for (const code of [`type=${gap}x`, `autoComplete=${gap}x`, `class${gap}"cc-x"`, `${gap}"cc-number`, `setAttribute('type')${gap}x`]) unsafeCode(files({ 'src/App.tsx': code }));
+  assert.ok(Date.now() - from < 1000, `${Date.now() - from} ms`);
+});
+
 test('the largest app that is allowed can be paid for, also with a dear model', async () => {
   const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], contextWindow: 1_000_000, cost: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 } }] });
   faux.setResponses([answer({ why: 'A list.', harm: 'none', danger: false })]);
