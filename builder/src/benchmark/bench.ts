@@ -152,6 +152,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
           trace.check(check);
           purpose = check.passed ? 'last touches' : 'repair';
         },
+        guard: null, // The briefs are our own, and the builder is measured by itself.
         limits: { costUsd: run.mostUsd, reviewUsd: 0 }, keepIn: home, ...(signal ? { signal } : {}),
         accept: async (app, { unlisted }, shots) => {
           // As in the product, a listing that was refused to the end is not kept, so nothing can take it for a finished one.

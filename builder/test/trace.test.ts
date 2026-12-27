@@ -120,7 +120,7 @@ test('a trace changes nothing about what the agent receives', async (t) => {
   const watched = await benchmark(await tempFolder(t)), { ai, sent } = start(RESPONSES()), app = await checker(), folder = await tempFolder(t);
   const handed = JSON.parse(await readFile(join(watched.file, '../../chores-1/handed.json'), 'utf8')) as { request: string; plan: never; design: string };
   const from = new Map([...await template(), ['src/design.css', Buffer.from(handed.design)] as const]);
-  await runBuilder({ request: handed.request, plan: handed.plan, agent: new PiAgent(ai), model: 'one/m', instructions: 'Be good.', start: from, checker: app, accept: async () => {}, keepIn: folder, limits: { costUsd: 3, reviewUsd: 0 } });
+  await runBuilder({ guard: null, request: handed.request, plan: handed.plan, agent: new PiAgent(ai), model: 'one/m', instructions: 'Be good.', start: from, checker: app, accept: async () => {}, keepIn: folder, limits: { costUsd: 3, reviewUsd: 0 } });
   const same = (list: string[]) => list.map((s) => s.replace(/"(toolCallId|id|api|responseId)":"[^"]*"/g, '')); // Made up anew each time.
   assert.equal(watched.sent.length, sent.length);
   same(sent).forEach((text, i) => { const other = same(watched.sent)[i]!, at = [...text].findIndex((c, j) => c !== other[j]); assert.ok(text === other, `request ${i + 1}: ${text.slice(at - 60, at + 60)} | ${other.slice(at - 60, at + 60)}`); });

@@ -66,7 +66,8 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
   watch?: (ai: Ai, who: 'designer' | 'person') => Ai;
 }): Promise<Session> {
   await mkdir(folder, { recursive: true });
-  const simulator = await startSimulator({ ai: watch(ai, 'designer'), agent: noBuilds, folder: join(folder, 'page'), draftModel, buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
+  const simulator = await startSimulator({ ai: watch(ai, 'designer'), agent: noBuilds, folder: join(folder, 'page'), draftModel, guard: null, // The people here are our own, and what they ask for is judged by the report.
+    buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
   const personAi = watch(ai, 'person');
   const context = await browser.newContext({ viewport: PHONE, colorScheme: 'light', hasTouch: true });
   const session: Session = { person: person.id, outcome: 'broke', moments: [], log: [], versions: [], brief: [], pictures: [] };

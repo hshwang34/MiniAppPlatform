@@ -61,7 +61,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
     },
   });
   const start = await template();
-  const open = () => new Studio({ store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ guard: null, store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());

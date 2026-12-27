@@ -1,0 +1,52 @@
+import { randomBytes } from 'node:crypto';
+import type { Part } from '../ai/ask.ts';
+import type { Shot } from '../checks.ts';
+import type { StudioEvent } from '../service/contract.ts';
+import { KIT, type Source } from '../source.ts';
+
+/** Text from somebody else, between marks that it can't know and so can't close. */
+function material(about: string, text: string): string {
+  const mark = `material-${randomBytes(8).toString('hex')}`;
+  return `${about}\n<${mark}>\n${text}\n</${mark}>`;
+}
+
+/** A very long conversation keeps its beginning and its end. What is built from it is looked at again as a whole. */
+const LONGEST = 40_000;
+const middleOut = (text: string) => (text.length <= LONGEST ? text : `${text.slice(0, LONGEST / 2)}\n[…]\n${text.slice(-LONGEST / 2)}`);
+
+/** The conversation so far, and the newest message with its photos. */
+export function wordsParts(events: StudioEvent[], newest: string, photos: Uint8Array[] = []): Part[] {
+  const lines = events.flatMap((e): string[] => {
+    if (e.type === 'said') return [`${e.from === 'person' ? 'PERSON' : 'DESIGNER'}: ${e.text}`];
+    if (e.type === 'ask') return [`DESIGNER asks: ${e.question}`];
+    if (e.type === 'draft') return [`DESIGNER draws "${e.name}": ${e.description} Screens: ${e.screens.map((s) => s.title).join(', ')}`];
+    if (e.type === 'layouts') return [`DESIGNER offers: ${e.layouts.map((l) => `${l.name}: ${l.description}`).join(' | ')}`];
+    if (e.type === 'proposal') return [`DESIGNER would build: ${e.summary} ${e.statements.join(' ')}`];
+    if (e.type === 'stopped' && e.reason === 'declined') return ['(The platform refused this.)'];
+    return [];
+  });
+  return [
+    material('The conversation so far:', middleOut(lines.join('\n'))), material('Their newest message:', newest),
+    ...photos.flatMap((photo): Part[] => ['A photo they sent with it:', { picture: Buffer.from(photo), type: 'image/jpeg' }]),
+  ];
+}
+
+/** What the builder would be told. It holds the words, the plan and the drawing. */
+export const planParts = (request: string, photos: Uint8Array[] = []): Part[] => [
+  material('What is about to be built:', request), ...photos.map((photo): Part => ({ picture: Buffer.from(photo), type: 'image/jpeg' })),
+];
+
+const MOST_PICTURES = 8;
+/** A finished app, whole. The rules for code see to it that it isn't too long to be read. */
+export function appParts({ request, source, shots }: { request: string; source: Source; shots: Shot[] }): Part[] {
+  const texts = [...source].filter(([path]) => isText(path) && !path.startsWith(KIT)).map(([path, bytes]) => `=== ${path}\n${bytes.toString()}`);
+  return [
+    material('What was asked for:', middleOut(request)), material('The app that was made:', texts.join('\n\n')),
+    ...shots.slice(0, MOST_PICTURES).flatMap(({ name, png }): Part[] => [material('A picture of this screen:', name), { picture: Buffer.from(png), type: 'image/png' }]),
+    // What nobody sees in a picture of the app, its own picture files, is shown too.
+    ...[...source].flatMap(([path, bytes]): Part[] => (TYPE[ending(path)] ? [material('A picture file in it:', path), { picture: bytes, type: TYPE[ending(path)]! }] : [])).slice(0, 2 * MOST_PICTURES),
+  ];
+}
+const ending = (path: string) => path.split('.').at(-1)!;
+export const isText = (path: string) => /\.(?:json|tsx?|css|svg)$/.test(path);
+const TYPE: Record<string, 'image/png' | 'image/jpeg' | 'image/webp' | undefined> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };

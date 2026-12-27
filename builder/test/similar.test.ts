@@ -174,7 +174,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[], similar: Fi
   const home = await tempFolder(t);
   const store = await Store.open(join(home, 'studio'));
   const { open } = start(responses, similar);
-  const s = new Studio({
+  const s = new Studio({ guard: null,
     store, versions: new Versions(join(home, 'apps')), agent: demoAgent(), model: 'test', instructions: { design: '', build: '' }, template: await template(),
     designers: async (saved) => open(saved), sign: () => Promise.reject(new Error('no')),
   });

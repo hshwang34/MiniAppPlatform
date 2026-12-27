@@ -1,15 +1,18 @@
 import { Agent } from '@earendil-works/pi-agent-core';
 import type { ThinkingLevel } from '@earendil-works/pi-ai';
 import { z } from 'zod';
-import type { Ai } from '../ai/ai.ts';
+import type { Ai } from './ai.ts';
 import type { Budget } from '../budget.ts';
 import { fit } from '../mockup/fit.ts';
 
-export type Part = string | { picture: Buffer; type: 'image/png' | 'image/jpeg' };
+export type Part = string | { picture: Buffer; type: 'image/png' | 'image/jpeg' | 'image/webp' };
+
+/** The AI service itself would not answer. Asking again brings the same, so it is told apart from a failure. */
+export class ServiceRefused extends Error {}
 
 /** One question to a model that must answer in a fixed form. It gets two more tries when the form is wrong. */
-export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, parts, shape, effort = 'low' }: {
-  ai: Ai; budget: Budget; model: string; role: string; parts: Part[]; shape: S; effort?: ThinkingLevel;
+export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, parts, shape, effort = 'low', maxReply = 8000, signal }: {
+  ai: Ai; budget: Budget; model: string; role: string; parts: Part[]; shape: S; effort?: ThinkingLevel; maxReply?: number; signal?: AbortSignal;
 }): Promise<z.infer<S>> {
   let answer: z.infer<S> | undefined;
   let tries = 0;
@@ -30,16 +33,25 @@ export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, p
         },
       }],
     },
-    streamFn: ai.sender(budget, { maxReply: 8000 }), identity: { attribution: null },
+    streamFn: ai.sender(budget, { maxReply }), identity: { attribution: null },
     finishTurn: () => (answer || ++tries >= 3 ? { action: 'end' } : undefined),
   });
   ai.watch(agent);
-  await agent.prompt({
-    role: 'user', timestamp: Date.now(),
-    content: parts.map((p) => (typeof p === 'string' ? { type: 'text' as const, text: p } : { type: 'image' as const, data: p.picture.toString('base64'), mimeType: p.type })),
-  });
+  signal?.throwIfAborted();
+  const abort = () => agent.abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  try {
+    await agent.prompt({
+      role: 'user', timestamp: Date.now(),
+      content: parts.map((p) => (typeof p === 'string' ? { type: 'text' as const, text: p } : { type: 'image' as const, data: p.picture.toString('base64'), mimeType: p.type })),
+    });
+  } finally {
+    signal?.removeEventListener('abort', abort);
+  }
+  signal?.throwIfAborted();
   if (!answer) {
     const last = agent.state.messages.at(-1);
+    if (last?.role === 'assistant' && last.rawStopReason === 'refusal') throw new ServiceRefused(`${model} refused to answer.`);
     throw new Error(`${model} gave no usable answer${last?.role === 'assistant' && last.errorMessage ? `: ${last.errorMessage}` : ''}.`);
   }
   return answer;

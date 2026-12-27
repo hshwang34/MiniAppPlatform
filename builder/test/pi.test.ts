@@ -259,7 +259,7 @@ for (const [model, service] of Object.entries(SERVICES)) {
       return new Response(service.reply(bodies.length, steps[bodies.length - 1]), { headers: { 'content-type': 'text/event-stream' } });
     });
     let built = '';
-    const report = await runBuilder({
+    const report = await runBuilder({ guard: null,
       request: 'A list', agent: new PiAgent(new Ai(new Map([[model.split('/')[0]!, 'sk-k']]))), model, instructions: 'x', start: await template(),
       checker: { async check(source) {
         built = source.get('src/App.tsx')!.toString();
@@ -289,7 +289,7 @@ test('a whole run makes an app with Pi that passes every real check', async () =
     DONE,
   ]);
   const accepted: string[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'A list of books', agent: app.agent, model: 'one/m', instructions: 'x', start: await template(),
     checker: new AppChecker({ identity: { id: 'dev.miniapp.made.test', versionCode: 1 } }),
     accept: async (made) => void accepted.push(...made.source.keys()),

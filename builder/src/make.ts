@@ -28,6 +28,7 @@ import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
 import { localPlayground } from './playground/local.ts';
 import { entryOf } from './playground/submit.ts';
+import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './sandbox.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
@@ -72,12 +73,15 @@ if (action === 'start') {
 
 let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
+/** The stand-in makes only its two prepared apps, whatever it is asked for. */
+let guard: Guard | null = null;
 // Looking at what there is and signing it again cost nothing, so they need no key.
 if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].includes(action!)) {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
   agent = new PiAgent(own);
+  guard = new AiGuard(own, safetyModel(own, settings.draws));
   const rules = await designerRules();
   designers = async (saved) => {
     const chat = new MockupChat({ ai: own, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
@@ -92,7 +96,7 @@ const store = await Store.open(join(home, 'studio'));
 const versions = new Versions(join(home, 'apps'));
 const logs: string[] = [];
 const studio = new Studio({
-  store, versions, agent, model: settings.model, designers, mostUsd: settings.mostUsd,
+  store, versions, agent, guard, model: settings.model, designers, mostUsd: settings.mostUsd,
   instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message),
 });

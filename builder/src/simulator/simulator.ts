@@ -1,3 +1,5 @@
+import { refusal, Unchecked, UNCHECKED, type Guard } from '../safety/guard.ts';
+import { wordsParts } from '../safety/material.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -87,7 +89,12 @@ export interface SimulatorOptions {
   port?: number;
   appPort?: number;
   log?: (message: string) => void;
+  /** The same safety check as in the product. */
+  guard: Guard | null;
 }
+
+/** Turned away by the safety check, in the words the person reads. */
+class Declined extends Error {}
 
 const TEMPLATE = join(import.meta.dirname, '../../template');
 const TOKENS = join(import.meta.dirname, '../../../docs/design/tokens.css');
@@ -211,6 +218,8 @@ export async function startSimulator(options: SimulatorOptions) {
         }));
         tell();
       }
+      const no = wantsBuild || !options.guard ? undefined : refusal((await options.guard.look('words', wordsParts([], [...log.filter((e) => e.who === 'you').map((e) => e.text)].join('\n'), clean.map((p) => p.jpeg)), stop.signal)).verdict);
+      if (no) throw new Declined(no);
       const round = await chat.say({ text: text || (clean.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
         onSay: (words) => { saying = words; tell(); },
@@ -234,8 +243,9 @@ export async function startSimulator(options: SimulatorOptions) {
       // The designer checks first, but the person can always build, even when the designer can't be reached.
       if (wantsBuild && ['limit', 'failed'].includes(round.outcome)) entry.ready = { version: chat.current!.id };
     } catch (error) {
-      if (!(error instanceof BadPhoto)) failed(error);
-      entry = { who: 'ai', text: error instanceof BadPhoto ? error.message : 'Something went wrong. Nothing was changed.', problem: true };
+      const told = error instanceof BadPhoto || error instanceof Declined ? error.message : error instanceof Unchecked ? UNCHECKED : undefined;
+      if (!told) failed(error);
+      entry = { who: 'ai', text: told ? told : 'Something went wrong. Nothing was changed.', problem: true };
     }
     log.push(entry);
     drawing = undefined;
@@ -256,7 +266,7 @@ export async function startSimulator(options: SimulatorOptions) {
         request: requestText({ said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout }, !!latest),
         plan: approved.plan,
         agent, model: buildModel, instructions: await instructions('AGENT.md'),
-        start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), hasEarlier: !!latest,
+        start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), guard: options.guard, hasEarlier: !!latest,
         signal: stop.signal, keepIn: file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
         onProgress: (text) => { if (entry.steps!.at(-1) !== text) { entry.steps!.push(text); tell(); } },
         accept: async (checked) => {

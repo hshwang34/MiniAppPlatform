@@ -17,6 +17,8 @@ import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Ver
 import type { Designer, Designers } from '../mockup/scripted.ts';
 import { wholeSummary, type Plan } from '../plan.ts';
 import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
+import { kindOf, refusal, Unchecked, UNCHECKED, type Guard } from '../safety/guard.ts';
+import { wordsParts } from '../safety/material.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
@@ -26,6 +28,8 @@ export interface StudioOptions {
   store: Store;
   versions: Versions;
   agent: CodingAgent;
+  /** Looks at every message, at what is to be built and at the finished app. `null` only for the stand-in, which makes nothing but its own apps. */
+  guard: Guard | null;
   model: string;
   instructions: { design: string; build: string };
   /** What a new app starts from. */
@@ -385,6 +389,8 @@ export class Studio {
   private async design(id: string, signal: AbortSignal): Promise<boolean> {
     const { work } = this.store.get(id);
     await this.report(id, 'Thinking about your app');
+    const asked = work.said.at(-1);
+    if (asked && !await this.mayGoOn(id, asked.text, asked.photos, signal)) return !signal.aborted;
     const design = await designApp({
       request: requestText(work, false), photos: await this.photosOf(work), agent: this.options.agent, model: this.options.model,
       instructions: this.options.instructions.design, signal,
@@ -422,6 +428,38 @@ export class Studio {
     return this.options.mostUsd === undefined ? Infinity : this.options.mostUsd - (work.totalUsd ?? 0);
   }
 
+  /**
+   * Asks the safety check about the person's newest words, together with everything before them. When it says no, or
+   * can't be reached, this ends the work, and the words are left out of whatever is made later.
+   */
+  private async mayGoOn(id: string, text: string, photos: string[], signal: AbortSignal): Promise<boolean> {
+    const { guard } = this.options;
+    if (!guard) return true;
+    const end = async (reason: StopReason, words: string) => {
+      await this.store.change(id, (entry) => {
+        delete entry.work.talk;
+        if (entry.work.said.at(-1)?.text === text) entry.work.said.pop();
+        stop(entry, reason, words);
+      });
+      return false;
+    };
+    try {
+      const { verdict, costUsd } = await guard.look('words', wordsParts(this.store.get(id).events, text, await Promise.all(photos.map((file) => this.store.file(file)))), signal);
+      await this.paid(id, costUsd);
+      if (signal.aborted) return false;
+      const no = refusal(verdict);
+      if (!no) return true;
+      this.log(`The safety check stopped a message: ${kindOf(verdict)}.`);
+      return await end('declined', no);
+    } catch (error) {
+      if (signal.aborted) return false;
+      if (!(error instanceof Unchecked)) throw error;
+      await this.paid(id, error.costUsd);
+      this.log(error);
+      return end('failed', UNCHECKED);
+    }
+  }
+
   private session(id: string): Promise<Designer> {
     let session = this.sessions.get(id);
     if (!session) {
@@ -443,8 +481,10 @@ export class Studio {
   private async talk(id: string, signal: AbortSignal): Promise<boolean> {
     const { work, project, events } = this.store.get(id);
     const { text, photos, about, ready = false, fresh = false } = work.talk!;
+    // Before the designer hears it: what it has heard once would stay in its memory.
+    if (!ready && !fresh && !await this.mayGoOn(id, text, photos, signal)) return !signal.aborted;
     const session = await this.session(id);
-    session.allow(this.left(work));
+    session.allow(this.left(this.store.get(id).work));
     await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
     if (about) session.look(about.version);
     const last = (type: EventBody['type']) => events.findLast((e) => e.type === type)?.id ?? 0;
@@ -556,6 +596,9 @@ export class Studio {
   }
 
   private async build(id: string, signal: AbortSignal): Promise<boolean> {
+    const asked = this.store.get(id).work.said.at(-1);
+    // Without a design conversation, a change goes straight to the build, so its words are looked at here.
+    if (this.flow === 'plan' && asked && !await this.mayGoOn(id, asked.text, asked.photos, signal)) return !signal.aborted;
     await this.agreed(id);
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
@@ -576,7 +619,7 @@ export class Studio {
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
-      agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
+      agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
@@ -592,8 +635,15 @@ export class Studio {
       const { project: now, work: next } = entry;
       if (preview) return preview(entry);
       if (refused(entry, report.plan)) return;
+      if (report.outcome === 'declined') {
+        this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
+        // Neither an app that was turned away nor its half-finished files are a place to go on from.
+        delete next.attempt;
+        delete next.fix;
+        return stop(entry, 'declined', report.message);
+      }
       // Going on starts from what is there. Building everything again would cost as much as the first time.
-      if (report.outcome === 'limit' && report.checks.length) {
+      if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
         next.attempt = next.runs;
         next.fix = { choice: '', problems: lastProblems(report) };
       }
