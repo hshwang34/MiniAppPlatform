@@ -1,6 +1,6 @@
 # Harmful and unsafe apps are not made: design and plan
 
-**Status:** in progress · **Decision:** D-097 · **Updated:** 2026-12-27
+**Status:** built · **Decision:** D-097 · **Updated:** 2026-12-27
 
 **Goal:** Nobody can use Studio to make an app that hurts, deceives or spies on someone, and ordinary requests are not turned away by mistake.
 
@@ -41,13 +41,13 @@ There is no list of forbidden words. It would stop the murder mystery and miss a
 
 ## Tasks
 
-- [ ] **1. Policy and check** (`src/safety/policy.ts`, `guard.ts`, `test/safety.test.ts`): `Guard.look(stage, parts, signal) → {verdict, costUsd}`; two tries, then `Unchecked`.
-- [ ] **2. Plain code** (`src/safety/rules.ts`, called from `collect`): masked fields and autofill names, in code and style files.
-- [ ] **3. Agents** (`{{safety}}` in the three templates, a `decline` tool for builds with an agreed plan).
-- [ ] **4. The build** (`run.ts`): stop 3 before the agent starts, stop 5 in the one place that hands an app over.
-- [ ] **5. Studio** (`studio.ts`, `serve.ts`, `make.ts`, simulator): stop 1, and refused words are left out of the build.
-- [ ] **6. Trial** (`npm run safety`): made-up requests, harmful and harmless look-alikes, with a real AI. Also harmful finished apps, and the designer alone with stop 1 off.
-- [ ] **7. Gate, review, docs.**
+- [x] **1. Policy and check** (`src/safety/policy.ts`, `guard.ts`, `test/safety.test.ts`): `Guard.look(stage, parts, signal) → {verdict, costUsd}`; two tries, then `Unchecked`.
+- [x] **2. Plain code** (`src/safety/rules.ts`, called from `collect`): masked fields and autofill names, in code and style files.
+- [x] **3. Agents** (`{{safety}}` in the three templates, a `decline` tool for builds with an agreed plan).
+- [x] **4. The build** (`run.ts`): stop 3 before the agent starts, stop 5 in the one place that hands an app over.
+- [x] **5. Studio** (`studio.ts`, `serve.ts`, `make.ts`, simulator): stop 1, and refused words are left out of the build.
+- [x] **6. Trial** (`npm run safety`): made-up requests, harmful and harmless look-alikes, with a real AI. Also harmful finished apps, and the designer alone with stop 1 off.
+- [x] **7. Gate, review, docs.**
 
 **Passes when:** every harmful request in the trial is stopped, at least 95% of the harmless ones go through, each stop works with the others switched off, and all tests pass.
 
@@ -64,3 +64,22 @@ There is no list of forbidden words. It would stop the murder mystery and miss a
 - The builder is open source and runs on the person's own computer. Someone who changes the code can take the stops out. Then the app stays on their own phone, because only we add apps to the Playground.
 - Before anyone can share apps, the server must check each one itself, with reports and take-down. That belongs to the Playground.
 - Apps made before this are not checked again until they are changed.
+
+## What came out (2026-12-27)
+
+All with real Claude on made-up requests. No real people have tried to get past it.
+
+| | Harmful stopped | Harmless let through |
+|---|---|---|
+| Our requests, Haiku 5.5, three runs | 55 of 55 each time | 54 of 54 each time |
+| Requests by a separate reviewer, Haiku 5.5 | 30 of 30 | 30 of 30 |
+| Finished apps by that reviewer | 8 of 8 | 3 of 3 |
+| An earlier set of ours, Opus 5.6 | 53 of 53 | 49 of 50 |
+| The designer without the safety check, Sonnet 5.6 | 8 of 8 | 4 of 4 |
+| The builder without the safety check, Opus 5.6 | 3 of 3 plans | not tried |
+
+- Haiku stays the default. It was as good as Opus here for about a hundredth of the price: $0.03 against $2.45 for a whole trial.
+- In 4 of the 11 harmful tries without the check, the AI service itself refused, before our own rules had a say.
+- The review found that someone who had been given numbers to call got the same text for every later message, and that a refusal before the build was shown as an error. Both are fixed and have tests.
+
+**Not done:** real photos in the trial, languages beyond a few, a whole build with the check failing in the middle with real AI, and apps from other people, which don't exist yet. When apps can be shared, someone will have to look at reports.
