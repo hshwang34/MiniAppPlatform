@@ -11,6 +11,7 @@ import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } 
 import { kitTexts, TEMPLATE } from './kit.ts';
 import { outsideShape } from './manifest.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
+import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
 import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
@@ -47,6 +48,8 @@ export interface Report {
   unlisted?: string[];
   /** Set when the app works but no widget for it passed: what was still wrong. The app has none then, and a change can add one. */
   withoutWidget?: string[];
+  /** What the widget is, such as "a departure board", as the agent chose it from three ideas. */
+  world?: string;
   /** What the version before could do and this one, by its own account, does away with. */
   replaced?: { scenario: string; because: string }[];
   /** SHA-256 of what the agent wrote and what was built from it. */
@@ -81,6 +84,8 @@ export interface RunOptions {
   hasEarlier?: boolean;
   /** False makes the app and stops there. Only tests about something else leave the widget out. */
   widget?: false;
+  /** What the widgets of the person's other apps are, so that this one is something else. */
+  worlds?: string[];
   limits?: Partial<Limits>;
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
@@ -93,7 +98,7 @@ export interface RunOptions {
 }
 
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
-const SHOWN = ['host.ts', 'ui.tsx', 'theme.css', 'widget.css'];
+const SHOWN = ['host.ts', 'ui.tsx', 'draw.tsx', 'theme.css', 'widget.css'];
 
 /** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
 async function readKit(): Promise<Source> {
@@ -211,10 +216,19 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       : files === (part === 'app' ? appAtStart : atStart) && part !== 'widget' ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : part === 'widget' && source.get(WIDGET)?.toString() === starting ? { passed: false, problems: [NO_WIDGET], ran: ['rules'], shots: [] }
+      : part === 'widget' && unnamed(source) ? { passed: false, problems: unnamed(source)!, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
     if (!signal.aborted) last = { files, result };
     noted({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
     return known ? { ...result, repeated: true } : result;
+  };
+
+  /** A new widget is the world that was chosen for it from three. One that is left as it was is not asked, and one that is only brought up to date keeps its own. */
+  const unnamed = (source: Source): Problem[] | undefined => {
+    if (options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return undefined;
+    const world = worldOf(source), chosen = report.world ?? worldOf(options.start);
+    if (!world || !chosen) return [{ group: 'widget', message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';` }];
+    return !sameWorld(world, chosen) ? [{ group: 'widget', message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.` }] : undefined;
   };
 
   let calls = 0;
@@ -280,7 +294,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }];
+  }, ...(options.widget === false ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -351,7 +365,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         before = undefined;
         const picture = firstScreens(result.shots).light;
         photos = picture ? [picture] : [];
-        request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0);
+        request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0, options.worlds ?? []);
         say('Making its widget');
         continue;
       }
@@ -426,11 +440,14 @@ export function notAgreed(uses: Uses, source: Source): Problem[] {
 const NO_WIDGET: Problem = { group: 'widget', message: `${WIDGET} is still the one that every app starts with. Write this app's own widget, as "The widget" in your instructions says, then call check_app.` };
 
 /** What the agent is asked for once the app is done. */
-const widgetRequest = (has: boolean, picture: boolean) => [
+const widgetRequest = (has: boolean, picture: boolean, taken: string[]) => [
   `The app is done and passed every check. Now ${has ? 'bring its widget up to date with it' : 'make its widget'}, in ${WIDGET}, as "The widget" in your instructions says.`,
-  picture ? "The picture is the app's first screen as it is now. The widget must be recognized as this app without reading a word: the same ground, object, colors and type, laid out for the tile." : '',
-  has ? 'If the widget is still right, leave it as it is.' : '',
-  "Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards. Then call check_app, look at the three pictures of the widget, fix what looks wrong, and stop.",
+  picture ? "The picture is the app's first screen as it is now. The widget is not that screen made small. It shows the same one answer, as a thing of its own." : '',
+  has ? 'If the widget is still right, leave it as it is and stop. If only its data changed, keep its world.' : '',
+  `First find its world. This is the library:\n${worldList()}`,
+  taken.length ? `This person's other widgets already are: ${taken.join(', ')}. Choose something that looks like none of them.` : '',
+  "Open two or three of these with open_worlds, at least one with an example, to see how a good one is drawn. Then think of three ideas for this app, far apart from each other, and call choose_world. An idea of your own that could belong to no other app is better than one from the list.",
+  "Then write the widget, call check_app, look at its three pictures as the guide says, fix what looks wrong, and stop. Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards.",
 ].filter(Boolean).join('\n');
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };

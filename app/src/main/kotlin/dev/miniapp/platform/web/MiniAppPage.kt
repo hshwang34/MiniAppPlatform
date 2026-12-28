@@ -75,6 +75,8 @@ class MiniAppPage private constructor(
     private val onLoadEnded: (PageLoad) -> Unit,
     /** Null for an app's page. For a page that only draws the app's tile, the size of the tile: "small" or "wide". */
     private val widgetSize: String? = null,
+    /** The button that the person pressed on the widget, for its page to act on first. */
+    private val press: String? = null,
     private val onEnded: (PageStop) -> Unit = {},
 ) {
     /** The only document this page may show. An app's page never gets the widget's, and a widget's page never the app's. */
@@ -181,7 +183,7 @@ class MiniAppPage private constructor(
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
-        if (!closed) view.loadUrl(origin + mainPath + if (widgetSize == null) "" else "?size=$widgetSize")
+        if (!closed) view.loadUrl(origin + mainPath + if (widgetSize == null) "" else "?size=$widgetSize" + press?.let { "&press=" + Uri.encode(it) }.orEmpty())
     }
 
     /** Goes to the app's screen before this one. */
@@ -452,6 +454,7 @@ class MiniAppPage private constructor(
          * person or the assistant is using always goes first, and stops this one at once.
          *
          * @param size the tile's size as the page is told it: "small" or "wide".
+         * @param press the button that the person pressed on it, if that is why it opens.
          * @param onEnded called when the page ends by itself, with the reason. Not called for [close].
          * @return null if it is not [free]. Whoever asked waits for [free] and asks again.
          */
@@ -463,10 +466,11 @@ class MiniAppPage private constructor(
             hostLabel: String,
             handler: MessageHandler,
             size: String,
+            press: String? = null,
             onEnded: (PageStop) -> Unit,
         ): MiniAppPage? {
             if (!_free.value) return null
-            return MiniAppPage(context, appId, folder, hostLabel, handler, {}, {}, size, onEnded).also {
+            return MiniAppPage(context, appId, folder, hostLabel, handler, {}, {}, size, press, onEnded).also {
                 drawing = it
                 tellFree()
             }

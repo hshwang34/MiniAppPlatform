@@ -131,13 +131,24 @@ describe('checks', { concurrency: 3 }, () => {
     }, text(WIDGET)),
   });
   const SAVES: [string, string][] = [["import { allBooks } from './books';", "import { addBook, allBooks } from './books';"], ['  return { books: await allBooks() };', "  await addBook('From the widget');\n  return { books: await allBooks() };"]];
+  /** A button for the widget, and the code it runs. */
+  const PRESS = (code: string): [string, string][] => [
+    [LINE, `${LINE}        <button data-press="add" aria-label="Add a book" style={{ height: 48, width: 100 }}><span aria-hidden="true">+</span></button>\n`],
+    ["import { allBooks } from './books';", `import { records } from './kit/host';\nimport { addBook, allBooks } from './books';\nexport async function press() { ${code} void addBook; void records; }`],
+  ];
   const LINE = '        <div className="widget-line">{line}</div>\n';
   const EMPTY = "import { allBooks } from './books';\nimport type { WidgetProps } from './kit/host';\nexport async function load() { return { books: await allBooks() }; }\nexport function Widget(_: WidgetProps<typeof load>) { return <div className=\"widget\" role=\"img\" aria-label=\"Three books on the shelf\" />; }\n";
   const badWidgets: [string, Record<string, string>, RegExp][] = [
-    ['saves', widget(...SAVES), /\[widget\] Widget, small, with the examples: The widget tried to save\. A widget only shows\./],
+    ['saves', widget(...SAVES), /\[widget\] Widget, small, with the examples: The widget tried to save while it was drawn\. Only `press` may save/],
     ['is blank', { [WIDGET]: EMPTY }, /\[widget\] Widget, small, with the examples: It is blank: nothing in the picture can be told from its background/],
     ['cuts its words off', widget([LINE, `${LINE}        <div style={{ height: 8, overflow: 'hidden', fontSize: 14, lineHeight: '14px' }}>On the shelf</div>\n`]), /\[widget\] Widget, small, with the examples: The words "On the shelf" are cut through at an edge/],
-    ['has a button', widget([LINE, `${LINE}        <button>Add</button>\n`]), /\[widget\] Widget, small, with the examples: It has a control: button "Add"\. A widget only shows/],
+    ['has a button', widget([LINE, `${LINE}        <button>Add</button>\n`]), /\[widget\] Widget, small, with the examples: It has a control: button "Add"\. .* its only controls are/],
+    ['has a button that is too small', widget(...PRESS('await addBook("Emma");'), ['height: 48', 'height: 30']), /\[widget\].*The button "Add a book" is \d+ by 30\. A finger needs 48 by 48/],
+    ['has a button that does nothing', widget(...PRESS('')), /\[widget\] Widget, small, with nothing saved.*The button "Add a book" saved nothing/],
+    ['has a button that fails', widget(...PRESS("await addBook('Emma'); throw new Error('Oh no');")), /\[widget\].*The button "Add a book" did not work: .*Oh no/],
+    ['has a button and no press', widget(...PRESS('').slice(0, 1)), /\[widget\].*The button "Add a book" did not work: .*no `press`/],
+    ['has a button that nobody sees working', widget(...PRESS("await records.create('book', { title: 'Emma', added: '2020-01-01', status: 'want' });"), ['const { books } = data;', 'const books = data.books.slice(0, 0);']), /\[widget\].*The button "Add a book" changes nothing that can be seen/],
+    ['has words outside its pieces', widget(['<div className="widget-label">Shelf</div>', '<div className="widget-label" data-piece>Shelf</div>']), /\[widget\].*The words .* reach past the piece they stand in/],
     ['has no spoken description', widget([' role="img" aria-label={aloud}', '']), /\[widget\] Widget, small, with the examples: Its outermost element needs role="img" and an aria-label/],
     ['says only the name of the app', widget(['aria-label={aloud}', 'aria-label="Book shelf"']), /\[widget\].*Its spoken description is only "Book shelf"/],
     ['has text that is too small', widget([LINE, `${LINE}        <div style={{ fontSize: 9 }}>Fine print</div>\n`]), /\[widget\].*The words "Fine print" are 9px high\. No text in a widget is under 12/],

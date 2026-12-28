@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
 import { OUTSIDE_METHODS, OutsideGateway, type Conditions } from './outside.ts';
 import { Refusal } from './refusal.ts';
@@ -49,7 +49,7 @@ export class FakeGateway {
   seed(type: string, items: JsonObject[], createdAt: (index: number) => number = () => this.time()) {
     items.forEach((data, i) => {
       const at = createdAt(i);
-      this.put({ id: randomUUID(), type, version: 1, createdAt: at, updatedAt: at, data });
+      this.put({ id: seededId(type, i), type, version: 1, createdAt: at, updatedAt: at, data });
     });
   }
 
@@ -68,6 +68,11 @@ export class FakeGateway {
   /** The page that draws the app's widget for Home. It can read what is saved, and nothing else. */
   openWidget(): WidgetSession {
     return new WidgetSession(this);
+  }
+
+  /** The same page after a press on one of its buttons. It may save once, as the person. */
+  openPress(): WidgetSession {
+    return new WidgetSession(this, []);
   }
 
   openTool(tool: Tool, input: JsonObject): ToolSession {
@@ -358,21 +363,53 @@ export class ToolSession extends Session {
 }
 
 /** What a widget page said when it had drawn. */
-export interface Drawn { label: string; failed: boolean }
+export interface Place { left: number; top: number; width: number; height: number; round: number }
+export interface Drawn { label: string; failed: boolean; buttons: (Place & { name: string; label: string })[]; pieces: Place[] }
 export const WIDGET_DRAWN = 'widget/drawn';
+export const WIDGET_PRESSED = 'widget/pressed';
+/** What the phone keeps of a widget's facts: see WidgetFacts.kt. */
+export const MOST_BUTTONS = 4, MOST_PIECES = 32;
+/** The same example has the same ID in every gateway, so that a button drawn with one can be pressed with another. */
+const seededId = (type: string, i: number) =>
+  createHash('sha256').update(`${type} ${i}`).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-4$3-8$4-$5');
+const places = (said: Json | undefined) => (Array.isArray(said) ? said.filter(isObject) : []) as unknown as Place[];
 export const MAX_WIDGET_LABEL = 200;
 
-/** One drawing of a widget. As on the phone, it only reads the saved items, and only its first report counts. */
+/**
+ * One drawing of a widget. As on the phone, it only reads the saved items, and only its first report counts. After a
+ * press the app's code changes things first: that is collected, and saved all at once.
+ */
 export class WidgetSession extends Session {
   drawn: Drawn | undefined;
+  /** What came of the press. Undefined while it runs, and without one. */
+  pressed: 'saved' | 'nothing' | 'failed' | undefined;
+  /** What the press changed. */
+  readonly staged: Change[];
+  private readonly mayPress: boolean;
   private readonly said = Promise.withResolvers<Drawn>();
 
-  constructor(gateway: FakeGateway) {
-    super(gateway, undefined);
+  constructor(gateway: FakeGateway, staged?: Change[]) {
+    super(gateway, staged && ((change) => {
+      if (this.pressed) refuse('TOOL_READ_ONLY', "The press was already saved, so nothing more can be.");
+      if (staged.length >= MAX_STAGED) refuse('LIMIT_REACHED', `A press can't change more than ${MAX_STAGED} items.`);
+      if (staged.some((c) => c.id === change.id)) refuse('INVALID_INPUT', 'One press can change each item only once.');
+      gateway.requireUnique([...staged, change]);
+      staged.push(change);
+    }));
+    this.staged = staged ?? [];
+    this.mayPress = staged !== undefined;
   }
 
   protected override get visible() { return false; }
   protected override get reader() { return 'widget'; }
+
+  private save(failed: boolean) {
+    if (!this.mayPress || this.pressed) refuse('TOOL_READ_ONLY', 'There is no press to save.');
+    this.pressed = 'failed';
+    if (failed) return;
+    if (this.staged.length) this.gateway.confirm(this.staged);
+    this.pressed = this.staged.length ? 'saved' : 'nothing';
+  }
 
   /** What the page said, or nothing if it said nothing in this time. */
   whenDrawn(ms: number): Promise<Drawn | undefined> {
@@ -383,10 +420,20 @@ export class WidgetSession extends Session {
 
   override receive(text: string): string | undefined {
     const message = parse(text);
-    if (message?.method !== WIDGET_DRAWN) return super.receive(text);
-    const params = isObject(message.params) ? message.params : {};
+    const params = isObject(message?.params) ? message.params : {};
     const failed = params.failed === true;
-    this.drawn ??= { failed, label: failed || typeof params.label !== 'string' ? '' : params.label.slice(0, MAX_WIDGET_LABEL).trim() };
+    if (message?.method === WIDGET_PRESSED) {
+      try {
+        this.save(failed);
+        return reply(message.id ?? null, { result: {} });
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        this.refusals.push(error);
+        return reply(message.id ?? null, { error: { code: -32000, message: error.message, data: error.data } });
+      }
+    }
+    if (message?.method !== WIDGET_DRAWN) return super.receive(text);
+    this.drawn ??= { failed, label: failed || typeof params.label !== 'string' ? '' : params.label.slice(0, MAX_WIDGET_LABEL).trim(), buttons: places(params.buttons) as Drawn['buttons'], pieces: places(params.pieces) };
     this.said.resolve(this.drawn);
     return undefined;
   }

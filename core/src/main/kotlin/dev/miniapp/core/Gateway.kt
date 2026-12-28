@@ -402,6 +402,45 @@ class Gateway(
     }
 
     /**
+     * Opens a session for one press of a button on the app's widget. The app's own code decides what the press
+     * changes, and that is only collected: [savePress] saves it, all or nothing. Like [openTile] it reaches nothing
+     * outside the app's saved items.
+     *
+     * Only for a press by the person. The caller must know that it was one, never the page.
+     */
+    suspend fun openPress(appId: String): AppSession {
+        val app = app(appId)
+        val scope = AppScope(app, Manifest.parse(app.manifestText, catalog), forAssistant = false)
+        return AppSession(
+            scope, RecordReader(scope, store.readOnly),
+            StagingWriter(scope, newId, clock, store.readOnly, byPerson = true),
+        )
+    }
+
+    /**
+     * Saves what a press collected, as one change by the person that Activity can undo. The session can only read
+     * afterwards, whatever came of it.
+     *
+     * Once started it goes through to the end, so that the answer is never "not saved" for something that was.
+     *
+     * @return false if the press changed nothing.
+     */
+    suspend fun savePress(session: AppSession): Boolean = withContext(NonCancellable) {
+        val writer = session.writer as? StagingWriter ?: refuse(RefusalCode.TOOL_READ_ONLY, "This is not a press.")
+        val changes = writer.take()
+        if (changes.isEmpty()) return@withContext false
+        store.transaction { tx ->
+            session.requireLive(tx)
+            val app = session.app
+            tx.save(app, Manifest.parse(app.manifestText, catalog), newId(), Actor.TOUCH, tool = null, changes = changes)
+        }
+        // The app may still be open behind the phone's home screen, and has to read again.
+        changedElsewhere(session.app.appId)
+        changed()
+        true
+    }
+
+    /**
      * Differs after every save and undo in this app, whoever made it. A picture of the app's tile is true only as
      * long as this stays the same. It says nothing about what is saved.
      */

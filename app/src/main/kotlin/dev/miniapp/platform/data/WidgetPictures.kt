@@ -2,6 +2,7 @@ package dev.miniapp.platform.data
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.WidgetFacts
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -59,14 +60,16 @@ data class WidgetKey(
 /**
  * A kept picture of a widget.
  *
- * @property label what the widget said its picture shows, for a screen reader. Cut and made visible before it came here.
+ * @property facts what the widget said about its picture. Cut and made visible before it came here.
  * @property current false for one that was drawn for something else. It may only be shown dimmed, while a new one is drawn.
  */
-class KeptWidget(val file: File, val label: String, val current: Boolean) {
+class KeptWidget(val file: File, val facts: WidgetFacts, val current: Boolean) {
+    val label get() = facts.label
+
     /** The picture alone. */
     fun open(): InputStream = DataInputStream(file.inputStream().buffered()).also { input ->
         val words = input.readInt()
-        if (words !in 0..WidgetPictures.LONGEST_LABEL_BYTES) throw IOException("Not a kept picture")
+        if (words !in 0..WidgetPictures.LONGEST_FACTS_BYTES) throw IOException("Not a kept picture")
         input.readFully(ByteArray(words))
     }
 }
@@ -87,14 +90,14 @@ class WidgetPictures(private val root: File) : KeptForApps {
     val version: StateFlow<Int> = _version.asStateFlow()
 
     /** Keeps the picture for exactly [key], in place of the one this tile had in the same light or dark. */
-    suspend fun keep(key: WidgetKey, label: String, write: (OutputStream) -> Unit) = onDisk {
+    suspend fun keep(key: WidgetKey, facts: WidgetFacts, write: (OutputStream) -> Unit) = onDisk {
         if (key.appId in gone) return@onDisk
         val folder = File(root, key.appId)
         folder.mkdirs()
         // Under another name first, so a half written one is never shown.
         val draft = File(folder, "draft")
         DataOutputStream(draft.outputStream().buffered()).use { out ->
-            val words = label.encodeToByteArray()
+            val words = facts.encode().encodeToByteArray()
             out.writeInt(words.size)
             out.write(words)
             write(out)
@@ -116,18 +119,20 @@ class WidgetPictures(private val root: File) : KeptForApps {
         val file = exact.takeIf { it.isFile }
             ?: folder.listFiles().orEmpty().filter { it.name.startsWith(key.place + "-") }.maxByOrNull { it.lastModified() }
             ?: return@onDisk null
-        try {
-            val label = DataInputStream(file.inputStream().buffered()).use { input ->
-                val size = input.readInt()
-                if (size !in 0..LONGEST_LABEL_BYTES) throw IOException("Not a kept picture")
-                ByteArray(size).also(input::readFully).decodeToString()
-            }
-            KeptWidget(file, label, current = file == exact)
-        } catch (_: IOException) {
-            // Half of a file, after a full disk. It is drawn again.
-            file.delete()
-            null
+        read(file, current = file == exact)
+    }
+
+    /** Null for half of a file, after a full disk, and for one from before widgets had buttons. Both are drawn again. */
+    private fun read(file: File, current: Boolean): KeptWidget? = try {
+        val words = DataInputStream(file.inputStream().buffered()).use { input ->
+            val size = input.readInt()
+            if (size !in 0..LONGEST_FACTS_BYTES) throw IOException("Not a kept picture")
+            ByteArray(size).also(input::readFully).decodeToString()
         }
+        KeptWidget(file, WidgetFacts.parse(words) ?: throw IOException("Not a kept picture"), current)
+    } catch (_: IOException) {
+        file.delete()
+        null
     }
 
     /** What the app's small tile on Home last showed in light or in dark, or its wide one. Null if it never drew any. */
@@ -135,7 +140,7 @@ class WidgetPictures(private val root: File) : KeptForApps {
         val files = File(root, appId).listFiles().orEmpty()
         val look = if (dark) "dark" else "light"
         listOf("small-$look-", "wide-$look-").firstNotNullOfOrNull { place -> files.filter { it.name.startsWith(place) }.maxByOrNull { it.lastModified() } }
-            ?.let { KeptWidget(it, "", current = false) }
+            ?.let { read(it, current = false) }
     }
 
     /** Deletes the pictures of every app that isn't here any more. */
@@ -154,7 +159,7 @@ class WidgetPictures(private val root: File) : KeptForApps {
     private suspend fun <T> onDisk(block: () -> T): T = lock.withLock { withContext(Dispatchers.IO) { block() } }
 
     internal companion object {
-        /** More than 200 characters ever need. */
-        const val LONGEST_LABEL_BYTES = 8 * 1024
+        /** More than any widget's facts ever need. */
+        const val LONGEST_FACTS_BYTES = 32 * 1024
     }
 }

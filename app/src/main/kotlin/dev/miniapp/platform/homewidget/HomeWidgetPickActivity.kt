@@ -77,7 +77,7 @@ class HomeWidgetPickActivity : ComponentActivity() {
                 LaunchedEffect(dark) {
                     apps = try {
                         val all = gateway.board().map { it.app }
-                        withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { Choice(it, picture(it, dark)) } }
+                        withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { choice(it, dark) } }
                     } catch (_: Exception) {
                         emptyList()
                     }
@@ -109,23 +109,29 @@ class HomeWidgetPickActivity : ComponentActivity() {
         }
     }
 
-    /** What the app's tile on Home shows. Null if it was never drawn in this light or dark. */
-    private suspend fun picture(app: InstalledApp, dark: Boolean): ImageBitmap? = try {
-        pictures.latest(app.appId, dark)?.open()?.use(BitmapFactory::decodeStream)?.asImageBitmap()
-    } catch (_: IOException) {
-        null
+    /** With what the app's tile on Home shows, if it was ever drawn in this light or dark. */
+    private suspend fun choice(app: InstalledApp, dark: Boolean): Choice {
+        val kept = pictures.latest(app.appId, dark)
+        val picture = try {
+            kept?.open()?.use(BitmapFactory::decodeStream)?.asImageBitmap()
+        } catch (_: IOException) {
+            null
+        }
+        return Choice(app, picture, shaped = kept?.facts?.pieces?.isNotEmpty() == true)
     }
 }
 
-private class Choice(val app: InstalledApp, val picture: ImageBitmap?)
+/** @property shaped whether the widget has a shape of its own, which is shown whole and with nothing behind it. */
+private class Choice(val app: InstalledApp, val picture: ImageBitmap?, val shaped: Boolean)
 
 /** The widget as it is now, with the app's name under it. */
 @Composable
 private fun Choice(choice: Choice, onChoose: () -> Unit) {
     val shape = MaterialTheme.shapes.large
-    Column(Modifier.clip(shape).clickable(role = Role.Button, onClick = onChoose)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(SMALL_TILE).clip(shape).background(MaterialTheme.colorScheme.surface)) {
-            if (choice.picture != null) Image(choice.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    Column(Modifier.then(if (choice.shaped) Modifier else Modifier.clip(shape)).clickable(role = Role.Button, onClick = onChoose)) {
+        val ground = if (choice.shaped) Modifier else Modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
+        Box(Modifier.fillMaxWidth().aspectRatio(SMALL_TILE).then(ground)) {
+            if (choice.picture != null) Image(choice.picture, null, Modifier.fillMaxSize(), contentScale = if (choice.shaped) ContentScale.Fit else ContentScale.Crop)
         }
         Text(
             visibleText(choice.app.name), Modifier.padding(horizontal = 8.dp, vertical = 8.dp),

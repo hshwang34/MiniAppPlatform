@@ -12,6 +12,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -86,6 +90,9 @@ import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Space
 import kotlinx.coroutines.flow.first
 
+/** A button in the picture of an app's widget. Where it is counts in parts of the picture, from 0 to 1. [round] 1 is a circle or a pill. */
+data class TileButton(val name: String, val label: String, val left: Float, val top: Float, val width: Float, val height: Float, val round: Float)
+
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
 enum class TileStatus { READY, STARTING, CHANGED, UPDATING, STOPPED, DRAFT }
 
@@ -105,6 +112,10 @@ data class HomeTile(
     val says: String? = null,
     /** True if the picture was drawn for exactly this tile, edge to edge. Nothing of it is cut, so nothing fades. */
     val whole: Boolean = false,
+    /** The buttons in the picture. While tiles are arranged they do nothing. */
+    val buttons: List<TileButton> = emptyList(),
+    /** The name of the one that was tapped and isn't saved yet. */
+    val pressed: String? = null,
 )
 
 /**
@@ -146,6 +157,8 @@ class HomeActions(
     val remove: ((String) -> Unit)? = null,
     /** Opens the chat that the app was made in, to change it. Without it, changing isn't offered. */
     val change: ((String) -> Unit)? = null,
+    /** A tap on a button in an app's picture: the tile and the button's name. */
+    val press: (id: String, name: String) -> Unit = { _, _ -> },
 )
 
 /** @param widget draws an app's own picture of its current state, for a wide tile or a small one. */
@@ -468,7 +481,10 @@ private fun Tile(
                     )
                     // An old picture never looks current.
                     TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
-                    else -> widget()
+                    else -> {
+                        widget()
+                        if (selected == null && tile.status == TileStatus.READY) TileButtons(tile) { haptics?.tick(); actions.press(tile.id, it) }
+                    }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
@@ -494,6 +510,23 @@ private fun Tile(
                 }
             }
         }
+    }
+}
+
+/** See-through buttons over the ones in the picture. The tile around them still opens the app. */
+@Composable
+private fun TileButtons(tile: HomeTile, onPress: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    for (button in tile.buttons) {
+        val wide = maxWidth * button.width
+        val high = maxHeight * button.height
+        val busy = tile.pressed == button.name
+        Box(
+            Modifier.offset(maxWidth * button.left, maxHeight * button.top).size(wide, high)
+                .clip(RoundedCornerShape(minOf(wide, high) / 2 * button.round))
+                .background(if (busy) Color.Gray.copy(alpha = 0.35f) else Color.Transparent)
+                .clickable(enabled = tile.pressed == null, role = Role.Button) { onPress(button.name) }
+                .semantics { contentDescription = button.label },
+        )
     }
 }
 

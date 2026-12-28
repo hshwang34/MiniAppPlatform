@@ -163,57 +163,71 @@ The platform around your app uses light blue, rough outlines and the word "Draft
 
 Every app has a widget: its face on Home, the first screen of the platform. It is made after the app, from the app as it then is: you are asked for it once the app has passed its checks, and until then the checks leave it out. Write it in `src/Widget.tsx`. When an app is changed, its widget is brought up to date the same way.
 
-The platform opens the widget in a page of its own, without the app, each time something is saved. That page calls `load` once, draws `Widget` once, and a picture of it is shown on Home until the next change.
+The platform opens the widget in a page of its own, without the app, each time something is saved. That page calls `load` once, draws `Widget` once, and a picture of it is shown until the next change. When its owner presses a button in that picture, the page is opened once more and calls `press` first.
 
 - `load()` returns what the widget needs, read only with `records` from `src/kit/host`. It can't save, and it can't use a block{{#own}}, an address{{/own}} or a notification: those are refused. If the widget needs a value from outside, the app saves it as an item, and the widget shows that.
 - `Widget({ data, size, now })` draws it. `data` is what `load` returned, `size` is `'small'` (about 170 by 136, and up to 200 high on the phone's own home screen) or `'wide'` (about 360 by 176), and `now` is the time. No state, no effects, no timers: the same `data`, `size` and `now` give the same picture.
+- `press(name)` is only needed if the widget has a button. It gets the `data-press` of the button, reads what is saved with `records`, and creates, updates or removes items the way the app does for the same thing. All of it is saved at once, or nothing if it throws. It uses nothing else, and changes each item only once. What was drawn may be a few minutes old, so work from what is saved and from `new Date()`.
+- A button is `<button data-press="name" aria-label="What it does">`, without `onClick`. Its look and its size of at least 48 by 48 are yours. To tell items apart, put the item's `id` in the name.
+- `world` says what the widget is, in the words you chose it with in `choose_world`.
 - Its outermost element has `role="img"` and an `aria-label` that says in words what the picture shows.
-- That page loads only what `src/Widget.tsx` imports. If `src/design.css` holds the design, import it there too, and any `.css` file of your own that the widget needs.
+- That page loads only what `src/Widget.tsx` imports. If `src/design.css` holds the design, import it there too, and any `.css` file of your own that the widget needs. Give the widget's classes names that the app doesn't use.
 
-**The widget is this app's own picture.** Draw the app's object once, in a file of its own such as `src/Picture.tsx`, and use it both on the app's first screen and in the widget, so the two can't disagree. The widget has the app's ground from edge to edge, its colors and its type. A widget that could belong to any app, a gray label over a number on white, is not finished. Lay the picture out for each box. Don't shrink a square picture into it.
+Draw it with `src/kit/draw.tsx`. A `World` is the outermost element, with its ground from edge to edge. A `Scene` in it is a stage in units of its own that fits the box, and everything is placed by `x` and `y`: shapes in `Art`, which is an SVG, words with `Print`, buttons with `Press`. The colors and fonts are in a `.css` file of the widget's own.
 
-`src/kit/widget.css` is loaded for you. Its classes help with the words and already meet the checks: `widget` for the outermost element, `widget-part` for a column, `widget-label`, `widget-hero` with `widget-unit`, `widget-words`, `widget-line`, and `widget-dots` with `widget-dot`. At twice the text size, what no longer fits in a `widget-part` goes whole, the last thing first, so nothing is cut through. Set the ground and the colors yourself, and draw the picture with your own elements and SVG.
+This one belongs to an app for a quiet minute every evening. It shows how the parts go together. Its world is taken.
 
 ```tsx
-import { format } from 'date-fns';
-import './widget-own.css';
+import { format, subDays } from 'date-fns';
+import { Art, boxOf, Press, Print, Scene, World } from './kit/draw';
 import { records, type WidgetProps } from './kit/host';
-import { Water } from './Picture';
 
-interface Day { day: string; glasses: number }
-const GOAL = 8;
+export const world = 'a candle in the dark';
+
+interface Evening { day: string }
+const dayOf = (date: Date) => format(date, 'yyyy-MM-dd');
 
 export async function load() {
-  return { days: await records.all<Day>('day') };
+  return { evenings: await records.all<Evening>('evening') };
 }
 
+/** Tonight's minute is done. */
+export async function press(name: string) {
+  const day = dayOf(new Date());
+  if (name !== 'light' || (await records.all<Evening>('evening')).some((e) => e.data.day === day)) return;
+  await records.create<Evening>('evening', { day });
+}
+
+/** A candle whose wax ends at `top`. It is lit, or its wick waits. */
+const Candle = ({ x, top, wide, lit }: { x: number; top: number; wide: number; lit: boolean }) => (
+  <>
+    <rect x={x - wide / 2} y={top} width={wide} height={500} rx={3} fill="#F1E8D6" />
+    <path d={`M${x} ${top}v-10`} stroke="#F1E8D6" strokeWidth={2} />
+    {lit && <path d={`M${x} ${top - 46}C${x + 20} ${top - 20} ${x + 10} ${top - 5} ${x} ${top - 5}C${x - 10} ${top - 5} ${x - 20} ${top - 20} ${x} ${top - 46}Z`} fill="#FFB52E" />}
+  </>
+);
+
+/** Tonight's candle, and in wide one for each of the last seven evenings. */
 export function Widget({ data, size, now }: WidgetProps<typeof load>) {
-  const today = format(now, 'yyyy-MM-dd');
-  const glasses = data.days.find((d) => d.data.day === today)?.data.glasses ?? 0;
+  const days = new Set(data.evenings.map((e) => e.data.day)), lit = days.has(dayOf(now));
+  const [w, h] = boxOf(size), wide = size === 'wide', top = h * 0.52, x = wide ? w - 48 : w / 2;
   return (
-    // .glasses in widget-own.css sets the app's pale green ground and its dark green ink, for light and for dark.
-    <div className="widget glasses" role="img" aria-label={`${glasses} of ${GOAL} glasses today`}>
-      {/* The same water as on the app's first screen, behind the words and as wide as the box. */}
-      <Water level={glasses / GOAL} aria-hidden="true" />
-      <div className="widget-part" aria-hidden="true">
-        <div className="widget-hero" style={{ fontSize: size === 'wide' ? 56 : 44, fontFamily: 'var(--title)' }}>
-          <span>{glasses}</span>
-          <span className="widget-unit">{`of ${GOAL}`}</span>
-        </div>
-      </div>
-      {size === 'wide' && (
-        <div className="widget-part" aria-hidden="true">
-          <div className="widget-dots">
-            {Array.from({ length: GOAL }, (_, i) => <i key={i} className={i < glasses ? 'widget-dot on' : 'widget-dot'} />)}
-          </div>
-        </div>
-      )}
-    </div>
+    <World ground="#1C1A2B" says={`${lit ? 'Tonight is done' : 'Not yet tonight'}. ${data.evenings.length} evenings in all`}>
+      <Scene w={w} h={h}>
+        <Art w={w} h={h}>
+          {wide ? Array.from({ length: 7 }, (_, i) => <Candle key={i} x={x - i * 44} top={top + ((i * 5) % 7) * 4} wide={22} lit={days.has(dayOf(subDays(now, i)))} />)
+            : <Candle x={x} top={top} wide={52} lit={lit} />}
+          {!lit && <circle cx={x} cy={top - 27} r={17} fill="none" stroke="#FFB52E" strokeWidth={2.5} />}
+        </Art>
+        {!wide && <Print x={x} y={h - 30} size={18} color="#1C1A2B">{data.evenings.length}</Print>}
+        {!lit && <Press name="light" does="Light tonight's candle" x={x} y={top - 27} w={wide ? 48 : 56} round />}
+      </Scene>
+    </World>
   );
 }
 ```
 
-`check_app` opens the widget at both sizes, with nothing saved, with your examples and with 400 items, in light and in dark, and at twice the text size. It refuses a widget that is slow or blank, that saves or asks for something from outside, that has a button, a field, a link or anything that scrolls or moves, that cuts text off or lets it overlap or leave the box, that has text under 12 or too pale, that has no spoken description or only the app's name as one, that is the same picture at both sizes, or that is the first screen made small. Each problem starts with "Widget" and says which size and which items it was seen with.
+`check_app` opens the widget at both sizes, with nothing saved, with your examples and with 400 items, in light and in dark, and at twice the text size, and it presses each button. It refuses a widget that is slow or blank, that saves while it is drawn or asks for something from outside, that has a field, a link, a button without `data-press` or anything that scrolls or moves, a button that is too small, saves nothing, fails or changes nothing in the picture, text that is cut off, overlaps, leaves the box, is under 12 or too pale, no spoken description or only the app's name as one, no `world` or one that was not chosen, the same picture at both sizes, or the first screen made small. Each problem starts with "Widget" and says which size and which items it was seen with.
 
 {{widget}}
 

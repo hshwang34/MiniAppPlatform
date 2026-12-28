@@ -20,6 +20,7 @@ import androidx.webkit.WebViewFeature
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
@@ -90,13 +91,27 @@ internal class WidgetStage(private val context: Context) {
     }
 
     /**
+     * The page as it is now. Now and then the browser says that a page is on the display before anything of it is, and
+     * the frame then holds one empty color. No widget looks like that, so it is pictured again, a few times at most.
+     */
+    suspend fun picture(page: WebView): Bitmap {
+        repeat(TRIES) {
+            val frame = frame(page)
+            if (!frame.isOneColor()) return frame
+            delay(PAUSE_MILLIS)
+            page.invalidate()
+        }
+        return frame(page)
+    }
+
+    /**
      * The page as it is now, once that has really reached the display.
      *
      * A frame on the display may be older than what the page just drew, or still show the page before this one. So
      * the browser is asked to say when the page as it is now will be in the next frame, and only then a strip below
      * the page gets a color that no earlier frame had. The first frame with that color holds the picture.
      */
-    suspend fun picture(page: WebView): Bitmap = suspendCancellableCoroutine { next ->
+    private suspend fun frame(page: WebView): Bitmap = suspendCancellableCoroutine { next ->
         val stage = made
         if (stage == null) {
             next.resumeWithException(IllegalStateException("No display"))
@@ -164,5 +179,18 @@ internal class WidgetStage(private val context: Context) {
     private companion object {
         /** The height of the strip below the picture, in pixels. */
         const val STRIP = 16
+        const val TRIES = 5
+        const val PAUSE_MILLIS = 60L
     }
+}
+
+/** Whether nothing at all is drawn on it. Reads one row in eight, which no word or button fits between. */
+internal fun Bitmap.isOneColor(): Boolean {
+    val first = getPixel(0, 0)
+    val row = IntArray(width)
+    for (y in 0 until height step 8) {
+        getPixels(row, 0, width, 0, y, width, 1)
+        if (row.any { it != first }) return false
+    }
+    return true
 }

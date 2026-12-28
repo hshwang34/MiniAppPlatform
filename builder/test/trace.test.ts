@@ -22,7 +22,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { readSteps, shares, summarize } from '../src/trace/read.ts';
 import { startTrace, Trace, type AnswerStep, type CheckStep, type RequestStep, type Setup, type Step, type ToolStep } from '../src/trace/trace.ts';
-import { OWN_WIDGET, tempFolder, template } from './helpers.ts';
+import { OWN_WIDGET, OWN_WORLD, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 const KEY = 'made-up-key-"1234567890';
@@ -62,7 +62,7 @@ const RESPONSES = (): FauxResponseStep[] => [
   calls(['write_file', { path: 'src/App.tsx', content: 'right' }], ['check_app', {}]),
   DONE,
   // Then its widget.
-  calls(['write_file', { path: 'src/Widget.tsx', content: OWN_WIDGET['src/Widget.tsx'] }]),
+  calls(['choose_world', OWN_WORLD], ['write_file', { path: 'src/Widget.tsx', content: OWN_WIDGET['src/Widget.tsx'] }]),
   DONE,
 ];
 const making = (): Run => ({ label: 'x', at: 'now', agent: 'pi', model: 'one/m', code: 'c', limitUsd: 15, mostUsd: 3, briefs: ['chores'], rounds: 1, results: [] });

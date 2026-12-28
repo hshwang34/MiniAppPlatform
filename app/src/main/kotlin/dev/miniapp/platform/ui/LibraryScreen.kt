@@ -72,11 +72,15 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import androidx.compose.runtime.key
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.miniapp.core.Pressed
 import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
+import dev.miniapp.core.WidgetButton
 import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.TileStatus
+import dev.miniapp.screens.TileButton
 import dev.miniapp.screens.WidgetPicture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -186,14 +190,14 @@ class LibraryViewModel @Inject constructor(
             // Removed in between. Its tile is on its way out.
             return@withLock
         }
-        val key = WidgetKey(app.appId, app.revision, stamp, look.day, look.dark, look.textSize, look.wide, look.width, look.height)
+        val key = keyOf(app, look, stamp)
         val changed = stamps.put(app.appId, stamp).let { it != null && it != stamp }
         val before = widgetFaces[app.appId]
         val kept = widgets.find(key)
         // The same file is the same picture, so it is not read a second time.
         val picture = if (kept == null) null else before?.takeIf { it.file == kept.file }?.picture ?: decode { kept.open() }
         widgetFaces[app.appId] = when {
-            kept != null && kept.current && picture != null -> WidgetFace(TileStatus.READY, picture, kept.label, kept.file)
+            kept != null && kept.current && picture != null -> WidgetFace(TileStatus.READY, picture, kept.label, kept.file, kept.facts.buttons)
             painter.isStopped(key) -> WidgetFace(TileStatus.STOPPED)
             else -> {
                 painter.request(key, first = changed)
@@ -201,6 +205,27 @@ class LibraryViewModel @Inject constructor(
             }
         }
     }
+
+    /** The button of each app's widget that was tapped and isn't saved yet. */
+    internal val pressed = mutableStateMapOf<String, String>()
+
+    /** The person tapped a button on an app's widget: the app's own code for it runs and what it changes is saved. */
+    fun press(appId: String, name: String) {
+        val look = looks[appId]
+        if (look == null || appId in pressed) return
+        pressed[appId] = name
+        attempt {
+            try {
+                val key = keyOf(gateway.app(appId), look, gateway.tileStamp(appId))
+                if (painter.press(key, name) != Pressed.SAVED) throw Refusal(RefusalCode.TOOL_FAILED, "That didn’t save. Open the app to try again.")
+            } finally {
+                pressed -= appId
+            }
+        }
+    }
+
+    private fun keyOf(app: InstalledApp, look: WidgetLook, stamp: String) =
+        WidgetKey(app.appId, app.revision, stamp, look.day, look.dark, look.textSize, look.wide, look.width, look.height)
 
     /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
     internal suspend fun picture(app: InstalledApp, dark: Boolean, textSize: Int): TilePicture? {
@@ -254,8 +279,9 @@ internal data class WidgetLook(val day: String, val dark: Boolean, val textSize:
  *
  * @property picture null while there is none to show. With [TileStatus.UPDATING] it is an old one.
  * @property label what the widget says its picture shows, for a screen reader.
+ * @property buttons the buttons in the picture. None while it is an old one.
  */
-internal class WidgetFace(val status: TileStatus, val picture: ImageBitmap? = null, val label: String? = null, val file: File? = null)
+internal class WidgetFace(val status: TileStatus, val picture: ImageBitmap? = null, val label: String? = null, val file: File? = null, val buttons: List<WidgetButton> = emptyList())
 
 /** Home, with a tile for each app. A tile shows the app's widget, or without one the app's last screen. */
 @Composable
@@ -324,6 +350,8 @@ fun LibraryScreen(
                     lineAbove = widget == null && inWords[it.app.appId] == true,
                     says = widget?.label,
                     whole = widget != null,
+                    buttons = widget?.buttons.orEmpty().map { b -> TileButton(b.name, b.label, b.left, b.top, b.width, b.height, b.round) },
+                    pressed = model.pressed[it.app.appId],
                 )
             },
             arranging = arranging,
@@ -348,6 +376,7 @@ fun LibraryScreen(
             undoStep = { model.undo() },
             done = { moved = null; onArranging(false) },
             remove = { removal.ask(it) },
+            press = model::press,
             change = { id ->
                 apps.orEmpty().find { it.app.appId == id }?.let { onArranging(false); onChange(id, visibleText(it.app.name)) }
             },

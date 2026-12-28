@@ -61,6 +61,8 @@ export interface CheckerOptions {
   goingBack?: boolean;
   /** What the person wrote. The listing may not repeat it, because an app can be shared. Whoever knows it must give it. */
   said?: string[];
+  /** Tries nothing but the widget, and keeps every picture of it. For the examples in `worlds/`, never for a person's app. */
+  only?: 'widget';
 }
 
 /** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
@@ -127,7 +129,8 @@ export class AppChecker implements Checker {
     const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
-    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...widgetProblems(source, manifest)];
+    // An example of the library is a widget with its data. It has no voice and no scenario to be judged by.
+    const early = [...(earlier || this.options.only ? [] : newAppProblems(app)), ...(this.options.only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...widgetProblems(source, manifest)];
     if (early.length) return failed(as('rules', early));
 
     if (earlier) {
@@ -156,6 +159,7 @@ export class AppChecker implements Checker {
     time.addEventListener('abort', stop, { once: true });
     try {
       const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots, agreed, earlier?.scenarios, replaced);
+      trial.keepsAll = !!this.options.only;
       const groups: [Problem['group'], () => Promise<string[]>, (() => boolean)?][] = [
         ['start', () => trial.starts()],
         ['data', () => trial.data(earlier?.samples)],
@@ -167,6 +171,7 @@ export class AppChecker implements Checker {
         ['widget', () => trial.widget(), () => web!.has(WIDGET_PAGE)],
       ];
       for (const [group, work, applies] of groups) {
+        if (this.options.only && group !== this.options.only) continue;
         if (applies && !applies()) continue;
         ran.push(group);
         let messages: string[];
@@ -180,7 +185,7 @@ export class AppChecker implements Checker {
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
       ran.push('listing');
-      const checked = { ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
+      const checked = { ran, shots: this.options.only ? shots : shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
       return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
     } finally {
@@ -208,6 +213,8 @@ class Trial {
 
   private readonly before: { list: Scenario[]; examples: Saved } | undefined;
   private readonly replaced: Replaced;
+  /** Keeps the pictures of the widget in every state, not only the three that an agent looks at. */
+  keepsAll = false;
 
   constructor(browser: AppBrowser, web: Web, manifest: Manifest, examples: Saved, list: Scenario[], shots: Shot[], agreed?: Agreed, before?: { list: Scenario[]; examples: Saved }, replaced: Replaced = []) {
     this.agreed = agreed;
@@ -824,17 +831,27 @@ class Trial {
       // The same mistake shows at both sizes and by day and by night. It is said once, with the first place it was seen.
       const said = new Map<string, string>();
       const modes = i < 2 ? [false, true] : [false];
-      const drawn = await Promise.all(sizes.flatMap((size) => (size === 'tall' ? [false] : modes).map(async (dark) => ({ size, dark, ...await this.drawWidget(size, saved, dark, i === 0 && !dark) }))));
-      for (const size of sizes) for (const { png } of drawn.filter((d) => d.size === size)) if (png) this.shots.push({ name: `Widget, ${size}`, png });
+      const drawn = await Promise.all(sizes.flatMap((size) => (size === 'tall' ? [false] : modes).map(async (dark) => ({ size, dark, ...await this.drawWidget(size, saved, dark, this.keepsAll || (i === 0 && !dark)) }))));
+      for (const size of sizes) for (const { png, dark } of drawn.filter((d) => d.size === size)) if (png) this.shots.push({ name: `Widget, ${size}${this.keepsAll ? `, ${name}${dark ? ', dark' : ''}` : ''}`, png });
       for (const { size, dark, problems } of drawn) for (const problem of problems) if (!said.has(problem)) said.set(problem, `Widget, ${size}, ${name}${dark ? ', dark' : ''}`);
       found.push(...[...said].map(([problem, where]) => `${where}: ${problem}`));
       if (found.length) return found;
+      if (i < 2) {
+        // Each button once, in whichever of the three boxes it is found first.
+        const tried = new Set<string>();
+        for (const { size, dark, buttons, look } of drawn) for (const { name: button, label } of buttons ?? []) {
+          if (dark || tried.has(button)) continue;
+          tried.add(button);
+          const wrong = await this.pressWidget(size, saved, button, look?.drawn);
+          if (wrong) return [`Widget, ${size}, ${name}: ${wrong.replace('%', `The button ${JSON.stringify(label)}`)}`];
+        }
+      }
       if (i > 0) continue;
       const [small, wide] = (['small', 'wide'] as const).map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
       if (!small || !wide) continue;
       if (small.texts.join('\n') === wide.texts.join('\n') && small.shapes === wide.shapes) {
         return [`Widget: wide is small stretched. Both show the same ${small.texts.length ? `words (${small.texts.slice(0, 4).map((t) => `"${t.slice(0, 30)}"`).join(', ')})` : 'picture'} and the same ${small.shapes} shapes, ${name}. `
-          + 'Wide keeps the hero where it was and adds one layer that small had no room for: the week as seven dots, the next two items, or the drawing beside the number. Read `size` in Widget and draw that layer when it is "wide".'];
+          + 'Wide steps back and draws what is around the object: the week around today, the whole row, the next two. Read `size` in Widget and draw that layer when it is "wide".'];
       }
       const copied = await this.firstScreenSmall(wide);
       if (copied) return [copied];
@@ -843,7 +860,7 @@ class Trial {
   }
 
   /** Opens the widget once and reads it. `keep` hands back its picture, for the agent to look at. */
-  private async drawWidget(box: WidgetBox, saved: Saved, dark: boolean, keep: boolean): Promise<{ problems: string[]; look?: WidgetLook; png?: Uint8Array }> {
+  private async drawWidget(box: WidgetBox, saved: Saved, dark: boolean, keep: boolean): Promise<{ problems: string[]; look?: WidgetLook; png?: Uint8Array; buttons?: { name: string; label: string }[] }> {
     const size: WidgetSize = box === 'tall' ? 'small' : box;
     const look: Look = { ...PLACES[0]!, ...(box === 'tall' ? TALL : WIDGET_SIZES[box]), dark, scale: 2 };
     const session = this.gateway(saved, look).openWidget();
@@ -852,11 +869,11 @@ class Trial {
       const drawn = app.problems.length ? undefined : await session.whenDrawn(WIDGET_MS);
       if (drawn) await app.settle();
       const png = keep ? await app.page.screenshot({ timeout: 5000 }).catch(() => undefined) : undefined;
-      const kept = png ? { png } : {};
+      const kept = { ...(png ? { png } : {}), ...(drawn ? { buttons: drawn.buttons } : {}) };
       const refused = (reason: string) => session.refusals.some((r) => r.reason === reason);
       const found: string[] = [];
       // A widget that saves in `load` also fails to draw, and a page that crashed also says nothing. The cause is named, not what follows from it.
-      if (refused('TOOL_READ_ONLY')) found.push('The widget tried to save. A widget only shows. It works out its picture from what is saved and the time, and never creates, changes or removes an item.');
+      if (refused('TOOL_READ_ONLY')) found.push('The widget tried to save while it was drawn. Only `press` may save, when the person pressed a button. `load` and `Widget` work out the picture from what is saved and the time, and never create, change or remove an item.');
       if (refused('NEEDS_SCREEN')) found.push('The widget asked for something from outside: a block, an address or a notification. A widget reads only what is saved, with `records`. If it needs a value from outside, let the app save it as an item when the screen gets it, and show that with its age.');
       found.push(...session.refusals.filter((r) => ['INVALID_INPUT', 'APP_ACCESS_MISSING'].includes(r.reason)).map((r) => `The widget sent something the platform refused: ${r.message}`));
       found.push(...app.problems);
@@ -882,6 +899,29 @@ class Trial {
       if (found.length || dark) return { problems: found, look: read, ...kept };
       await inspector.enlargeText();
       return { problems: (await inspector.widget(true)).problems.map((p) => `with 200% text: ${p}`), look: read, ...kept };
+    } finally {
+      await app.close();
+    }
+  }
+
+  /**
+   * Presses a button of the widget as the phone does: the widget's page opens once more, `press` runs, what it changed is
+   * saved, and the page draws what is saved then. Says what is wrong, with a % where the button is named.
+   */
+  private async pressWidget(box: WidgetBox, saved: Saved, button: string, before?: string): Promise<string | undefined> {
+    const look: Look = { ...PLACES[0]!, ...(box === 'tall' ? TALL : WIDGET_SIZES[box]), dark: false, scale: 1 };
+    const session = this.gateway(saved, look).openPress();
+    const app = await this.browser.open(this.web, session, look, `${WIDGET_PAGE}?size=${box === 'tall' ? 'small' : box}&press=${encodeURIComponent(button)}`);
+    try {
+      const drawn = await session.whenDrawn(WIDGET_MS);
+      const [refusal] = session.refusals;
+      if (refusal) return `% was refused: ${refusal.message}`;
+      if (session.pressed === 'failed') return `% did not work${app.problems[0] ? `: ${app.problems[0]}` : ''}. \`press\` in ${WIDGET} gets the button's data-press and saves with \`records\`.`;
+      if (session.pressed === 'nothing') return '% saved nothing. A press changes something that is saved, every time. A button with nothing left to do is not drawn.';
+      if (!drawn || !session.pressed) return `% did not finish within ${WIDGET_MS / 1000} seconds. \`press\` saves with \`records\` and waits for nothing else.`;
+      if (drawn.failed || app.problems.length) return `after a press on %, the widget could not be drawn${app.problems[0] ? `: ${app.problems[0]}` : ''}.`;
+      if ((await (await Inspector.open(app.page)).widget(false)).drawn === before) return '% changes nothing that can be seen. After a press the widget shows it: one more, the next one, or done.';
+      return undefined;
     } finally {
       await app.close();
     }

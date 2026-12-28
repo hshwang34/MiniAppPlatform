@@ -17,7 +17,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
-import { forWidget, OWN_WIDGET, tempFolder, template } from './helpers.ts';
+import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 type Act = (hands: Hands) => Promise<void>;
@@ -49,7 +49,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
   const versions = new Versions(join(home, 'apps'));
   const { make } = talk(responses);
   let act: Act = async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); };
-  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? h.write(OWN_WIDGET) : act(h)) }));
+  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? ownWidget(h) : act(h)) }));
   let fails: { group: 'scenario'; message: string }[] = [];
   let replaced: { scenario: string; because: string }[] = [];
   const checked: { agreed?: Agreed; said?: string[] }[] = [];

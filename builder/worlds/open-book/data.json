@@ -1,0 +1,62 @@
+{
+ "dataTypes": {
+  "book": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "title",
+    "pages"
+   ],
+   "properties": {
+    "title": {
+     "type": "string",
+     "title": "Title",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "pages": {
+     "type": "integer",
+     "title": "Pages",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    "page": {
+     "type": "integer",
+     "title": "Page",
+     "minimum": 0,
+     "maximum": 5000
+    },
+    "status": {
+     "type": "string",
+     "title": "Status",
+     "enum": [
+      "waiting",
+      "reading",
+      "finished"
+     ]
+    }
+   }
+  }
+ },
+ "examples": {
+  "book": [
+   {
+    "title": "Emma",
+    "pages": 474,
+    "page": 474,
+    "status": "finished"
+   },
+   {
+    "title": "Walden",
+    "pages": 352,
+    "status": "waiting"
+   },
+   {
+    "title": "Dracula",
+    "pages": 418,
+    "page": 262,
+    "status": "reading"
+   }
+  ]
+ }
+}

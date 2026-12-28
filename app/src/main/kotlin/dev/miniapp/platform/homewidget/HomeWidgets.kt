@@ -9,12 +9,17 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import android.widget.Toast
 import androidx.annotation.MainThread
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Pressed
+import dev.miniapp.core.WidgetButton
+import dev.miniapp.core.WidgetFacts
 import dev.miniapp.core.visibleText
 import dev.miniapp.platform.MainActivity
 import dev.miniapp.platform.R
@@ -74,6 +79,10 @@ data class HomeWidgetSize(val widthDp: Int, val heightDp: Int) {
  * `widget.html` drew, the same way a tile on Home does, and a tap opens the app. Nothing of the app runs on the home
  * screen: Android shows a picture that this process handed over.
  *
+ * Where the picture shows a button, a tap on it comes here instead, and the app's own code for it runs in a page that
+ * nobody sees. Only Android can send that tap: it holds a message that this process made, to a receiver nobody else
+ * can reach.
+ *
  * A picture is drawn again when the app's saved items change, and when Android asks, which it does about twice an
  * hour. So a new day, or light and dark, can take that long to show while MiniApps is closed.
  */
@@ -90,6 +99,8 @@ class HomeWidgets @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val oneAtATime = Mutex()
     private var watching = false
+    /** The button of each widget that was tapped and isn't saved yet. */
+    private val pressed = HashMap<Int, String>()
 
     /** The app that the person chose for a widget. Null until they did. */
     fun appOf(widgetId: Int): String? = chosen.getString(widgetId.toString(), null)
@@ -136,6 +147,38 @@ class HomeWidgets @Inject constructor(
         }
     }
 
+    /**
+     * The person tapped a button on a widget. It is marked at once and saved as soon as the app's code has run. More
+     * taps until then count for nothing, so that a double tap doesn't log twice.
+     */
+    fun press(widgetId: Int, name: String, done: () -> Unit) {
+        val appId = appOf(widgetId)
+        if (appId == null || widgetId in pressed) return done()
+        pressed[widgetId] = name
+        // Android gives a receiver about ten seconds. What takes longer goes on without its protection.
+        var told = false
+        fun finish() {
+            if (!told) done()
+            told = true
+        }
+        scope.launch {
+            delay(RECEIVER_MILLIS)
+            finish()
+        }
+        scope.launch {
+            val came = try {
+                watch()
+                update()
+                painter.press(keyFor(widgetId, gateway.app(appId)), name)
+            } catch (_: Exception) {
+                Pressed.FAILED
+            }
+            pressed -= widgetId
+            if (came != Pressed.SAVED) Toast.makeText(context, R.string.home_widget_not_saved, Toast.LENGTH_SHORT).show()
+            settle(::finish)
+        }
+    }
+
     /** @return true if every widget now shows its app as it is, or can't. */
     private suspend fun update(): Boolean = oneAtATime.withLock {
         val ids = manager.getAppWidgetIds(ComponentName(context, HomeWidgetReceiver::class.java))
@@ -146,12 +189,12 @@ class HomeWidgets @Inject constructor(
             val appId = appOf(id) ?: continue
             val app = apps[appId]
             if (app == null) {
-                show(id, null, null, context.getString(R.string.home_widget_removed))
+                show(id, null, null, null, context.getString(R.string.home_widget_removed))
                 continue
             }
             val name = visibleText(app.name)
             if (!withContext(Dispatchers.IO) { painter.hasWidget(app) }) {
-                show(id, app, null, name)
+                show(id, app, null, null, name)
                 continue
             }
             val key = keyFor(id, app)
@@ -170,7 +213,7 @@ class HomeWidgets @Inject constructor(
                 settled = false
             }
             // An older picture stays until the new one is there. Without any, the app's name stands in.
-            show(id, app, picture, kept?.label?.takeIf { it.isNotBlank() && picture != null }?.let { "$name: $it" } ?: name)
+            show(id, app, picture, kept?.facts, kept?.label?.takeIf { it.isNotBlank() && picture != null }?.let { "$name: $it" } ?: name)
         }
         settled
     }
@@ -187,12 +230,22 @@ class HomeWidgets @Inject constructor(
         )
     }
 
-    private fun show(widgetId: Int, app: InstalledApp?, picture: Bitmap?, words: String) {
+    private fun show(widgetId: Int, app: InstalledApp?, picture: Bitmap?, facts: WidgetFacts?, words: String) {
         val views = RemoteViews(context.packageName, R.layout.home_widget)
         views.setTextViewText(R.id.words, words)
         views.setViewVisibility(R.id.picture, if (picture != null) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.words, if (picture != null) View.GONE else View.VISIBLE)
         if (picture != null) views.setImageViewBitmap(R.id.picture, picture)
+        // One in pieces has the wallpaper between them.
+        val whole = picture == null || facts?.pieces.isNullOrEmpty()
+        views.setInt(android.R.id.background, "setBackgroundResource", if (whole) R.drawable.home_widget_ground else 0)
+        views.setBoolean(android.R.id.background, "setClipToOutline", whole)
+        val buttons = facts?.buttons.orEmpty().takeIf { picture != null && app != null }.orEmpty()
+        PLACES.forEachIndexed { i, (place, view) ->
+            val button = buttons.getOrNull(i)
+            views.setViewVisibility(place, if (button != null) View.VISIBLE else View.GONE)
+            if (button != null) show(views, widgetId, place, view, button, picture!!)
+        }
         // What the app says its picture shows, as on Home.
         views.setContentDescription(android.R.id.background, words)
         val open = if (app != null) Shortcuts.intent(context, app.appId) else Intent(context, MainActivity::class.java)
@@ -206,7 +259,24 @@ class HomeWidgets @Inject constructor(
         manager.updateAppWidget(widgetId, views)
     }
 
+    private fun show(views: RemoteViews, widgetId: Int, place: Int, view: Int, button: WidgetButton, picture: Bitmap) {
+        val wide = picture.width * button.width
+        val high = picture.height * button.height
+        views.setViewPadding(
+            place, (picture.width * button.left).roundToInt(), (picture.height * button.top).roundToInt(),
+            (picture.width * (1 - button.left) - wide).roundToInt(), (picture.height * (1 - button.top) - high).roundToInt(),
+        )
+        views.setViewOutlinePreferredRadius(view, button.round * minOf(wide, high) / 2, TypedValue.COMPLEX_UNIT_PX)
+        views.setInt(view, "setBackgroundResource", if (pressed[widgetId] == button.name) R.drawable.home_widget_pressed else 0)
+        views.setContentDescription(view, button.label)
+        views.setOnClickPendingIntent(view, HomeWidgetReceiver.press(context, widgetId, button.name))
+    }
+
     private companion object {
+        val PLACES = listOf(
+            R.id.place_0 to R.id.button_0, R.id.place_1 to R.id.button_1, R.id.place_2 to R.id.button_2, R.id.place_3 to R.id.button_3,
+        )
+        const val RECEIVER_MILLIS = 9_000L
         /** A receiver gets about ten seconds. A widget draws in about one. */
         const val SETTLE_MILLIS = 8_000L
         const val AGAIN_MILLIS = 400L

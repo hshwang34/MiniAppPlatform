@@ -18,8 +18,14 @@ export const withFiles = (source: Source, files: Record<string, string>): Source
 
 /** The second part of a build, which asks for nothing but the widget. */
 export const forWidget = (job: { request: string }) => job.request.startsWith('The app is done');
+/** What an agent says before it draws OWN_WIDGET. */
+export const OWN_WORLD = { best: 1, ideas: ['a red button', 'a paper boat', 'a tin drum'].map((world) => ({ world, shows: 'It fills up with every item.' })) };
+export const ownWidget = async (h: { call(name: string, input?: unknown): Promise<unknown>; write(files: Record<string, string>): Promise<void> }) => {
+  await h.call('choose_world', OWN_WORLD);
+  await h.write(OWN_WIDGET);
+};
 /** Any widget but the one that every app starts with. */
-export const OWN_WIDGET = { 'src/Widget.tsx': 'export function Widget() { return <p>Own</p>; }' };
+export const OWN_WIDGET = { 'src/Widget.tsx': 'export const world = "a red button";\nexport function Widget() { return <p>Own</p>; }' };
 
 const project = join(import.meta.dirname, '../..');
 

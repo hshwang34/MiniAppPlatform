@@ -1,6 +1,8 @@
 import { allBooks } from './books';
 import type { WidgetProps } from './kit/host';
 
+export const world = 'a dot for each book';
+
 export async function load() {
   return { books: await allBooks() };
 }

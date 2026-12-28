@@ -1,0 +1,5 @@
+@import './kit/font-round.css';
+.plant { color: #BFE3C8; font-family: 'Nunito', sans-serif; font-weight: 700; }
+.plant .ask { display: grid; place-items: center; background: #BFE3C8; color: #12301F; }
+.plant .ask .print { left: 50%; top: 50%; }
+.plant .ask svg { width: 26px; height: 26px; fill: #1C5BD0; }

@@ -2,6 +2,8 @@ import { format, subDays } from 'date-fns';
 import type { WidgetProps } from './kit/host';
 import { allWalks } from './walks';
 
+export const world = 'a path in the park';
+
 export async function load() {
   return { walks: await allWalks() };
 }

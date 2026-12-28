@@ -3,6 +3,8 @@ html.widget-page { height: 100%; overflow: hidden; background: var(--sheet); }
 html.widget-page body { height: 100%; margin: 0; padding: 0; }
 html.widget-page #root { width: 100%; height: 100%; }
 html.widget-page #root > * { box-sizing: border-box; }
+/* A widget in pieces has the phone's wallpaper around them. This stands in for it. */
+html.widget-page.in-pieces { background: #8D9299; }
 
 /*
  * Parts for a widget that already meet its checks. In a layer, so that an app's own .css file always wins.
@@ -31,4 +33,6 @@ html.widget-page #root > * { box-sizing: border-box; }
   .widget-dot.on { background: var(--ink); }
   /* The one mark of color: what is now, or needs its owner. */
   .widget-dot.now { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* A button starts as nothing but its place. Give it the look of the thing it is, and at least 48 by 48. */
+  button[data-press] { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; }
 }

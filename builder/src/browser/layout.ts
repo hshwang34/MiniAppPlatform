@@ -89,6 +89,8 @@ export interface WidgetLook {
   texts: string[];
   /** How many things are drawn. */
   shapes: number;
+  /** Everything that is drawn, to tell two pictures apart. */
+  drawn: string;
 }
 
 // The functions below run inside the browser, so they can't use anything from this file.
@@ -99,7 +101,7 @@ function widgetLook(large: boolean): WidgetLook {
   const root = document.querySelector('#root > *');
   const said = (text: string) => `"${text.trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
   const shown = (e: Element) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  if (!root) return { problems: [], role: null, label: null, texts: [], shapes: 0 };
+  if (!root) return { problems: [], role: null, label: null, texts: [], shapes: 0, drawn: '' };
 
   if (!large) {
     const box = root.getBoundingClientRect();
@@ -178,11 +180,32 @@ function widgetLook(large: boolean): WidgetLook {
     }
   }
 
-  const controls = [...root.querySelectorAll('button, a[href], input, select, textarea, summary, [onclick], [contenteditable], [tabindex]:not([tabindex="-1"]), [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=slider], [role=textbox]')];
+  // Outside its pieces a widget is cut away, so nothing may stand there.
+  const seen = (x: number, y: number) => document.elementsFromPoint(Math.min(Math.max(x, 1), W - 1), Math.min(Math.max(y, 1), H - 1)).includes(root);
+  if (root.querySelector('[data-piece]')) {
+    const out = pieces.find((p) => p.lines.some((l) => !seen(l.left + 1, l.top + 1) || !seen(l.right - 1, l.top + 1) || !seen(l.left + 1, l.bottom - 1) || !seen(l.right - 1, l.bottom - 1)));
+    if (out) found.push(`The words ${said(out.words)} reach past the piece they stand in, where the widget is cut away. ${large ? 'At twice the text size they need a smaller share of it, or go.' : 'Keep words well inside a round piece: its corners are not there.'}`);
+  }
+
+  const presses = [...root.querySelectorAll('button[data-press]')].filter(shown);
+  for (const [i, button] of presses.entries()) {
+    const box = button.getBoundingClientRect(), name = said(button.getAttribute('aria-label') ?? button.textContent ?? '');
+    if (box.width < 47.5 || box.height < 47.5) found.push(`The button ${name} is ${Math.round(box.width)} by ${Math.round(box.height)}. A finger needs 48 by 48: give the button that size, also where what is drawn in it is smaller.`);
+    if (box.left < -1 || box.top < -1 || box.right > W + 1 || box.bottom > H + 1 || !seen((box.left + box.right) / 2, (box.top + box.bottom) / 2)) found.push(`The button ${name} is partly outside the widget${large ? ' at twice the text size' : ''}.`);
+    if (!large && !(button.getAttribute('aria-label') ?? '').trim()) found.push(`The button ${name} has no aria-label. Say what it does, such as "Add a glass".`);
+    for (const other of presses.slice(i + 1)) {
+      const b = other.getBoundingClientRect();
+      if (Math.min(box.right, b.right) - Math.max(box.left, b.left) > 1 && Math.min(box.bottom, b.bottom) - Math.max(box.top, b.top) > 1) found.push(`The button ${name} lies over ${said(other.getAttribute('aria-label') ?? '')}. Each needs its own place.`);
+    }
+  }
+  if (!large && presses.length > 4) found.push(`It has ${presses.length} buttons. The phone's home screen takes at most 4, and one is best.`);
+  if (!large && presses.reduce((sum, b) => sum + b.getBoundingClientRect().width * b.getBoundingClientRect().height, 0) > W * H * 0.75) found.push('Its buttons cover nearly all of it. A tap beside them opens the app, so leave room for one.');
+
+  const controls = [...root.querySelectorAll('button, a[href], input, select, textarea, summary, [onclick], [contenteditable], [tabindex]:not([tabindex="-1"]), [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=slider], [role=textbox]')].filter((e) => !e.matches('button[data-press]'));
   if (root.matches('button, a[href], [onclick], [tabindex]:not([tabindex="-1"])')) controls.unshift(root);
   if (controls.length) {
     const first = controls[0]!;
-    found.push(`It has ${controls.length === 1 ? 'a control' : `${controls.length} controls`}: ${first.tagName.toLowerCase()} ${said(first.getAttribute('aria-label') ?? first.textContent ?? '')}. A widget only shows. It has no buttons, fields or links, and nothing that looks like one: a tap anywhere opens the app.`);
+    found.push(`It has ${controls.length === 1 ? 'a control' : `${controls.length} controls`}: ${first.tagName.toLowerCase()} ${said(first.getAttribute('aria-label') ?? first.textContent ?? '')}. A widget has no fields or links, and its only controls are \`<button data-press="name">\`, which run \`press(name)\` of src/Widget.tsx. A tap anywhere else opens the app.`);
   }
   const scrolls = [root, ...root.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowX + getComputedStyle(e).overflowY) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1));
   if (scrolls) found.push(`Something in it scrolls: ${scrolls.tagName.toLowerCase()} ${said(scrolls.textContent ?? '')}. A widget is a picture. Show the one thing, and count or pick the next where there is more.`);
@@ -190,7 +213,7 @@ function widgetLook(large: boolean): WidgetLook {
   if (moving.length) found.push('Something in it keeps moving. Nothing moves in a widget: its picture is taken once, and it stands still until something is saved.');
 
   const shapes = [...root.querySelectorAll('*')].filter((e) => shown(e) && e.getBoundingClientRect().width >= 1 && e.getBoundingClientRect().height >= 1 && !e.closest('defs, symbol')).length;
-  return { problems: found, role: root.getAttribute('role'), label: root.getAttribute('aria-label'), texts: pieces.map((p) => p.words), shapes };
+  return { problems: found, role: root.getAttribute('role'), label: root.getAttribute('aria-label'), texts: pieces.map((p) => p.words), shapes, drawn: root.outerHTML };
 }
 
 function overlaps(): string[] {

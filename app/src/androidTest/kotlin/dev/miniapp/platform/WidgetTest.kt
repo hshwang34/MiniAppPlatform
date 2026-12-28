@@ -1,10 +1,13 @@
 package dev.miniapp.platform
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.webkit.WebViewFeature
+import dev.miniapp.core.Actor
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Pressed
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.KeptWidget
@@ -12,6 +15,7 @@ import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.web.MiniAppPage
 import dev.miniapp.platform.web.WidgetPainter
+import dev.miniapp.platform.web.isOneColor
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -343,6 +347,65 @@ class WidgetTest {
         assertTrue(picture(after).label.startsWith("small 1 "))
     }
 
+    private suspend fun press(key: WidgetKey, name: String) = withTimeout(TIMEOUT) { withContext(Dispatchers.Main) { painter.press(key, name) } }
+
+    @Test
+    fun aPressIsSavedOnceAsThePersonsAndTheWidgetIsDrawnAnew() = runBlocking<Unit> {
+        val app = install("Pressed", HAS_A_BUTTON)
+        val before = key(app)
+        ask(before)
+        val button = picture(before).facts.buttons.single()
+        assertEquals("add" to "Add a note", button.name to button.label)
+
+        assertEquals(Pressed.SAVED, press(before, button.name))
+
+        val after = key(app)
+        assertEquals("1 notes", picture(after).label)
+        assertEquals(1, notes(app))
+        val receipt = platform.gateway.activity(app.appId).single()
+        assertEquals(Actor.TOUCH, receipt.actor)
+        platform.gateway.undo(receipt.changeId)
+        assertEquals("undone like any other change", 0, notes(app))
+    }
+
+    @Test
+    fun aPressThatFailsSavesNothing() = runBlocking<Unit> {
+        val app = install("Failing", HAS_A_BUTTON)
+        for (name in listOf("fails", "nothing")) {
+            assertEquals(if (name == "fails") Pressed.FAILED else Pressed.NOTHING, press(key(app), name))
+            assertEquals(name, 0, notes(app))
+        }
+        assertTrue(platform.gateway.activity(app.appId).isEmpty())
+    }
+
+    @Test
+    fun aPressReachesNothingOutsideItsApp() = runBlocking<Unit> {
+        val app = install("Reaching", HAS_A_BUTTON)
+        press(key(app), "reaches")
+        assertEquals("NEEDS_SCREEN NEEDS_SCREEN", picture(key(app)).label)
+        assertTrue(platform.gateway.scheduledNotifications().isEmpty())
+    }
+
+    @Test
+    fun outsideItsPiecesAWidgetIsSeeThrough() = runBlocking<Unit> {
+        val app = install("Round", "post({ method: 'widget/drawn', params: { label: 'a circle', pieces: [{ left: 0, top: 0, width: 0.5, height: 1, round: 1 }] } });")
+        val key = key(app)
+        ask(key)
+        val picture = picture(key).open().use(BitmapFactory::decodeStream)
+        assertTrue("inside the piece", near(picture.getPixel(key.width / 4, key.height / 2), Color.rgb(10, 132, 255)))
+        for ((x, y) in listOf(1 to 1, key.width * 3 / 4 to key.height / 2, key.width - 1 to key.height - 1)) {
+            assertEquals("at $x,$y", 0, Color.alpha(picture.getPixel(x, y)))
+        }
+    }
+
+    @Test
+    fun aPictureWithNothingOnItIsToldFromOneWithALine() {
+        val picture = Bitmap.createBitmap(100, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+        assertTrue(picture.isOneColor())
+        for (y in 30..40) picture.setPixel(99, y, Color.BLACK)
+        assertFalse(picture.isOneColor())
+    }
+
     private fun near(color: Int, wanted: Int) = listOf(Color.red(color) - Color.red(wanted), Color.green(color) - Color.green(wanted), Color.blue(color) - Color.blue(wanted))
         .all { kotlin.math.abs(it) <= 6 }
 
@@ -373,6 +436,26 @@ class WidgetTest {
             const why = (answer) => (answer.error ? answer.error.data.reason : 'done');
             const drawn = (label) => post({ method: 'widget/drawn', params: { label } });
         """.trimIndent() + "\n"
+
+        /** A widget that counts its notes, with buttons for what a press may and may not do. */
+        val HAS_A_BUTTON = """
+            (async () => {
+              const pressed = new URLSearchParams(location.search).get('press');
+              let label = '';
+              if (pressed === 'add') await call('records/create', { type: 'note', data: { text: 'from the button' } });
+              if (pressed === 'fails') await call('records/create', { type: 'note', data: { text: 'half done' } });
+              if (pressed === 'reaches') label = [
+                why(await call('web/get', { url: 'https://api.example.org/v1/fixtures' })),
+                why(await call('notifications/set', { id: 'a', text: 'Run', at: '2027-07-16T19:00', repeat: 'none' })),
+              ].join(' ');
+              if (pressed) await call('widget/pressed', pressed === 'fails' ? { failed: true } : {});
+              const notes = (await call('records/list', { type: 'note' })).result.records;
+              post({ method: 'widget/drawn', params: {
+                label: label || notes.length + ' notes',
+                buttons: [{ name: 'add', label: 'Add a note', left: 0.5, top: 0.5, width: 0.5, height: 0.5, round: 1 }],
+              } });
+            })();
+        """.trimIndent()
 
         /**
          * Reads its notes, then tries everything a widget may not do, and says what came of it:

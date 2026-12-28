@@ -2,6 +2,8 @@ import { format, subDays } from 'date-fns';
 import type { WidgetProps } from './kit/host';
 import { loadDays, type Amount } from './rain';
 
+export const world = 'an umbrella';
+
 export async function load() {
   return { days: await loadDays() };
 }

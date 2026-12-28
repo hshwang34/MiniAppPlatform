@@ -1175,7 +1175,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Reuse a drawing from the app's first screen: Can't disagree with the app, but it is laid out for a screen, not for a tile
 - The app describes a picture and the platform draws it: Safe and light, but only shapes the platform knows
 
-**Why:** The owner confirmed the order, app first and then widget, and turned down a first set of widgets that all looked the same: a widget has to reflect its app. So the rules ask for the app's own ground, object, colors and type, and take one reading, much empty room and the rest from Apple's and Android's widget guidance. Code can't check the likeness; the agent compares the pictures. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, has a control, saves, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
+**Why:** The owner confirmed the order, app first and then widget, and turned down a first set of widgets that all looked the same: a widget has to reflect its app. The second set kept each app's colors but still looked alike to the owner: a number, a unit and a drawing on a card. So on 2026-12-27 the rules were rewritten around one sentence: make the object, not a card about it. The agent first names the thing the widget is, then picks its shape, one hero and what a press does. A widget may be a full card, one shape or several pieces with the wallpaper between them. Code can't check the likeness; the agent compares the pictures. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, saves while it is drawn, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
 
 **Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
 
@@ -1185,11 +1185,11 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Context:** D-060 proposed one hidden page that draws each widget when its data changes. D-020 allows one mini-app page at a time, and D-096 keeps the main process offline.
 
-- **A queue in the main process: one widget at a time through the read-only tile session, giving way to any app or tool call** (recommended): No new process or permission, and a widget can't save. Tiles update only while no app is on screen, and a stuck widget costs the others four seconds twice
+- **A queue in the main process: one widget at a time through the read-only tile session, giving way to any app or tool call** (recommended): No new process or permission, and a widget can't save while it is drawn. Tiles update only while no app is on screen, and a stuck widget costs the others four seconds twice
 - A separate process for drawing: Could draw while an app is open, but it would be a third process to keep offline
 - Keep widgets running (D-039): Live and touchable, but memory allows about four
 
-**Why:** Decided by the lead under the owner's delegation. A picture is kept for each tile by version, saved state, day, light or dark, text size and tile size, so an old one is never shown as current. A widget that fails twice is left alone until its data or version changes. At first a widget waited until no app page existed. On the phone's home screen that left an old picture, because the app someone leaves stays open. Now it is also drawn while that app is out of sight, in a browser profile of its own, which runs in another process, and it stops when the person comes back. This is the one exception to D-020. The unit tests and the emulator tests pass, also with a widget stuck in a loop beside an open app. It has not run on a phone, and no screen reader was used.
+**Why:** Decided by the lead under the owner's delegation. A picture is kept for each tile by version, saved state, day, light or dark, text size and tile size, so an old one is never shown as current. A widget that fails twice is left alone until its data or version changes. At first a widget waited until no app page existed. On the phone's home screen that left an old picture, because the app someone leaves stays open. Now it is also drawn while that app is out of sight, in a browser profile of its own, which runs in another process, and it stops when the person comes back. This is the one exception to D-020. Once in the emulator a picture came out empty, because the browser said too early that the page was on the display. A picture of one single color is now taken again. The unit tests and the emulator tests pass, also with a widget stuck in a loop beside an open app. It has not run on a phone, and no screen reader was used.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md)
 
@@ -1216,6 +1216,20 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - A widget built from Android's own views for each app: Could have real buttons, but an app could only use shapes the platform knows
 - Shortcuts only, as before: Opens the app but shows nothing
 
-**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save from the home screen are not built: they would need actions that an app declares and the platform draws, and they would end the rule that a widget never saves. Two cells by two are higher there than a tile on Home, so the builder also checks each small widget in that box. In the emulator a widget was added, opened its app, followed a change and dark mode, and was resized. It has not run on a phone.
+**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save came a day later, with D-101. Two cells by two are higher there than a tile on Home, so the builder also checks each small widget in that box. In the emulator a widget was added, opened its app, followed a change and dark mode, and was resized. It has not run on a phone.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)
+
+## D-101: A widget may have buttons, and a press is saved as the person's own change
+
+**Status:** Proposed · **Date:** 2026-12-27
+
+**Context:** The owner asked to log things with buttons on the widgets, also from the phone's home screen, without opening the app. Until now a widget could only be drawn and never saved.
+
+- **A press opens the hidden page once more, runs the app's own press code, saves everything at once and draws the widget anew** (recommended): The app decides what a press means and how its button looks. Nothing runs between presses. A press takes about a second or two to show
+- The app declares fixed actions and the platform draws the buttons: Simpler to judge, but every widget gets the same buttons
+- A press opens the app and does it there: Safe, but it is not logging from the home screen
+
+**Why:** That widgets get buttons is the owner's decision. How they work was decided by the lead. A button is part of the picture, and the platform puts an invisible Android button exactly over it. Only a tap by the person starts a press. It reaches only its own app's saved data, and no block, address or notification. Everything it changes counts at once or not at all, runs at most once and is never repeated by itself. It is kept in Activity as the person's change, with Undo. The build presses every button and refuses one that is smaller than 48 by 48, saves nothing, fails, or changes nothing that can be seen. In the emulator, presses were counted right on Home and on the phone's home screen, also with MiniApps closed, and undo reached the widget. It has not run on a phone, and no screen reader was used.
+
+**Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)

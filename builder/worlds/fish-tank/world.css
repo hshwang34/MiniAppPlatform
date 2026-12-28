@@ -1,0 +1,8 @@
+@import './kit/font-label.css';
+.tank { background: #F6F5F1; color: #141415; }
+.water { fill: #2F62F0; }
+.tank.full { background: #2F62F0; color: #FFFFFF; }
+.mark { font-family: 'Geist Mono', monospace; font-weight: 500; }
+@media (prefers-color-scheme: dark) {
+  .tank { background: #17181A; color: #F6F5F1; }
+}

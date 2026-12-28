@@ -1,0 +1,41 @@
+{
+ "dataTypes": {
+  "day": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "day",
+    "glasses"
+   ],
+   "properties": {
+    "day": {
+     "type": "string",
+     "title": "Day",
+     "format": "date"
+    },
+    "glasses": {
+     "type": "integer",
+     "title": "Glasses",
+     "minimum": 0,
+     "maximum": 5000
+    }
+   }
+  }
+ },
+ "examples": {
+  "day": [
+   {
+    "day": "2026-07-14",
+    "glasses": 3
+   },
+   {
+    "day": "2026-07-15",
+    "glasses": 5
+   },
+   {
+    "day": "2026-07-13",
+    "glasses": 8
+   }
+  ]
+ }
+}

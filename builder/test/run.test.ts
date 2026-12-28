@@ -259,8 +259,8 @@ test('the agent can read the supplied files, in its folder and in its instructio
     await good(hands);
   } }]);
   assert.equal(report.outcome, 'ready');
-  assert.deepEqual(seen, ['back.ts', 'blocks.ts', 'connections.ts', ...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx', 'widget.css', 'widget.tsx']);
-  for (const name of ['host.ts', 'ui.tsx']) {
+  assert.deepEqual(seen, ['back.ts', 'blocks.ts', 'connections.ts', 'draw.css', 'draw.tsx', ...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx', 'widget.css', 'widget.tsx']);
+  for (const name of ['host.ts', 'ui.tsx', 'draw.tsx']) {
     assert.ok(agent.jobs[0]!.instructions.includes(await readFile(join(import.meta.dirname, '../template/src/kit', name), 'utf8')), name);
   }
   const css = agent.jobs[0]!.instructions.split('src/kit/theme.css\n').at(-1)!;
@@ -303,6 +303,7 @@ const chained = () => {
   } } satisfies Checker };
 };
 const WIDGET = 'src/Widget.tsx';
+const GOOD = "export const world = 'a jar';\ngood";
 
 test('the app is made first, and then its widget from a picture of it', async () => {
   const { seen, checker } = chained();
@@ -313,17 +314,27 @@ test('the app is made first, and then its widget from a picture of it', async ()
       assert.ok(!(await h.call('check_app')).isError, 'the widget is left out while the app is made');
     } },
     { costUsd: 0.5, async act(h) {
+      assert.match((await h.call('check_app')).text, /doesn't say what the widget is/);
+      const idea = (world: string) => ({ world, shows: 'It fills up with every item.' });
+      assert.match((await h.call('choose_world', { ideas: ['a jar', 'A departure board', 'a drum'].map(idea), best: 2 })).text, /Another app of this person already is/);
+      assert.match((await h.call('choose_world', { ideas: ['a jar', 'The jar', 'a drum'].map(idea), best: 1 })).text, /the same thing/);
+      assert.ok(!(await h.call('choose_world', { ideas: ['a jar', 'a kite', 'a drum'].map(idea), best: 1 })).isError);
+      await h.write({ [WIDGET]: "export const world = 'a drum';\ngood" });
+      assert.match((await h.call('check_app')).text, /says it is a drum, and you chose a jar/);
+      await h.write({ [WIDGET]: "export const world = 'a jar';" });
       assert.match((await h.call('check_app')).text, /Blank/);
-      await h.write({ [WIDGET]: 'good' });
+      await h.write({ [WIDGET]: GOOD });
     } },
-  ], { checker, widget: undefined });
+  ], { checker, widget: undefined, worlds: ['a departure board'] });
   assert.equal(report.outcome, 'ready');
+  assert.equal(report.world, 'a jar');
+  assert.match(agent.jobs[1]!.request, /other widgets already are: a departure board/);
   assert.deepEqual(seen.map((source) => source.has(WIDGET)), [false, true, true]);
   assert.match(agent.jobs[1]!.request, /The app is done.*make its widget/);
   assert.deepEqual(agent.jobs[1]!.photos, [SHOT]);
   assert.equal(agent.jobs[1]!.resume, 'scripted', 'the same talk goes on');
   assert.equal(accepted.length, 1, 'handed over once, with both');
-  assert.equal(accepted[0]!.get(WIDGET)!.toString(), 'good');
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), GOOD);
   assert.equal(report.withoutWidget, undefined);
   assert.equal(report.estimatedCostUsd, 1.5);
   assert.ok(progress.includes('Making its widget'));
@@ -369,4 +380,14 @@ test('when an app is changed, a widget that is still right may stay as it is', a
   assert.equal(report.outcome, 'ready');
   assert.match(agent.jobs[1]!.request, /bring its widget up to date/);
   assert.equal(accepted[0]!.get(WIDGET)!.toString(), 'good before');
+});
+
+test('a widget that is brought up to date keeps its world, and needs three new ideas to become another', async () => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'good before', [WIDGET]: GOOD });
+  const run = (text: string) => go([{ act: good }, { act: (h) => h.write({ [WIDGET]: text }) }], { checker: chained().checker, widget: undefined, start, hasEarlier: true, worlds: [] });
+  const kept = await run(`${GOOD} still`);
+  assert.equal(kept.report.withoutWidget, undefined);
+  assert.equal(kept.accepted[0]!.get(WIDGET)!.toString(), `${GOOD} still`);
+  const other = await run("export const world = 'a kite';\ngood");
+  assert.match(other.report.withoutWidget!.join(), /says it is a kite, and you chose a jar/);
 });

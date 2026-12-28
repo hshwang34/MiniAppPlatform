@@ -19,7 +19,7 @@ import { Budget } from '../src/budget.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { collect, type Source } from '../src/source.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { forWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
+import { forWidget, ownWidget, tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const chores = BRIEFS.find((b) => b.id === 'chores')!;
@@ -106,7 +106,7 @@ test('the report shows both runs, why apps were sent back, and nothing an app wr
 const PLAN_ONLY = 'the code';
 const briefs: Brief[] = ['a', 'b', 'c'].map((id) => ({ ...chores, id }));
 const settings = async (folder: string, making: Run, act: (hands: Hands) => Promise<void> = async () => {}) => {
-  const agent = new ScriptedAgent((job) => (forWidget(job) ? { act: (h) => h.write(OWN_WIDGET) } : { costUsd: 0.5, act: async (h) => { await h.write({ 'src/App.tsx': PLAN_ONLY }); await act(h); } }));
+  const agent = new ScriptedAgent((job) => (forWidget(job) ? { act: ownWidget } : { costUsd: 0.5, act: async (h) => { await h.write({ 'src/App.tsx': PLAN_ONLY }); await act(h); } }));
   const apps = () => agent.jobs.filter((job) => !forWidget(job)).length;
   const app = await finished();
   const checker = async (): Promise<Checker> => ({

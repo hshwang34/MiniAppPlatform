@@ -1,6 +1,8 @@
 import type { WidgetProps } from './kit/host';
 import { chosenPlace } from './runs';
 
+export const world = 'a road to run';
+
 export async function load() {
   return { place: await chosenPlace() };
 }

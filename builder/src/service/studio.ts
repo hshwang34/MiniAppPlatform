@@ -578,6 +578,7 @@ export class Studio {
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
