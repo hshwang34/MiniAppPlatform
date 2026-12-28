@@ -204,6 +204,18 @@ class RequestUndoTest {
     }
 
     @Test
+    fun `a new change is never the one that is dropped when too many wait`() = runTest {
+        val app = install()
+        toolCode = { it.session.writer!!.create("note", text("x")) }
+        // All at the same moment, so none of them is older than the new one.
+        repeat(200) {
+            val outcome = gateway.callTool(app.appId, "add", text("x")) as ToolOutcome.NeedsConfirmation
+            gateway.confirm(outcome.change.changeId)
+        }
+        assertEquals(200, records(app).size)
+    }
+
+    @Test
     fun `large changes can't push the history out`() = runTest {
         val app = install(maxLength = 60_000)
         var saved = 0

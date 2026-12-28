@@ -716,7 +716,10 @@ class Gateway(
                 conflict = tx.findDuplicate(app.appId, manifest.dataTypes, changes)?.reason,
             )
             waiting[change.changeId] = change
-            while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
+            // Never the new one, also when others came at the same moment.
+            while (waiting.size > MAX_WAITING) {
+                waiting.remove(waiting.values.filter { it !== change }.minBy { it.expiresAt }.changeId)
+            }
             ToolOutcome.NeedsConfirmation(change)
         }
     }
