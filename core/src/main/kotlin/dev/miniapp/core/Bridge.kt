@@ -55,10 +55,15 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
 
     internal suspend fun answer(message: JsonObject, from: PageLoad? = null): String? {
         val method = message.text("method") ?: return null
+        return reply(message) { run(method, message["params"] as? JsonObject ?: JsonObject(emptyMap()), from) }
+    }
+
+    /** The reply to [message] with what [block] gives, or with its refusal. Null from [block] is an unknown method. */
+    internal suspend fun reply(message: JsonObject, block: suspend () -> JsonElement?): String? {
         // No id means a notification, which gets no reply.
         val id = (message["id"] as? JsonPrimitive)?.takeIf { it !is JsonNull } ?: return null
         return try {
-            val result = run(method, message["params"] as? JsonObject ?: JsonObject(emptyMap()), from)
+            val result = block()
                 ?: return error(id, METHOD_NOT_FOUND, "Unknown method.")
             buildJsonObject {
                 put("jsonrpc", "2.0")

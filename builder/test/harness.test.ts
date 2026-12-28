@@ -52,7 +52,7 @@ async function build(replies: FauxResponseStep[], options: Partial<RunOptions> =
   const accepted: Source[] = [];
   const report = await runBuilder({ guard: null,
     request: 'Make a list', agent: new PiAgent(new Ai(new Map([['one', 'secret-one']]), [faux.provider])), model: 'one/m', instructions: 'Be good', start: await template(),
-    checker, accept: async (app) => { accepted.push(app.source); }, ...options,
+    checker, widget: false, accept: async (app) => { accepted.push(app.source); }, ...options,
   });
   return { report, accepted, sent, checks: () => checks, all: () => sent.flatMap(told) };
 }

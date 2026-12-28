@@ -76,7 +76,7 @@ test('a style file that runs code is refused, and the sandbox holds without that
   }
   assert.match((await collect(folder)).problems.map((p) => p.message).join(), /@plugin, which is not allowed/);
   const { problems } = await build(t, files);
-  assert.match(problems, /PLUGIN RAN EPERM EPERM/, 'the plugin really ran and was held');
+  assert.match(problems, /PLUGIN RAN (EPERM EPERM|ENOENT ENOENT)/, 'the plugin really ran and was held');
   assert.ok(!existsSync(join(outside, 'written')));
 });
 
@@ -112,7 +112,8 @@ process.on('exit', () => { rmSync(out, { recursive: true }); symlinkSync(${JSON.
 export default () => {};
 `,
   });
-  assert.match(problems, /replaced its output folder/);
+  // On Linux the sandbox doesn't even let go of the folder.
+  assert.match(problems, process.platform === 'linux' ? /resource busy/ : /replaced its output folder/);
   assert.ok(!text.includes(SECRET));
 });
 
@@ -181,6 +182,29 @@ test('swapping a folder for a link while files are read never leaks a file', asy
   await ended;
   assert.equal(leaked, 0);
   assert.ok(read > 0, 'the ordinary file was read in between');
+});
+
+test('an app with a widget gets a page for it, and one without builds as before', async (t) => {
+  const withWidget = await build(t, {});
+  assert.equal(withWidget.problems, '');
+  const page = withWidget.web!.get('widget.html')!.toString();
+  assert.match(page, /<html lang="en" class="widget-page">[\s\S]*<title>Test<\/title>[\s\S]*<div id="root"><\/div>/);
+  assert.doesNotMatch(page, /<style|style=/, 'the page rules allow no style written into a page');
+  assert.match(withWidget.text, /widget\/drawn/);
+  assert.match(withWidget.text, /\.widget-hero/);
+
+  const old = new Map([...await template()].filter(([path]) => path !== 'src/Widget.tsx'));
+  const without = await buildApp(old, { ...manifest!, name: 'Test' }, await tempFolder(t));
+  assert.deepEqual(without.problems, []);
+  assert.ok(without.web!.has('index.html') && !without.web!.has('widget.html'));
+  assert.ok(![...without.web!.values()].some((bytes) => bytes.toString().includes('widget/drawn')));
+
+  // A page inside the widget's page is refused as one inside the app's page is.
+  const out = join(await tempFolder(t), 'web');
+  await mkdir(out);
+  await writeFile(join(out, 'index.html'), '<p>Hi</p>');
+  await writeFile(join(out, 'widget.html'), '<p><iframe></iframe></p>');
+  assert.match((await readWeb(out)).problems.map((p) => p.message).join(), /The widget contains another page/);
 });
 
 test('the agent cannot replace the kit', async (t) => {

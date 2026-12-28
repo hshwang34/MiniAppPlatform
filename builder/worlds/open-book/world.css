@@ -1,0 +1,15 @@
+@import './kit/font-serif.css';
+@import './kit/font-sans.css';
+.page { background: #FBF8F0; color: #1A1A1A; font-family: 'Newsreader', serif; }
+.line { fill: #D3CDBF; }
+.line.read { fill: #1A1A1A; }
+.fold { stroke: #D3CDBF; stroke-width: 1.5; }
+.soft { color: #6B665B; }
+.more { font-family: 'Geist', sans-serif; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .page { background: #1B1A17; color: #EFEADD; }
+  .line { fill: #45423B; }
+  .line.read { fill: #EFEADD; }
+  .fold { stroke: #45423B; }
+  .soft { color: #A8A294; }
+}

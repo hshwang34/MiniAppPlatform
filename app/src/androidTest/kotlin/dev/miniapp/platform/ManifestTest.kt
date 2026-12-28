@@ -8,6 +8,7 @@ import android.content.pm.ServiceInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.platform.assistant.UndoReceiver
+import dev.miniapp.platform.homewidget.HomeWidgetReceiver
 import dev.miniapp.platform.notify.DueReceiver
 import dev.miniapp.platform.notify.SetAgainReceiver
 import org.junit.Assert.assertEquals
@@ -37,9 +38,12 @@ class ManifestTest {
     @Test
     fun noReceiverOfOursCanBeSentToByAnotherApp() {
         val ours = installed.receivers.orEmpty().filter { it.isOurs() }
-        // All three are there, so this did not pass by reading nothing.
+        // All four are there, so this did not pass by reading nothing.
         assertEquals(
-            setOf(UndoReceiver::class.java.name, DueReceiver::class.java.name, SetAgainReceiver::class.java.name),
+            setOf(
+                UndoReceiver::class.java.name, DueReceiver::class.java.name, SetAgainReceiver::class.java.name,
+                HomeWidgetReceiver::class.java.name,
+            ),
             ours.map { it.name }.toSet(),
         )
         for (receiver in ours) assertFalse(receiver.name, receiver.exported)

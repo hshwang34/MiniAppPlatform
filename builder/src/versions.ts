@@ -7,7 +7,8 @@ import { AppChecker, type Agreed, type Saved } from './check.ts';
 import { resetsAssistantAccess } from './compat.ts';
 import { LISTING, listingFile, readListing, type Listing } from './listing.ts';
 import type { AppDescription, Manifest } from './manifest.ts';
-import { collect, hashes, writeSource, type Source } from './source.ts';
+import { collect, hashes, WIDGET, writeSource, type Source } from './source.ts';
+import { worldOf } from './worlds.ts';
 import type { Web } from './build.ts';
 
 /** A random ID, so that nothing about the person or their request is in it. */
@@ -64,6 +65,17 @@ export class Versions {
     // The next change starts from these files, so a listing that was completed later is among them.
     if (about.listing) source.set(LISTING, Buffer.from(listingFile(about.listing)));
     return { ...about, source };
+  }
+
+  /** What the widgets of all apps but one are, from the newest version of each. One that can't be read has nothing to say. */
+  async worlds(except?: string): Promise<string[]> {
+    const ids = (await readdir(this.folder).catch(() => [])).filter((id) => id !== except && /^[a-z0-9]+(\.[a-z0-9]+)+$/.test(id));
+    const found = await Promise.all(ids.map(async (id) => {
+      const last = (await this.numbers(id)).at(-1);
+      const code = last === undefined ? undefined : await readFile(join(this.home(id), String(last), 'source', WIDGET)).catch(() => undefined);
+      return code ? worldOf(new Map([[WIDGET, code]])) : undefined;
+    }));
+    return [...new Set(found.filter((world) => world !== undefined))].sort();
   }
 
   /** The built files of a version, exactly as they passed the checks. */

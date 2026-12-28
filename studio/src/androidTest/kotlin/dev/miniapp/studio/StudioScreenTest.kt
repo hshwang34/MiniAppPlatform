@@ -274,7 +274,7 @@ class StudioScreenTest {
         say("My year")
         waitFor("Pick a layout")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Not finished yet")
+        waitFor("Drafts")
         val row = hasText("My year") and hasClickAction()
         compose.onNode(row).performTouchInput { longClick() }
         waitFor("Remove this chat?")
@@ -286,7 +286,7 @@ class StudioScreenTest {
 
         compose.onNode(row).performTouchInput { longClick() }
         tap("Remove")
-        compose.waitUntil(StudioHost.TIMEOUT) { projects().isEmpty() && !shows("Not finished yet") }
+        compose.waitUntil(StudioHost.TIMEOUT) { projects().isEmpty() && !shows("Drafts") }
         assertTrue("the start is still there", shows("Try the demo"))
     }
 
@@ -306,12 +306,39 @@ class StudioScreenTest {
         tap("Approve")
         waitFor("It's ready")
         again()
-        waitFor("Change one you made")
         waitFor("Try the demo")
-        // It can still be opened by name.
-        tap("Checked name")
-        waitFor("It's ready")
+        assertFalse("Make lists only what is still being made", shows("Checked name"))
         Unit
+    }
+
+    @Test
+    fun changeOnHomeOpensTheChatTheAppWasMadeIn() = with(StudioHost(compose)) {
+        host = this
+        show(home = true)
+        tap("Try the demo")
+        say("My year")
+        waitFor("Pick a layout")
+        tap("Use this layout")
+        tap("Approve")
+        waitFor("It's ready")
+        again()
+        waitFor("Try the demo")
+
+        change(installedApps.single().packageId, "Checked name")
+        waitFor("It's ready")
+        assertFalse(shows("Try the demo"))
+        Unit
+    }
+
+    @Test
+    fun changeForAnAppWithoutAChatSaysSoOnTheStart() = with(StudioHost(compose)) {
+        host = this
+        show(home = true)
+        change("dev.miniapp.none", "Tea Timer")
+        waitFor("Tea Timer has no chat on this phone, so it can't be changed here.")
+        tap("OK")
+        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Tea Timer has no chat on this phone, so it can't be changed here.") }
+        assertTrue("the start is still there", shows("Try the demo"))
     }
 
     @Test

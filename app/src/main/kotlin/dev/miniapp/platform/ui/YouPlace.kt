@@ -26,7 +26,6 @@ import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.Support
 import dev.miniapp.platform.BuildConfig
 import dev.miniapp.screens.Frame
-import dev.miniapp.screens.Measure
 import dev.miniapp.screens.MineActions
 import dev.miniapp.screens.MineApp
 import dev.miniapp.screens.MineScreen
@@ -42,30 +41,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
-/** What was saved on each of the last seven days, counted from the history. What was undone doesn't count. */
-internal fun measures(history: List<ReceiptSummary>, today: LocalDate, zone: ZoneId): List<Measure> {
+/** What was saved in the last seven days, by the person and by the assistant. What was undone doesn't count. */
+internal data class Week(val byYou: Int, val byAssistant: Int, /** The history is full, so some of the week may be missing. */ val orMore: Boolean)
+
+internal fun week(history: List<ReceiptSummary>, today: LocalDate, zone: ZoneId): Week {
     val first = today.minusDays(6)
-    val days = history.filter { it.undoneAt == null }.groupBy { it.actor == Actor.TOUCH }.mapValues { (_, saved) ->
-        val counts = MutableList(7) { 0 }
-        for (receipt in saved) {
-            val day = ChronoUnit.DAYS.between(first, Instant.ofEpochMilli(receipt.savedAt).atZone(zone).toLocalDate())
-            if (day in 0..6) counts[day.toInt()] += receipt.changes.size
-        }
-        counts
-    }
+    fun day(receipt: ReceiptSummary) = Instant.ofEpochMilli(receipt.savedAt).atZone(zone).toLocalDate()
+    val saved = history.filter { it.undoneAt == null && ChronoUnit.DAYS.between(first, day(it)) in 0..6 }
+    val (you, assistant) = saved.partition { it.actor == Actor.TOUCH }
     // The history holds a limited number of changes. If its oldest one is from this week, some may be missing.
-    val oldest = history.minOfOrNull { it.savedAt }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
-    val note = if (history.size >= Gateway.MAX_HISTORY && oldest != null && oldest >= first) "The latest ${Gateway.MAX_HISTORY} saves" else "The last 7 days"
-    return listOf(true to "by you", false to "by the assistant").mapNotNull { (touch, who) ->
-        days[touch]?.takeIf { it.sum() > 0 }?.let { Measure("${if (it.sum() == 1) "change" else "changes"} $who", it.sum(), it, note) }
-    }
+    val oldest = history.minByOrNull { it.savedAt }?.let(::day)
+    return Week(you.sumOf { it.changes.size }, assistant.sumOf { it.changes.size }, history.size >= Gateway.MAX_HISTORY && oldest != null && oldest >= first)
 }
 
+/** Short enough to stand beside the app's name. */
 internal fun AssistantAccess.inWords() = when {
-    read && change -> "Can read and make changes"
-    read -> "Can read"
-    change -> "Can make changes, not read"
-    else -> "No access"
+    read && change -> "Reads and changes"
+    read -> "Reads only"
+    change -> "Changes only"
+    else -> "Off"
 }
 
 @HiltViewModel
@@ -78,9 +72,11 @@ class YouViewModel @Inject constructor(private val gateway: Gateway) : PlatformV
 
     /** Also when the screen comes back, because the days move on. */
     fun load() = attempt {
+        val week = week(gateway.activity(), LocalDate.now(), ZoneId.systemDefault())
         state.value = MineState(
-            measures(gateway.activity(), LocalDate.now(), ZoneId.systemDefault()),
+            week.byYou, week.byAssistant,
             gateway.apps().map { MineApp(it.appId, it.name, gateway.assistantAccess(it.appId).inWords()) },
+            week.orMore,
         )
     }
 }

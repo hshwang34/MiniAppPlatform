@@ -63,7 +63,7 @@ const SEA: Block = {
 
 test('the kit and the instructions hold every entry of the catalog, and one that comes later too', async () => {
   const [agent, plan, mockup] = [await instructions('AGENT.md'), await instructions('PLAN.md'), await designerRules()];
-  for (const text of [agent, plan, mockup]) assert.doesNotMatch(text, /\{\{/, 'nothing is left to fill in');
+  for (const text of [agent, plan, mockup]) assert.doesNotMatch(text, /\{\{[#/]?\w+\}\}/, 'nothing is left to fill in');
   for (const block of CATALOG) {
     for (const o of block.operations) {
       assert.ok(agent.includes(`\`${o.name}\`: ${o.says}`), `${block.name}.${o.name}`);

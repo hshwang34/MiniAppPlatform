@@ -53,7 +53,10 @@ import dev.miniapp.studio.connection.safe
 import java.io.IOException
 import kotlinx.coroutines.launch
 
-/** Where making starts: say it, or go on with something. It is one of the four places, and the others are the platform's. */
+/**
+ * Where a new app starts: say it, or go on with a draft. It is one of the four places, and the others are the
+ * platform's. Apps that are finished aren't listed: an app is changed from its tile on Home, which opens its chat.
+ */
 @Composable
 internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
     val projects by studio.store.all.collectAsStateWithLifecycle(null)
@@ -72,6 +75,7 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
     // must not end up in that chat.
     val box = idea?.takeIf { key -> projects?.none { it.key == key && !it.isUnsent } == true }
     val canStart = pairing?.isUsable == true
+    val noChat by studio.noChat.collectAsStateWithLifecycle()
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -82,6 +86,13 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
                 // What is kept on the phone is read first. Everything under the question then comes in together.
                 if (projects != null && (studio.pairing == null || pairing != null)) Entrance(fresh = true) {
                     Column {
+                        // Change was chosen on Home for an app that has no chat on this phone.
+                        noChat?.let { name ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
+                                Support("${name.ifBlank { "That app" }} has no chat on this phone, so it can't be changed here.", Modifier.weight(1f))
+                                SmallButton("OK", { studio.noChat.value = null })
+                            }
+                        }
                         if (canStart) box?.let { IdeaBox(studio, it, onPair, onOpen) }
                         else NotConnected(studio, pairing, onPair, onOpen)
                     }
@@ -90,8 +101,8 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
                 val others = projects?.takeIf { known }?.filter { it.key !in gone && (it.key != idea || !canStart) }
                 if (others != null) Entrance(fresh = true) {
                     Column {
-                        Started("Not finished yet", others.filterNot { it.isFinished }, studio, onOpen) { removing = it }
-                        Started("Change one you made", others.filter { it.isFinished }, studio, onOpen) { removing = it }
+                        // Only what is still being made. A finished app is on Home, and is changed from there.
+                        Started("Drafts", others.filterNot { it.isFinished }, studio, onOpen) { removing = it }
                         if (canStart) Row(
                             Modifier.fillMaxWidth().padding(top = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
                         ) {

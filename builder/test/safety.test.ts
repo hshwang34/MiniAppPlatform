@@ -26,7 +26,7 @@ import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import type { Source } from '../src/source.ts';
 import { Versions } from '../src/versions.ts';
-import { tempFolder, template } from './helpers.ts';
+import { forWidget, ownWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const textOf = (parts: unknown[]) => parts.filter((p) => typeof p === 'string').join('\n');
@@ -193,7 +193,7 @@ async function build(own: Guard, rounds: Round[] = [{ act: (h) => h.write({ 'src
   const agent = new ScriptedAgent(rounds);
   let accepted = 0;
   const report = await runBuilder({
-    request: 'A list', plan: PLAN, agent, model: 'x', instructions: '', start: await template(), checker: passes, guard: own, accept: async () => { accepted++; }, ...options,
+    request: 'A list', plan: PLAN, agent, model: 'x', instructions: '', start: await template(), checker: passes, guard: own, widget: false, accept: async () => { accepted++; }, ...options,
   });
   return { report, accepted, agent };
 }
@@ -212,6 +212,25 @@ test('a finished app that turns out harmful is never handed over', async () => {
   assert.deepEqual([report.outcome, accepted, report.files], ['declined', 0, undefined]);
   assert.deepEqual(seen.map((s) => [s.stage, s.pictures]), [['plan', 0], ['app', 1]]);
   assert.equal(report.estimatedCostUsd, 0.02);
+});
+
+test('the safety check reads the widget too, and a harmful one is never handed over, not even without it', async () => {
+  const { own, seen } = guard((stage, text) => (stage === 'app' && text.includes('Your bank needs you') ? { harm: 'deceive' } : undefined));
+  const { report, accepted } = await build(own, [
+    { act: (h) => h.write({ 'src/App.tsx': 'fine()' }) },
+    { async act(h) { await ownWidget(h); await h.write({ 'src/Widget.tsx': `${OWN_WIDGET['src/Widget.tsx']} // Your bank needs you` }); } },
+  ], { widget: undefined });
+  assert.deepEqual([report.outcome, accepted], ['declined', 0]);
+  assert.equal(seen.filter((s) => s.stage === 'app').length, 1, 'looked at once, with its widget');
+});
+
+test('an app that only waits for its safety check is handed over with the widget it has, and not built again', async () => {
+  const { own } = guard(() => undefined);
+  const start = withFiles(await template(), { 'src/App.tsx': 'fine()', ...OWN_WIDGET });
+  const done = await build(own, [], { widget: undefined, start, finished: 'same' });
+  assert.deepEqual([done.report.outcome, done.accepted, done.agent.jobs.length, done.report.withoutWidget], ['ready', 1, 0, undefined]);
+  const bare = await build(own, [], { widget: undefined, start: withFiles(await template(), { 'src/App.tsx': 'fine()' }), finished: 'same' });
+  assert.deepEqual([bare.report.outcome, bare.accepted, bare.report.withoutWidget], ['ready', 1, ['It was not made.']]);
 });
 
 test('an app that lacks only its listing is checked too, whichever way it is handed over', async () => {
@@ -245,7 +264,7 @@ async function studio(t: TestContext, own: Guard, designing = true) {
   let made: Promise<Designer> | undefined;
   const heard: string[] = [], logs: string[] = [];
   const now: { next?: Round['act'] } = {};
-  const agent = new ScriptedAgent(() => ({ act: async (h) => { if (now.next) return now.next(h); await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); } }));
+  const agent = new ScriptedAgent(() => ({ act: async (h) => { if (forWidget(h.job)) return ownWidget(h); if (now.next) return now.next(h); await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); } }));
   const s = new Studio({
     store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: await template(), guard: own, log: (line) => void logs.push(line),
     sign: async () => assert.fail('nothing is signed here'),
@@ -407,11 +426,12 @@ test('a finished app that could not be checked is only checked again, and not bu
   for (const text of ['Books', 'Just me', 'List first']) await s.say(text);
   await s.ready();
   assert.equal((await s.pick('build')).events.at(-1)!.type, 'stopped');
+  assert.equal(s.agent.jobs.length, 2, 'the app and its widget');
   down = false;
   await s.ready();
   const entry = await s.pick('build');
   assert.equal(entry.events.at(-1)!.type, 'preview', JSON.stringify(entry.events.at(-1)));
-  assert.equal(s.agent.jobs.length, 1);
+  assert.equal(s.agent.jobs.length, 2, 'nothing was made again');
 });
 
 test('the template is never handed over as a finished app', async () => {

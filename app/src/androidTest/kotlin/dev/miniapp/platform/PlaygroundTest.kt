@@ -320,7 +320,7 @@ class PlaygroundTest {
     @Test
     fun theCompanionCanOnlyOpenAPlace() {
         launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "YOU"))
-        waitFor("No changes this week")
+        waitFor("A quiet week")
         scenario!!.close()
         launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "anything"))
         waitFor("Nothing here yet")

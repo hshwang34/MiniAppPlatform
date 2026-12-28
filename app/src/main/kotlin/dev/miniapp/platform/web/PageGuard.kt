@@ -81,15 +81,16 @@ internal object PageGuard {
     __proto__: null,
     iframe: 1, frame: 1, frameset: 1, fencedframe: 1, portal: 1, object: 1, embed: 1,
   };
-  // Whatever stands after any colon is looked at, so it does not matter where a browser splits a name.
+  // Every piece between colons is looked at alone, so it does not matter where a browser splits a name.
+  // Chrome 158 makes a frame of h:iframe:x.
   const check = (name) => {
-    let at = -1;
+    let rest = name, next;
     do {
-      const rest = apply(slice, name, [at + 1]);
-      if (blocked[apply(toLowerCase, rest, [])]) throw new TypeError('Mini-apps cannot embed pages.');
-      const next = apply(indexOf, rest, [':']);
-      at = next < 0 ? -1 : at + 1 + next;
-    } while (at >= 0);
+      next = apply(indexOf, rest, [':']);
+      const piece = next < 0 ? rest : apply(slice, rest, [0, next]);
+      if (blocked[apply(toLowerCase, piece, [])]) throw new TypeError('Mini-apps cannot embed pages.');
+      rest = apply(slice, rest, [next + 1]);
+    } while (next >= 0);
   };
   const { createElement, createElementNS } = Document.prototype;
   fixed(Document.prototype, 'createElement', function (name, options) {

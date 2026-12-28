@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over a button from the tap until its app has saved. It reads on a dark button and on a light one. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#59808080" />
+</shape>

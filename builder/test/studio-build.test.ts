@@ -17,7 +17,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
-import { tempFolder, template } from './helpers.ts';
+import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 type Act = (hands: Hands) => Promise<void>;
@@ -49,7 +49,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
   const versions = new Versions(join(home, 'apps'));
   const { make } = talk(responses);
   let act: Act = async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); };
-  const agent = new ScriptedAgent(() => ({ act: (h) => act(h) }));
+  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? ownWidget(h) : act(h)) }));
   let fails: { group: 'scenario'; message: string }[] = [];
   let replaced: { scenario: string; because: string }[] = [];
   const checked: { agreed?: Agreed; said?: string[] }[] = [];
@@ -110,7 +110,7 @@ test('a build from an agreed plan can still say that a part is not possible, and
   assert.equal(asked.project.appId ?? null, null, 'nothing was made');
   s.act = async (h) => { await h.call('submit_plan', { decision: 'build', summary: 'x', assumptions: [], statements: ['a', 'b', 'c'] }); await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }' }); };
   assert.equal((await s.pick('yes')).project.step, 'preview');
-  assert.match(s.agent.jobs.at(-1)!.request, /They agreed to this instead: The same, and the assistant can remind you/);
+  assert.match(s.agent.jobs.findLast((job) => !forWidget(job))!.request, /They agreed to this instead: The same, and the assistant can remind you/);
 });
 
 test('what the person agreed the app uses stays through another version, and the preview names it from the manifest', async (t) => {
@@ -217,7 +217,7 @@ test('"Leave that part out" takes the part out of what must be true, and the pre
   assert.ok(asked.type === 'question' && asked.choices[1]!.label === 'Leave that part out', JSON.stringify(asked));
   s.fails = [];
   const { events } = await s.pick('fix-2');
-  const request = s.agent.jobs.at(-1)!.request;
+  const request = s.agent.jobs.findLast((job) => !forWidget(job))!.request;
   assert.ok(!/Must be true: The year is one picture/.test(request), 'the part is no longer asked for');
   assert.match(request, /Must be true: One mood a day/, 'the rest still is');
   assert.match(request, /leave out.*The year is one picture/is, 'and the builder is told to take it out');
@@ -277,7 +277,7 @@ test('a new agreement takes the place of a part that was left out and of what wa
   s.act = async (h) => { await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }' }); };
   const { events } = await s.pick('build');
   assert.equal(events.at(-1)!.type, 'preview');
-  const { request } = s.agent.jobs.at(-1)!;
+  const { request } = s.agent.jobs.findLast((job) => !forWidget(job))!;
   assert.match(request, /A mood a day[\s\S]*do keep the picture of the year/, 'the talk is still there');
   assert.match(request, /Must be true: The year is one picture/);
   assert.ok(!/leave out|agreed to this instead|The person chose/.test(request), request);

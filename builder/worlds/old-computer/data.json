@@ -1,0 +1,57 @@
+{
+ "dataTypes": {
+  "person": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "title": "Name",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "turns": {
+     "type": "array",
+     "title": "Turns",
+     "maxItems": 50,
+     "items": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   }
+  }
+ },
+ "examples": {
+  "person": [
+   {
+    "name": "Mia",
+    "turns": [
+     "2026-07-10",
+     "2026-07-14"
+    ]
+   },
+   {
+    "name": "Ben",
+    "turns": [
+     "2026-07-07"
+    ]
+   },
+   {
+    "name": "Cleo",
+    "turns": [
+     "2026-07-13"
+    ]
+   },
+   {
+    "name": "Sam",
+    "turns": [
+     "2026-07-11"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,5 @@
+@import './kit/font-sans.css';
+@import './kit/font-label.css';
+.board { color: #F4F2EC; }
+.digit { font-family: 'Geist', sans-serif; font-weight: 500; }
+.name { font-family: 'Geist Mono', monospace; letter-spacing: .06em; }

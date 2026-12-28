@@ -6,7 +6,7 @@ import { KIT_BLOCKS, kitModule } from './kit.ts';
 import type { Manifest } from './manifest.ts';
 import { run } from './process.ts';
 import { prepareSandbox } from './sandbox.ts';
-import { writeSource, type Problem, type Source } from './source.ts';
+import { WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
 const builder = join(import.meta.dirname, '..');
 const toolchain = join(builder, 'toolchain');
@@ -34,8 +34,13 @@ export async function buildApp(source: Source, manifest: Manifest, folder: strin
   await rm(join(app, 'src/kit'), { recursive: true, force: true });
   await cp(join(template, 'src/kit'), join(app, 'src/kit'), { recursive: true });
   await writeFile(join(app, 'src/kit', KIT_BLOCKS), kitModule());
-  const page = await readFile(join(template, 'index.html'), 'utf8');
-  await writeFile(join(app, 'index.html'), page.replace('%APP_NAME%', () => escapeHtml(manifest.name)));
+  // An app from before there were widgets has no src/Widget.tsx. It gets no widget page, and nothing that imports one.
+  const pages = source.has(WIDGET) ? PAGES : [PAGES[0]];
+  if (!source.has(WIDGET)) await rm(join(app, 'src/kit/widget.tsx'));
+  for (const name of pages) {
+    const page = await readFile(join(template, name), 'utf8');
+    await writeFile(join(app, name), page.replace('%APP_NAME%', () => escapeHtml(manifest.name)));
+  }
   await cp(join(toolchain, 'app.tsconfig.json'), join(app, 'tsconfig.json'));
   await symlink(join(toolchain, 'node_modules'), join(app, 'node_modules'));
 
@@ -61,6 +66,10 @@ export async function buildApp(source: Source, manifest: Manifest, folder: strin
   if (!(await lstat(built)).isDirectory()) return { problems: [{ group: 'build', message: 'The build replaced its output folder.' }] };
   return readWeb(built);
 }
+
+/** The pages a package can hold: the app, and its widget for Home. PackageReader.kt reads both for pages inside them. */
+export const WIDGET_PAGE = 'widget.html';
+const PAGES = ['index.html', WIDGET_PAGE] as const;
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -111,8 +120,9 @@ export async function readWeb(out: string, onRead: (bytes: number) => void = () 
   }
   if (web.size > MAX_FILES - 3) refuse('The build made too many files.');
   if (content > MAX_CONTENT_BYTES || packed > MAX_PACKAGE_BYTES - 200_000) refuse('The built app is too large. A package can hold 10 MB.');
-  const index = web.get('index.html');
-  if (!index) refuse('The build made no index.html.');
-  else if (EMBEDDED_PAGE.test(index.toString('latin1'))) refuse('The page contains another page, which is not allowed.');
+  if (!web.has('index.html')) refuse('The build made no index.html.');
+  for (const name of PAGES) {
+    if (EMBEDDED_PAGE.test(web.get(name)?.toString('latin1') ?? '')) refuse(`${name === WIDGET_PAGE ? 'The widget' : 'The page'} contains another page, which is not allowed.`);
+  }
   return problems.length ? { problems } : { web, problems };
 }

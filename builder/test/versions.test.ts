@@ -113,6 +113,20 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
 });
 
+test("the worlds of the person's other widgets are known, from the newest version of each app", async (t) => {
+  const folder = await tempFolder(t), versions = new Versions(folder), [one, two, three] = [newAppId(), newAppId(), newAppId()];
+  const drawn = (id: string, n: number, world: string) => {
+    const app = finished(id, n);
+    return { ...app, source: withFiles(app.source, { 'src/Widget.tsx': world && `export const world = '${world}';\n` }) };
+  };
+  await versions.add(drawn(one, 1, 'a jar'));
+  await versions.add(drawn(one, 2, 'a kite'));
+  await versions.add(drawn(two, 1, 'a drum'));
+  await versions.add(drawn(three, 1, ''));
+  assert.deepEqual(await versions.worlds(), ['a drum', 'a kite'], 'an app from before there were worlds has none');
+  assert.deepEqual(await versions.worlds(two), ['a kite'], 'an app may keep its own');
+});
+
 test('a version can follow an earlier one than the latest', async (t) => {
   const versions = new Versions(await tempFolder(t));
   const id = newAppId();

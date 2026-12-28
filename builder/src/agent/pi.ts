@@ -8,7 +8,7 @@ import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import { fileTools } from './files.ts';
-import type { AgentEvent, AgentJob, CodingAgent, HostTool } from './types.ts';
+import { imageType, type AgentEvent, type AgentJob, type CodingAgent, type HostTool } from './types.ts';
 import { working } from './working.ts';
 
 /** How often a reply that broke off is asked for again, in a whole run. */
@@ -125,7 +125,7 @@ export class PiAgent implements CodingAgent {
     const work = async () => {
       // The model doesn't know the date.
       const today = `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`;
-      await agent.prompt(`${today}\n\n${job.request}`, job.photos.map((jpeg) => ({ type: 'image', data: Buffer.from(jpeg).toString('base64'), mimeType: 'image/jpeg' })));
+      await agent.prompt(`${today}\n\n${job.request}`, job.photos.map((jpeg) => ({ type: 'image', data: Buffer.from(jpeg).toString('base64'), mimeType: imageType(jpeg) })));
       for (let tries = 1; tries <= RETRIES && !signal.aborted && !job.budget.refused; tries++) {
         const reply = last();
         if (!reply || !failed(reply) || hopeless(reply, status)) return;
