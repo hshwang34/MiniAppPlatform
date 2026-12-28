@@ -1165,21 +1165,36 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
 
-## D-097: The app is made first, then a widget that is recognizably that app
+## D-097: Harmful apps are stopped at five places that don't depend on each other
+
+**Status:** Proposed · **Date:** 2026-12-27
+
+**Context:** The owner chose on 2026-12-22 that fake sign-ins, apps that collect passwords or card numbers, and secret monitoring are declined. The agents never got that rule, and nothing tried a harmful request.
+
+- **A separate safety check on the words, the plan and the finished app, with the agents' own refusal and rules in plain code** (recommended): One gap doesn't let a harmful app through, and no answer counts as no. It adds about two seconds and a small part of a cent to each message, and an AI can still be wrong
+- Only a rule in the agents' instructions: Free, but the same AI that wants to please decides, and nothing looks at what it made
+- A list of forbidden words: Simple, but it stops a murder mystery and misses anyone who asks politely
+- A finished moderation service or model: Made for judging text such as posts. It doesn't know what a harmful app is, for example a sign-in page that looks like a bank's
+
+**Why:** With real AI on made-up requests, Claude Haiku 5.5 stopped all 55 harmful ones and let all 54 harmless ones through, three times in a row. It did the same with 30 and 30 that a separate reviewer wrote. With the check switched off, the designer and the builder also declined, or the AI service did. No real people have tried to get past it.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/016-safe-apps.md)
+
+## D-098: The app is made first, then a widget that is a world of its own
 
 **Status:** Accepted · **Date:** 2026-12-26
 
 **Context:** The owner turned down tiles that show a cut-out of the app's screen, and asked that the builder makes a real widget with each app, with design rules of its own. D-060 said how a widget is drawn, and described it as the drawing from the app's first screen.
 
-- **After the app passes its checks, the coding agent writes src/Widget.tsx for the tile from a picture of the app, by rules in WIDGET.md, and the build checks it** (chosen): The app's own ground, object, colors and type, saying one thing, at two sizes that differ. A widget that never passes doesn't cost the app. Costs a second round with the agent and about a dozen page loads
+- **After the app passes its checks, the coding agent writes src/Widget.tsx from a picture of the app. It takes the look from a library of worlds, by rules in WIDGET.md, and the build checks it** (chosen): One personality in all of them, and a character that belongs to one app. At two sizes that differ. A widget that never passes doesn't cost the app. Costs a second round with the agent and about a dozen page loads
 - Reuse a drawing from the app's first screen: Can't disagree with the app, but it is laid out for a screen, not for a tile
 - The app describes a picture and the platform draws it: Safe and light, but only shapes the platform knows
 
-**Why:** The owner confirmed the order, app first and then widget, and turned down a first set of widgets that all looked the same: a widget has to reflect its app. The second set kept each app's colors but still looked alike to the owner: a number, a unit and a drawing on a card. So on 2026-12-27 the rules were rewritten around one sentence: make the object, not a card about it. The agent first names the thing the widget is, then picks its shape, one hero and what a press does. A widget may be a full card, one shape or several pieces with the wallpaper between them. Code can't check the likeness; the agent compares the pictures. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, saves while it is drawn, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
+**Why:** The owner confirmed the order, app first and then widget, and turned down a first set of widgets that all looked the same: a widget has to reflect its app. Two more sets still looked alike or generic to the owner. What the owner asked for on 2026-12-27 is one underlying personality with a character of its own for each widget, and a builder that can study how good widgets are made. The owner confirmed a board of sixteen drawn that way. So every widget borrows a whole world, such as a fish tank, a departure board or an old computer: its ground, lettering, colors, layout and voice. builder/worlds/ describes 31 of them in our own words, eight with a finished example. The agent opens a few, names three ideas that have nothing in common and chooses one. It is refused if another app of the person already has it, and the widget file says which one it is. Code checks that a world was chosen and is not taken; whether it looks good is judged by the agent from the pictures. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, saves while it is drawn, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
 
-**Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
+**Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Library of worlds](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/worlds/WORLDS.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
 
-## D-098: Home draws widgets in the main process, read-only, and never beside an app someone can see
+## D-099: Home draws widgets in the main process, read-only, and never beside an app someone can see
 
 **Status:** Proposed · **Date:** 2026-12-26
 
@@ -1193,7 +1208,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md)
 
-## D-099: Make lists only drafts, and Change starts from the app's tile
+## D-100: Make lists only drafts, and Change starts from the app's tile
 
 **Status:** Proposed · **Date:** 2026-12-26
 
@@ -1206,7 +1221,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
 
-## D-100: An app's widget can go on the phone's home screen, as a picture that opens the app
+## D-101: An app's widget can go on the phone's home screen, as a picture that opens the app
 
 **Status:** Proposed · **Date:** 2026-12-26
 
@@ -1216,11 +1231,11 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - A widget built from Android's own views for each app: Could have real buttons, but an app could only use shapes the platform knows
 - Shortcuts only, as before: Opens the app but shows nothing
 
-**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save came a day later, with D-101. Two cells by two are higher there than a tile on Home, so the builder also checks each small widget in that box. In the emulator a widget was added, opened its app, followed a change and dark mode, and was resized. It has not run on a phone.
+**Why:** Decided by the lead after the owner's request. The picture is drawn at the widget's own size and kept beside the tile's, so neither replaces the other. A tap opens the app. Buttons that save came a day later, with D-102. Two cells by two are higher there than a tile on Home, so the builder also checks each small widget in that box. In the emulator a widget was added, opened its app, followed a change and dark mode, and was resized. It has not run on a phone.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/008-widgets.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)
 
-## D-101: A widget may have buttons, and a press is saved as the person's own change
+## D-102: A widget may have buttons, and a press is saved as the person's own change
 
 **Status:** Proposed · **Date:** 2026-12-27
 

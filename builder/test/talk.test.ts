@@ -20,7 +20,7 @@ async function studio(t: TestContext, designer: ScriptedDesigner, agent: CodingA
   const home = await tempFolder(t);
   const store = await Store.open(join(home, 'studio'));
   const logs: string[] = [];
-  const s = new Studio({
+  const s = new Studio({ guard: null,
     store, versions: new Versions(join(home, 'apps')), agent, model: 'test', instructions: { design: '', build: '' }, template: await template(),
     designers: async () => designer, sign: () => Promise.reject(new Error('Nothing is signed here.')), log: (text) => void logs.push(text),
   });

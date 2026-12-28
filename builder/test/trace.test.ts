@@ -84,7 +84,7 @@ test('every step of a build is written in order, with what it cost and nothing t
   assert.deepEqual(all.map((s) => (s.type === 'tool' ? s.tool : s.type)), [
     'start', 'request', 'answer', 'write_file', 'request', 'answer', 'request', 'answer', 'read_file', 'no_such_tool', 'check', 'check_app', 'request', 'answer', 'check',
     'request', 'answer', 'write_file', 'check', 'check_app', 'request', 'answer', 'check',
-    'request', 'answer', 'write_file', 'request', 'answer', 'check', 'outcome']);
+    'request', 'answer', 'choose_world', 'write_file', 'request', 'answer', 'check', 'outcome']);
 
   const requests = only<RequestStep>(all, 'request'), answers = only<AnswerStep>(all, 'answer'), tools = only<ToolStep>(all, 'tool'), checks = only<CheckStep>(all, 'check');
   assert.deepEqual(requests.map((r) => r.purpose), ['first version', 'first version', 'first version', 'repair', 'repair', 'last touches', 'widget', 'widget']);
@@ -104,7 +104,7 @@ test('every step of a build is written in order, with what it cost and nothing t
   assert.deepEqual(answers.map((a) => a.stop), ['toolUse', 'error', 'toolUse', 'stop', 'toolUse', 'stop', 'toolUse', 'stop']);
   assert.ok(answers.every((a) => a.seconds >= 0 && a.statuses.join() === '200'));
   assert.ok(Math.abs(answers.reduce((s, a) => s + a.usd, 0) - result.usd) < 1e-6, 'the parts add up to the whole');
-  assert.deepEqual(tools.map((x) => [x.failed, x.ran]), [[false, true], [true, true], [true, false], [true, true], [false, true], [false, true], [false, true]]);
+  assert.deepEqual(tools.map((x) => [x.failed, x.ran]), [[false, true], [true, true], [true, false], [true, true], [false, true], [false, true], [false, true], [false, true]]);
   assert.deepEqual([tools[4]!.input, tools[4]!.output], [{ path: 'src/App.tsx', content: 'right' }, [{ type: 'text', text: 'Saved.' }]]);
   assert.deepEqual(checks.map((c) => [c.final, c.passed, c.repeated]), [[false, false, false], [true, false, false], [false, true, false], [true, true, true], [true, true, false]]);
   assert.deepEqual(checks.map((c) => c.part), ['app', 'app', 'app', 'app', 'widget']);
@@ -125,7 +125,7 @@ test('a trace changes nothing about what the agent receives', async (t) => {
   const watched = await benchmark(await tempFolder(t)), { ai, sent } = start(RESPONSES()), app = await checker(), folder = await tempFolder(t);
   const handed = JSON.parse(await readFile(join(watched.file, '../../chores-1/handed.json'), 'utf8')) as { request: string; plan: never; design: string };
   const from = new Map([...await template(), ['src/design.css', Buffer.from(handed.design)] as const]);
-  await runBuilder({ request: handed.request, plan: handed.plan, agent: new PiAgent(ai), model: 'one/m', instructions: 'Be good.', start: from, checker: app, accept: async () => {}, keepIn: folder, limits: { costUsd: 3, reviewUsd: 0 } });
+  await runBuilder({ guard: null, request: handed.request, plan: handed.plan, agent: new PiAgent(ai), model: 'one/m', instructions: 'Be good.', start: from, checker: app, accept: async () => {}, keepIn: folder, limits: { costUsd: 3, reviewUsd: 0 } });
   const same = (list: string[]) => list.map((s) => s.replace(/"(toolCallId|id|api|responseId)":"[^"]*"/g, '')); // Made up anew each time.
   assert.equal(watched.sent.length, sent.length);
   same(sent).forEach((text, i) => { const other = same(watched.sent)[i]!, at = [...text].findIndex((c, j) => c !== other[j]); assert.ok(text === other, `request ${i + 1}: ${text.slice(at - 60, at + 60)} | ${other.slice(at - 60, at + 60)}`); });
@@ -205,7 +205,7 @@ test('the report and --compare show where time and money went', async (t) => {
   const folder = await tempFolder(t), { run, file } = await benchmark(folder), summary = run.results[0]!.trace!;
   assert.deepEqual((await readRun(folder)).results[0]!.trace, JSON.parse(JSON.stringify(summarize(await steps(file)))));
   assert.deepEqual([summary.requests, summary.failedRequests, summary.sentBack], [8, 1, 2]);
-  assert.deepEqual(summary.tools.map((x) => [x.name, x.times, x.failed]), [['write_file', 3, 0], ['check_app', 2, 1], ['read_file', 1, 1], ['no_such_tool', 1, 1]]);
+  assert.deepEqual(summary.tools.map((x) => [x.name, x.times, x.failed]), [['write_file', 3, 0], ['check_app', 2, 1], ['read_file', 1, 1], ['no_such_tool', 1, 1], ['choose_world', 1, 0]]);
   assert.deepEqual(summary.phases.map((p) => p.name), ['first version', 'repair', 'last touches', 'widget', 'checks', 'other tools', 'the rest']);
   for (const what of ['usd', 'seconds'] as const) assert.ok(Math.abs(shares(summary, what).reduce((s, p) => s + p.share, 0) - 1) < 1e-9);
   const { trace: _, ...old } = run.results[0]!;

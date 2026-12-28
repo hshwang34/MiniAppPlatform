@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { safetyText } from './safety/policy.ts';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CATALOG, listed, OWN_ADDRESSES, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
@@ -125,7 +126,7 @@ const OWN = /\{\{#own\}\}([\s\S]*?)\{\{\/own\}\}/g;
 
 /** Puts the parts that are made from the catalog into a text of the template. */
 export const filled = (text: string, catalog = CATALOG, ownAddresses = OWN_ADDRESSES) => text.replace(OWN, (_, kept: string) => (ownAddresses ? kept : '')).replaceAll('{{blocks}}', () => buildersBlocks(catalog)).replaceAll('{{uses}}', () => designersBlocks(catalog))
-  .replaceAll('{{uses-example}}', () => example(catalog)).replaceAll('{{widget}}', widgetRules)
+  .replaceAll('{{safety}}', safetyText).replaceAll('{{uses-example}}', () => example(catalog)).replaceAll('{{widget}}', widgetRules)
   .replaceAll('{{scheduled}}', String(OUTSIDE_LIMITS.MAX_SCHEDULED)).replaceAll('{{shown}}', String(OUTSIDE_LIMITS.MAX_SHOWN_A_DAY)).replaceAll('{{text}}', String(OUTSIDE_LIMITS.MAX_TEXT));
 
 /** The instructions of an agent, as it reads them. */

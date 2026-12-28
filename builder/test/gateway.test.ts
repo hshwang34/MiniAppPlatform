@@ -202,10 +202,10 @@ test('a widget page reads what is saved, changes nothing, reaches nothing outsid
   assert.equal(await page.whenDrawn(10), undefined, 'nothing was said yet');
   const drawn = (params: object) => page.receive(JSON.stringify({ jsonrpc: '2.0', method: 'widget/drawn', params }));
   assert.equal(drawn({ label: 'x'.repeat(5000) }), undefined, 'a notification gets no answer');
-  assert.deepEqual(await page.whenDrawn(10), { failed: false, label: 'x'.repeat(MAX_WIDGET_LABEL) });
+  assert.deepEqual(await page.whenDrawn(10), { failed: false, label: 'x'.repeat(MAX_WIDGET_LABEL), buttons: [], pieces: [] });
   drawn({ failed: true });
   assert.equal(page.drawn!.failed, false, 'only the first report counts');
   const broken = gateway.openWidget();
   broken.receive(JSON.stringify({ jsonrpc: '2.0', method: 'widget/drawn', params: { failed: true, label: 'kept out' } }));
-  assert.deepEqual(broken.drawn, { failed: true, label: '' });
+  assert.deepEqual(broken.drawn, { failed: true, label: '', buttons: [], pieces: [] });
 });

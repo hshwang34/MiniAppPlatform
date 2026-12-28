@@ -8,7 +8,7 @@ import { after, test, type TestContext } from 'node:test';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { z } from 'zod';
-import { prepared } from '../src/agent/demo.ts';
+import { ideasFor, prepared } from '../src/agent/demo.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import type { AgentEvent, AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
@@ -259,7 +259,7 @@ for (const [model, service] of Object.entries(SERVICES)) {
       return new Response(service.reply(bodies.length, steps[bodies.length - 1]), { headers: { 'content-type': 'text/event-stream' } });
     });
     let built = '';
-    const report = await runBuilder({
+    const report = await runBuilder({ guard: null,
       request: 'A list', agent: new PiAgent(new Ai(new Map([[model.split('/')[0]!, 'sk-k']]))), model, instructions: 'x', start: await template(), widget: false,
       checker: { async check(source) {
         built = source.get('src/App.tsx')!.toString();
@@ -288,10 +288,11 @@ test('a whole run makes an app with Pi that passes every real check', async () =
     call('check_app', {}),
     DONE,
     // Then its widget, which this model wrote already.
+    call('choose_world', ideasFor(files)),
     DONE,
   ]);
   const accepted: string[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'A list of books', agent: app.agent, model: 'one/m', instructions: 'x', start: await template(),
     checker: new AppChecker({ identity: { id: 'dev.miniapp.made.test', versionCode: 1 } }),
     accept: async (made) => void accepted.push(...made.source.keys()),

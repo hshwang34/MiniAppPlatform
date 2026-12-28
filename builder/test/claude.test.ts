@@ -148,7 +148,7 @@ test('a whole run makes an app with Claude', async (t) => {
     { name: 'mcp__host__check_app', input: {} },
   ]);
   const accepted: string[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'A list of books', agent: new ClaudeAgent(api.upstream), model: CLAUDE_MODEL, instructions: 'x', start: await template(), widget: false,
     checker: { async check(source) {
       const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: 'dev.miniapp.made.test', versionCode: 1 });

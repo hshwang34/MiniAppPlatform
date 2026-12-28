@@ -17,6 +17,8 @@ import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Ver
 import type { Designer, Designers } from '../mockup/scripted.ts';
 import { wholeSummary, type Plan } from '../plan.ts';
 import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
+import { kindOf, refusal, Unchecked, UNCHECKED_WORDS, type Guard } from '../safety/guard.ts';
+import { wordsParts } from '../safety/material.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
@@ -26,6 +28,8 @@ export interface StudioOptions {
   store: Store;
   versions: Versions;
   agent: CodingAgent;
+  /** Looks at every message, at what is to be built and at the finished app. `null` only for the stand-in, which makes nothing but its own apps. */
+  guard: Guard | null;
   model: string;
   instructions: { design: string; build: string };
   /** What a new app starts from. */
@@ -149,6 +153,7 @@ export class Studio {
         if (work.attempt && work.fix?.problems.length) work.fix = { choice: '', problems: work.fix.problems };
         else delete work.fix;
         delete work.agree;
+        if (work.finished) work.finished = 'more';
         // What was left out belonged to the try before. It is not taken out of what they ask for now.
         delete work.left;
         if (designing) work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
@@ -259,7 +264,7 @@ export class Studio {
   }
 
   private hear(entry: Entry, { text, about }: Said, photos: Picture[]) {
-    entry.work.said.push({ text, photos: photos.map((p) => p.fileId) });
+    entry.work.said.push({ text, photos: photos.map((p) => p.fileId), ...(this.options.guard ? { unseen: true as const } : {}) });
     entry.work.spentUsd = 0;
     emit(entry, { type: 'said', from: 'person', text, ...(photos.length ? { photos } : {}), ...(about ? { about } : {}) });
   }
@@ -285,7 +290,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -316,6 +321,7 @@ export class Studio {
       // Only the change is dropped. The app that was checked before it still waits.
       emit(entry, { type: 'answered', eventId, choice });
       work.attempt = undefined;
+      delete work.finished;
       work.plan = undefined;
       work.fix = undefined;
       work.agreed = undefined;
@@ -385,6 +391,7 @@ export class Studio {
   private async design(id: string, signal: AbortSignal): Promise<boolean> {
     const { work } = this.store.get(id);
     await this.report(id, 'Thinking about your app');
+    if (!await this.mayGoOn(id, signal)) return !signal.aborted;
     const design = await designApp({
       request: requestText(work, false), photos: await this.photosOf(work), agent: this.options.agent, model: this.options.model,
       instructions: this.options.instructions.design, signal,
@@ -422,6 +429,48 @@ export class Studio {
     return this.options.mostUsd === undefined ? Infinity : this.options.mostUsd - (work.totalUsd ?? 0);
   }
 
+  /**
+   * Asks the safety check about the words that it hasn't seen, together with everything before them. `also` is an answer
+   * that was picked and not written. When it says no, this ends the work, and nobody else ever hears the words. When it
+   * can't be reached, they wait and are looked at with the next message.
+   */
+  private async mayGoOn(id: string, signal: AbortSignal, also?: string): Promise<boolean> {
+    const { guard } = this.options;
+    if (!guard) return true;
+    const { work: { said }, events } = this.store.get(id);
+    const unseen = said.filter((s) => s.unseen), text = [...unseen.map((s) => s.text), ...(also !== undefined ? [also] : [])].join('\n\n');
+    if (!text && !unseen.length) return true;
+    const drop = ({ work }: Entry) => {
+      delete work.talk;
+      work.said = work.said.filter((s) => !s.unseen);
+    };
+    try {
+      const photos = unseen.flatMap((s) => s.photos).slice(-MAX_PHOTOS);
+      const { verdict, costUsd } = await guard.look('words', wordsParts(events, text, await Promise.all(photos.map((file) => this.store.file(file)))), signal);
+      await this.paid(id, costUsd);
+      signal.throwIfAborted();
+      const no = refusal(verdict);
+      if (!no) {
+        await this.store.change(id, ({ work }) => { for (const s of work.said) delete s.unseen; });
+        return true;
+      }
+      this.log(`The safety check stopped a message: ${kindOf(verdict)}.`);
+      await this.store.change(id, (entry) => { drop(entry); stop(entry, 'declined', no); });
+      return false;
+    } catch (error) {
+      if (signal.aborted) {
+        // They stopped it themselves, so they don't want it. A shutdown is not their choice, and then the words wait.
+        if (!this.closing) await this.store.change(id, drop);
+        return false;
+      }
+      if (!(error instanceof Unchecked)) throw error;
+      await this.paid(id, error.costUsd);
+      this.log(error);
+      await this.store.change(id, (entry) => { delete entry.work.talk; stop(entry, 'failed', UNCHECKED_WORDS); });
+      return false;
+    }
+  }
+
   private session(id: string): Promise<Designer> {
     let session = this.sessions.get(id);
     if (!session) {
@@ -442,9 +491,14 @@ export class Studio {
   /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
   private async talk(id: string, signal: AbortSignal): Promise<boolean> {
     const { work, project, events } = this.store.get(id);
-    const { text, photos, about, ready = false, fresh = false } = work.talk!;
+    const { about, ready = false, fresh = false } = work.talk!;
+    // Messages that wait because the safety check could not be reached are heard with this one.
+    const waiting = ready || fresh ? [] : work.said.filter((s) => s.unseen), picked = !waiting.length;
+    const text = picked ? work.talk!.text : waiting.map((s) => s.text).join('\n\n'), photos = picked ? work.talk!.photos : waiting.flatMap((s) => s.photos).slice(-MAX_PHOTOS);
+    // Before the designer hears it: what it has heard once would stay in its memory.
+    if (!ready && !fresh && !await this.mayGoOn(id, signal, picked ? text : undefined)) return !signal.aborted;
     const session = await this.session(id);
-    session.allow(this.left(work));
+    session.allow(this.left(this.store.get(id).work));
     await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
     if (about) session.look(about.version);
     const last = (type: EventBody['type']) => events.findLast((e) => e.type === type)?.id ?? 0;
@@ -556,10 +610,14 @@ export class Studio {
   }
 
   private async build(id: string, signal: AbortSignal): Promise<boolean> {
+    // Without a design conversation, a change goes straight to the build, so its words are looked at here.
+    if (this.flow === 'plan' && !await this.mayGoOn(id, signal)) return !signal.aborted;
+    const { drawn } = this.store.get(id).work;
     await this.agreed(id);
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
       work.runs++;
+      if (work.finished && work.drawn !== drawn) work.finished = 'more';
       work.appId ??= newAppId();
     });
     const { project, work } = started;
@@ -576,10 +634,10 @@ export class Studio {
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
-      agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
+      agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       worlds: await versions.worlds(appId),
-      hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
+      hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
@@ -589,14 +647,29 @@ export class Studio {
     });
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
+    if (report.outcome === 'declined' && this.flow === 'design') {
+      const session = await this.session(id);
+      session.leave();
+      await this.keep(id, session);
+    }
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
       if (preview) return preview(entry);
+      if (report.outcome === 'declined') {
+        this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
+        // Neither an app that was turned away nor its half-finished files are a place to go on from.
+        // The words, the plan and the drawing led here, so the next build must not be asked for them again.
+        for (const key of ['attempt', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
+        next.said = [];
+        return stop(entry, 'declined', report.message);
+      }
       if (refused(entry, report.plan)) return;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
-      if (report.outcome === 'limit' && report.checks.length) {
+      if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
         next.attempt = next.runs;
         next.fix = { choice: '', problems: lastProblems(report) };
+        delete next.finished;
+        if (report.outcome === 'unchecked' && report.checks.at(-1)!.passed) next.finished = 'same';
       }
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
       const { problem, question, stillWorks, fixes } = report.decision;
@@ -605,6 +678,7 @@ export class Studio {
       const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
       next.attempt = next.runs;
+      delete next.finished;
       next.fix = { choice: '', problems: lastProblems(report), asked: problem };
       emit(entry, {
         type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem, question: again ? 'What should I do instead?' : question, stillWorks,
@@ -629,6 +703,7 @@ export class Studio {
     return (entry: Entry) => {
       const { project, work } = entry;
       delete work.attempt;
+      delete work.finished;
       delete work.fix;
       work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}) };
       project.name = manifest.name;
@@ -707,13 +782,18 @@ export class Studio {
     return { source, web, description: app!, manifest: manifest! };
   }
 
+  /** The files of an unfinished attempt, if they can still be read. */
+  private async tried({ project, work }: Pick<Entry, 'project' | 'work'>): Promise<Source | undefined> {
+    if (!work.attempt) return undefined;
+    const { source, problems } = await collect(join(this.store.home(project.id), 'runs', String(work.attempt), 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
+    return problems.length ? undefined : source;
+  }
+
   /** What the agent starts from: an unfinished attempt, the app in the preview, the installed version or the template. */
   private async base({ project, work }: Entry, unfinished = true): Promise<Source> {
     const run = (n: number, name: string) => join(this.store.home(project.id), 'runs', String(n), name);
-    if (unfinished && work.attempt) {
-      const { source, problems } = await collect(run(work.attempt, 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
-      if (!problems.length) return source;
-    }
+    const tried = unfinished && await this.tried({ project, work });
+    if (tried) return tried;
     if (work.held) return (await collect(run(work.held.run, 'source'), false, false)).source;
     return project.version ? (await this.options.versions.read(work.appId!, project.version)).source : this.options.template;
   }

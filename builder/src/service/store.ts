@@ -19,7 +19,7 @@ export interface Work {
   /** The draft that the app being built follows. */
   drawn?: string;
   /** What the person said since the last finished version. */
-  said: { text: string; photos: string[] }[];
+  said: { text: string; photos: string[]; /** Not looked at by the safety check yet, so nobody else may hear it. */ unseen?: true }[];
   plan?: Plan;
   /** A closer version of an impossible request that the person agreed to. */
   agreed?: string;
@@ -37,6 +37,8 @@ export interface Work {
   runs: number;
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
+  /** That run's files passed every check, but the safety check could not be reached. `more`: something new was asked since. */
+  finished?: 'same' | 'more';
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
   held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string; /** Whether its listing was approved with the preview. */ listed?: boolean };
   spentUsd: number;

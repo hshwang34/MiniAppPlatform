@@ -10,7 +10,7 @@ import { getCACertificates, setDefaultCACertificates, TLSSocket, type Connection
 import { after, test, type TestContext } from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { unzipSync } from 'fflate';
-import { demoAgent, prepared } from '../src/agent/demo.ts';
+import { demoAgent, ideasFor, prepared } from '../src/agent/demo.ts';
 import { ScriptedAgent } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
 import { pngSize } from '../src/browser/pictures.ts';
@@ -70,7 +70,7 @@ async function service(t: TestContext, { real, designers, agent = demoAgent(), f
   const store = await Store.open(join(home, 'studio'));
   const versions = new Versions(join(home, 'apps'));
   const log = (text: string) => void logs.push(text);
-  const studio = new Studio({
+  const studio = new Studio({ guard: null,
     store, versions, agent, model: 'test', instructions: { design: '', build: '' }, template: await template(), log,
     ...(real ? {} : { checker: quick(versions, compared) }), ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
     sign: real ? async (version) => packageVersion(versions, version, await signingTools(t)) : sign ?? (async (version) => {
@@ -474,7 +474,7 @@ test('a version that could not be signed is not what the next one is compared wi
   let broken = false;
   // "[shelf]" adds a field, which turns off the assistant's access.
   const agent = new ScriptedAgent((job) => ({ act: async (hands) => {
-    if (forWidget(job)) return; // The files already hold one.
+    if (forWidget(job)) return void await hands.call('choose_world', ideasFor(await prepared('books'))); // The files already hold one.
     if (job.tools.some((tool) => tool.name === 'submit_plan')) await hands.call('submit_plan', { decision: 'build', summary: 's', assumptions: ['a'], statements: ['One', 'Two', 'Three'] });
     const files = await prepared('books');
     const app = JSON.parse(String(files['app.json']));

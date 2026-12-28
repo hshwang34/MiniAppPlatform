@@ -24,7 +24,7 @@ async function start(t: { after: (done: () => Promise<void>) => void }, response
   const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
   faux.setResponses(responses);
   const folder = await mkdtemp(join(tmpdir(), 'simulator-'));
-  const simulator = await startSimulator({ ai: new Ai(new Map([['one', 'secret']]), [faux.provider]), agent: demoAgent(), folder, draftModel: 'one/m', buildModel: 'one/m', port: 0, appPort: 0 });
+  const simulator = await startSimulator({ ai: new Ai(new Map([['one', 'secret']]), [faux.provider]), agent: demoAgent(), guard: null, folder, draftModel: 'one/m', buildModel: 'one/m', port: 0, appPort: 0 });
   // As a browser does after the printed address was opened: every request here carries the cookie it got there.
   const entered = await fetch(simulator.entry, { redirect: 'manual' });
   const cookie = entered.headers.get('set-cookie')!.split(';')[0]!;

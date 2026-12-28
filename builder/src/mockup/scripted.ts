@@ -8,7 +8,7 @@ import { approved, guessed, numbered, type Approved, type Brief, type Direction,
  * What the service needs from whoever leads the conversation that shapes an app. The real one is `MockupChat`.
  * Kept small, so that another designer can take its place.
  */
-export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'photoNames' | 'guesses' | 'changes' | 'spentUsd' | 'allow' | 'look' | 'say' | 'submit' | 'delivered' | 'save'>;
+export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'photoNames' | 'guesses' | 'changes' | 'spentUsd' | 'allow' | 'look' | 'say' | 'submit' | 'delivered' | 'leave' | 'save'>;
 /** Starts a conversation, or goes on with a saved one. */
 export type Designers = (saved?: string) => Promise<Designer>;
 
@@ -143,6 +143,7 @@ export class ScriptedDesigner implements Designer {
   get brief(): Brief { return this.facts; }
   get said(): string[] { return this.heard.slice(this.from); }
   get photoNames(): string[] { return this.photos.filter((p) => p.at >= this.from).map((p) => p.name); }
+  leave() { this.from = this.heard.length; }
   get guesses(): string[] { return this.current ? guessed(this.current.app, this.facts) : []; }
   get changes(): string[] { return this.built && this.current ? [`It will look like ${this.current.id}.`] : []; }
 

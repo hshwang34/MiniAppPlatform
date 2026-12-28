@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { chromium, type Browser, type BrowserServer, type Page } from 'playwright';
 import type { Web } from '../build.ts';
 import type { Session } from '../gateway/fake.ts';
+import { Inspector } from './layout.ts';
 
 const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/page-rules.json'), 'utf8')) as {
   headers: Record<string, string>; startScript: string;
@@ -198,6 +199,7 @@ export class AppPage {
       await within(START_MS, this.page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
       await pause(40);
     } while ((this.open > 0 || this.session.gateway.outside.busy || Date.now() - this.lastMessage < 120) && Date.now() < until);
+    for (const problem of await within(START_MS, Inspector.hiddenFields(this.page))) this.note(problem);
   }
 
   async close() {

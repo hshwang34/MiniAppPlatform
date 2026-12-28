@@ -50,7 +50,7 @@ async function build(replies: FauxResponseStep[], options: Partial<RunOptions> =
     },
   };
   const accepted: Source[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'Make a list', agent: new PiAgent(new Ai(new Map([['one', 'secret-one']]), [faux.provider])), model: 'one/m', instructions: 'Be good', start: await template(),
     checker, widget: false, accept: async (app) => { accepted.push(app.source); }, ...options,
   });

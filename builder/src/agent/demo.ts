@@ -1,6 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ScriptedAgent, type Hands, type Round } from './scripted.ts';
+import { WIDGET } from '../source.ts';
+import { worldOf } from '../worlds.ts';
 import type { AgentJob } from './types.ts';
 
 const apps = join(import.meta.dirname, '../../test/apps');
@@ -79,8 +81,14 @@ async function act(hands: Hands, job: AgentJob) {
   const now = await readFile(join(job.folder, 'src/App.tsx'), 'utf8').catch(() => '');
   if (now.startsWith(app)) files['src/App.tsx'] = `${now}${AGAIN}`;
   await hands.write(files);
+  if (has('choose_world')) await hands.call('choose_world', ideasFor(files));
   await hands.call('check_app');
 }
+
+/** Three ideas for the widget of a prepared app. The best is the one it already is. */
+export const ideasFor = (files: Record<string, Buffer | string>) => ({
+  best: 1, ideas: [worldOf(new Map([[WIDGET, Buffer.from(files[WIDGET]!)]]))!, 'a paper boat', 'a tin drum'].map((world) => ({ world, shows: 'It fills up with everything that is saved.' })),
+});
 
 export async function prepared(name: string): Promise<Record<string, Buffer | string>> {
   const files: Record<string, Buffer> = {};

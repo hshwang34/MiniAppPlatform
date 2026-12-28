@@ -113,6 +113,20 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
 });
 
+test("the worlds of the person's other widgets are known, from the newest version of each app", async (t) => {
+  const folder = await tempFolder(t), versions = new Versions(folder), [one, two, three] = [newAppId(), newAppId(), newAppId()];
+  const drawn = (id: string, n: number, world: string) => {
+    const app = finished(id, n);
+    return { ...app, source: withFiles(app.source, { 'src/Widget.tsx': world && `export const world = '${world}';\n` }) };
+  };
+  await versions.add(drawn(one, 1, 'a jar'));
+  await versions.add(drawn(one, 2, 'a kite'));
+  await versions.add(drawn(two, 1, 'a drum'));
+  await versions.add(drawn(three, 1, ''));
+  assert.deepEqual(await versions.worlds(), ['a drum', 'a kite'], 'an app from before there were worlds has none');
+  assert.deepEqual(await versions.worlds(two), ['a kite'], 'an app may keep its own');
+});
+
 test('a version can follow an earlier one than the latest', async (t) => {
   const versions = new Versions(await tempFolder(t));
   const id = newAppId();
@@ -135,7 +149,7 @@ test('make an app, change it, then go back without losing anything saved since',
   const files = (source: Map<string, Buffer>) => Object.fromEntries([...source].map(([k, v]) => [k, v.toString()]));
   const PLAN = { decision: 'build', summary: 'Books', assumptions: [], statements: ['a', 'b', 'c'] };
   const make = async (request: string, write: Record<string, string>, start = books) => {
-    const report = await runBuilder({
+    const report = await runBuilder({ guard: null,
       request, model: 'test', instructions: '', start, checker: await versions.checker(id),
       agent: new ScriptedAgent([{ async act(h) { await h.call('submit_plan', PLAN); await h.write(write); } }]),
       accept: async (app) => void await versions.add(app), limits: { repairs: 0 },

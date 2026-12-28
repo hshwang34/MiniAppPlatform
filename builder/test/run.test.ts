@@ -26,7 +26,7 @@ async function go(rounds: Round[], options: Partial<RunOptions> = {}) {
   const accepted: Source[] = [];
   const agent = new ScriptedAgent(rounds);
   const progress: string[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'Make a list', agent, model: 'test', instructions: 'Be good', start: await template(), checker, widget: false,
     accept: async (app) => { accepted.push(app.source); }, onProgress: (text) => progress.push(text), ...options,
   });

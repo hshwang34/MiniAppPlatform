@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
+import { AiGuard, safetyModel } from '../safety/guard.ts';
 import { closeSandbox } from '../sandbox.ts';
 import { startSimulator } from './simulator.ts';
 
@@ -17,7 +18,7 @@ try {
   for (const id of [draftModel, buildModel]) ai.model(id);
   const latest = values.continue ? (await readdir(home).catch(() => [])).filter((n) => n.startsWith('simulator-')).sort().at(-1) : undefined;
   const folder = join(home, latest ?? `simulator-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}`);
-  const simulator = await startSimulator({ ai, agent: new PiAgent(ai), folder, draftModel, buildModel, log: (text) => console.error(text) });
+  const simulator = await startSimulator({ ai, agent: new PiAgent(ai), guard: new AiGuard(ai, safetyModel(ai, draftModel)), folder, draftModel, buildModel, log: (text) => console.error(text) });
   console.log(`Open ${simulator.entry} in Chrome. The key in it is new each time, and keeps other programs on this computer out. It uses your own AI key and costs money.\nEverything is kept in ${folder}\nPress Control-C to stop.`);
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
