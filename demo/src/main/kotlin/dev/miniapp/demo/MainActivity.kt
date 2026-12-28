@@ -292,7 +292,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
         ) { Widget(demo, screen.app, wide = true) }
         is Screen.Open -> Box(grow(screen.app)) {
             Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-                AppScreen(demo.nameOf(screen.app), demo::back, { demo.go(Screen.Access(screen.app)) }) { SampleApp(demo, screen.app) }
+                AppScreen(demo.nameOf(screen.app)) { SampleApp(demo, screen.app) }
             }
         }
         Screen.You -> YouScreen(

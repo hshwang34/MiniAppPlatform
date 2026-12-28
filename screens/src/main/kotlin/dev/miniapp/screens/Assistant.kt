@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,16 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,29 +126,27 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int)
 }
 
 /**
- * The frame around an open mini-app. Everything under the bar belongs to the app.
+ * An open mini-app. It has the whole screen, and no bar of the platform: apps have their own title and their own way
+ * back from inner screens. Android's Back leads home, and holding the app's tile there leads to its access.
  *
- * @param below the color the app's page ends in. It goes on under the phone's gesture area, so the page reaches the
- * edge of the screen while nothing of it lies where it can't be tapped.
+ * @param above the color the app's page starts in. It goes on behind the clock, so the page reaches the edge of the
+ * screen while nothing of it lies there.
+ * @param below the color the page ends in, which goes on under the phone's gesture area in the same way.
  * @param grown how far the screen has grown out of its tile, from 0 to 1. At 0 the app starts at the very top, where
- * the tile has its picture, and the bar is above the edge. The bar comes down as the screen grows.
+ * the tile has its picture. It comes down to its place below the clock as the screen grows.
  */
 @Composable
-fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, below: Color = Color.Unspecified, grown: () -> Float = { 1f }, app: @Composable () -> Unit) {
-    var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var part by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    // How far below the top the app begins.
-    var top by remember { mutableFloatStateOf(0f) }
-    fun measure() {
-        val all = whole?.takeIf { it.isAttached } ?: return
-        part?.takeIf { it.isAttached }?.let { top = all.localPositionOf(it, Offset.Zero).y }
-    }
-    // What the bar leaves open at the lower edge on the way has the color that the page ends in.
-    Box(Modifier.fillMaxSize().background(if (below.isSpecified) below else MaterialTheme.colorScheme.background).graphicsLayer { translationY = -top * (1f - grown()) }) {
-        Box(Modifier.onPlaced { whole = it; measure() }) {
-            Frame(name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) }, below = below) {
-                Box(Modifier.weight(1f).fillMaxWidth().onPlaced { part = it; measure() }) { app() }
-            }
-        }
-    }
+fun AppScreen(name: String, above: Color = Color.Unspecified, below: Color = Color.Unspecified, grown: () -> Float = { 1f }, app: @Composable () -> Unit) {
+    val ground = MaterialTheme.colorScheme.background
+    val edges = WindowInsets.safeDrawing
+    val density = LocalDensity.current
+    val start = if (above.isSpecified) above else ground
+    // What the clock's place leaves open at the lower edge on the way has the color that the page ends in.
+    Box(
+        Modifier.fillMaxSize().background(if (below.isSpecified) below else ground)
+            .graphicsLayer { translationY = -edges.getTop(density) * (1f - grown()) }
+            .drawBehind { drawRect(start, size = size.copy(height = edges.getTop(density).toFloat())) }
+            .windowInsetsPadding(edges)
+            .semantics { paneTitle = name },
+    ) { app() }
 }

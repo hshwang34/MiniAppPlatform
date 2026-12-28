@@ -153,10 +153,9 @@ class ScreenTest {
         fun pictures() = kept.list().orEmpty().filter { it != "draft" }
         launch()
         click("Quick Log")
-        waitForButton("Back")
         withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
         assertEquals(emptyList<String>(), pictures())
-        click("Back")
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(TIMEOUT) { pictures().size == 1 }
         val picture = BitmapFactory.decodeFile(File(kept, pictures().single()).path)
         assertTrue("the app's own words are in it", (0 until picture.width step 3).any { x -> (0 until picture.height step 3).any { y -> picture.getColor(x, y).luminance() < 0.2f } })
@@ -174,11 +173,10 @@ class ScreenTest {
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
         launch()
         click("Quick Log")
-        waitForButton("Back")
         withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
         val outcome = gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
         gateway.confirm((outcome as ToolOutcome.NeedsConfirmation).change.changeId)
-        click("Back")
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         waitFor("1 saved item")
         // Long enough for a picture, which the other test gets in this time.
         delay(3_000)
@@ -191,7 +189,6 @@ class ScreenTest {
         install("quick-log")
         launch()
         click("Quick Log")
-        waitForButton("Back")
         withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }
@@ -215,7 +212,6 @@ class ScreenTest {
         install("quick-log")
         launch()
         click("Quick Log")
-        waitForButton("Back")
         withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }

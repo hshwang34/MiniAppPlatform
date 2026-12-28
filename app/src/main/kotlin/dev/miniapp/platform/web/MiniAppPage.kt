@@ -214,14 +214,15 @@ class MiniAppPage private constructor(
     }
 
     /**
-     * The color at the lower edge of what the page shows now, where the phone's gesture area begins. Null if it shows
-     * nothing yet. One dot of the page is drawn for it, so nothing is asked of the app's own code.
+     * The color at the upper or lower edge of what the page shows now, where the clock's place ends or the phone's
+     * gesture area begins. Null if it shows nothing yet. One dot of the page is drawn for it, so nothing is asked of
+     * the app's own code.
      */
-    fun edgeColor(): Int? {
+    fun edgeColor(top: Boolean): Int? {
         if (closed || view.width == 0 || view.height == 0) return null
         val dot = createBitmap(1, 1)
         dot.applyCanvas {
-            translate(-view.scrollX.toFloat(), -(view.scrollY + view.height - 1).toFloat())
+            translate(-view.scrollX.toFloat(), -(view.scrollY + if (top) 0 else view.height - 1).toFloat())
             view.draw(this)
         }
         return dot[0, 0].takeIf { it ushr 24 == 0xFF }
