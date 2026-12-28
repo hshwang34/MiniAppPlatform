@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MiniApps</string>
-    <color name="icon_background">#23424A</color>
+    <color name="icon_background">#0B0B0C</color>
     <color name="home_widget_ground">#FFFFFF</color>
     <color name="home_widget_ink">#000000</color>
     <string name="home_widget_name">An app\'s widget</string>
