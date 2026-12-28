@@ -12,7 +12,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -145,8 +144,8 @@ class HomeActions(
     val make: () -> Unit,
     val discover: () -> Unit,
     val history: () -> Unit,
-    /** Starts arranging, with one tile selected or none. */
-    val arrange: (String?) -> Unit,
+    /** Starts arranging, with the tile that was held selected. */
+    val arrange: (String) -> Unit,
     val select: (String) -> Unit,
     /** Moves a tile this many places. */
     val move: (String, Int) -> Unit,
@@ -186,10 +185,7 @@ fun HomeScreen(
         // The same quiet title as the other two places, so Home never starts with an empty row.
         if (isShort()) "" else Place.HOME.title,
         actions = {
-            if (!state.arranging) {
-                if ((tiles?.size ?: 0) > 1) Tool(R.drawable.ic_arrange, "Arrange") { actions.arrange(null) }
-                Tool(R.drawable.ic_activity, "Activity", actions.history)
-            }
+            if (!state.arranging) Tool(R.drawable.ic_activity, "Activity", actions.history)
         },
         bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize, haptics) }) else null,
         bar = !state.arranging,
@@ -426,13 +422,14 @@ private fun Tile(
         landing.snapTo(0f)
         landing.animateTo(1f, Motion.lively())
     }
+    val hold = { haptics?.lift(); actions.arrange(tile.id) }
     val press = Modifier.combinedClickable(
         interactionSource = touch,
         indication = null,
         role = Role.Button,
         onClickLabel = if (selected == null) "Open" else "Select",
         onLongClickLabel = if (selected == null) "Arrange" else null,
-        onLongClick = if (selected == null) ({ haptics?.lift(); actions.arrange(tile.id) }) else null,
+        onLongClick = if (selected == null) hold else null,
         // The tile gives its own, so that picking one up always feels the same.
         hapticFeedbackEnabled = haptics == null,
         onClick = { if (selected == null) actions.open(tile.id) else { if (selected == false) haptics?.tick(); actions.select(tile.id) } },
@@ -483,7 +480,7 @@ private fun Tile(
                     TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
                     else -> {
                         widget()
-                        if (selected == null && tile.status == TileStatus.READY) TileButtons(tile) { haptics?.tick(); actions.press(tile.id, it) }
+                        if (selected == null && tile.status == TileStatus.READY) TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
                     }
                 }
             }
@@ -513,9 +510,12 @@ private fun Tile(
     }
 }
 
-/** See-through buttons over the ones in the picture. The tile around them still opens the app. */
+/**
+ * See-through buttons over the ones in the picture. The tile around them still opens the app, and holding a button is
+ * holding the tile, so it never saves anything.
+ */
 @Composable
-private fun TileButtons(tile: HomeTile, onPress: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun TileButtons(tile: HomeTile, onHold: () -> Unit, onPress: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     for (button in tile.buttons) {
         val wide = maxWidth * button.width
         val high = maxHeight * button.height
@@ -524,7 +524,10 @@ private fun TileButtons(tile: HomeTile, onPress: (String) -> Unit) = BoxWithCons
             Modifier.offset(maxWidth * button.left, maxHeight * button.top).size(wide, high)
                 .clip(RoundedCornerShape(minOf(wide, high) / 2 * button.round))
                 .background(if (busy) Color.Gray.copy(alpha = 0.35f) else Color.Transparent)
-                .clickable(enabled = tile.pressed == null, role = Role.Button) { onPress(button.name) }
+                .combinedClickable(
+                    enabled = tile.pressed == null, role = Role.Button, hapticFeedbackEnabled = false,
+                    onLongClickLabel = "Arrange", onLongClick = onHold,
+                ) { onPress(button.name) }
                 .semantics { contentDescription = button.label },
         )
     }

@@ -682,8 +682,8 @@ class ScreenTest {
     fun quickTapsMoveATileOnceEach() = runBlocking<Unit> {
         fillBoard()
         launch()
-        click("Arrange")
-        click(BOARD[0])
+        waitFor(BOARD[0])
+        compose.onNode(hasText(BOARD[0]) and hasClickAction()).performTouchInput { longClick() }
         waitForSaid("${BOARD[0]}, 1 of 3, wide")
         val later = compose.onNode(hasText("Later") and hasClickAction()).fetchSemanticsNode()
         compose.runOnUiThread { repeat(2) { later.config[SemanticsActions.OnClick].action!!() } }
@@ -696,8 +696,8 @@ class ScreenTest {
         val names = (1..14).map { "App $it" }
         fillBoard(names)
         launch()
-        click("Arrange")
-        click("App 1")
+        waitFor("App 1")
+        compose.onNode(hasText("App 1") and hasClickAction()).performTouchInput { longClick() }
         repeat(13) {
             click("Later")
             waitForSaid("App 1, ${it + 2} of 14, wide")
@@ -733,8 +733,7 @@ class ScreenTest {
             assertEquals(first.left to first.right, second.left to second.right)
             assertTrue(first.bottom < second.top)
 
-            click("Arrange")
-            click(BOARD[0])
+            compose.onNode(hasText(BOARD[0]) and hasClickAction()).performTouchInput { longClick() }
             for (button in listOf("Earlier", "Later", "Done")) {
                 compose.onNodeWithText(button).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             }
