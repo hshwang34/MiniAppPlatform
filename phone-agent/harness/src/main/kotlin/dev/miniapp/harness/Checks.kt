@@ -134,7 +134,13 @@ object Checks {
         val given = call.values.filterKeys { !it.startsWith("_") }
         val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
         if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
-        val equal = given.filter { (name, value) -> item[name] == value }.keys
+        // "The charger for the Lisbon trip": the trip is Lisbon, as it was, and not "Lisbon trip" from now on.
+        fun repeats(name: String, value: JsonElement): Boolean {
+            val new = value.text() ?: return false
+            val old = item[name]?.text()?.words().orEmpty()
+            return old.isNotEmpty() && new.words() - name.replace('_', ' ').words().toSet() == old && !situation.said.contains("to $new", ignoreCase = true)
+        }
+        val equal = given.filter { (name, value) -> item[name] == value || repeats(name, value) }.keys
         // "The ocean blue glaze is empty" names the glaze Ocean Blue. It doesn't say that its color is "ocean blue".
         val title = situation.tools.find { it.name == call.tool }?.inputs?.titleField()
         val called = title?.let { item[it] }?.text()?.words().orEmpty()
@@ -199,6 +205,32 @@ object Checks {
                 if (spoken.isEmpty()) emptyList() else same - spoken.toSet()
             }.map { it.key }.toSet()
         Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because the value was meant for another field" })
+    }
+
+    private val digits = Regex("""\d+(\.\d+)?""")
+
+    /**
+     * What was said once is no value of a second field: the name of the app that is spoken to, and a number that already
+     * stands in a field for numbers. Only for fields that can stay empty and that the person didn't speak of.
+     */
+    val notAValue = Check { call, situation ->
+        val tool = situation.tool(call)
+        val fields = tool.inputs.fields()
+        val required = (tool.inputs["required"] as? JsonArray).orEmpty().map { it.text() }
+        val said = situation.said.words()
+        val app = tool.appName.words()
+        val namedOnce = tool.appName.isNotEmpty() && Regex.fromLiteral(tool.appName.lowercase()).findAll(situation.said.lowercase()).count() == 1
+        val numbers = call.values.filter { (name, value) -> !name.startsWith("_") && fields[name]?.get("type")?.text() in setOf("integer", "number") && value.number() != null }
+            .values.mapNotNull { it.number() }
+        val extra = call.values.filter { (name, value) ->
+            val given = value.text()
+            if (name.startsWith("_") || name in required || fields[name]?.get("type")?.text() != "string" || given == null) return@filter false
+            val spoken = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+            val number = given.trim().toDoubleOrNull()
+            !spoken && (namedOnce && given.words() == app ||
+                number != null && numbers.any { Numbers.sameAmount(it, number) } && digits.findAll(situation.said).count { it.value.toDouble() == number } <= 1)
+        }.keys
+        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because it was said about something else" })
     }
 
     /**
@@ -284,7 +316,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "yesOrNo" to yesOrNo, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "meantItem" to MeantItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "yesOrNo" to yesOrNo, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "notAValue" to notAValue, "meantItem" to MeantItem,
         "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
         "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber, "compared" to Compared,
     )

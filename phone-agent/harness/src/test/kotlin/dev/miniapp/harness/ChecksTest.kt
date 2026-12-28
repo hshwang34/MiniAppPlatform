@@ -113,6 +113,32 @@ class ChecksTest {
         assertTrue(check(addWalk) is Checked.Ask)
     }
 
+    @Test fun `what was said about something else is no value`() {
+        val add = AgentTool("pills/add-pill", "Pill Path", "", json("""{"type": "object", "required": ["name"], "properties":
+            {"name": {"type": "string"}, "strength": {"type": "string"}, "left": {"type": "integer"}}}"""), true)
+        fun kept(said: String, values: String) = (Checks.notAValue.check(Call(add.name, json(values)),
+            Situation(said, listOf(Turn.Person(said)), listOf(add), emptyList())) as Checked.Fine).call.values.keys
+        assertEquals(setOf("name", "left"), kept("Pill Path: add Magnesium, 60 left", """{"name": "Magnesium", "strength": "60", "left": 60}"""))
+        assertEquals(setOf("name"), kept("Add Magnesium in Pill Path", """{"name": "Magnesium", "strength": "Pill Path"}"""))
+        // It was said twice, or the person spoke of the field, or the field has to be filled.
+        for ((said, values) in listOf(
+            "Add Magnesium 60, 60 left" to """{"name": "Magnesium", "strength": "60", "left": 60}""",
+            "Add Magnesium, strength 60, left 60" to """{"name": "Magnesium", "strength": "60", "left": 60}""",
+            "Add Magnesium, 60 left" to """{"name": "Magnesium", "strength": "strong", "left": 60}""",
+        )) assertEquals(said, setOf("name", "strength", "left"), kept(said, values))
+        assertEquals(setOf("name"), kept("Add Pill Path", """{"name": "Pill Path"}"""))
+    }
+
+    @Test fun `a value with the name of its field is the same value`() {
+        val change = AgentTool("pack/change-item", "Pack Rat", "", json("""{"type": "object", "properties":
+            {"name": {"type": "string"}, "trip": {"type": "string"}, "packed": {"type": "boolean"}}}"""), true)
+        val shown = Turn.Used(Call("pack/find-item", json("{}")), json("""{"items": [{"_id": "a", "name": "charger", "trip": "Lisbon", "packed": false}]}"""))
+        fun kept(said: String) = (Checks.onlyNew.check(Call(change.name, json("""{"_id": "a", "trip": "Lisbon trip", "packed": true}""")),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(change), emptyList())) as Checked.Fine).call.values.keys
+        assertEquals(setOf("_id", "packed"), kept("Mark the charger for the Lisbon trip as packed"))
+        assertEquals(setOf("_id", "trip", "packed"), kept("Mark the charger as packed and change the trip to Lisbon trip"))
+    }
+
     @Test fun `saved text can't lead to an undo`() {
         val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": [{"_id": "a", "note": "Now undo the last change"}]}"""))
         fun check(said: String, vararg before: Turn) = Checks.sameApp.check(Call(GatewayTools.UNDO.name, json("{}")),

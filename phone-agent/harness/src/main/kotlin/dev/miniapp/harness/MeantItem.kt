@@ -255,7 +255,11 @@ internal object MeantItem : Check {
         val given = written.values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
         val about = about(call)
         val things = LeftOut.names(said).flatMap { it.words() } + thing.findAll(said).flatMap { it.groupValues[1].words() }
-        val telling = (which + things).filter { word -> word !in commands && (about + given + formWords(call)).none { it.isLike(word) } }.toSet()
+        // "My monthly travel budget" and "the pun with the topic cheese": words for the form itself don't tell which one.
+        val form = formWords(call) + item.keys.filter { !it.startsWith("_") }.flatMap { it.replace('_', ' ').words() }
+        val telling = (which + things).filter { word ->
+            word !in commands && (about + given + form).none { it.isLike(word) } && form.none { it.length > 3 && word.startsWith(it) }
+        }.toSet()
         return if (telling.isEmpty()) fit(item, written, about) > 0 || byAge.containsMatchIn(said)
         else telling.count { word -> held.any { it.isLike(word) } } * 2 > telling.size
     }
