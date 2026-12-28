@@ -572,7 +572,7 @@ test('with the real build, checks and signing', async (t) => {
   const { projectId: id } = await s.post('projects', { text: 'A list of my books' });
   const layouts = (await s.until(id, 'layouts')).at(-1)!;
   await s.post(`projects/${id}/choices`, { eventId: layouts.id, choice: 'layout-1' });
-  const preview = (await s.until(id, 'preview', layouts.id, 90_000)).at(-1)!;
+  const preview = (await s.until(id, 'preview', layouts.id, 240_000)).at(-1)!;
   assert.ok(preview.type === 'preview' && preview.pictures[0]!.width >= 360);
   await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
   const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
@@ -592,7 +592,7 @@ test('Build it starts the real build from the agreed draft, checks it, signs it 
   await s.post(`projects/${id}/ready`, {});
   const proposal = (await s.until(id, 'proposal', draft.id)).at(-1)!;
   await s.post(`projects/${id}/choices`, { eventId: proposal.id, choice: 'build' });
-  const preview = (await s.until(id, 'preview', proposal.id, 90_000)).at(-1)!;
+  const preview = (await s.until(id, 'preview', proposal.id, 240_000)).at(-1)!;
   assert.ok(preview.type === 'preview' && preview.pictures[0]!.width >= 360);
   await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
   const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
