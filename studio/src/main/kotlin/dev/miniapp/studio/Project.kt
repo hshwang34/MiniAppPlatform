@@ -9,6 +9,7 @@ import dev.miniapp.studio.connection.replaceWith
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,12 +47,24 @@ internal data class Project(
     val returned: Draft? = null,
     /** The app from this project that is on the phone. */
     val installed: InstalledApp? = null,
+    /**
+     * The app of the same name that the platform had when this chat last asked, and that this chat didn't install. While
+     * it is the version made here or a newer one, there is nothing to install, and the list of chats says so too.
+     */
+    val elsewhere: InstalledApp? = null,
     /** What the platform was asked to install, until it is known what became of it. */
     val handedOver: HandedOver? = null,
     /** The previews that the person approved on this phone. The builder's own word for it is not enough. */
     val approved: Set<Int> = emptySet(),
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
+    /**
+     * What the builder said it was doing in the work that is going on, oldest first and in its own words. The last one
+     * is what it does now. Kept here, because [events] holds only the newest progress line.
+     */
+    val steps: List<String> = emptyList(),
+    /** When the person asked on this phone for the build that is going on. Null for one that didn't start here. */
+    val buildStarted: Long? = null,
 ) {
     /** Nothing was sent for it yet, so it is still only an idea in the message field. */
     val isUnsent get() = serverId == null && outbox.isEmpty()
@@ -69,19 +82,45 @@ internal data class Project(
     /** What is really on the phone, which can differ from what this project last heard. Only [answers] count. */
     fun withInstalled(answers: Map<String, InstalledApp?>): Project {
         val arrived = handedOver?.let { answers[it.packageId] }?.takeIf { it.version == handedOver.version }
-        if (arrived != null) return copy(installed = arrived, handedOver = null)
-        return if (installed == null || installed.packageId !in answers) this
-        else copy(installed = answers[installed.packageId])
+        if (arrived != null) return copy(installed = arrived, handedOver = null, elsewhere = null)
+        val there = if (elsewhere != null && elsewhere.packageId in answers) answers[elsewhere.packageId] else elsewhere
+        return if (installed == null || installed.packageId !in answers) copy(elsewhere = there)
+        else copy(installed = answers[installed.packageId], elsewhere = there)
     }
+
+    /** What is on the phone instead of [ready], which would be refused: the same version or a newer one, from somewhere else. */
+    fun alreadyThere(ready: BuilderEvent.Ready): InstalledApp? =
+        elsewhere?.takeIf { it.packageId == ready.appId && it.version >= ready.version }
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
+        steps = when {
+            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
+            event.endsWork -> emptyList()
+            else -> steps
+        },
+        buildStarted = buildStarted.takeUnless { event.endsBuild },
         lastEventId = event.id,
         scriptedUpTo = if (scripted) event.id else scriptedUpTo,
         outbox = outbox.filterNot { it.shownBy != null && it.shownBy <= event.id },
     )
 }
+
+/** True for what ends a stretch of work or begins the next one: the person's own words and choices, and whatever waits for them. */
+private val BuilderEvent.endsWork
+    get() = yourTurn || when (this) {
+        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready, is BuilderEvent.Stopped -> true
+        is BuilderEvent.Said -> from == BuilderEvent.Speaker.PERSON
+        else -> false
+    }
+
+/** True once a build is over, or another one is asked about. */
+private val BuilderEvent.endsBuild
+    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready || this is BuilderEvent.Stopped
+
+private const val MAX_STEPS = 30
+private const val MAX_STEP = 300
 
 @Serializable
 internal data class Draft(val text: String = "", val photos: List<String> = emptyList()) {
@@ -126,7 +165,12 @@ internal sealed interface Action {
  */
 internal class ProjectStore(private val root: File, private val now: () -> Long = System::currentTimeMillis) {
     private val lock = Mutex()
+    /** One for each file that was asked for. A picture is often wanted large and small at the same moment. */
+    private val loading = ConcurrentHashMap<File, Mutex>()
     private val projects = MutableStateFlow<Map<String, Project>?>(null)
+
+    /** Removed since this app started. A key is never used twice, so nothing else is kept out by it. */
+    private val removed = ConcurrentHashMap.newKeySet<String>()
 
     /** Newest change first. */
     val all: Flow<List<Project>> = projects.filterNotNull()
@@ -142,6 +186,8 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     suspend fun read(key: String): Project = project(key).first()
 
     suspend fun update(key: String, change: (Project) -> Project): Project = lock.withLock {
+        // Work that was still following it must not bring it back.
+        if (key in removed) return@withLock Project(key)
         val all = loaded()
         val before = all[key] ?: Project(key)
         val after = change(before)
@@ -160,10 +206,29 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
         saved
     }
 
+    /**
+     * Takes the project off this phone, with its words, photos and pictures. An app that was installed from it stays,
+     * and so does whatever the builder keeps of it.
+     */
+    suspend fun remove(key: String) = lock.withLock {
+        val all = loaded()
+        // Marked first, so that nothing still following it writes into the folder while it goes.
+        removed += key
+        val gone = withContext(Dispatchers.IO) { folder(key).deleteRecursively() || !folder(key).exists() }
+        if (!gone) {
+            removed -= key
+            throw IOException("Couldn't remove $key")
+        }
+        projects.value = all - key
+    }
+
     suspend fun addPhoto(key: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {
         val name = "${UUID.randomUUID()}.jpg"
-        folder(key).mkdirs()
-        photo(key, name).replaceWith(jpeg)
+        if (key !in removed) {
+            folder(key).mkdirs()
+            photo(key, name).replaceWith(jpeg)
+            if (key in removed) folder(key).deleteRecursively()
+        }
         name
     }
 
@@ -175,14 +240,19 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     /** A file from the builder, kept after the first time. The bytes were checked by whoever loaded them. */
     suspend fun file(key: String, fileId: String, load: suspend () -> ByteArray): ByteArray {
         require(isFileId(fileId))
+        if (key in removed) return load()
         val kept = File(folder(key), fileId)
-        withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null }?.let { return it }
-        val bytes = load()
-        withContext(Dispatchers.IO) {
-            folder(key).mkdirs()
-            kept.replaceWith(bytes)
+        return loading.getOrPut(kept) { Mutex() }.withLock {
+            withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null } ?: load().also { bytes ->
+                withContext(Dispatchers.IO) {
+                    if (key in removed) return@withContext
+                    folder(key).mkdirs()
+                    kept.replaceWith(bytes)
+                    // Removed while this was written: nothing of it stays.
+                    if (key in removed) folder(key).deleteRecursively()
+                }
+            }
         }
-        return bytes
     }
 
     private suspend fun load() {

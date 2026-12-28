@@ -1,0 +1,28 @@
+{
+  "block": "weather", "operation": "forecast",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have.",
+  "cases": {
+    "ok": { "data": { "days": [
+      { "day": "$today", "sky": "partly_cloudy", "high": 23.4, "low": 14.1, "rain": 0, "rainChance": 10, "wind": 14.8, "sunrise": "$todayT05:02:00+02:00", "sunset": "$todayT21:24:00+02:00" },
+      { "day": "$today+1", "sky": "rain", "high": 19.2, "low": 13.5, "rain": 6.4, "rainChance": 80, "wind": 22.3, "sunrise": "$today+1T05:03:00+02:00", "sunset": "$today+1T21:23:00+02:00" },
+      { "day": "$today+2", "sky": "showers", "high": 20.6, "low": 12.9, "rain": 2.1, "rainChance": 55, "wind": 18, "sunrise": "$today+2T05:04:00+02:00", "sunset": "$today+2T21:22:00+02:00" },
+      { "day": "$today+3", "sky": "clear", "high": 25.8, "low": 13.2, "rain": 0, "rainChance": 0, "wind": 9.4, "sunrise": "$today+3T05:05:00+02:00", "sunset": "$today+3T21:21:00+02:00" },
+      { "day": "$today+4", "sky": "clear", "high": 27.1, "low": 15.6, "rain": 0, "rainChance": 5, "wind": 11.2, "sunrise": "$today+4T05:07:00+02:00", "sunset": "$today+4T21:20:00+02:00" },
+      { "day": "$today+5", "sky": "thunder", "high": 28.3, "low": 17.4, "rain": 11.7, "rainChance": 70, "wind": 31.5, "sunrise": "$today+5T05:08:00+02:00", "sunset": "$today+5T21:19:00+02:00" },
+      { "day": "$today+6", "sky": "cloudy", "high": 21.9, "low": 15, "rain": 0.3, "rainChance": 25, "wind": 16.1, "sunrise": "$today+6T05:09:00+02:00", "sunset": "$today+6T21:17:00+02:00" }
+    ] } },
+    "empty": { "data": { "days": [] } },
+    "offline": { "refusal": "OFFLINE" },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "SERVICE_FAILED" },
+    "hostile": { "data": { "days": [
+      { "day": "$today", "sky": "partly_cloudy", "high": 59.99, "low": -89.99, "rain": 1999.99, "rainChance": 100, "wind": 499.99, "sunrise": "$todayT00:00:00+14:00", "sunset": "$todayT23:59:59.999-12:00" },
+      { "day": "$today+1", "sky": "partly_cloudy", "high": -90, "low": -90, "rain": 2000, "rainChance": 100, "wind": 500 },
+      { "day": "$today+2", "sky": "thunder", "high": 60, "low": 60, "rain": 0, "rainChance": 0, "wind": 0 },
+      { "day": "$today+3", "sky": "snow", "high": -0.01, "low": -0.01, "rain": 0.01, "rainChance": 1 },
+      { "day": "$today+4", "sky": "partly_cloudy", "high": 59.99, "low": -89.99, "rain": 1999.99, "rainChance": 100, "wind": 499.99, "sunrise": "$today+4T23:59:59+00:00", "sunset": "$today+4T00:00:00+00:00" },
+      { "day": "$today+5", "sky": "partly_cloudy", "high": 59.99, "low": -89.99, "rain": 1999.99, "rainChance": 100, "wind": 499.99 },
+      { "day": "$today+6", "sky": "partly_cloudy", "high": 59.99, "low": -89.99, "rain": 1999.99, "rainChance": 100, "wind": 499.99 }
+    ] } }
+  }
+}

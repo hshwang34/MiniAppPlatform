@@ -7,9 +7,10 @@ fun manifestText(
     versionCode: Int = 1,
     access: String = """[{"capability":"records","reason":"Save your notes."}]""",
     tools: String = DEFAULT_TOOLS,
+    formatVersion: Int = 1,
 ) = """
 {
-  "formatVersion": 1, "id": "$id", "name": "$name", "version": "1.0", "versionCode": $versionCode,
+  "formatVersion": $formatVersion, "id": "$id", "name": "$name", "version": "1.0", "versionCode": $versionCode,
   "access": $access,
   "dataTypes": [{"name": "note", "title": "Note", "schema": {
     "type": "object", "properties": {"text": {"type": "string", "maxLength": 100}},

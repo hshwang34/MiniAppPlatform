@@ -20,6 +20,14 @@ import kotlinx.serialization.json.putJsonObject
 interface MessageHandler {
     suspend fun onMessage(text: String): String?
 
+    /**
+     * The same, with the load of the page that sent the message. The page host makes one [PageLoad] for each load
+     * and gives it with every message of that load, in the order the messages came. The reply that is returned goes
+     * back at once, as before. An answer that comes later goes through [from] alone, and never to whichever page
+     * listens by then.
+     */
+    suspend fun onMessage(text: String, from: PageLoad): String? = onMessage(text)
+
     /** Messages to send to the page without being asked. */
     val outgoing: Flow<String> get() = emptyFlow()
 }
@@ -33,18 +41,24 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
 
     override val outgoing: Flow<String> = session.changedElsewhere.map { RECORDS_CHANGED }
 
-    override suspend fun onMessage(text: String): String? {
+    override suspend fun onMessage(text: String): String? = handle(text, null)
+
+    override suspend fun onMessage(text: String, from: PageLoad): String? = handle(text, from)
+
+    private suspend fun handle(text: String, from: PageLoad?): String? {
+        // Before anything else, so that nothing of the load before this one is still waiting.
+        session.calls?.enter(from)
         val message = SafeJson.parseObject(text, MAX_MESSAGE_CHARS)
             ?: return error(JsonNull, PARSE_ERROR, "The message is not readable JSON or is too large.")
-        return answer(message)
+        return answer(message, from)
     }
 
-    internal suspend fun answer(message: JsonObject): String? {
+    internal suspend fun answer(message: JsonObject, from: PageLoad? = null): String? {
         val method = message.text("method") ?: return null
         // No id means a notification, which gets no reply.
         val id = (message["id"] as? JsonPrimitive)?.takeIf { it !is JsonNull } ?: return null
         return try {
-            val result = run(method, message["params"] as? JsonObject ?: JsonObject(emptyMap()))
+            val result = run(method, message["params"] as? JsonObject ?: JsonObject(emptyMap()), from)
                 ?: return error(id, METHOD_NOT_FOUND, "Unknown method.")
             buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -52,7 +66,11 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
                 put("result", result)
             }.toString()
         } catch (e: Refusal) {
-            error(id, REFUSED, e.message, e.code.name)
+            buildJsonObject {
+                put("jsonrpc", "2.0")
+                put("id", id)
+                put("error", e.toError())
+            }.toString()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -61,7 +79,7 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         }
     }
 
-    private suspend fun run(method: String, params: JsonObject): JsonElement? = when (method) {
+    private suspend fun run(method: String, params: JsonObject, from: PageLoad?): JsonElement? = when (method) {
         "records/list" -> session.reader.list(
             params.requireText("type"),
             params.number("limit")?.toInt() ?: 50,
@@ -75,8 +93,19 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         ).toJson()
         "records/delete" ->
             session.requireWriter().delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()
+        "access/list" -> screen().list()
+        "blocks/call" -> screen().call(params, from)
+        "blocks/stop" -> screen().stop(params)
+        "web/get" -> screen().get(params, from)
+        "notifications/set" -> screen().setNotification(params)
+        "notifications/list" -> screen().notifications()
+        "notifications/cancel" -> screen().cancelNotification(params)
         else -> null
     }
+
+    /** The session decides this, never what the page says: a tool run and a page that only draws a tile have none. */
+    private fun screen(): Calls = session.calls
+        ?: refuse(RefusalCode.NEEDS_SCREEN, "This only works on the app's own screen, while it is open.")
 
     private fun RecordChange.toJson() = buildJsonObject {
         put("id", recordId)
@@ -96,13 +125,12 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
     private fun wrong(name: String, expected: String): Nothing =
         refuse(RefusalCode.INVALID_INPUT, "\"$name\" must be $expected.")
 
-    private fun error(id: JsonElement, code: Int, message: String, reason: String? = null) = buildJsonObject {
+    private fun error(id: JsonElement, code: Int, message: String) = buildJsonObject {
         put("jsonrpc", "2.0")
         put("id", id)
         putJsonObject("error") {
             put("code", code)
             put("message", message)
-            if (reason != null) putJsonObject("data") { put("reason", reason) }
         }
     }.toString()
 
@@ -114,7 +142,6 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         private const val PARSE_ERROR = -32700
         private const val METHOD_NOT_FOUND = -32601
         private const val INTERNAL_ERROR = -32603
-        private const val REFUSED = -32000
     }
 }
 
@@ -196,4 +223,16 @@ internal fun RecordPage.toJson() = buildJsonObject {
     if (changed) put("changed", true)
 }
 
-private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private const val REFUSED = -32000
+
+/** A refusal as a JSON-RPC error, for a reply and for a late answer alike. */
+internal fun Refusal.toError() = buildJsonObject {
+    put("code", REFUSED)
+    put("message", message)
+    putJsonObject("data") {
+        put("reason", code.name)
+        if (retryAfterSeconds != null) put("retryAfterSeconds", retryAfterSeconds)
+    }
+}

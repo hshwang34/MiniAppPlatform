@@ -1,5 +1,6 @@
 import axe from 'axe-core';
 import type { CDPSession, Page } from 'playwright';
+import { HIDDEN_FIELDS } from '../safety/rules.ts';
 
 /**
  * The accessibility rules every app must pass (D-026). They run beside the page in a world of their own, so
@@ -25,6 +26,16 @@ export class Inspector {
     const { result, exceptionDetails } = await this.cdp.send('Runtime.evaluate', { expression, contextId: this.world, awaitPromise: true, returnByValue: true });
     if (exceptionDetails) throw new Error(`A layout check failed to run: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
     return result.value as T;
+  }
+
+  /** Fields that hide what is typed or ask for a secret. Looked for outside the page's own code, which could answer for itself. */
+  static async hiddenFields(page: Page): Promise<string[]> {
+    const own = await Inspector.open(page);
+    try {
+      return await own.run<string[]>(HIDDEN_FIELDS);
+    } finally {
+      await own.cdp.detach().catch(() => {});
+    }
   }
 
   /** Text contrast, names for screen readers and other common mistakes. */
@@ -159,6 +170,8 @@ function measure(): string[] {
 
   const controls = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option]';
   let small = 0, covered = 0, faint = 0;
+  // A dialog that the browser itself holds in front makes everything behind it unreachable on purpose, until it closes.
+  const modal = [...document.querySelectorAll('dialog:modal')].filter(shown).at(-1);
   const { scrollX, scrollY } = window;
   for (const [i, target] of [...document.querySelectorAll(controls)].filter(shown).entries()) {
     const label = target.closest('label') ?? (target instanceof HTMLInputElement && /^(checkbox|radio)$/.test(target.type) ? target.labels?.[0] : undefined);
@@ -167,7 +180,7 @@ function measure(): string[] {
       found.push(`${name(target)} is ${Math.round(box.width)} by ${Math.round(box.height)}. Controls need at least 48 by 48.`);
     }
 
-    if (i < 60 && covered < 3) {
+    if (i < 60 && covered < 3 && (!modal || modal.contains(target))) {
       (label ?? target).scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const now = (label ?? target).getBoundingClientRect();
       const top = document.elementFromPoint(now.x + now.width / 2, now.y + now.height / 2);

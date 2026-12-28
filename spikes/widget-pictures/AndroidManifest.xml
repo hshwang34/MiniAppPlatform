@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.widgetpictures" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/>
+  <application android:label="Live tiles" android:debuggable="true">
+    <activity android:name=".Home" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.DeviceDefault.DayNight">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <service android:name=".Painter" android:process=":widgets" android:exported="false"/>
+  </application>
+</manifest>

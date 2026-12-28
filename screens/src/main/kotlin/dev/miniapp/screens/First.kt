@@ -3,19 +3,24 @@ package dev.miniapp.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -37,7 +42,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Panel
 import dev.miniapp.design.Size
@@ -77,10 +86,11 @@ enum class FirstStep {
  * @param words what the person said is missing.
  * @param near the app that comes forward in [FirstStep.FITS].
  * @param mine the person's own app in [FirstStep.JOIN]. It is checked while [checking] is true.
+ * @param making true from the tap on "Make it" until the making chat has taken over the screen.
  */
 data class FirstState(
     val step: FirstStep, val pieces: List<Piece>, val ideas: List<String>, val added: Boolean = false, val words: String = "", val near: Piece? = null,
-    val mine: String? = null, val checking: Boolean = false,
+    val mine: String? = null, val checking: Boolean = false, val making: Boolean = false,
 )
 
 class FirstActions(
@@ -88,7 +98,12 @@ class FirstActions(
     /** Goes on with the person's own words, although something close exists. */
     val own: () -> Unit,
     val make: () -> Unit, val home: () -> Unit,
+    /** Goes on to making an app from these words. */
+    val describe: (String) -> Unit = {},
 )
+
+/** From this many letters on, what was typed can be what an app is made from. */
+const val WORDS_TO_MAKE = 2
 
 /** How far the person has come, and the way out. It stays above every step. */
 @Composable
@@ -101,7 +116,7 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
     ) {
         Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Part $part of $parts" }, Arrangement.spacedBy(Space.XS.dp)) {
             repeat(parts) { i ->
-                val done by animateFloatAsState(if (i < part) 1f else 0f, tween(MotionMillis.INK_IN), label = "part")
+                val done by animateFloatAsState(if (i < part) 1f else 0f, Motion.move(), label = "part")
                 Canvas(Modifier.weight(1f).height(4.dp)) { drawRect(colors.line); drawRect(colors.ink, size = size.copy(width = size.width * done)) }
             }
         }
@@ -110,10 +125,15 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState, art: @Composable (String, Boolean) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var covered by remember { mutableIntStateOf(0) }
+        // Kept above the steps, so what the person typed is still in the field when they come back to it.
+        var typed by rememberSaveable { mutableStateOf("") }
+        // With the keyboard up, the words may take all the room there is, so the field never ends up under it.
+        val most = if (WindowInsets.isImeVisible) maxHeight else maxHeight * 0.76f
         // On a phone on its side the words stand beside the gallery. Below it, they would leave no room for it.
         val beside = maxHeight < 480.dp && maxWidth > maxHeight
         val panel = if (beside) minOf(420.dp, maxWidth / 2) else maxWidth
@@ -124,13 +144,14 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
         )
         Surface(
             if (beside) Modifier.align(Alignment.CenterEnd).width(panel).fillMaxHeight()
-            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.76f).onSizeChanged { covered = it.height },
+            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = most).onSizeChanged { covered = it.height },
             shape = if (beside) RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             AnimatedContent(
                 state.step, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
-                transitionSpec = { fadeIn(tween(MotionMillis.MOVE, 60)) togetherWith fadeOut(tween(MotionMillis.TAP)) using SizeTransform(clip = false) { _, _ -> tween(MotionMillis.MOVE) } }, label = "step",
+                // The words change places while the panel travels to its new height, so nothing jumps.
+                transitionSpec = { fadeIn(Motion.move(MotionMillis.TAP / 2)) togetherWith fadeOut(Motion.tap()) using SizeTransform(clip = false) { _, _ -> Motion.settle() } }, label = "step",
             ) { step ->
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.L.dp).padding(top = Space.XL.dp, bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                     when (step) {
@@ -139,28 +160,29 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                             Sentences(gallery)
                             MainButton("Look around", actions.look)
                         }
-                        FirstStep.LOOK -> Look(state, actions)
+                        FirstStep.LOOK -> Look(state, actions, typed) { typed = it }
                         FirstStep.FITS -> state.near?.let { near ->
                             Say("${near.name} might fit")
-                            Soft(if (near.words.isEmpty()) "You can try it now." else if (near.maker == null) "It was made from this: “${near.words}”" else "${near.maker} asked for: “${near.words}”")
-                            Choices("Try it", { actions.open(near.id) }, "Not quite it. Make my own", actions.own)
+                            if (near.words.isNotEmpty()) Soft(if (near.maker == null) "“${near.words}”" else "By ${near.maker}. “${near.words}”")
+                            Choices("Try it", { actions.open(near.id) }, "Make my own", actions.own)
                         }
                         FirstStep.IDEA -> state.near?.let { near ->
-                            Say("${near.name} is only an idea")
-                            Soft("“${near.words}” You can have it made, and change anything about it.")
-                            Choices("Make it", actions.make, "Keep looking", actions.look)
+                            Say(near.name)
+                            // Blue alone never says that something is a draft.
+                            Soft("An idea: “${near.words}”")
+                            Choices("Make it", actions.make, "Keep looking", actions.look, !state.making)
                         }
                         FirstStep.GAP -> {
-                            // Something close exists, so only the first of these would be untrue.
-                            Say(if (state.near == null) "Nobody has made that yet" else "Then let's make yours")
-                            Soft((if (state.near == null) "So let's make yours. " else "") + "You describe it and pick how it looks. I build it.")
-                            Choices("Make it", actions.make, "Keep looking", actions.look)
+                            // Nobody has looked whether someone made this, so nothing is said about it. Nor about what
+                            // comes next: that depends on whether a computer is connected.
+                            Say("Let's make yours")
+                            Choices("Make it", actions.make, "Keep looking", actions.look, !state.making)
                         }
                         FirstStep.JOIN -> {
                             Say(if (state.checking) "We're checking it now" else "It's in the Playground")
                             Soft(
-                                if (state.checking) "We look for anything unsafe or misleading before others can find it."
-                                else "People can use it now, and make their own from it. You're always named as its maker.",
+                                if (state.checking) "We check that it's safe and honest before others find it."
+                                else "Others can use it and make their own. You stay named as its maker.",
                             )
                             MainButton("Go to my homepage", actions.home, Modifier.padding(top = Space.S.dp))
                         }
@@ -175,25 +197,79 @@ private fun Say(text: String) = Heading(text, Modifier.semantics { liveRegion = 
 @Composable
 private fun Soft(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
 @Composable
-private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: () -> Unit) {
-    MainButton(main, onMain, Modifier.padding(top = Space.S.dp))
-    QuietButton(quiet, onQuiet)
+private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: () -> Unit, enabled: Boolean = true) {
+    MainButton(main, onMain, Modifier.padding(top = Space.S.dp), enabled)
+    QuietButton(quiet, onQuiet, enabled = enabled)
 }
 
 @Composable
-private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun ColumnScope.Look(state: FirstState, actions: FirstActions, text: String, onType: (String) -> Unit) {
     // Ideas come once the person starts to say something, so the gallery has more room before that.
-    var asked by rememberSaveable { mutableStateOf(false) }
+    var asked by rememberSaveable { mutableStateOf(text.isNotEmpty()) }
     Say(if (state.added) "Is something missing?" else "Tap one you like")
-    Soft(if (state.added) "Say what you'd want your phone to help with." else "Or look for something you need.")
-    SearchBox(
-        text, { text = it }, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background,
-        onGo = { if (text.isNotBlank()) actions.search(text.trim()) },
-    )
-    AnimatedVisibility(asked || state.added) {
-        FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) { state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) } }
+    Soft(if (state.added) "Say what you'd like help with." else "Or say what you need.")
+    val typed = text.trim()
+    val go = {
+        when (val sent = sent(typed, state.pieces)) {
+            is Sent.Open -> actions.open(sent.id)
+            is Sent.Make -> actions.describe(sent.words)
+            null -> Unit
+        }
     }
+    SearchBox(text, onType, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background, onGo = go)
+    AnimatedVisibility(asked || state.added, enter = expandVertically(Motion.settle()) + fadeIn(Motion.move()), exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.tap())) {
+        val found = matching(text, state.pieces)
+        // One row that scrolls sideways, whatever is in it. So typing changes what is offered and never how high the panel
+        // is. The ideas stay while nothing on the wall answers. Making an app from the words is the arrow in the field.
+        AnimatedContent(found.isEmpty(), Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "found") { blank ->
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+                if (blank) state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) }
+                // What is on the wall answers while the person types.
+                else for (piece in found) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
+            }
+        }
+    }
+}
+
+/** Where the arrow in the field and the keyboard's own key lead. */
+internal sealed interface Sent {
+    /** The words are the name of something on the wall. */
+    data class Open(val id: String) : Sent
+    /** Anything else is the person's own sentence, and an app is made from it. */
+    data class Make(val words: String) : Sent
+}
+
+/** Null while there is too little to make anything from. What only resembles an app is offered beside the field, never opened in place of the words. */
+internal fun sent(text: String, pieces: List<Piece>): Sent? {
+    val typed = text.trim()
+    pieces.firstOrNull { !it.mine && it.name.equals(typed, ignoreCase = true) }?.let { return Sent.Open(it.id) }
+    return if (typed.length >= WORDS_TO_MAKE) Sent.Make(typed) else null
+}
+
+/** Fades in once, where it stands. */
+@Composable
+private fun Arriving(content: @Composable () -> Unit) {
+    val there = remember { Animatable(0f) }
+    LaunchedEffect(there) { there.animateTo(1f, Motion.move()) }
+    Box(Modifier.graphicsLayer { alpha = there.value }) { content() }
+}
+
+private val WORD = Regex("[^\\p{L}\\p{N}]+")
+
+/**
+ * The few apps that answer what the person typed. A word that starts a word of the name counts double, and there one
+ * letter is enough. In the sentence, only a word of three letters or more is looked for. The best come first.
+ */
+internal fun matching(text: String, pieces: List<Piece>, most: Int = 3): List<Piece> {
+    val said = text.lowercase().split(WORD).filter { it.isNotEmpty() }
+    if (said.isEmpty()) return emptyList()
+    return pieces.filter { !it.mine }.map { piece ->
+        val name = piece.name.lowercase().split(WORD)
+        val about = piece.words.lowercase().split(WORD)
+        piece to said.sumOf { word ->
+            if (name.any { it.startsWith(word) }) 2 else if (word.length >= 3 && about.any { it.startsWith(word) }) 1 else 0
+        }
+    }.filter { it.second > 0 }.sortedByDescending { it.second }.take(most).map { it.first }
 }
 
 /**
@@ -236,16 +312,16 @@ data class AskState(val app: String, val line: String, val question: String, val
 @Composable
 fun AskScreen(state: AskState, onAsk: () -> Unit, onAllow: (Boolean) -> Unit, onNext: () -> Unit, pictureMotion: Modifier, picture: @Composable () -> Unit) = Steps({ MainButton("Go on", onNext) }) {
     Heading("You can also just ask", style = MaterialTheme.typography.headlineLarge)
-    Soft("${state.app} is on your homepage now. Hold the power button any time and ask about any of your apps.")
+    Soft("${state.app} is on your homepage. Hold the power button and ask about any of your apps.")
     Picture(pictureMotion.height(170.dp), picture)
     Panel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (state.asking == Asking.READY) {
-            Support("Tap this one to try it.", Modifier.padding(bottom = Space.S.dp))
+            Support("Try this one.", Modifier.padding(bottom = Space.S.dp))
             SmallButton("“${state.question}”", onAsk)
             return@Panel
         }
         Text(state.question, style = MaterialTheme.typography.titleSmall)
-        AnimatedContent(state.asking, Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(tween(MotionMillis.MOVE)) togetherWith fadeOut(tween(MotionMillis.TAP)) }, label = "asking") { asking ->
+        AnimatedContent(state.asking, Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "asking") { asking ->
             Column {
                 when (asking) {
                     Asking.MAY_I -> {

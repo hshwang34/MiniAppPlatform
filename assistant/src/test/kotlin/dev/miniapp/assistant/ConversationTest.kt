@@ -225,10 +225,8 @@ class ConversationTest {
             conversation().also { it.start(start) }.state.value.problem
         assertEquals(Problem.LOCKED, problem(Start(microphone = true, locked = true, setUp = true)))
         assertEquals(Problem.NOT_SET_UP, problem(Start(microphone = true, locked = false, setUp = false)))
-        door.missing = DoorClosed.Why.MISSING
-        assertEquals(Problem.PLATFORM_MISSING, problem())
-        door.missing = DoorClosed.Why.OUTDATED
-        assertEquals(Problem.OUTDATED, problem())
+        door.missing = DoorClosed.Why.NO_ANSWER
+        assertEquals(Problem.NO_ANSWER, problem())
         door.missing = null
         door.apps = emptyList()
         assertEquals(Problem.NO_APPS, problem())

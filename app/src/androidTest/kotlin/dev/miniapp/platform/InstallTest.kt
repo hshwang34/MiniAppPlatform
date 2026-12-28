@@ -76,7 +76,7 @@ class InstallTest {
             override fun names() = emptyList<String>()
             override fun open(name: String) = error("Not used")
         }
-        AddViewModel(platform.context, platform.installer, ReadyApps(platform.reader, none), CoroutineScope(Dispatchers.Default))
+        AddViewModel(platform.context, platform.installer, platform.gateway, platform.newApps, ReadyApps(platform.reader, none), CoroutineScope(Dispatchers.Default))
     }
 
     private fun save(bytes: ByteArray): Uri {

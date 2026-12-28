@@ -1,34 +1,81 @@
 package dev.miniapp.platform
 
+import dev.miniapp.platform.connections.LocationPermission
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.SystemClock
 import android.util.Base64
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.miniapp.companion.OnlineParts
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.Outside
 import dev.miniapp.core.PackageReader
+import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.assistant.ChangeNotices
+import dev.miniapp.platform.assistant.DoorScope
+import dev.miniapp.platform.connections.CompanionBroker
+import dev.miniapp.platform.connections.CompanionConnection
+import dev.miniapp.platform.connections.PlatformAsker
+import dev.miniapp.platform.connections.phoneBlocks
 import dev.miniapp.platform.data.DiskAppFiles
+import dev.miniapp.platform.data.LastScreens
+import dev.miniapp.platform.data.LeftToDelete
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
+import dev.miniapp.platform.install.Remover
+import dev.miniapp.platform.notify.AppNotifier
 import dev.miniapp.platform.web.HiddenPageExecutor
+import dev.miniapp.platform.web.MiniAppPage
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltAndroidApp
 class PlatformApp : Application() {
     // From the start, because notices from before a restart have to follow what is undone in the history.
-    @Inject lateinit var notices: ChangeNotices
+    // All are lazy, because this class also starts the online process, which must never open the saved data.
+    @Inject lateinit var notices: Lazy<ChangeNotices>
+    @Inject lateinit var remover: Lazy<Remover>
+    @Inject lateinit var gateway: Lazy<Gateway>
+    @Inject @DoorScope lateinit var scope: Lazy<CoroutineScope>
+
+    override fun onCreate() {
+        super.onCreate()
+        if (getProcessName().endsWith(ONLINE_PROCESS)) return OnlineParts.start(this)
+        notices.get()
+        scope.get().launch {
+            remover.get().finish()
+            // Android drops alarms when it stops the app for good, and tells nobody. The saved rows bring them back.
+            try {
+                gateway.get().setNotificationsAgain()
+            } catch (_: Exception) {
+                // They are set at the next start, or when the phone restarts.
+            }
+        }
+    }
+
+    private companion object {
+        /** As the manifest names it. It has the internet, and Studio, the assistant's panel and the outside services. */
+        const val ONLINE_PROCESS = ":online"
+    }
 }
 
 object PhoneClock : Clock {
@@ -49,19 +96,66 @@ object PlatformModule {
     // One instance, because it holds the changes waiting for confirmation.
     @Provides
     @Singleton
-    fun gateway(store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor): Gateway =
-        Gateway(store, files, executor, PhoneClock)
+    fun gateway(
+        @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
+        asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope, catalog: Catalog,
+        location: LocationPermission,
+    ): Gateway {
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        // The only way out of this process, which has no internet: the online one, asked for one listed service or
+        // one approved address at a time.
+        val companion = CompanionConnection(context)
+        val outside = Outside(
+            broker = CompanionBroker(companion::find, done = companion::done),
+            phoneBlocks = phoneBlocks(context, location),
+            notifier = notifier,
+            asker = asker,
+            scope = scope,
+            catalog = catalog,
+        )
+        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked }, outside = outside)
+    }
 
     @Provides
-    fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader): Installer =
-        Installer(store, gateway, reader, PhoneClock)
+    fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader, newApps: NewApps): Installer =
+        Installer(store, gateway, reader, PhoneClock, newApps)
+
+    // One instance, because the screen that installs for Studio tells the homepage.
+    @Provides
+    @Singleton
+    fun newApps(@ApplicationContext context: Context) = NewApps(NewApps.Preferences(context))
+
+    @Provides
+    @Singleton
+    fun remover(
+        @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
+        notifier: AppNotifier,
+    ): Remover {
+        fun left(name: String, delete: suspend (String) -> Boolean) =
+            LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
+        return Remover(
+            gateway,
+            listOf(
+                pictures, Shortcuts.Icons(context),
+                // Alarms, shown notifications and the channel. The gateway takes them too, and this is for a removal
+                // that was cut off in between.
+                notifier,
+                // Not listed from the browser, because that would load it at every start.
+                left("profiles") { withContext(Dispatchers.Main) { MiniAppPage.forget(it) } },
+                // Nobody can tell which app they belong to, so all of them go. Until the assistant has learned them
+                // again, it finds tools by words alone.
+                left("search-words") { searchWords.keepOnly(emptySet()); true },
+            ),
+        )
+    }
 
     @Provides
     @Singleton
     fun readyApps(@ApplicationContext context: Context, reader: PackageReader) = ReadyApps(reader, ReadyApps.Assets(context))
 
     @Provides
-    fun packageReader(): PackageReader = PackageReader(
+    fun packageReader(catalog: Catalog): PackageReader = PackageReader(
         BuildConfig.TRUSTED_KEYS.split(',').filter { it.isNotEmpty() }.map { Base64.decode(it, Base64.DEFAULT) },
+        catalog,
     )
 }

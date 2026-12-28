@@ -1,0 +1,79 @@
+# The same checks as `node tools/check.mjs`, split over several machines. Needs no secrets.
+# They are about the platform. What is about one app, such as the build of Quick Log, runs only on a computer.
+name: Check
+
+on:
+  pull_request:
+  push:
+    # main only gets commits that passed here on develop, so it doesn't check them again.
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    # This image has platforms;android-37.2 and build-tools;37.0.0. The build itself never downloads them.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+      - run: node tools/check.mjs android
+
+  builder:
+    # The builder's sandbox is made for macOS. This image has Google Chrome.
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # GitHub gives up on a machine that is not free within 15 minutes, so not all are asked for at once.
+      max-parallel: 2
+      matrix:
+        part: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            builder/package-lock.json
+            builder/toolchain/package-lock.json
+            tools/package-lock.json
+      - run: npm run setup --prefix builder
+      - run: node tools/check.mjs builder
+        env:
+          PART: ${{ matrix.part }}
+
+  other:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.9
+          enable-cache: true
+          cache-dependency-glob: voice-agent/uv.lock
+      - run: node tools/check.mjs decisions voice-agent phone-agent

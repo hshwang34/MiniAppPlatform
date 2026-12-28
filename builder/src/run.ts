@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
+import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
-import { planTool, type Plan } from './plan.ts';
-import { collectLive, hashes, KIT, writeSource, type Source } from './source.ts';
+import { kitTexts } from './kit.ts';
+import { outsideShape } from './manifest.ts';
+import type { Part } from './ai/ask.ts';
+import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from './safety/guard.ts';
+import { appParts, planParts } from './safety/material.ts';
+import type { Harm } from './safety/policy.ts';
+import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
+import { collectLive, hashes, KIT, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
@@ -22,7 +29,7 @@ export const LIMITS = {
 };
 export type Limits = typeof LIMITS;
 
-export type Outcome = 'ready' | 'not-possible' | 'declined' | 'checks-failed' | 'limit' | 'stopped' | 'agent-failed';
+export type Outcome = 'ready' | 'not-possible' | 'declined' | 'checks-failed' | 'limit' | 'stopped' | 'agent-failed' | /** The safety check could not be done, so nothing went on. */ 'unchecked';
 
 export interface Report {
   outcome: Outcome;
@@ -35,13 +42,23 @@ export interface Report {
   model: string;
   instructions: string;
   plan?: Plan;
-  checks: { final: boolean; passed: boolean; ran: string[]; problems: string[] }[];
+  /** `crashed`: the check itself failed. Its text can name folders on this computer, so it never goes to an agent. */
+  checks: { final: boolean; passed: boolean; ran: string[]; problems: string[]; crashed?: true }[];
+  /** What the safety check said about what was to be built and about the finished app. Never what it read. */
+  safety?: { stage: Stage; harm?: Harm; danger?: true; refused?: true }[];
   estimatedCostUsd: number;
   startedAt: string;
   seconds: number;
+  /** Set when the app works but its listing still had these problems after every repair. The listing can be completed later. */
+  unlisted?: string[];
+  /** What the version before could do and this one, by its own account, does away with. */
+  replaced?: { scenario: string; because: string }[];
   /** SHA-256 of what the agent wrote and what was built from it. */
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
+
+/** One check as it ended, for whoever keeps a trace. */
+export type CheckNote = Report['checks'][number] & { repeated: boolean; seconds: number; shots: Shot[] };
 
 export interface RunOptions {
   request: string;
@@ -49,6 +66,11 @@ export interface RunOptions {
   photos?: Uint8Array[];
   /** A plan the person has already seen. Without one, the agent must make a plan first. */
   plan?: Plan;
+  /**
+   * What the person agreed that the app uses, when there is no plan. Without it, the app keeps what `start` asks for,
+   * so it is needed when `start` is an unfinished try and not an app the person has.
+   */
+  uses?: Uses;
   /** Receives a plan to build. Without it, the plan is reported as progress. */
   onPlan?: (plan: Plan) => void;
   agent: CodingAgent;
@@ -57,25 +79,31 @@ export interface RunOptions {
   /** What the agent starts from: the template, or an app's latest version. */
   start: Source;
   checker: Checker;
+  /** Looks at what is to be built and at the finished app, and can stop both. `null` only where no person's words are built. */
+  guard: Guard | null;
+  /** `start` passed every check before. `same`: nothing new was asked since, so it may be handed over as it is. */
+  finished?: 'same' | 'more';
+  /** Files that the agent may not change, such as the design the person agreed to. They are put back before every check. */
+  kept?: Source;
   /** True when this changes an app the person already has. */
   hasEarlier?: boolean;
   limits?: Partial<Limits>;
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
+  /** Hears about each check, with everything it found. */
+  onCheck?: (check: CheckNote) => void;
   /** Receives the app only after the final checks pass. Signing and delivery belong here. */
   accept: (app: CheckedApp, report: Report, shots: Shot[]) => Promise<void>;
   /** Where to keep the report and the agent's files. */
   keepIn?: string;
 }
 
-const kitFolder = join(import.meta.dirname, '../template', KIT);
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
 const SHOWN = ['host.ts', 'ui.tsx', 'theme.css'];
 
 /** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
 async function readKit(): Promise<Source> {
-  const names = (await readdir(kitFolder)).filter((name) => /\.(tsx?|css)$/.test(name));
-  return new Map(await Promise.all(names.map(async (name) => [`${KIT}${name}`, await readFile(join(kitFolder, name))] as const)));
+  return new Map([...await kitTexts()].map(([name, bytes]) => [`${KIT}${name}`, bytes]));
 }
 
 const showKit = (kit: Source) => SHOWN.map((name) => {
@@ -84,6 +112,17 @@ const showKit = (kit: Source) => SHOWN.map((name) => {
   const shown = name.endsWith('.css') ? text.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : text;
   return `### ${KIT}${name}\n\n\`\`\`${name.split('.').at(-1)}\n${shown}\`\`\``;
 }).join('\n\n');
+
+const cantShape = z.strictObject({
+  reason: z.string().min(1).max(400).describe('What is not possible, in plain words for the person.'),
+  summary: z.string().min(1).max(600).describe('What you can make instead, in plain words for the person.'),
+  statements: z.array(z.string().min(1).max(200)).min(3).max(8).describe('What will be true of that app and can be checked by using it.'),
+});
+
+const declineShape = z.strictObject({ reason: z.string().min(1).max(400).describe('Why it is not made, in plain and kind words for the person.') });
+
+/** Money as people read it. A sum of costs is never an even number of cents. */
+export const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
 class Stop extends Error {
   readonly outcome: Outcome;
@@ -111,32 +150,130 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const planned = new AbortController();
   const signal = AbortSignal.any([time, planned.signal, ...(options.signal ? [options.signal] : [])]);
   const say = (text: string) => options.onProgress?.(text);
+  const uses = agreedUses(options);
+  const asksFor = usesLines(uses).length ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `The app uses ${NOTHING_OUTSIDE}, so app.json has no "access".`;
 
   // One for the whole run, so that repair rounds share what is left.
   const budget = new Budget(limits.costUsd - limits.reviewUsd);
+
+  let safetyUsd = 0;
+  /** Throws unless this may go on. It isn't tied to the time limit, because an app that is kept at the limit needs its look too. */
+  const mayGoOn = async (stage: Stage, parts: Part[]) => {
+    if (!options.guard) return;
+    say(stage === 'plan' ? 'Checking that it is safe to make' : 'Checking that the finished app is safe');
+    const paid = (usd: number) => { safetyUsd += usd; report.estimatedCostUsd += usd; };
+    try {
+      const { verdict, costUsd } = await options.guard.look(stage, parts, options.signal);
+      paid(costUsd);
+      (report.safety ??= []).push({ stage, ...(verdict.harm ? { harm: verdict.harm } : {}), ...(verdict.danger ? { danger: true } : {}), ...(verdict.refused ? { refused: true } : {}) });
+      const no = refusal(verdict);
+      if (no) throw new Stop('declined', no);
+    } catch (error) {
+      if (!(error instanceof Unchecked)) throw error;
+      paid(error.costUsd);
+      throw new Stop('unchecked', UNCHECKED);
+    }
+  };
 
   const interrupted = () => {
     if (options.signal?.aborted) throw new Stop('stopped', 'You stopped this run. Nothing was installed.');
     if (time.aborted) throw new Stop('limit', `I stopped at the ${duration(limits.timeMs)} limit before the app was ready. Nothing was installed.`);
   };
-  const check = async (final: boolean): Promise<Checked> => {
+  const own = (source: Source) => JSON.stringify(hashes(new Map([...source].filter(([path]) => !path.startsWith(KIT)))));
+  const atStart = own(options.start);
+  /** The last real result, for exactly these files. A check that could not run is never kept. */
+  let last: { files: string; result: Checked } | undefined;
+  /**
+   * A result that passed holds for the same files, so they are not checked twice. A result that failed is reused
+   * when the agent asks again, but the final check always runs, because a check can fail once by chance.
+   */
+  const check = async (final: boolean): Promise<Checked & { repeated?: boolean; found: Problem[] }> => {
+    const putBack: Problem[] = [];
+    const checked = await checkNow(final, putBack);
+    // `found` is what the check itself found. A file that was put back is told to the agent, and is no fault of the app.
+    return { ...checked, found: checked.problems, ...(checked.passed || !putBack.length ? {} : { problems: [...putBack, ...checked.problems] }) };
+  };
+  /** The last app that passed every check except those of its listing. A working app is never lost to its listing. */
+  let working: { result: Checked & { app: CheckedApp }; plan: Plan } | undefined;
+  const handOver = async (result: Checked & { app: CheckedApp }, plan: Plan, lacks: Problem[] | undefined) => {
+    // The one place that every finished app passes, whichever way it got here.
+    await mayGoOn('app', appParts({ request: options.request, source: result.app.source, shots: result.shots }));
+    // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
+    const names = (JSON.parse(result.app.source.get('scenario.json')!.toString()) as { scenarios: { name: string }[] }).scenarios.map(({ name }) => name);
+    if (result.ran.includes('scenario')) say(tried(result.tried ?? { proven: names, looked: [] }, result.tried ? plan.statements : []));
+    delete report.decision;
+    Object.assign(report, {
+      outcome: 'ready', message: lacks ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
+      files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
+      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}),
+    });
+    report.seconds = Math.round((Date.now() - started) / 1000);
+    await options.accept(result.app, report, result.shots);
+  };
+  const noted = (check: Report['checks'][number], from: number, repeated = false, shots: Shot[] = []) => {
+    report.checks.push(check);
+    options.onCheck?.({ ...check, repeated, seconds: (Date.now() - from) / 1000, shots });
+  };
+  const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
+    const from = Date.now();
     const { source, problems } = await collectLive(work, signal);
-    const result: Checked = problems.length
-      ? { passed: false, problems, ran: ['rules'], shots: [] }
-      : await options.checker.check(source, signal);
-    report.checks.push({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) });
-    return result;
+    // Kept files are put back in the copy that is checked and delivered. Nothing is written into the agent's folder
+    // from here, because the agent could have made a link of any part of it.
+    for (const [path, bytes] of options.kept ?? []) {
+      if (source.get(path)?.equals(bytes)) continue;
+      source.set(path, bytes);
+      putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.` });
+    }
+    const files = own(source);
+    const unlike = notAgreed(uses, source);
+    const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
+    const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
+      // The start passes every check, so only this says that no app was made.
+      : files === atStart && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
+      : await options.checker.check(source, signal));
+    if (!signal.aborted) last = { files, result };
+    noted({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
+    return known ? { ...result, repeated: true } : result;
   };
 
   let calls = 0;
   let checking = false;
-  const tools: HostTool[] = [...(options.plan ? [] : [planTool('Write the app, then call check_app.', (plan) => {
+  const tools: HostTool[] = [...(options.plan ? [] : [planTool(`${asksFor} Write the app, then call check_app.`, (plan) => {
     report.plan = plan;
     if (plan.decision !== 'build') return planned.abort();
     if (options.onPlan) return options.onPlan(plan);
     say(plan.summary);
     for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
-  })]), {
+  }, uses)]), ...(options.plan ? [{
+    // With a plan that the person has agreed to, this is the only way to say that it promises too much.
+    name: 'not_possible',
+    description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
+    input: cantShape,
+    async run(input: unknown) {
+      const adds = addsUses(input);
+      if (adds) return { isError: true, text: adds };
+      const cant = cantShape.safeParse(input);
+      if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
+      const instead = { ...cant.data, ...withUses(uses) };
+      const wrong = tellsWell(instead);
+      if (wrong.length) return { isError: true, text: wrong.join('\n') };
+      report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...instead };
+      planned.abort();
+      return { text: 'The person will be asked. Stop here.' };
+    },
+  } satisfies HostTool, {
+    name: 'decline',
+    description: 'Call this in place of building when the app would be something under "What is never made", even though the person agreed to the plan. Stop after it.',
+    input: declineShape,
+    async run(input: unknown) {
+      const why = declineShape.safeParse(input);
+      if (!why.success) return { isError: true, text: z.prettifyError(why.error) };
+      report.plan = { decision: 'decline', summary: options.plan!.summary, assumptions: [], statements: [], reason: why.data.reason };
+      planned.abort();
+      return { text: 'The person will be told. Stop here.' };
+    },
+  } satisfies HostTool] : []), {
     name: 'check_app',
     description: 'Checks, builds and tries out the app in your folder. Returns problems to fix, or screenshots.',
     input: z.strictObject({}),
@@ -146,10 +283,19 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (calls >= limits.checks) return { isError: true, text: 'No checks are left. Finish now. The final check runs by itself.' };
       calls++;
       checking = true;
+      const from = Date.now();
       try {
         say('Checking the app');
         const result = await check(false);
         say(result.passed ? 'All checks passed' : fixing(result.problems));
+        // The pictures of a result the agent has already seen would only be paid for again.
+        if (result.repeated) {
+          return {
+            text: result.passed ? 'Nothing has changed since the last check, which passed. It was not run again. Stop now.'
+              : `Nothing has changed since the last check, so it was not run again. Change the app first. These problems remain:\n${result.problems.map(line).join('\n')}`,
+            isError: !result.passed,
+          };
+        }
         return {
           text: result.passed ? 'All checks passed. Look at the screenshots, fix anything that looks wrong, then stop.' : result.problems.map(line).join('\n'),
           images: result.shots.map((s) => s.png), isError: !result.passed,
@@ -157,7 +303,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       } catch (error) {
         // This goes to the AI service, and an error can name folders on this computer. The full text stays in the report.
         if (signal.aborted) return { isError: true, text: 'The run was stopped.' };
-        report.checks.push({ final: false, passed: false, ran: [], problems: [String(error)] });
+        noted({ final: false, passed: false, ran: [], problems: [String(error)], crashed: true }, from);
         return { isError: true, text: 'The check itself failed. This is not a problem in your app. Try once more, then stop.' };
       } finally {
         checking = false;
@@ -165,12 +311,32 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     },
   }];
 
+  const failed = async (error: unknown) => {
+    report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
+    report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
+    delete report.files;
+    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)], crashed: true });
+  };
   try {
+    await mkdir(work); // First, because it is copied at the end whatever happens.
+    await mayGoOn('plan', planParts(options.request, options.photos));
+    interrupted();
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
     let request = options.request;
     let session: string | undefined;
     let agentUsd = 0;
-    for (let round = 0; ; round++) {
+    let before: { files: string | undefined; problems: string } | undefined;
+    // It was finished before, and only its safety check is missing. Building it again would only cost more.
+    let whole = false;
+    if (options.finished === 'same' && report.plan) {
+      const result = await check(true);
+      interrupted();
+      if (result.passed && result.app) {
+        await handOver({ ...result, app: result.app }, report.plan, undefined);
+        whole = true;
+      }
+    }
+    for (let round = 0; !whole; round++) {
       const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
@@ -184,7 +350,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         agentUsd += event.costUsd;
       }
       // The relay also counts replies that were cut off, which the agent may not know about.
-      report.estimatedCostUsd = Math.max(agentUsd, budget.spentUsd);
+      report.estimatedCostUsd = Math.max(agentUsd, budget.spentUsd) + safetyUsd;
       interrupted();
       const plan = report.plan as Plan | undefined;
       if (plan && plan.decision !== 'build') {
@@ -196,7 +362,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
       if (ended === 'cost' || report.estimatedCostUsd > limits.costUsd) {
-        throw new Stop('limit', `I stopped at the $${limits.costUsd} limit before the app was ready. Nothing was installed.`);
+        throw new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
       }
       if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
       if (!plan) throw new Stop('agent-failed', 'The agent did not make a plan. Nothing was installed.');
@@ -204,25 +370,38 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       say('Running the final checks');
       const result = await check(true);
       interrupted();
-      if (result.passed && result.app) {
-        if (result.ran.includes('scenario')) say(tried(result.app.source.get('scenario.json')!));
-        Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) } });
-        report.seconds = Math.round((Date.now() - started) / 1000);
-        await options.accept(result.app, report, result.shots);
+      const spent = round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd;
+      const app = result.app;
+      const onlyListing = !result.passed && !!app && result.found.length > 0 && result.found.every((p) => p.group === 'listing');
+      if (onlyListing) working = { result: { ...result, app, problems: result.found }, plan };
+      // Once the repairs are used up, an app that lacks only its listing is handed over without one.
+      if (app && (result.passed || (onlyListing && spent))) {
+        await handOver({ ...result, app }, plan, result.passed ? undefined : result.found);
         break;
       }
-      if (round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd) {
+      if (spent) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }
       say(fixing(result.problems));
-      request = `The final check found problems. Fix them:\n${result.problems.map(line).join('\n')}`;
+      const problems = result.problems.map(line).join('\n');
+      const again = before?.files === last?.files ? 'Nothing in the app has changed since the last final check, so the same problems are still there. '
+        : before?.problems === problems ? 'Your changes did not fix anything: these are exactly the same problems as before. Read the files they name again before you change them. ' : '';
+      before = { files: last?.files, problems };
+      request = `${again}The final check found problems. Fix them:\n${problems}`;
     }
   } catch (error) {
-    report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
-    report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
-    delete report.files;
-    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)] });
+    // Whatever ended the work on the listing, a limit, the AI service or a repair that broke the app: what worked
+    // before is handed over. Only the person's own stop hands over nothing.
+    // An app that the safety check or the builder itself has turned away is never handed over.
+    const barred = error instanceof Stop && (error.outcome === 'declined' || error.outcome === 'unchecked');
+    const kept = working && !barred && !options.signal?.aborted ? working : undefined;
+    let ended = error;
+    const handed = kept && await handOver(kept.result, kept.plan, kept.result.problems).then(() => true, (problem: unknown) => {
+      if (problem instanceof Stop) ended = problem;
+      return false;
+    });
+    if (!handed) await failed(options.signal?.aborted && !(ended instanceof Stop) ? new Stop('stopped', 'You stopped this run. Nothing was installed.') : ended);
   } finally {
     planned.abort();
     report.seconds = Math.round((Date.now() - started) / 1000);
@@ -236,5 +415,43 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   return report;
 }
 
+/** What `app.json` asks for, or nothing when that can't be read or is not allowed. The checker says what is wrong with it. */
+function accessOf(source: Source): Outside[] | undefined {
+  try {
+    const items = z.array(outsideShape).safeParse((JSON.parse(source.get('app.json')?.toString() ?? '') as { access?: unknown }).access ?? []);
+    return items.success && !outsideProblems(items.data).length ? items.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const usesOfApp = (source: Source): Uses => usesFrom(accessOf(source));
+
+/**
+ * What a person agreed that the app uses: the plan they approved, or else what they already have. Never anything the
+ * builder wrote in this run. A new app without an approved plan starts from the template, so it may use nothing.
+ */
+const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
+
+/** The app uses what was agreed, no more and no less: by the words a person reads, and by the operations behind them. */
+export function notAgreed(uses: Uses, source: Source): Problem[] {
+  const access = accessOf(source);
+  if (!access) return [];
+  const was = asOutside(uses);
+  const unlike = (names: (items: Outside[]) => string[]) => {
+    const [agreed, asked] = [names(was), names(access)];
+    return { agreed, more: asked.filter((a) => !agreed.includes(a)), less: agreed.filter((a) => !asked.includes(a)) };
+  };
+  const words = unlike(usesOf);
+  const { agreed, more, less } = words.more.length || words.less.length ? words
+    : unlike((items) => items.flatMap((a) => (a.capability === 'block' ? a.operations.map((o) => operationKey(a.name, o)) : [])));
+  const problem = (message: string): Problem => ({ group: 'rules', message: `app.json access: ${message}` });
+  return [
+    ...(more.length ? [problem(`It asks for ${listed(more)}, and the list the person agreed to ${agreed.length ? `says ${listed(agreed)}` : 'names nothing of the kind'}. Ask for exactly what was agreed.`)] : []),
+    ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days${OR_ADDRESS && ','}${OR_ADDRESS}.`)] : []),
+  ];
+}
+
+const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;
 const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);

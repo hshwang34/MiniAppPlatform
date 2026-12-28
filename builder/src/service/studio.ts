@@ -1,26 +1,35 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
-import type { CheckedApp, Checker, Shot } from '../checks.ts';
+import { DESIGN, type Agreed } from '../check.ts';
+import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
+import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
+import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
+import { shortened } from '../mockup/fit.ts';
+import { LISTING, readListing } from '../listing.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
-import type { Plan } from '../plan.ts';
-import { LIMITS, runBuilder } from '../run.ts';
+import { wholeSummary, type Plan } from '../plan.ts';
+import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
+import { kindOf, refusal, Unchecked, UNCHECKED_WORDS, type Guard } from '../safety/guard.ts';
+import { wordsParts } from '../safety/material.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
-import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step } from './contract.ts';
+import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
 
 export interface StudioOptions {
   store: Store;
   versions: Versions;
   agent: CodingAgent;
+  /** Looks at every message, at what is to be built and at the finished app. `null` only for the stand-in, which makes nothing but its own apps. */
+  guard: Guard | null;
   model: string;
   instructions: { design: string; build: string };
   /** What a new app starts from. */
@@ -32,7 +41,7 @@ export interface StudioOptions {
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
   /** Tests only. */
-  checker?: (appId: string, delivered: number | null) => Promise<Checker>;
+  checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
   log?: (message: string) => void;
 }
@@ -47,6 +56,8 @@ const HAS_VERSION = 'The version you have now still works.';
 const CONVERSATION = 'conversation.json';
 /** What the designer hears when the person says they are ready. */
 const READY = 'I like it. Is everything good to go?';
+/** What the designer hears when the person wants none of the apps that exist already. */
+const FRESH = 'None of these. I want my own.';
 const PROPOSAL: Choice[] = [{ id: 'build', label: 'Build it' }, { id: 'not-yet', label: 'Not yet' }];
 
 /** Leads each project from a request to a signed app, one project at a time. */
@@ -77,12 +88,21 @@ export class Studio {
       if (work.next === 'sign') this.enqueue(project.id);
       else await this.store.change(project.id, (entry) => stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.'));
     }
+    // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
+    const most = this.options.mostUsd;
+    const now = most === undefined ? 'This app has no limit any more' : `The limit is now ${usd(most)} for this app`;
+    for (const { project, work, events } of this.store.all()) {
+      const last = events.findLast((e) => e.type !== 'progress');
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
+      await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
+    }
   }
 
   /** Stops the work and waits for its programs to end. The next start reports it as interrupted. */
   async close() {
     this.closing = true;
-    this.current?.stop.abort();
+    // The reason tells a shutdown from the person's own cancel, so that what they just said is kept for the next start.
+    this.current?.stop.abort('closing');
     await this.current?.done;
   }
 
@@ -129,8 +149,13 @@ export class Studio {
         this.hear(entry, body, photos);
         // New words can change the plan, so the agent makes a new one. A picked layout stays.
         delete work.plan;
-        delete work.fix;
+        // A choice belonged to the question before. What the unfinished files got wrong is still true.
+        if (work.attempt && work.fix?.problems.length) work.fix = { choice: '', problems: work.fix.problems };
+        else delete work.fix;
         delete work.agree;
+        if (work.finished) work.finished = 'more';
+        // What was left out belonged to the try before. It is not taken out of what they ask for now.
+        delete work.left;
         if (designing) work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
         this.begin(entry, designing ? 'talk' : hasBase(entry) || work.layout ? 'build' : 'design');
         answer = record(entry);
@@ -239,7 +264,7 @@ export class Studio {
   }
 
   private hear(entry: Entry, { text, about }: Said, photos: Picture[]) {
-    entry.work.said.push({ text, photos: photos.map((p) => p.fileId) });
+    entry.work.said.push({ text, photos: photos.map((p) => p.fileId), ...(this.options.guard ? { unseen: true as const } : {}) });
     entry.work.spentUsd = 0;
     emit(entry, { type: 'said', from: 'person', text, ...(photos.length ? { photos } : {}), ...(about ? { about } : {}) });
   }
@@ -265,7 +290,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -273,6 +298,9 @@ export class Studio {
     if (open.type === 'ask' || (open.type === 'layouts' && open.step === 'designing')) {
       // The answer goes to the designer in words, as if the person had typed it.
       work.talk = { text: picked.label, photos: [] };
+      go('designing', 'talk');
+    } else if (open.type === 'similar') {
+      work.talk = { text: FRESH, photos: [], fresh: true };
       go('designing', 'talk');
     } else if (open.type === 'proposal') {
       if (choice === 'build') {
@@ -282,20 +310,39 @@ export class Studio {
         emit(entry, { type: 'answered', eventId, choice });
       }
     } else if (open.type === 'layouts') {
+      work.uses = work.plan?.uses ?? {}; // They saw the plan with the layouts.
       work.layout = work.sketches![open.choices.indexOf(picked)]!;
       delete work.sketches;
       go('building', 'build');
     } else if (open.type === 'preview') {
       if (choice === 'approve') go('approved', 'sign');
       else leave('This version was thrown away. Nothing was installed.');
+    } else if ((choice === 'no' || picked.label === LEAVE) && work.held) {
+      // Only the change is dropped. The app that was checked before it still waits.
+      emit(entry, { type: 'answered', eventId, choice });
+      work.attempt = undefined;
+      delete work.finished;
+      work.plan = undefined;
+      work.fix = undefined;
+      work.agreed = undefined;
+      delete work.left;
+      delete work.uses;
+      stop(entry, 'discarded', 'Nothing was changed.');
     } else if (choice === 'no' || picked.label === LEAVE) {
       leave('Nothing was changed.');
     } else if (choice === 'yes') {
-      work.agreed = work.plan!.summary;
+      work.agreed = wholeSummary(work.plan!);
+      work.uses = work.plan!.uses ?? {};
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
     } else {
-      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [] };
+      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [], ...(work.fix?.asked ? { asked: work.fix.asked } : {}) };
+      const part = picked.label === LEAVE_PART ? failedPart(work.fix.problems) : undefined;
+      if (part) {
+        // What is left out is no longer promised, and the person hears that it is missing.
+        (work.left ??= []).push(part);
+        if (work.plan) work.plan = { ...work.plan, statements: work.plan.statements.filter((statement) => !samePart(statement, part)) };
+      }
       work.spentUsd = 0;
       go('building', 'build');
     }
@@ -323,8 +370,10 @@ export class Studio {
       const { next, totalUsd = 0 } = this.store.get(id).work;
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
-      if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most}. Nothing more was made.`));
+      // A build keeps money back for its checks. With less than that left it could only start and stop.
+      const least = SMALLEST_USD + (next === 'build' ? LIMITS.reviewUsd : 0);
+      if (most !== undefined && next !== 'sign' && most - totalUsd <= least) {
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
       // Each saves its result last. From then on the person may already have started something else.
@@ -342,16 +391,17 @@ export class Studio {
   private async design(id: string, signal: AbortSignal): Promise<boolean> {
     const { work } = this.store.get(id);
     await this.report(id, 'Thinking about your app');
+    if (!await this.mayGoOn(id, signal)) return !signal.aborted;
     const design = await designApp({
       request: requestText(work, false), photos: await this.photosOf(work), agent: this.options.agent, model: this.options.model,
       instructions: this.options.instructions.design, signal,
       onPlan: (plan) => void this.change(id, (entry) => showPlan(entry, plan)),
     });
+    await this.paid(id, design.costUsd);
     if (signal.aborted) return false;
     const pictures = await Promise.all(design.layouts.map((layout) => this.picture(layout.png, layout.description)));
     await this.store.change(id, (entry) => {
       const { project, work: now } = entry;
-      spend(now, design.costUsd);
       if (design.outcome === 'ready') {
         project.step = 'layouts';
         now.sketches = design.layouts.map(({ png: _, ...sketch }) => sketch);
@@ -366,9 +416,59 @@ export class Studio {
     return true;
   }
 
+  /**
+   * Counts what a round has cost, as soon as it is known and before anything else is decided. A round that the
+   * person stopped, or that a shutdown ended, was paid for like any other, and the limit of an app holds for those too.
+   */
+  private async paid(id: string, costUsd: number) {
+    if (costUsd > 0) await this.store.change(id, ({ work }) => spend(work, costUsd));
+  }
+
   /** What this project may still cost. */
   private left(work: Work): number {
     return this.options.mostUsd === undefined ? Infinity : this.options.mostUsd - (work.totalUsd ?? 0);
+  }
+
+  /**
+   * Asks the safety check about the words that it hasn't seen, together with everything before them. `also` is an answer
+   * that was picked and not written. When it says no, this ends the work, and nobody else ever hears the words. When it
+   * can't be reached, they wait and are looked at with the next message.
+   */
+  private async mayGoOn(id: string, signal: AbortSignal, also?: string): Promise<boolean> {
+    const { guard } = this.options;
+    if (!guard) return true;
+    const { work: { said }, events } = this.store.get(id);
+    const unseen = said.filter((s) => s.unseen), text = [...unseen.map((s) => s.text), ...(also !== undefined ? [also] : [])].join('\n\n');
+    if (!text && !unseen.length) return true;
+    const drop = ({ work }: Entry) => {
+      delete work.talk;
+      work.said = work.said.filter((s) => !s.unseen);
+    };
+    try {
+      const photos = unseen.flatMap((s) => s.photos).slice(-MAX_PHOTOS);
+      const { verdict, costUsd } = await guard.look('words', wordsParts(events, text, await Promise.all(photos.map((file) => this.store.file(file)))), signal);
+      await this.paid(id, costUsd);
+      signal.throwIfAborted();
+      const no = refusal(verdict);
+      if (!no) {
+        await this.store.change(id, ({ work }) => { for (const s of work.said) delete s.unseen; });
+        return true;
+      }
+      this.log(`The safety check stopped a message: ${kindOf(verdict)}.`);
+      await this.store.change(id, (entry) => { drop(entry); stop(entry, 'declined', no); });
+      return false;
+    } catch (error) {
+      if (signal.aborted) {
+        // They stopped it themselves, so they don't want it. A shutdown is not their choice, and then the words wait.
+        if (!this.closing) await this.store.change(id, drop);
+        return false;
+      }
+      if (!(error instanceof Unchecked)) throw error;
+      await this.paid(id, error.costUsd);
+      this.log(error);
+      await this.store.change(id, (entry) => { delete entry.work.talk; stop(entry, 'failed', UNCHECKED_WORDS); });
+      return false;
+    }
   }
 
   private session(id: string): Promise<Designer> {
@@ -391,27 +491,32 @@ export class Studio {
   /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
   private async talk(id: string, signal: AbortSignal): Promise<boolean> {
     const { work, project, events } = this.store.get(id);
-    const { text, photos, about, ready = false } = work.talk!;
+    const { about, ready = false, fresh = false } = work.talk!;
+    // Messages that wait because the safety check could not be reached are heard with this one.
+    const waiting = ready || fresh ? [] : work.said.filter((s) => s.unseen), picked = !waiting.length;
+    const text = picked ? work.talk!.text : waiting.map((s) => s.text).join('\n\n'), photos = picked ? work.talk!.photos : waiting.flatMap((s) => s.photos).slice(-MAX_PHOTOS);
+    // Before the designer hears it: what it has heard once would stay in its memory.
+    if (!ready && !fresh && !await this.mayGoOn(id, signal, picked ? text : undefined)) return !signal.aborted;
     const session = await this.session(id);
-    session.allow(this.left(work));
+    session.allow(this.left(this.store.get(id).work));
     await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
     if (about) session.look(about.version);
     const last = (type: EventBody['type']) => events.findLast((e) => e.type === type)?.id ?? 0;
     const usingApp = project.version !== null && !about && last('ready') > last('draft');
     const screen = session.current?.screens.find((s) => s.id === about?.screen);
     const round = await session.say({
-      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), ready,
+      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), photoNames: photos, ready, ...(fresh ? { fresh } : {}),
       ...(screen ? { on: { screen: screen.id, ...(about?.part ? { part: about.part } : {}) } } : {}), ...(usingApp ? { usingApp } : {}),
     }, { signal });
     await this.keep(id, session);
+    await this.paid(id, round.costUsd);
     if (signal.aborted || round.outcome === 'stopped') return false;
     const drafts = await Promise.all(round.versions.map((version) => this.draft(version)));
-    const ideas = round.directions ? await this.ideas(round.directions, signal) : [];
+    const { drawn: ideas, rest } = await this.ideas(round.directions ?? [], round.pictures ?? [], signal);
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
       delete next.talk;
-      spend(next, round.costUsd);
       now.step = 'designing';
       now.draft = session.current?.id ?? null;
       const say = (words: string) => { if (words.trim()) emit(entry, { type: 'said', from: 'agent', text: words.trim().slice(0, 4000) }); };
@@ -419,8 +524,10 @@ export class Studio {
       const before = entry.events.findLast((e) => e.type === 'notes');
       if (notes.length && JSON.stringify(before?.type === 'notes' ? before.notes : []) !== JSON.stringify(notes)) emit(entry, { type: 'notes', notes });
       const propose = () => {
+        const { body, rest } = proposal(session.current!, session.guesses, round.changes ?? session.changes);
         say(round.text);
-        emit(entry, proposal(session.current!, session.brief, round.changes ?? []));
+        for (const line of rest) say(line);
+        emit(entry, body);
       };
       if (round.outcome === 'asked' && round.ask) {
         if (round.text.trim() !== round.ask.question) say(round.text);
@@ -428,8 +535,14 @@ export class Studio {
       } else if (round.outcome === 'directions') {
         if (ideas.length < 2) return stop(entry, 'failed', 'The ideas could not be drawn. Send a message to try again.');
         say(round.text);
+        if (rest.length) say(`${rest.length > 1 ? 'More ideas' : 'One more idea'}, without a picture. Write a name to see it. ${rest.map((d) => `${d.name}: ${d.idea}`).join(' ')}`);
         const layouts = ideas.map((idea, i) => ({ choice: `d${i + 1}`, ...idea }));
         emit(entry, { type: 'layouts', layouts, choices: layouts.map(({ choice, name }) => ({ id: choice, label: name })) });
+      } else if (round.outcome === 'similar' && round.similar?.length) {
+        say(round.text);
+        const short = (words: string, most: number) => shortened(words.replace(/\s+/g, ' ').trim(), most);
+        const apps = round.similar.map(({ app, same, different }) => ({ appId: app.id, name: short(app.name, 80), about: short(app.about, 300) || app.purpose, same, different }));
+        emit(entry, { type: 'similar', apps, choices: [{ id: 'fresh', label: 'Start fresh' }] });
       } else if (round.outcome === 'shown') {
         say(round.text);
         for (const [i, draft] of drafts.entries()) emit(entry, { type: 'draft', ...draft, ideas: i === drafts.length - 1 ? (round.ideas ?? []).slice(0, 3).map((idea) => idea.slice(0, 120)) : [] });
@@ -444,6 +557,7 @@ export class Studio {
         return stop(entry, round.outcome === 'limit' ? 'limit' : 'failed', round.text || 'Something went wrong. Nothing was changed.');
       }
       now.running = false;
+      offerAgain(entry);
     });
     return true;
   }
@@ -461,40 +575,49 @@ export class Studio {
     return { version: version.id, from: version.from ?? null, name: version.name.slice(0, 80), description: version.description.slice(0, 300), screens };
   }
 
-  /** Each idea as a picture. One that can't be drawn is left out. */
-  private async ideas(directions: Direction[], signal: AbortSignal) {
-    const drawn: { name: string; description: string; picture: Picture }[] = [];
-    for (const direction of directions.slice(0, 3)) {
-      const { sharp, pictures } = await drawScreens([{ id: 'idea', html: direction.html }], await dressed({ css: direction.css ?? '' }, direction.look), signal)
+  /** Up to three ideas as pictures, which is what the phone shows. `rest` has the others, so that they are not lost. */
+  private async ideas(directions: Direction[], made: Buffer[], signal: AbortSignal) {
+    const drawn: { name: string; description: string; picture: Picture }[] = [], rest: Direction[] = [];
+    for (const [i, direction] of directions.entries()) {
+      if (drawn.length === 3) { rest.push(direction); continue; }
+      const { sharp, pictures } = made[i] ? { sharp: [], pictures: [made[i]] } : await drawScreens([{ id: 'idea', html: direction.html }], await dressed({ css: direction.css ?? '' }, direction.look), signal)
         .catch((error: unknown) => { this.log(error); return { sharp: [], pictures: [] }; });
       const png = sharp[0] ?? pictures[0];
       if (png) drawn.push({ name: direction.name.slice(0, 80), description: direction.idea.slice(0, 300), picture: await this.picture(png, `${direction.name}: ${direction.idea}`) });
+      else rest.push(direction);
     }
-    return drawn;
+    return { drawn, rest };
   }
 
   /** Takes the agreed draft as the plan, the layout and the design that the build starts from. */
   private async agreed(id: string) {
-    const { agree } = this.store.get(id).work;
+    const { work: { agree }, events } = this.store.get(id);
     if (!agree) return;
     const session = await this.session(id);
     session.look(agree.version);
-    const said = [...session.said, ...(agree.changes.length ? [`Agreed: this will be different in the app. ${agree.changes.join(' ')}`] : [])];
+    const changes = changesRead(events, agree.changes);
+    const said = [...session.said, ...(changes.length ? [`Agreed: this will be different in the app. ${changes.join(' ')}`] : [])];
+    // Not every photo they ever sent: one that came with a cancelled wish, or with a draft they left, is not part of it.
+    const photos = session.photoNames;
     const approved = await session.submit();
     await this.keep(id, session);
     await this.store.change(id, ({ work }) => {
-      const photos = work.said.flatMap((s) => s.photos);
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
-      delete work.agree;
+      // This agreement is the latest word. What was left out or agreed to in an earlier try no longer counts.
+      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses'] as const) delete work[key];
     });
   }
 
   private async build(id: string, signal: AbortSignal): Promise<boolean> {
+    // Without a design conversation, a change goes straight to the build, so its words are looked at here.
+    if (this.flow === 'plan' && !await this.mayGoOn(id, signal)) return !signal.aborted;
+    const { drawn } = this.store.get(id).work;
     await this.agreed(id);
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
       work.runs++;
+      if (work.finished && work.drawn !== drawn) work.finished = 'more';
       work.appId ??= newAppId();
     });
     const { project, work } = started;
@@ -503,39 +626,75 @@ export class Studio {
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
+    // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
+    // draft's screens no longer say what the app must show, but its file stays.
+    const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
+    const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
-      agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => (work.design ? new Map([...base, ['src/design.css', Buffer.from(work.design)]]) : base)), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
-      hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
+      // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
+      uses: work.uses ?? usesOfApp(await this.base(started, false)),
+      agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
+      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, _, shots) => { preview = await this.hold(run, app, shots, project.version); },
+      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started)); },
     });
+    await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
+    if (report.outcome === 'declined' && this.flow === 'design') {
+      const session = await this.session(id);
+      session.leave();
+      await this.keep(id, session);
+    }
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
-      spend(next, report.estimatedCostUsd);
       if (preview) return preview(entry);
+      if (report.outcome === 'declined') {
+        this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
+        // Neither an app that was turned away nor its half-finished files are a place to go on from.
+        // The words, the plan and the drawing led here, so the next build must not be asked for them again.
+        for (const key of ['attempt', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
+        next.said = [];
+        return stop(entry, 'declined', report.message);
+      }
       if (refused(entry, report.plan)) return;
+      // Going on starts from what is there. Building everything again would cost as much as the first time.
+      if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
+        next.attempt = next.runs;
+        next.fix = { choice: '', problems: lastProblems(report) };
+        delete next.finished;
+        if (report.outcome === 'unchecked' && report.checks.at(-1)!.passed) next.finished = 'same';
+      }
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
       const { problem, question, stillWorks, fixes } = report.decision;
+      // Trying the same thing again has just failed the same way, so it is not offered a third time.
+      const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
+      const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
       next.attempt = next.runs;
-      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [] };
-      emit(entry, { type: 'question', problem, question, stillWorks, choices: fixes.map((label, i) => ({ id: `fix-${i + 1}`, label })) });
+      delete next.finished;
+      next.fix = { choice: '', problems: lastProblems(report), asked: problem };
+      emit(entry, {
+        type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem, question: again ? 'What should I do instead?' : question, stillWorks,
+        choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
+      });
       now.running = false;
     });
     return true;
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = [], said: string[] = []) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
+    await mkdir(join(run, 'first'), { recursive: true });
+    for (const [look, png] of Object.entries(firstScreens(shots))) await writeFile(join(run, 'first', `${look}.png`), png);
+    const listed = listingOf(app, said);
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => this.picture(shot.png, shot.name)));
     const { manifest } = app;
     // Not the latest one, which may have failed to be signed and so never reached the phone.
@@ -543,12 +702,18 @@ export class Studio {
     return (entry: Entry) => {
       const { project, work } = entry;
       delete work.attempt;
+      delete work.finished;
       delete work.fix;
-      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web) };
+      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}) };
       project.name = manifest.name;
       project.step = 'preview';
+      // The words are the build agent's, so they are shown as text and cut short.
+      for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
+      if (work.left?.length) emit(entry, { type: 'said', from: 'agent', text: `Left out, as you chose: ${work.left.slice(0, 5).map((part) => shownText(part, 120)).join('; ')}.` });
+      delete work.left;
+      if (!listed.listing) emit(entry, { type: 'said', from: 'agent', text: unlistedText(listed.problems) });
       emit(entry, {
-        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest),
+        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest), ...(listed.listing ? { tagline: listed.listing.tagline } : {}),
         resetsAccess: !!before && resetsAssistantAccess(before.manifest, manifest), choices: PREVIEW,
       });
       project.running = false;
@@ -561,12 +726,21 @@ export class Studio {
     try {
       const app = await this.held(id, work);
       const latest = await versions.latest(app.manifest.id);
-      // A restart can come between keeping the version and signing it.
-      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app, { after: project.version });
+      // A restart can come between keeping the version and signing it. The listing was approved with the preview,
+      // against what the person had written by then. What they wrote since is about something else, so it is not
+      // held against it. An app held from before this was noted is compared with what was said up to its preview.
+      const shown = events.findLast((e) => e.type === 'preview' && e.version === work.held!.version)?.id ?? 0;
+      const listed = work.held!.listed ?? !!listingOf(app, saidBy({ events: events.filter((e) => e.id <= shown) })).listing;
+      const listing = listed ? listingOf(app, []).listing : undefined;
+      const first = (look: string) => readFile(join(this.store.home(id), 'runs', String(work.held!.run), 'first', `${look}.png`)).catch(() => undefined);
+      const [light, dark] = [await first('light'), await first('dark')];
+      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest
+        : await versions.add(app, { after: project.version, ...(listing ? { listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
       const bytes = await readFile(await this.options.sign(kept));
-      if (work.drawn && this.options.designers) {
+      const drawn = work.held?.drawn ?? work.drawn;
+      if (drawn && this.options.designers) {
         const session = await this.session(id);
-        session.delivered(kept.number, work.drawn);
+        session.delivered(kept.number, drawn);
         await this.keep(id, session);
       }
       const fileId = await this.store.putFile(bytes);
@@ -606,13 +780,18 @@ export class Studio {
     return { source, web, description: app!, manifest: manifest! };
   }
 
+  /** The files of an unfinished attempt, if they can still be read. */
+  private async tried({ project, work }: Pick<Entry, 'project' | 'work'>): Promise<Source | undefined> {
+    if (!work.attempt) return undefined;
+    const { source, problems } = await collect(join(this.store.home(project.id), 'runs', String(work.attempt), 'work')).catch(() => ({ source: new Map(), problems: [true] }));
+    return problems.length ? undefined : source;
+  }
+
   /** What the agent starts from: an unfinished attempt, the app in the preview, the installed version or the template. */
-  private async base({ project, work }: Entry): Promise<Source> {
+  private async base({ project, work }: Entry, unfinished = true): Promise<Source> {
     const run = (n: number, name: string) => join(this.store.home(project.id), 'runs', String(n), name);
-    if (work.attempt) {
-      const { source, problems } = await collect(run(work.attempt, 'work')).catch(() => ({ source: new Map(), problems: [true] }));
-      if (!problems.length) return source;
-    }
+    const tried = unfinished && await this.tried({ project, work });
+    if (tried) return tried;
     if (work.held) return (await collect(run(work.held.run, 'source'))).source;
     return project.version ? (await this.options.versions.read(work.appId!, project.version)).source : this.options.template;
   }
@@ -637,10 +816,14 @@ export class Studio {
 
   /** For news during a run. The order is kept, and a failure to save it must not end the run. */
   private change(id: string, work: (entry: Entry) => void) {
-    return this.store.change(id, work).then(() => {}, (error) => this.log(error));
+    return this.store.change(id, work).then(() => {}, (error) => this.log(error, true));
   }
 
-  private log(error: unknown) {
+  private log(error: unknown, always = false) {
+    // Work that ends because it was stopped has not gone wrong, by the person or by a shutdown. What then breaks under
+    // it, such as a page that is closed in the middle of a drawing, fails with an error of its own and is no error either.
+    if (error instanceof Error && error.name === 'AbortError') return;
+    if (!always && this.current?.stop.signal.aborted) return;
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
 }
@@ -650,13 +833,32 @@ const notesOf = (brief: Brief): Note[] => (Object.keys(ABOUT) as Topic[]).flatMa
   return known ? [{ about, title: ABOUT[about], text: known.text.slice(0, 300), guess: !!known.guess }] : [];
 });
 
-function proposal(draft: Draft, brief: Brief, changes: string[]): EventBody {
+const CHANGE_LENGTH = 200, CHANGE_TOLD = 'This will be different too:';
+
+/** The changes as the person read them before they agreed: what the last check listed, with the full words of those told in the chat just above it. */
+function changesRead(events: StudioEvent[], listed: string[]): string[] {
+  const full: string[] = [];
+  for (let i = events.findLastIndex((e) => e.type === 'proposal') - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type !== 'said' || e.from !== 'agent' || !e.text.startsWith(`${CHANGE_TOLD} `)) break;
+    full.unshift(e.text.slice(CHANGE_TOLD.length + 1));
+  }
+  const cut = new Set(full.map((line) => shortened(line, CHANGE_LENGTH)));
+  return [...listed.filter((line) => !cut.has(line)), ...full];
+}
+
+/** The check before a build. `rest` says in words what its lists have no room for: a person can't agree to what they don't see. */
+function proposal(draft: Draft, guesses: string[], changes: string[]): { body: EventBody; rest: string[] } {
   const app = plain(draft.app);
-  const guesses = [...app.assumptions, ...notesOf(brief).filter((n) => n.guess).map((n) => `${n.title}: ${n.text}`)];
-  return {
-    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
-    guesses: guesses.slice(0, 8).map((g) => g.slice(0, 300)), changes: changes.slice(0, 10).map((c) => c.slice(0, 200)), choices: PROPOSAL,
+  const list = (all: string[], most: number, longest: number, intro: string) => {
+    const shown = all.slice(0, most).map((line) => shortened(line, longest));
+    return { shown, rest: all.filter((line, i) => shown[i] !== line).map((line) => `${intro} ${line}`) };
   };
+  const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, CHANGE_LENGTH, CHANGE_TOLD);
+  return { rest: [...guessed.rest, ...changed.rest], body: {
+    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: [...app.statements.slice(0, 8), ...usesLines(app.uses)].slice(0, 12).map((s) => s.slice(0, 300)),
+    guesses: guessed.shown, changes: changed.shown, choices: PROPOSAL,
+  } };
 }
 
 const PREVIEW: Choice[] = [{ id: 'approve', label: 'Approve' }, { id: 'discard', label: 'Discard' }];
@@ -679,16 +881,59 @@ function spend(work: Work, usd: number) {
   work.totalUsd = (work.totalUsd ?? 0) + usd;
 }
 
-function stop(entry: Entry, reason: StopReason, text: string) {
+/** What the last whole check found. The next agent reads it. */
+const lastProblems = (report: Report) => report.checks.findLast((c) => !c.crashed)?.problems ?? [];
+
+function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';
   entry.project.running = false;
-  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null });
+  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null, ...(usedUp ? { usedUp: true as const } : {}) });
+  offerAgain(entry);
 }
+
+/**
+ * A checked app that waits for approval stays the person's to approve, whatever came after it. So when work ends
+ * with nothing new to decide, its preview is shown again as the open choice. Not once something was drawn after it:
+ * then the person is on to the next drawing, and the phone shows that.
+ */
+function offerAgain(entry: Entry) {
+  const { project, work, events } = entry;
+  if (!work.held || project.running || project.openEventId) return;
+  const at = events.findLastIndex((e) => e.type === 'preview');
+  const shown = events[at];
+  if (shown?.type !== 'preview' || shown.version !== work.held.version || events.slice(at).some((e) => e.type === 'draft')) return;
+  const { id: _, at: __, step: ___, ...body } = shown;
+  project.step = 'preview';
+  emit(entry, body);
+}
+
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Whether a statement of the plan is the part that a failed scenario was named after. */
+const samePart = (statement: string, part: string) => bare(statement) === bare(part) || (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
+
+/** What the person wrote in this project. A listing may not repeat it. */
+const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+/** The listing of a checked app, read here once more, because only a listing without any problem may be shown or kept. */
+const listingOf = (app: CheckedApp, said: string[]) => readListing(app.source.get(LISTING)?.toString(), app.manifest, { examples: app.description.examples, said });
+
+/** Said with a preview whose app works but whose listing the build could not finish. The problems are the agent's to read, so only the parts are named. */
+function unlistedText(problems: string[]): string {
+  const parts: [RegExp, string][] = [
+    [/^listing\.json: tagline/, 'its tagline'], [/^listing\.json: (purpose|action|keeps|There are|A search word|The search word)/, 'the words it is found by'],
+    [/^listing\.json: wish/, 'the sentence it could be made from'], [/^listing\.json: (asks|An ask|"|This app has no tools|\S+ is not a tool)/, 'the things to ask the assistant'],
+  ];
+  const wrong = parts.filter(([words]) => problems.some((p) => words.test(p))).map(([, part]) => part);
+  const what = wrong.length && wrong.length < parts.length ? `${wrong.slice(0, -1).join(', ')}${wrong.length > 1 ? ' and ' : ''}${wrong.at(-1)}` : 'its tagline, the words it is found by and the things to ask the assistant';
+  return `The app works. What others would see of it in the Playground is not finished: ${what}.`;
+}
+
+/** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */
+const shownText = (text: string, most: number) => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, most);
 
 function showPlan(entry: Entry, plan: Plan) {
   entry.work.plan = plan;
-  const { summary, assumptions, statements } = plan;
-  emit(entry, { type: 'plan', summary, assumptions, statements });
+  const { assumptions, statements } = plan;
+  emit(entry, { type: 'plan', summary: wholeSummary(plan), assumptions, statements });
 }
 
 /** Handles a plan that doesn't build what was asked: a refusal, or one question about a closer version. */
@@ -714,8 +959,10 @@ const BASIC: Record<BasicAction, [string, (title: string) => string]> = {
   change: ['Change', (t) => `Changes one saved ${t}.`], delete: ['Delete', (t) => `Deletes one saved ${t}.`],
 };
 
-function abilities({ dataTypes, tools }: Manifest) {
+function abilities({ access, dataTypes, tools }: Manifest) {
+  const uses = usesOf(access);
   return {
+    ...(uses.length ? { uses } : {}),
     stores: dataTypes.map(({ title, schema }) => ({ title, fields: Object.entries(schema.properties ?? {}).map(([name, field]) => field.title ?? name) })),
     tools: [
       ...dataTypes.flatMap(({ title, basicTools }) => (Object.keys(BASIC) as BasicAction[]).filter((a) => !basicTools || basicTools.includes(a))
@@ -725,8 +972,11 @@ function abilities({ dataTypes, tools }: Manifest) {
   };
 }
 
+/** The names for `access` in app.json, which the lines for the person don't show. */
+const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `They agreed to ${NOTHING_OUTSIDE}, so app.json has no "access".`);
+
 /** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed'>, change: boolean): string {
+export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left' | 'attempt'>, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;
@@ -736,7 +986,9 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     photos ? `They added ${Math.min(photos, MAX_PHOTOS)} photos.` : '',
     work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
     layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
-    plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}` : '',
+    plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
+    work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
+    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` Its last check said:\n${fix.problems.join('\n')}` : ''}` : '',
   ].filter(Boolean).join('\n\n');
 }

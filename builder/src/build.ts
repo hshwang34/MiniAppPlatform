@@ -2,6 +2,7 @@ import { constants } from 'node:fs';
 import { cp, lstat, mkdir, open, opendir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { KIT_BLOCKS, kitModule } from './kit.ts';
 import type { Manifest } from './manifest.ts';
 import { run } from './process.ts';
 import { prepareSandbox } from './sandbox.ts';
@@ -32,6 +33,7 @@ export async function buildApp(source: Source, manifest: Manifest, folder: strin
   // The kit, page and settings always come from the builder, whatever the agent left in its folder.
   await rm(join(app, 'src/kit'), { recursive: true, force: true });
   await cp(join(template, 'src/kit'), join(app, 'src/kit'), { recursive: true });
+  await writeFile(join(app, 'src/kit', KIT_BLOCKS), kitModule());
   const page = await readFile(join(template, 'index.html'), 'utf8');
   await writeFile(join(app, 'index.html'), page.replace('%APP_NAME%', () => escapeHtml(manifest.name)));
   await cp(join(toolchain, 'app.tsconfig.json'), join(app, 'tsconfig.json'));

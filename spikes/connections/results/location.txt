@@ -1,0 +1,81 @@
+(the phone is at 52.520000,13.404998)
+The made-up position is latitude 52.52000, longitude 13.40500.
+Who answers for each provider:
+  identity=1000/android[LocationService]
+  network provider:
+  identity=10225/com.google.android.gms[network_location_provider]
+  target service=10225/com.google.android.gms/com.google.android.location.network.NetworkLocationService
+  fused provider:
+  identity=10225/com.google.android.gms[fused_location_provider]
+  target service=10225/com.google.android.gms/com.google.android.location.fused.FusedLocationService
+  gps provider:
+  identity=1000/android[GnssService]
+== Nothing allowed
+install where          Success
+where: act=read INTERNET=denied
+where: nothing fine=denied coarse=denied location switch=true providers on=[]
+where: RESULT nothing fused refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
+where: RESULT nothing gps refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
+where: RESULT nothing network refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
+== Approximate only
+where: act=read INTERNET=denied
+where: approximate fine=denied coarse=granted location switch=true providers on=[passive, fused, gps]
+where: approximate fused last known: lat=52.52252 lon=13.38559 accuracy=2000m, 501 s old
+where: approximate gps last known: lat=52.52252 lon=13.41336 accuracy=2000m, 157 s old
+where: approximate network last known: none
+where: RESULT approximate network no position
+where: RESULT approximate fused no position
+where: RESULT approximate gps no position
+-- again, to see whether repeated asking narrows it down
+where: act=read INTERNET=denied
+where: approximate-again fine=denied coarse=granted location switch=true providers on=[passive, fused, gps]
+where: approximate-again fused last known: lat=52.52252 lon=13.38559 accuracy=2000m, 532 s old
+where: approximate-again gps last known: lat=52.52252 lon=13.41336 accuracy=2000m, 188 s old
+where: approximate-again network last known: none
+where: RESULT approximate-again network no position
+where: RESULT approximate-again fused no position
+where: RESULT approximate-again gps no position
+-- the phone moves about 330 m north
+(the phone is at 52.520000,13.404998)
+where: act=read INTERNET=denied
+where: approximate-moved fine=denied coarse=granted location switch=true providers on=[passive, fused, gps]
+where: approximate-moved fused last known: lat=52.52252 lon=13.38559 accuracy=2000m, 574 s old
+where: approximate-moved gps last known: lat=52.52252 lon=13.41336 accuracy=2000m, 230 s old
+where: approximate-moved network last known: none
+where: RESULT approximate-moved network no position
+where: RESULT approximate-moved fused no position
+where: RESULT approximate-moved gps no position
+(the phone is at 52.520000,13.404998)
+== Precise as well
+where: act=read INTERNET=denied
+where: precise fine=granted coarse=granted location switch=true providers on=[passive, fused, gps]
+where: precise fused last known: lat=52.52000 lon=13.40500 accuracy=5m, 151 s old
+where: precise gps last known: lat=52.52000 lon=13.40500 accuracy=5m, 151 s old
+where: precise network last known: none
+where: RESULT precise network no position
+where: RESULT precise gps lat=52.52000 lon=13.40500 accuracy=5m
+where: RESULT precise fused lat=52.52000 lon=13.40500 accuracy=5m
+== Asked eight seconds after the person went to the home screen
+where: act=later INTERNET=denied
+where: background(not in front) fine=granted coarse=granted location switch=true providers on=[passive, fused, gps]
+where: background(not in front) fused last known: none
+where: background(not in front) gps last known: none
+where: background(not in front) network last known: none
+where: RESULT background(not in front) fused no position
+where: RESULT background(not in front) gps no position
+where: RESULT background(not in front) network no position
+== Precise is withdrawn, approximate stays
+where: act=read INTERNET=denied
+where: approximate-after fine=denied coarse=granted location switch=true providers on=[passive, fused, gps]
+where: approximate-after fused last known: lat=52.52252 lon=13.38559 accuracy=2000m, 9 s old
+where: approximate-after gps last known: lat=52.52252 lon=13.41336 accuracy=2000m, 275 s old
+where: approximate-after network last known: none
+where: RESULT approximate-after fused lat=52.52252 lon=13.38559 accuracy=2000m
+where: RESULT approximate-after network no position
+where: RESULT approximate-after gps no position
+== Everything is withdrawn
+where: act=read INTERNET=denied
+where: withdrawn fine=denied coarse=denied location switch=true providers on=[]
+where: RESULT withdrawn fused refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
+where: RESULT withdrawn gps refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
+where: RESULT withdrawn network refused: uid 10300 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.

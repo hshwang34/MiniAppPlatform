@@ -38,7 +38,7 @@ and dots, a great deal of empty space, one large thing per screen, and one small
   --edge: 16px;          /* page margin and tile padding */
   --corner-tile: 20px;
   --corner-card: 20px;
-  --control: 56px;       /* height of a button or field; a round button is this wide too */
+  --control-size: 56px;  /* height of a button or field; a round button is this wide too */
   --quick: 200ms;        /* an answer to a tap */
   --once: 500ms;         /* the one movement when a screen opens */
 }
@@ -107,6 +107,11 @@ round dots, alone in a large empty area.
 
 **Motion.** A tap is answered within 200 ms. One thing may move when a screen opens, once, for half a second.
 Nothing loops.
+
+**What comes from outside.** A number from the phone or a service is drawn like any other. Its credit is one small
+plain line at the end of the screen, and so is its age when it is old: "From 3 hours ago". When something is turned
+off or there is no internet, one quiet sentence stands where the number would be, with one pill to try again.
+Everything that is saved stays in its place.
 
 **Night and day.** A screen is either light or dark as a whole. Dark suits a single object to look at; light
 suits lists and things to fill in.

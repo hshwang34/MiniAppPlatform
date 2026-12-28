@@ -14,11 +14,16 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
- * @param words the sentence it was made from, or null if it isn't known.
+ * @param words the sentence it was made from, or null if it isn't known. The Playground never shows it.
+ * @param tagline what kind of app it is, in two or three words, or null if nobody wrote one.
  * @param pictures its first screen, for light and for dark. The one can stand in for the other.
  */
-class Ready(val pkg: VerifiedPackage, val words: String?, private val pictures: Pair<String?, String?>, private val files: ReadyApps.Files, val open: () -> InputStream) {
-    val hasPicture get() = pictures.first != null || pictures.second != null
+class Ready(
+    val pkg: VerifiedPackage, val words: String?, val tagline: String?,
+    private val pictures: Pair<String?, String?>, private val files: ReadyApps.Files, val open: () -> InputStream,
+) {
+    /** What a search looks in. It includes [words], although no card shows them. */
+    val searched get() = listOfNotNull(pkg.manifest.name, tagline, words, pkg.manifest.about).joinToString(" ")
 
     /** A PNG file, or null if there is none. */
     fun picture(dark: Boolean): InputStream? = (if (dark) pictures.second ?: pictures.first else pictures.first ?: pictures.second)?.let(files::open)
@@ -44,23 +49,27 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
 
     private fun read(): List<Ready> {
         val names = files.names()
-        val words: Map<String, String> = if (WORDS !in names) emptyMap() else try {
-            Json.decodeFromString(files.open(WORDS).use { it.readBytes().decodeToString() })
+        fun texts(name: String): Map<String, String> = if (name !in names) emptyMap() else try {
+            Json.decodeFromString(files.open(name).use { it.readBytes().decodeToString() })
         } catch (_: SerializationException) {
             emptyMap()
         }
+        val words = texts(WORDS)
+        val taglines = texts(TAGLINES)
+        // The taglines are in the order the apps are shown in. Apps without one come last.
+        val order = taglines.keys.withIndex().associate { (i, id) -> id to i }
         return names.filter { it.endsWith(".miniapp") }.sorted().mapNotNull { name ->
             try {
                 val pkg = files.open(name).use(reader::read)
                 val id = pkg.manifest.id
                 fun picture(end: String) = "$id$end".takeIf { it in names }
-                Ready(pkg, words[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), files) { files.open(name) }
+                Ready(pkg, words[id]?.takeIf(String::isNotBlank), taglines[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), files) { files.open(name) }
             } catch (_: Refusal) {
                 null
             } catch (_: IOException) {
                 null
             }
-        }.distinctBy { it.pkg.manifest.id }.sortedBy { it.words == null } // A card says more with its sentence.
+        }.distinctBy { it.pkg.manifest.id }.sortedBy { order[it.pkg.manifest.id] ?: Int.MAX_VALUE }
     }
 
     /** The folder that the build puts into the app. */
@@ -72,5 +81,6 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
     private companion object {
         const val FOLDER = "gallery"
         const val WORDS = "words.json"
+        const val TAGLINES = "taglines.json"
     }
 }

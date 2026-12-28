@@ -1,5 +1,6 @@
 package dev.miniapp.platform.playground
 
+import dev.miniapp.catalog.Catalog
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -30,6 +31,7 @@ import kotlinx.coroutines.withContext
 class Trials @Inject constructor(
     @ApplicationContext private val context: Context,
     @DoorScope private val scope: CoroutineScope,
+    private val catalog: Catalog,
 ) {
     private val root = File(context.filesDir, "trials")
     private val first = Mutex()
@@ -54,8 +56,11 @@ class Trials @Inject constructor(
         }
         try {
             val files = DiskAppFiles(root)
-            val gateway = Gateway(RoomStore(database), files, { error("The assistant can't use an app that is only tried") }, PhoneClock)
-            val app = gateway.install(pkg)
+            val gateway = Gateway(
+                RoomStore(database), files, { error("The assistant can't use an app that is only tried") }, PhoneClock,
+                outside = trialOutside(scope, catalog),
+            )
+            val app = gateway.installForTrial(pkg)
             folder = files.folder(app).parentFile
             val session = gateway.openScreen(app.appId)
             return Trial(session, files.folder(app)) {

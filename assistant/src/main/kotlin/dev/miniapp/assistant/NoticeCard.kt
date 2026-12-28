@@ -2,7 +2,6 @@ package dev.miniapp.assistant
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.miniapp.design.Motion
 
 /** What the person can do with the notice. */
 internal interface NoticeActions {
@@ -65,7 +65,7 @@ internal fun NoticeCard(notice: Notice, actions: NoticeActions, modifier: Modifi
     key(notice) {
         // Compose skips the movement when the phone's animations are turned off.
         val below = remember { Animatable(1f) }
-        LaunchedEffect(Unit) { below.animateTo(0f, tween(RISE_MILLIS)) }
+        LaunchedEffect(Unit) { below.animateTo(0f, Motion.move()) }
         val swipe = rememberSwipeToDismissBoxState()
         LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != SwipeToDismissBoxValue.Settled) actions.dismiss()
@@ -135,4 +135,3 @@ private fun NoticeButton(text: String, description: String, modifier: Modifier, 
 
 /** From here on the button goes below the words, which are never cut short. */
 private const val LARGE_TEXT = 1.5f
-private const val RISE_MILLIS = 240

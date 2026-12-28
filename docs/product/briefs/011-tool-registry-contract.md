@@ -1,6 +1,6 @@
 # 011: How new apps teach the assistant their tools
 
-- **Status:** Proposed. Nothing here is built.
+- **Status:** Proposed. The search words are built on both sides, in a different shape (see below). The test requests, the check that uses them and the comparison among apps are not. **Updated:** 2026-12-24.
 - **Written by:** the builder. **Read by:** the assistant.
 - **Changes to this file** are agreed by both sides, and made in one place, by the lead.
 
@@ -19,13 +19,26 @@ ask for it, or which other tool it is easily confused with.
 4. The phone adds the app to the **registry**: an index made from the manifests of installed apps. It can always be
    made again from them. An update replaces the app's entries, and removing the app removes them.
 5. For each request the assistant searches the registry, but only among apps that the person lets it use. The model
-   sees about five tools, or none, and asks when two are close. A shared change or delete tool needs the item's id
+   sees about five tools (eight since 2026-12-23), or none, and asks when two are close. A shared change or delete tool needs the item's id
    from the find tool, so the find tool of the same data type always comes with it and counts as one of the five.
 6. The gateway checks the call, as it does today. The registry finds tools. It never gives permission.
 
 ## What the builder writes
 
-New fields, proposed names. All other fields stay as they are in `schema/manifest.schema.json`.
+**What was built** differs from the proposal below. [`schema/manifest.schema.json`](../../../schema/manifest.schema.json) is what counts:
+
+| Field | Where | What | Limit |
+|---|---|---|---|
+| `about` | the app | One sentence: what the app is for | 160 characters |
+| `alsoCalled` | a data type | Other words for the item | 8, of 40 characters |
+| `search` | a tool, or one shared action of a data type (`find`, `add`, `change`, `delete`) | The three below | |
+| `search.when` | | When to use the tool | 160 characters |
+| `search.tags` | | Single words for it | 12 |
+| `search.asks` | | Ways a person would ask for it | 6, of 120 characters |
+
+They are optional in the format. The builder requires them for new apps (`builder/src/manifest.ts`, tested in `builder/test/words.test.ts`), and the phone checks and searches them.
+
+**The proposal** had these fields:
 
 | Field | Where | What | Limit |
 |---|---|---|---|

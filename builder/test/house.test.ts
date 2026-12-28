@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { chromium } from 'playwright';
+import { Inspector } from '../src/browser/layout.ts';
+import { drawScreens } from '../src/browser/pictures.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
+import { tidyHtml } from '../src/mockup/tidy.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
-import { mistakes } from '../src/mockup/mockup.ts';
+import { approved, mistakes, numbered } from '../src/mockup/mockup.ts';
+import { AppChecker } from '../src/check.ts';
+import { closeSandbox } from '../src/sandbox.ts';
+import { collect } from '../src/source.ts';
+import { withFiles } from './helpers.ts';
+
+after(closeSandbox);
 
 const screen = (html: string) => [{ id: 'home', title: 'Home', html }];
 
@@ -72,4 +84,92 @@ test('an icon is called by name, and the gallery shows every part without a mist
   const body = page.slice(page.indexOf('</style>'));
   assert.ok(!body.includes('NaN') && !body.includes('undefined'));
   assert.match(drawn('<figure data-draw="glyph" data-rows="X.X/.o./X.X"></figure>'), /(<circle class="on"[^>]*>){2}<circle class="hot"[^>]*>(<circle class="on"[^>]*>){2}<\/svg>/, 'the designer can build its own picture from dots');
+});
+
+test('every ready part passes what the finished app is checked for: size, names and contrast', async (t) => {
+  const { gallery } = await import('../src/mockup/gallery.ts');
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  await page.setContent(await gallery());
+  // The build may not change these parts, so it could never mend them.
+  assert.deepEqual(await (await Inspector.open(page)).accessibility(), []);
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter((e) => e.checkVisibility()).flatMap((e) => {
+    const target = e.closest('label') ?? e, { width, height } = target.getBoundingClientRect();
+    return width < 47.5 || height < 47.5 ? [`${target.parentElement!.className} > ${target.tagName}.${target.className} ${Math.round(width)}x${Math.round(height)}`] : [];
+  }));
+  assert.deepEqual(small, []);
+});
+
+test('every kind of field has an edge that weak eyes can see, by day, by night and on a tile', async () => {
+  const fields = '<label class="search"><i data-icon="search"></i><input placeholder="Search"></label><label class="field">What<input placeholder="Flowers"></label><label class="field">Kind<select><option>Novel</option></select></label><textarea aria-label="Notes" placeholder="Notes"></textarea>';
+  const inside = '<label class="field">Now<input value="Tea"></label>';
+  const css = await dressed({ css: '' }, OWN);
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  try {
+    for (const kind of ['page', 'page dark']) {
+      const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+      await page.setContent(`<style>*{box-sizing:border-box}${css}</style><main class="${kind}">${drawn(fields)}<div class="card">${inside}</div><div class="grid"><div class="tile accent">${inside}</div><div class="tile ink">${inside}</div><div class="tile paper">${inside}</div></div></main>`);
+      assert.deepEqual((await (await Inspector.open(page)).measure()).filter((p) => /pale/.test(p)), [], kind);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a form in the agreed design, built exactly as it was drawn, passes the checks of a real app', async () => {
+  const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
+  const { design } = await approved({ id: 'v1', name: 'One', description: 'Plain.', look: OWN, screens: screen('<main class="page"><h1>Book shelf</h1></main>'), app: numbered({ summary: 'A list.', statements: ['a', 'b', 'c'], assumptions: [] }), pictures: [] }, {});
+  const r = await new AppChecker({ identity: { id: 'dev.miniapp.made.books', versionCode: 1 } }).check(withFiles(books, {
+    'src/design.css': design,
+    'src/App.tsx': `import './design.css';
+import { useEffect, useState } from 'react';
+import { addBook, allBooks, type SavedBook } from './books';
+import { onRecordsChanged } from './kit/host';
+export function App() {
+  const [books, setBooks] = useState<SavedBook[]>();
+  const [title, setTitle] = useState('');
+  const [problem, setProblem] = useState('');
+  const load = () => allBooks().then(setBooks);
+  useEffect(() => void load(), []);
+  useEffect(() => onRecordsChanged(() => void load()), []);
+  const add = async () => { try { await addBook(title.trim()); setTitle(''); setProblem(''); await load(); } catch (e) { setProblem((e as Error).message); } };
+  return <main className="page"><header className="top"><h1>Book shelf</h1></header><label className="field">Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+    <button className="main long" onClick={() => void add()}>Add</button>{problem && <p role="alert">{problem}</p>}{books?.length ? <p>{books.length} books</p> : <p>No books yet.</p>}
+    <ul className="card">{books?.map((b) => <li className="row" key={b.id}><div>{b.data.title}</div></li>)}</ul></main>;
+}`,
+    'scenario.json': books.get('scenario.json')!.toString().replace('Added 15 July', 'Small Rivers'),
+  }));
+  // One look in light and in dark is fine for an agreed design, and that rule belongs to the checks themselves.
+  assert.deepEqual(r.problems.map((p) => p.message).filter((m) => !/dark mode/.test(m)), []);
+});
+
+test('nothing that can be seen in the ready parts is lost on the way to the build', async () => {
+  const { PARTS } = await import('../src/mockup/gallery.ts');
+  // On one page, the bar at the bottom would cover the message that comes up there.
+  const css = `${await dressed({ css: '' }, OWN)}.nav,.toast,.scrim{position:static!important}`;
+  const words = (html: string) => html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).sort();
+  for (let i = 0; i < PARTS.length; i += 4) {
+    const html = PARTS.slice(i, i + 4).map(([, , part]) => tidyHtml(part, new Map())).join('');
+    const { seen, problems } = await drawScreens([{ id: 'home', html: `<main class="page">${html}</main>` }], css, new AbortController().signal);
+    assert.deepEqual(problems, []);
+    assert.deepEqual(words(seen[0]!), words(drawn(html)));
+  }
+});
+
+test('a value that the kit and the house style both name is the same kind of thing in both', async () => {
+  const values = (css: string) => new Map([...css.matchAll(/^\s*--([\w-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, /^(?:#|rgb|oklch|color|var\(--(?:ink|sheet|board))/.test(m[2]!) ? 'color' : 'other'] as const));
+  const read = (path: string) => readFile(join(import.meta.dirname, '../template', path), 'utf8');
+  const kit = values(await read('src/kit/theme.css')), own = values(await read('DESIGN.md'));
+  assert.ok(kit.size > 5 && own.size > 5);
+  assert.deepEqual([...own].filter(([name, kind]) => kit.has(name) && kit.get(name) !== kind).map(([name]) => name), [], 'an app has both, and the house value wins');
+});
+
+test('a design whose own rules take the edge off a field is sent back, by day and by night', async () => {
+  const form = (id: string) => [{ id, html: '<main class="page"><h1>Add a book</h1><label class="field x-form">Title<input class="x-in" placeholder="Moss"></label></main>' }];
+  const flaws = async (css: string) => (await drawScreens(form('add'), await dressed({ css }, OWN), AbortSignal.timeout(60_000))).flaws!.join('\n');
+  assert.equal(await flaws(''), '');
+  for (const css of ['.x-in.x-in.x-in{border:0}', '.x-form input.x-in.x-in{border-color:#eee}']) assert.match(await flaws(css), /The edge of input .*is too pale/, css);
+  assert.match(await flaws('.x-in.x-in.x-in{border-color:#777}@media(prefers-color-scheme:dark){.x-in.x-in.x-in{border-color:#eee}}'), /By night.*too pale/);
 });

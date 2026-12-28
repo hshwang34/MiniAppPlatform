@@ -6,18 +6,28 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Gateway
+import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.assistant.AssistantDoor
 import dev.miniapp.platform.assistant.PhoneAssistant
+import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.PlatformDatabase
+import dev.miniapp.platform.connections.PlatformAsker
+import dev.miniapp.platform.install.Remover
+import dev.miniapp.platform.notify.AppNotifier
 
 /** Lets screen tests prepare and check the same gateway that the running app uses. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface TestAccess {
     fun gateway(): Gateway
+    fun installer(): Installer
     fun door(): AssistantDoor
     fun phoneAssistant(): PhoneAssistant
     fun database(): PlatformDatabase
     fun readyApps(): ReadyApps
     fun trials(): Trials
+    fun remover(): Remover
+    fun pictures(): LastScreens
+    fun asker(): PlatformAsker
+    fun notifier(): AppNotifier
 }

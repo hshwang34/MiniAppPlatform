@@ -156,8 +156,14 @@ test('every limit and a stop end the run with the right reason', async (t) => {
   assert.equal((await play(turns.agent, await job(t, { limits: { turns: 2, costUsd: 1 } }))).last.reason, 'turns');
   assert.equal(turns.sent.length, 2);
   const budget = start(many());
-  assert.equal((await play(budget.agent, await job(t, { budget: new Budget(0.05) }))).last.reason, 'cost');
+  assert.equal((await play(budget.agent, await job(t, { budget: new Budget(0.01) }))).last.reason, 'cost');
   assert.equal(budget.sent.length, 0, 'a request that could pass the limit is never sent');
+  // Enough for shorter replies only. They may go out, and all of them together stay within the limit.
+  const little = new Budget(0.05);
+  const short = start(many());
+  assert.equal((await play(short.agent, await job(t, { budget: little }))).last.reason, 'cost');
+  assert.ok(short.sent.length > 0, 'shorter replies go on');
+  assert.ok(little.spentUsd > 0 && little.spentUsd <= little.limitUsd, `spent ${little.spentUsd} of ${little.limitUsd}`);
   assert.equal((await play(start(many()).agent, await job(t, { limits: { turns: 20, costUsd: 0.000001 } }))).last.reason, 'cost');
 
   const stop = new AbortController();
@@ -253,7 +259,7 @@ for (const [model, service] of Object.entries(SERVICES)) {
       return new Response(service.reply(bodies.length, steps[bodies.length - 1]), { headers: { 'content-type': 'text/event-stream' } });
     });
     let built = '';
-    const report = await runBuilder({
+    const report = await runBuilder({ guard: null,
       request: 'A list', agent: new PiAgent(new Ai(new Map([[model.split('/')[0]!, 'sk-k']]))), model, instructions: 'x', start: await template(),
       checker: { async check(source) {
         built = source.get('src/App.tsx')!.toString();
@@ -283,7 +289,7 @@ test('a whole run makes an app with Pi that passes every real check', async () =
     DONE,
   ]);
   const accepted: string[] = [];
-  const report = await runBuilder({
+  const report = await runBuilder({ guard: null,
     request: 'A list of books', agent: app.agent, model: 'one/m', instructions: 'x', start: await template(),
     checker: new AppChecker({ identity: { id: 'dev.miniapp.made.test', versionCode: 1 } }),
     accept: async (made) => void accepted.push(...made.source.keys()),

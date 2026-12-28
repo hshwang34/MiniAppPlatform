@@ -1,0 +1,19 @@
+{
+  "scenarios": [
+    { "name": "Your place shows the days ahead", "data": "examples", "steps": [
+      { "do": "expectText", "text": "Potsdam, Brandenburg, Germany" }, { "do": "expectText", "text": "Rain, 14 to 19 degrees" },
+      { "do": "expectText", "text": "Weather data by Open-Meteo.com" }
+    ] },
+    { "name": "You can search a place and keep it", "data": "empty", "steps": [
+      { "do": "expectText", "text": "Search the place where you run." },
+      { "do": "type", "label": "Town or place", "text": "Berlin" }, { "do": "tap", "role": "button", "name": "Search" },
+      { "do": "tap", "role": "button", "name": "Berlin, State of Berlin, Germany" },
+      { "do": "expectText", "text": "Partly cloudy, 14 to 23 degrees" }, { "do": "reload" },
+      { "do": "expectText", "text": "Berlin, State of Berlin, Germany" }, { "do": "expectText", "text": "Partly cloudy, 14 to 23 degrees" }
+    ] },
+    { "name": "You can be reminded in the morning", "data": "examples", "steps": [
+      { "do": "tap", "role": "button", "name": "Remind me" }, { "do": "expectText", "text": "around 7" },
+      { "do": "expectNotification", "text": "Time for a run", "at": "07:00", "repeat": "daily" }
+    ] }
+  ]
+}

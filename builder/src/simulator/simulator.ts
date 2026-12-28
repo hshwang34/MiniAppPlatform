@@ -1,3 +1,7 @@
+import { refusal, Unchecked, UNCHECKED, type Guard } from '../safety/guard.ts';
+import type { StudioEvent } from '../service/contract.ts';
+import { wordsParts } from '../safety/material.ts';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -8,6 +12,8 @@ import type { Ai, Choice } from '../ai/ai.ts';
 import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
 import { TODAY } from '../check.ts';
+import type { Question as Asking } from '../catalog.ts';
+import { instructions } from '../kit.ts';
 import type { AppDescription } from '../manifest.ts';
 import { MockupChat, type Offering, type Preview } from '../mockup/chat.ts';
 import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
@@ -38,6 +44,8 @@ export interface Entry {
   /** Names of the same photos, once they can be seen. */
   pictures?: string[];
   problem?: boolean;
+  /** Turned away by the safety check. */
+  declined?: true;
   steps?: string[];
   /** Until something could be seen, and until it was done. */
   firstSeconds?: number;
@@ -65,6 +73,8 @@ export interface State {
   saying?: string;
   current?: string;
   built: { number: number; name: string }[];
+  /** What the platform asks the person for one of the finished apps. The app itself draws none of it. */
+  asking?: Asking & { number: number };
   log: Entry[];
   usd: number;
 }
@@ -82,7 +92,12 @@ export interface SimulatorOptions {
   port?: number;
   appPort?: number;
   log?: (message: string) => void;
+  /** The same safety check as in the product. */
+  guard: Guard | null;
 }
+
+/** Turned away by the safety check, in the words the person reads. */
+class Declined extends Error {}
 
 const TEMPLATE = join(import.meta.dirname, '../../template');
 const TOKENS = join(import.meta.dirname, '../../../docs/design/tokens.css');
@@ -104,6 +119,7 @@ const bodies = {
   '/models': z.strictObject({ draft: z.string().max(200).optional(), build: z.string().max(200).optional() }),
   '/note': z.strictObject({ text: z.string().trim().min(1).max(4000), ...at }),
   '/open': z.strictObject({ number: z.int().positive(), data: z.enum(['keep', 'examples', 'empty']) }),
+  '/access': z.strictObject({ number: z.int().positive(), answer: z.enum(['allow', 'not_now']), operations: z.array(z.string().max(60)).max(20).optional() }),
   '/bridge': z.strictObject({ number: z.int().positive(), text: z.string().max(300_000) }),
 };
 
@@ -159,8 +175,12 @@ export async function startSimulator(options: SimulatorOptions) {
     versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({ id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
     early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })), ...(offering ? { offering } : {}), ...(saying ? { saying } : {}),
     ...(chat.current ? { current: chat.current.id } : {}),
-    built, log, usd: chat.spentUsd + buildUsd,
+    ...asking(), built, log, usd: chat.spentUsd + buildUsd,
   });
+  const asking = () => {
+    const [number, one] = [...open].findLast(([, { gateway }]) => gateway.outside.question) ?? [];
+    return number && one ? { asking: { number, ...one.gateway.outside.question! } } : {};
+  };
   const tell = () => {
     const text = `data: ${JSON.stringify(state())}\n\n`;
     for (const listener of listeners) listener.write(text);
@@ -185,6 +205,8 @@ export async function startSimulator(options: SimulatorOptions) {
     const stop = new AbortController(), since = Date.now();
     drawing = { since, stop };
     const mine: Entry = { who: 'you', text, ...(about ? { about } : {}), ...(photos.length ? { photos: photos.length } : {}) };
+    // The conversation as Studio keeps it, so that the check judges the same thing here.
+    const before = log.map((e, id): StudioEvent => ({ id, at: '', step: 'designing', ...(e.declined ? { type: 'stopped', reason: 'declined', text: e.text, stillWorks: null } : { type: 'said', from: e.who === 'you' ? 'person' : 'agent', text: e.text }) }));
     log.push(mine);
     tell();
     const seconds = () => Math.round((Date.now() - since) / 100) / 10;
@@ -200,6 +222,12 @@ export async function startSimulator(options: SimulatorOptions) {
           return name;
         }));
         tell();
+      }
+      if (options.guard && !wantsBuild) {
+        const { verdict, costUsd } = await options.guard.look('words', wordsParts(before, text, clean.map((p) => p.jpeg)), stop.signal);
+        buildUsd += costUsd;
+        const no = refusal(verdict);
+        if (no) throw new Declined(no);
       }
       const round = await chat.say({ text: text || (clean.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
@@ -224,8 +252,10 @@ export async function startSimulator(options: SimulatorOptions) {
       // The designer checks first, but the person can always build, even when the designer can't be reached.
       if (wantsBuild && ['limit', 'failed'].includes(round.outcome)) entry.ready = { version: chat.current!.id };
     } catch (error) {
-      if (!(error instanceof BadPhoto)) failed(error);
-      entry = { who: 'ai', text: error instanceof BadPhoto ? error.message : 'Something went wrong. Nothing was changed.', problem: true };
+      const told = error instanceof BadPhoto || error instanceof Declined ? error.message : error instanceof Unchecked ? UNCHECKED : stop.signal.aborted ? 'Stopped. Nothing was changed.' : undefined;
+      if (error instanceof Unchecked) buildUsd += error.costUsd;
+      if (!told) failed(error);
+      entry = { who: 'ai', text: told ? told : 'Something went wrong. Nothing was changed.', problem: true, ...(error instanceof Declined ? { declined: true as const } : {}) };
     }
     log.push(entry);
     drawing = undefined;
@@ -245,8 +275,8 @@ export async function startSimulator(options: SimulatorOptions) {
       const report = await runBuilder({
         request: requestText({ said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout }, !!latest),
         plan: approved.plan,
-        agent, model: buildModel, instructions: await readFile(join(TEMPLATE, 'AGENT.md'), 'utf8'),
-        start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), hasEarlier: !!latest,
+        agent, model: buildModel, instructions: await instructions('AGENT.md'),
+        start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), guard: options.guard, hasEarlier: !!latest,
         signal: stop.signal, keepIn: file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
         onProgress: (text) => { if (entry.steps!.at(-1) !== text) { entry.steps!.push(text); tell(); } },
         accept: async (checked) => {
@@ -309,7 +339,9 @@ export async function startSimulator(options: SimulatorOptions) {
       const before = open.get(number) ?? open.get(number - 1);
       if (data !== 'keep' || !open.has(number)) {
         const version = await versions.read(app, number).catch(() => { throw new Refused(400, 'There is no such app.'); });
+        // Blocks answer with made-up data here too. Only the clock and the person's answers are real.
         const gateway = new FakeGateway(version.manifest);
+        gateway.outside.onQuestion = tell;
         const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
         // A new version opens with what was saved in the one before, as on the phone.
         if (data === 'keep' && before) for (const r of before.gateway.all().reverse()) gateway.seed(r.type, [r.data], () => r.createdAt);
@@ -318,18 +350,41 @@ export async function startSimulator(options: SimulatorOptions) {
         open.set(number, { gateway });
       }
       const app_ = open.get(number)!;
-      if (app_.session) app_.session.closed = true;
+      if (app_.session) {
+        app_.session.reload();
+        app_.session.closed = true;
+      }
       app_.session = app_.gateway.openScreen();
+      app_.session.push = (text) => { for (const listener of listeners) listener.write(`event: push\ndata: ${JSON.stringify({ number, text })}\n\n`); };
       return { url: appUrl(number) };
+    },
+    '/access': ({ number, answer, operations }) => {
+      const outside = open.get(number)?.gateway.outside;
+      if (!outside?.question) throw new Refused(400, 'Nothing is asked here any more.');
+      outside.person(answer, operations);
+      return {};
     },
     '/bridge': ({ number, text }) => ({ reply: open.get(number)?.session?.receive(text) ?? null }),
   };
 
+  const key = randomBytes(24).toString('base64url');
+  const same = (given: string, wanted: string) => given.length === wanted.length && timingSafeEqual(Buffer.from(given), Buffer.from(wanted));
+  // Cookies are not kept apart by port, so the name is.
+  const cookie = () => `simulator-${port(pages)}`;
+  const NO_KEY = 'Open the address that the simulator printed when it started. It holds a key, so that nothing else on this computer can use it.';
   const PAGE = { '/': 'page.html', '/page.css': 'page.css', '/page.js': 'page.js' } as Record<string, string>;
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', origin());
     // Another site can reach this port too. Its requests name another host, or come from another origin.
     if (request.headers.host !== new URL(origin()).host) throw new Refused(403, 'Not from here.');
+    // Any program on this computer can reach this port, and what is said here is paid for. So nothing is shown or
+    // done without the key of the address that was printed. It becomes a cookie, and leaves the address bar.
+    if (request.method === 'GET' && url.pathname === '/' && url.searchParams.has('key')) {
+      if (!same(url.searchParams.get('key')!, key)) throw new Refused(403, NO_KEY);
+      response.writeHead(303, { Location: '/', 'Set-Cookie': `${cookie()}=${key}; HttpOnly; SameSite=Strict; Path=/`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return void response.end();
+    }
+    if (!(request.headers.cookie ?? '').split(/; */).some((part) => part.startsWith(`${cookie()}=`) && same(part.slice(cookie().length + 1), key))) throw new Refused(403, NO_KEY);
     const send = (status: number, body: string | Buffer, type: string, headers: Record<string, string> = {}) => {
       response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...headers });
       response.end(body);
@@ -417,6 +472,10 @@ export async function startSimulator(options: SimulatorOptions) {
 
   return {
     url: origin(), appUrl,
+    /** The address to open. Only this one lets a browser in. */
+    entry: `${origin()}/?key=${key}`,
+    /** For code on this computer that asks without a browser, such as a test. */
+    cookie: `${cookie()}=${key}`,
     async close() {
       drawing?.stop.abort();
       building?.stop.abort();

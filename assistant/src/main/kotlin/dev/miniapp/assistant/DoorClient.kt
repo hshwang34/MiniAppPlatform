@@ -13,7 +13,6 @@ import dev.miniapp.assistant.door.DoorTools
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
 import dev.miniapp.assistant.door.IPhoneEvents
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.assistant.door.PhoneEvent
 import dev.miniapp.assistant.door.PhoneState
 import java.util.UUID
@@ -29,7 +28,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The door to the platform app. */
+/** The door from the online process to the mini-apps. */
 class DoorClient(private val context: Context) : PhoneDoor {
     private val door = MutableStateFlow<IAssistantDoor?>(null)
     private val asking = ConcurrentHashMap.newKeySet<CompletableDeferred<DoorResult>>()
@@ -60,7 +59,7 @@ class DoorClient(private val context: Context) : PhoneDoor {
     }
 
     private fun bind() {
-        val intent = Intent().setClassName(Door.PLATFORM_PACKAGE, Door.SERVICE_CLASS)
+        val intent = Intent().setClassName(Door.PACKAGE, Door.SERVICE_CLASS)
         bound = true
         val found = try {
             context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
@@ -83,20 +82,16 @@ class DoorClient(private val context: Context) : PhoneDoor {
     }
 
     private suspend fun <T> ask(block: (IAssistantDoor) -> T): T {
-        if (OtherApp.find(context, Door.PLATFORM_PACKAGE) == OtherApp.OTHER_SIGNER) {
-            throw DoorClosed(DoorClosed.Why.OTHER_SIGNER)
-        }
-        if (!bound) throw DoorClosed(DoorClosed.Why.MISSING)
+        if (!bound) throw DoorClosed(DoorClosed.Why.NO_ANSWER)
         val open = withTimeoutOrNull(OPEN_MILLIS) { door.filterNotNull().first() }
-            ?: throw DoorClosed(DoorClosed.Why.MISSING)
+            ?: throw DoorClosed(DoorClosed.Why.NO_ANSWER)
         return withContext(Dispatchers.IO) {
             try {
-                if (open.version() != Door.VERSION) throw DoorClosed(DoorClosed.Why.OUTDATED)
                 block(open)
             } catch (e: RemoteException) {
                 throw DoorClosed(DoorClosed.Why.STOPPED, e)
             } catch (e: SecurityException) {
-                throw DoorClosed(DoorClosed.Why.MISSING, e)
+                throw DoorClosed(DoorClosed.Why.NO_ANSWER, e)
             }
         }
     }

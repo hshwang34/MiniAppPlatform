@@ -1,0 +1,19 @@
+{
+  "block": "health", "operation": "weight",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "days": [
+      { "day": "$today-6", "kg": 72.4 }, { "day": "$today-4", "kg": 72.1 }, { "day": "$today-3", "kg": 72.3 }, { "day": "$today-1", "kg": 71.8 }, { "day": "$today", "kg": 71.9 }
+    ] } },
+    "empty": { "data": { "days": [] } },
+    "offline": { "data": { "days": [
+      { "day": "$today-6", "kg": 72.4 }, { "day": "$today-4", "kg": 72.1 }, { "day": "$today-3", "kg": 72.3 }, { "day": "$today-1", "kg": 71.8 }, { "day": "$today", "kg": 71.9 }
+    ] } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "days": [
+      { "day": "$today-2", "kg": 699.999 }, { "day": "$today-1", "kg": 1 }, { "day": "$today", "kg": 700 }
+    ] } }
+  }
+}

@@ -50,14 +50,28 @@ test('money is set aside before a request leaves', async () => {
   const budget = new Budget(0.2);
   assert.equal((await ask(ai.sender(budget), model)).stopReason, 'stop');
   assert.ok(budget.spentUsd > 0 && budget.spentUsd < 0.001, 'the real cost replaces what was set aside');
-  const tight = new Budget(0.1);
+  const tight = new Budget(0.04);
   const refused = await ask(ai.sender(tight), model);
   assert.equal(refused.stopReason, 'error');
   assert.ok(tight.refused);
   assert.equal(faux.state.callCount, 1);
-  const longer = new Budget(0.2); // Enough for a reply of the usual length, but not for twice that.
+  const longer = new Budget(0.08); // Enough for the shortest usual reply, but not for twice that.
   assert.equal((await ask(ai.sender(longer, { maxReply: 2 * MAX_REPLY }), model)).stopReason, 'error');
   assert.ok(longer.refused, 'a longer reply sets more aside');
+});
+
+test('a reply gets shorter before the money is called used up', async () => {
+  const faux = fauxProvider({ models: [{ id: 'm', maxTokens: 64_000, input: ['text', 'image'], cost: { input: 1, output: 10, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const ai = new Ai(new Map([['faux', 'k']]), [faux.provider]);
+  const allowed: number[] = [];
+  const answer = (_: unknown, options: { maxTokens?: number } | undefined) => { allowed.push(options!.maxTokens!); return fauxAssistantMessage('Hi'); };
+  faux.setResponses([answer, answer] as never);
+  const budget = new Budget(0.1);
+  assert.equal((await ask(ai.sender(budget), faux.getModel())).stopReason, 'stop');
+  assert.ok(allowed[0]! >= MAX_REPLY / 4 && allowed[0]! < MAX_REPLY, `a shorter one: ${allowed[0]}`);
+  assert.ok(allowed[0]! * 10 * 1.1 / 1e6 <= 0.1, 'and it still fits the limit');
+  await ask(ai.sender(new Budget(5)), faux.getModel());
+  assert.equal(allowed[1], MAX_REPLY, 'with enough money it has its full length');
 });
 
 test('a request without a limit for its reply never leaves', async (t) => {

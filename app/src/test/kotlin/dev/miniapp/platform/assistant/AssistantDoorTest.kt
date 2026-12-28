@@ -13,7 +13,9 @@ import dev.miniapp.core.asNotice
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.core.Store
 import dev.miniapp.core.ToolCall
+import dev.miniapp.core.Transaction
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
@@ -34,7 +36,16 @@ import org.junit.Test
 
 class AssistantDoorTest {
     private val signer = TestSigner()
-    private val store = InMemoryStore()
+    private val memory = InMemoryStore()
+
+    /** Runs once, right before the next transaction decides anything. */
+    private var justBefore: (suspend () -> Unit)? = null
+    private val store = object : Store by memory {
+        override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+            justBefore?.also { justBefore = null }?.invoke()
+            return memory.transaction(block)
+        }
+    }
     private val clock = FakeClock()
 
     private class TestCaller(override var alive: Boolean = true) : Caller {
@@ -172,7 +183,7 @@ class AssistantDoorTest {
     fun `the assistant's side offers only these`() {
         val methods = IAssistantDoor::class.java.declaredMethods.map { it.name }.toSet()
         val phone = setOf("phoneState", "newPhoneConversation", "askPhone", "stopAsking")
-        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast", "undoShown") + phone, methods)
+        assertEquals(setOf("listApps", "listTools", "callTool", "undoLast", "undoShown") + phone, methods)
     }
 
     @Test
@@ -429,6 +440,88 @@ class AssistantDoorTest {
         val app = platform.install("Notes", read = true)
         platform.toolCode = { JsonObject(mapOf("x" to JsonPrimitive("x".repeat(Door.MAX_TEXT)))) }
         assertEquals("RESULT_TOO_LONG", platform.call(app.appId, "read")!!.code)
+    }
+
+    // Private apps
+
+    /** As when the app read health data, or was changed by an assistant that had. */
+    private suspend fun mark(app: InstalledApp) =
+        store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = setOf("health.sleep"))) }
+
+    @Test
+    fun `an app that holds private data is not there for this door, whatever its switches say`() = runTest {
+        val platform = Platform()
+        val notes = platform.install("Notes", read = true, change = true)
+        val diary = platform.install("Sleep diary", read = true, change = true)
+        mark(diary)
+        val apps = platform.door.apps()
+        assertEquals(listOf(notes.appId), apps.apps.map { it.appId })
+        // Not counted among those it may not use either.
+        assertEquals(0, apps.others)
+        assertFalse("Sleep" in Door.json.encodeToString(apps))
+        assertEquals(emptyList<String>(), platform.toolNames(diary))
+        // Not read and not changed, and the answer is the one for an app that was never installed.
+        val never = platform.call("0".repeat(32), "find-note")!!
+        for (answer in listOf(platform.call(diary.appId, "find-note")!!, platform.add(diary, "tea"))) {
+            assertEquals(never, answer)
+            assertEquals("NO_SUCH_APP", answer.code)
+        }
+        assertEquals(0, store.read { it.recordUsage(diary.appId) }.count)
+        assertTrue(platform.notices.isEmpty())
+    }
+
+    @Test
+    fun `this door undoes nothing in an app that got hidden since, and says nothing about it`() = runTest {
+        val platform = Platform()
+        val diary = platform.install("Sleep diary", read = true, change = true)
+        platform.add(diary, "tea", request = "request-1")
+        mark(diary)
+        for (answer in listOf(platform.undo("request-2"), platform.undoShown("request-1"))) {
+            assertEquals(DoorStatus.REFUSED, answer.status)
+            assertNull(answer.changed)
+            assertFalse("Sleep" in Door.json.encodeToString(answer))
+            assertFalse("tea" in Door.json.encodeToString(answer))
+        }
+        assertEquals(1, store.read { it.recordUsage(diary.appId) }.count)
+        assertTrue(platform.undone.isEmpty())
+    }
+
+    @Test
+    fun `an app that gets hidden at the last moment before an undo is not undone or named`() = runTest {
+        for (shown in listOf(false, true)) {
+            val platform = Platform()
+            val name = if (shown) "Night diary" else "Sleep diary"
+            val diary = platform.install(name, read = true, change = true)
+            val request = "request-${diary.appId}"
+            platform.add(diary, "tea", request = request)
+            val records = store.read { it.recordUsage(diary.appId) }.count
+            // Whatever the door looked at before is over. The mark arrives just before the undo's own transaction.
+            justBefore = { memory.transaction { it.putFacts(diary.appId, it.facts(diary.appId).copy(privateKinds = setOf("health.sleep"))) } }
+            val answer = if (shown) platform.undoShown(request) else platform.undo("request-later")
+            assertNull(justBefore)
+            assertEquals(DoorStatus.REFUSED, answer.status)
+            assertNull(answer.changed)
+            assertEquals("There is nothing from the last day that the assistant can undo. Older changes are in Activity.", answer.message)
+            assertFalse("diary" in Door.json.encodeToString(answer))
+            assertFalse("tea" in Door.json.encodeToString(answer))
+            assertEquals(records, store.read { it.recordUsage(diary.appId) }.count)
+            assertTrue(platform.undone.isEmpty())
+            // The person still can, in Activity.
+            assertEquals(1, platform.gateway.undoRequest(request).size)
+        }
+    }
+
+    @Test
+    fun `what a tool read is kept back when the app got hidden while it ran`() = runTest {
+        val platform = Platform()
+        val diary = platform.install("Sleep diary", read = true)
+        platform.toolCode = {
+            mark(diary)
+            JsonObject(mapOf("night" to JsonPrimitive("7 hours")))
+        }
+        val answer = platform.call(diary.appId, "read")!!
+        assertEquals("NO_SUCH_APP", answer.code)
+        assertFalse("7 hours" in Door.json.encodeToString(answer))
     }
 
     companion object {

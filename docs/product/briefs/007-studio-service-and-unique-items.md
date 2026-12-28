@@ -1,6 +1,6 @@
 # 007: The service behind Studio, layouts, photos, and one item per value
 
-**Status:** built, waiting for product answers · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** built and used with real Claude in the emulator, waiting for product answers · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 ## Problem
 The builder could only be used from the command line. Studio needs to start an app, show choices and a preview, and carry on after a lost connection. Apps such as a mood diary also need a promise that a day has one entry, whoever saves it.
@@ -24,9 +24,9 @@ People who make a mini-app from their phone, and people who add to their apps by
 - [x] The unique rule holds for screens, tools, waiting changes and undo.
 - [x] An assistant without read access can't find out whether a value is taken. The person is told on the approval.
 - [x] A person can delete a project with its photos.
-- [ ] The approval screen with a taken value, in the emulator. Its test is written and compiles, but has not run.
-- [ ] A real AI model makes an app. Everything so far used prepared answers and cost nothing.
-- [ ] The whole flow from Studio on a phone.
+- [ ] The approval screen with a taken value, in the emulator. *Its test is `ScreenTest.aValueThatIsTakenCanOnlyBeClosed`. No record names a run of it. Since D-036 the assistant's changes save at once, so few people would still see this screen.*
+- [x] A real AI model makes an app. *Record: [013](013-one-real-app.md), tried by hand on 2026-12-24 with real Claude.*
+- [ ] The whole flow from Studio on a phone. *It works in the emulator ([013](013-one-real-app.md)). No real phone has been tried.*
 
 ## Out of scope
 Photos inside a finished app, more than one build at a time, and building anywhere but on the person's own computer.

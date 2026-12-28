@@ -45,6 +45,9 @@ class ProjectSyncTest {
     /** The scripted builder with a connection that can fail in chosen ways. */
     private class Builder(val real: ScriptedBuilder) : BuilderConnection by real {
         var losesReplies = 0
+
+        /** Answers that it is there, and fails at everything it is asked to do. */
+        var broken = false
         var unreachable = false
         var repeats = false
         var skips = 0
@@ -61,6 +64,7 @@ class ProjectSyncTest {
 
         private suspend fun answer(call: suspend () -> Accepted): Accepted {
             if (unreachable) throw BuilderProblem.Unreachable("Test")
+            if (broken) throw BuilderProblem.Unreachable("The builder answered with status 500")
             val accepted = call()
             if (losesReplies-- > 0) throw BuilderProblem.Unreachable("The reply was lost")
             return accepted
@@ -195,10 +199,40 @@ class ProjectSyncTest {
     }
 
     @Test
-    fun `what was sent still goes out after leaving`() = test {
+    fun `what was sent still goes out after leaving, and what comes back is kept`() = test {
         act(Action.Say("My year"))
-        ProjectSync(store, builder, key).sendRest()
+        ProjectSync(store, builder, key).followRest()
         assertEquals(1, builder.real.projects().size)
+        val project = store.read(key)
+        assertTrue(project.outbox.isEmpty())
+        assertTrue("the list can say what the app waits for", Conversation(project).open != null)
+        assertComplete()
+    }
+
+    @Test
+    fun `a message that a builder with an error of its own can't take comes back`() = test {
+        builder.broken = true
+        act(Action.Say("My year"))
+        whileSyncing { sync ->
+            sync.notice.first { it == Notice.NOT_TAKEN }
+            assertEquals(Link.FINE, sync.link.value)
+        }
+        val project = store.read(key)
+        assertTrue(project.outbox.isEmpty())
+        assertEquals("My year", (project.returned?.text ?: project.draft.text))
+        assertEquals(4, builder.started.size)
+    }
+
+    @Test
+    fun `a message stays in line while the builder can't be reached at all`() = test {
+        builder.unreachable = true
+        builder.agent = null
+        act(Action.Say("My year"))
+        whileSyncing { sync ->
+            sync.link.first { it == Link.LOST }
+            repeat(8) { sync.retryNow(); kotlinx.coroutines.yield() }
+            assertEquals(1, store.read(key).outbox.size)
+        }
     }
 
     @Test

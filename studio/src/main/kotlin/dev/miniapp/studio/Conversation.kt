@@ -46,6 +46,18 @@ internal class Conversation(project: Project) {
     /** One line about what is happening now, or null when it is the person's turn. */
     val working: String?
 
+    /**
+     * What the builder reported and has left behind in the work that is going on, oldest first. Only what it really
+     * said. [working] is what it does now.
+     */
+    val finished: List<String>
+
+    /** True while an app is being built, which takes minutes. */
+    val isBuilding: Boolean
+
+    /** When the person asked for the build that is going on, or null if this phone doesn't know. */
+    val buildStarted: Long?
+
     /** True while the builder works and can be stopped. Signing can't be. */
     val canStop: Boolean
     val canWrite: Boolean
@@ -120,6 +132,10 @@ internal class Conversation(project: Project) {
             busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: if (last.step == Step.DESIGNING) "Thinking" else "Working"
             else -> null
         }
+        isBuilding = working != null && last?.step == Step.BUILDING
+        // The last one is not behind it yet. While something is being sent or stopped, nothing says that it is.
+        finished = if (working == null) emptyList() else project.steps.dropLast(1).map { plainLine(it, 300) }
+        buildStarted = project.buildStarted.takeIf { isBuilding }
         canStop = busy && waiting.isEmpty() && last.step != Step.APPROVED
         canWrite = !project.gone && working == null
         showsDraft = drafts.isNotEmpty() && last?.step in drawnSteps
@@ -152,18 +168,32 @@ internal class Conversation(project: Project) {
 private fun About.inWords(drafts: List<BuilderEvent.Draft>): String? {
     val at = drafts.indexOfFirst { it.version == version }
     if (at < 0) return null
-    val older = if (at < drafts.lastIndex) "version ${at + 1}" else null
+    val older = if (at < drafts.lastIndex) "drawing ${at + 1}" else null
     val title = drafts[at].screens.find { it.id == screen }?.let { plainLine(it.title) }
     val place = if (part == null) null else if (title == null) "a part" else "a part of $title"
     return listOfNotNull(place, older).takeIf { it.isNotEmpty() }?.joinToString(" in ", "About ")
 }
 
 /**
- * The installed app's checked name, or else the person's own first words. The builder's name for a draft is not
- * used, because this stands where the platform speaks.
+ * The one name of a chat, in its top bar and in the list of chats: the installed app's checked name, or else the name
+ * the app was given in its newest check before a build, preview or finished version, or else the person's own first
+ * words. A name for a drawing alone is not used, because the designer may still change it with every answer.
  */
 internal val Project.title: String
-    get() = installed?.name ?: plainLine(firstWords.ifEmpty { draft.text }, 40).ifEmpty { "New app" }
+    get() = installed?.name ?: named ?: plainLine(firstWords.ifEmpty { draft.text }, MAX_TITLE).ifEmpty { "New app" }
+
+private val Project.named: String?
+    get() = events.asReversed().firstNotNullOfOrNull {
+        when (it) {
+            is BuilderEvent.Proposal -> it.name
+            is BuilderEvent.Preview -> it.name
+            is BuilderEvent.Ready -> it.name
+            else -> null
+        }
+    }?.let { plainLine(it, MAX_TITLE) }?.takeIf(String::isNotBlank)
+
+/** A title is one line, here and in the list. */
+private const val MAX_TITLE = 40
 
 /** One line for the Library: what this project is waiting for. */
 internal val Project.status: String
@@ -174,19 +204,29 @@ internal val Project.status: String
             gone -> "No longer on your computer"
             serverId == null && outbox.isEmpty() -> "Not sent yet"
             now.open is BuilderEvent.Layouts -> if (now.open.step == Step.DESIGNING) "Pick an idea" else "Pick a layout"
+            now.open is BuilderEvent.Similar -> "Found an app like yours"
             now.open is BuilderEvent.Proposal -> "Ready to build when you are"
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
-            now.canFinish -> "Version ${now.drafts.size} is drawn"
-            last is BuilderEvent.Ready && installed?.version != last.version -> "Ready to install"
+            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet" else "Installed. Drawing ${now.drafts.size} isn't built yet"
+            // The same words as the card in the chat, which offers nothing to install either.
+            last is BuilderEvent.Ready && installed?.version != last.version -> if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED
             else -> "In progress"
         }
     }
 
-private const val INSTALLED = "Installed. Open to change it"
+private const val INSTALLED = "Installed"
+private const val ALREADY_THERE = "Already on this phone"
 
-/** The newest version is on the phone, and nothing waits for the person. */
-internal val Project.isFinished get() = status == INSTALLED
+/** The newest version is on the phone, or one that keeps it from being installed, and nothing waits for the person. */
+internal val Project.isFinished get() = status.let { it == INSTALLED || it == ALREADY_THERE }
+
+/**
+ * True while there is something to go on with: it is still drawn or built, it waits for an answer or an install, or
+ * words for it are written and not sent. Someone who asks for Make again finds such a chat as they left it. After
+ * that, they find the start.
+ */
+internal val Project.isUnderWay get() = !gone && (!isFinished || !draft.isEmpty)

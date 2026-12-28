@@ -1,0 +1,15 @@
+{
+  "tagline": "Rain diary",
+  "card": {
+    "purpose": "See how much it rained on each day",
+    "action": "Mark a day as dry, light rain or heavy rain",
+    "keeps": "Each day with its amount of rain and a note",
+    "words": ["rain log", "weather diary", "rainfall", "rainy days", "how wet was it", "weather", "year in rain", "precipitation"]
+  },
+  "wish": "A year of days that shows how much it rained on each one",
+  "asks": [
+    { "ask": "Tell Rain year it rained hard today", "tool": "rain.add" },
+    { "ask": "Did it rain yesterday in Rain year?", "tool": "rain.find" },
+    { "ask": "Change Monday to heavy rain in Rain year", "tool": "rain.change" }
+  ]
+}

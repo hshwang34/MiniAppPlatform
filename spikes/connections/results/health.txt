@@ -1,0 +1,55 @@
+== Before anything is written: what does a reader without access get?
+install health         Success
+health: act=read INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+health: RESULT health steps refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_STEPS to read record type class android.health.connect.datatypes.StepsRecord
+health: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_SLEEP to read record type class android.health.connect.datatypes.SleepSessionRecord
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+== Made-up values are written by another app
+install healthseed     Success
+healthseed: RESULT seeded 3 records
+== Still not allowed
+health: act=read INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+health: RESULT health steps refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_STEPS to read record type class android.health.connect.datatypes.StepsRecord
+health: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_SLEEP to read record type class android.health.connect.datatypes.SleepSessionRecord
+== Control: a reader that does not declare the screen explaining its use asks
+install healthbare     Success
+  (nothing on screen matches "Allow all")
+healthbare: act=ask INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+healthbare: RESULT asked 3 permissions, answers [-1, -1, -1] (0 is granted)
+healthbare: RESULT health steps refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_STEPS to read record type class android.health.connect.datatypes.StepsRecord
+healthbare: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+healthbare: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_SLEEP to read record type class android.health.connect.datatypes.SleepSessionRecord
+== The reader asks. Health Connect's own screen opens
+on top: com.google.android.healthconnect.controller/com.android.healthconnect.controller.permissions.request.PermissionsActivity
+health: act=ask INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+health: RESULT asked 3 permissions, answers [0, 0, 0] (0 is granted)
+health: RESULT health steps read 2 [4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed]
+health: RESULT health sleep read 2 [420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed]
+health: RESULT health heart read 2 [61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed]
+== Reading eight seconds after the person went to the home screen
+health: act=later INTERNET=denied READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=granted
+health: reading while this screen is not in front
+health: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller does not have permission to read data for the following (recordType: class android.health.connect.datatypes.SleepSessionRecord) from other application
+health: RESULT health steps refused: code 5 java.lang.SecurityException: Caller does not have permission to read data for the following (recordType: class android.health.connect.datatypes.StepsRecord) from other applications.
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+== Heart rate alone is withdrawn
+health: act=read INTERNET=denied READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=denied
+health: RESULT health steps read 2 [4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed]
+health: RESULT health sleep read 2 [420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed]
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+== Everything is withdrawn
+health: act=read INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+health: RESULT health steps refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_STEPS to read record type class android.health.connect.datatypes.StepsRecord
+health: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_SLEEP to read record type class android.health.connect.datatypes.SleepSessionRecord
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+== Does asking again show the screen again?
+  (nothing on screen matches "Cancel")
+health: act=ask INTERNET=denied READ_STEPS=denied READ_SLEEP=denied READ_HEART_RATE=denied
+health: RESULT asked 3 permissions, answers [-1, -1, -1] (0 is granted)
+health: RESULT health sleep refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_SLEEP to read record type class android.health.connect.datatypes.SleepSessionRecord
+health: RESULT health steps refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_STEPS to read record type class android.health.connect.datatypes.StepsRecord
+health: RESULT health heart refused: code 5 java.lang.SecurityException: Caller requires android.permission.health.READ_HEART_RATE to read record type class android.health.connect.datatypes.HeartRateRecord
+healthseed: RESULT cleared StepsRecord
+healthseed: RESULT cleared SleepSessionRecord
+healthseed: RESULT cleared HeartRateRecord

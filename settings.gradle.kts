@@ -19,7 +19,7 @@ dependencyResolutionManagement {
 }
 include(":design")
 rootProject.name = "MiniAppPlatform"
-include(":core", ":app", ":assistant", ":assistant:door", ":companion")
+include(":catalog", ":core", ":app", ":assistant", ":assistant:door", ":companion")
 include(":studio", ":studio:connection", ":studio:http")
 include(":phone-agent:harness", ":phone-agent:android")
 

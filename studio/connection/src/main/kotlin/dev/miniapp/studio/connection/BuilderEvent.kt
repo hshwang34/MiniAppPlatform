@@ -79,6 +79,25 @@ sealed interface BuilderEvent {
         override val yourTurn: Boolean = false,
     ) : OpensChoice
 
+    /** Apps that exist already and do much the same. A message answers it too. The builder doesn't know which are on this phone. */
+    @Serializable
+    @SerialName("similar")
+    data class Similar(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val apps: List<SimilarApp>,
+        override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
+    ) : OpensChoice {
+        companion object {
+            const val FRESH = "fresh"
+        }
+    }
+
+    /** @property appId only for asking the platform about it. */
+    @Serializable
+    data class SimilarApp(val appId: String, val name: String, val about: String, val same: String, val different: String)
+
     /**
      * A drawing of the app, as pictures. It is not an app, and nothing in it runs. The newest one is in front, and an
      * older one never changes. Show only what [safe] leaves of it.
@@ -171,7 +190,13 @@ sealed interface BuilderEvent {
     @SerialName("progress")
     data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String, override val yourTurn: Boolean = false) : BuilderEvent
 
-    /** The app passed its checks. Nothing is signed until the person chooses [APPROVE]. */
+    /**
+     * The app passed its checks. Nothing is signed until the person chooses [APPROVE].
+     *
+     * @property uses what the app uses besides what it keeps: listed services, what it reads of the person's own, and
+     * web addresses in full. The builder writes these lines from the app's description, never the AI. Empty for an
+     * app that uses none, and from a builder that doesn't say.
+     */
     @Serializable
     @SerialName("preview")
     data class Preview(
@@ -185,6 +210,7 @@ sealed interface BuilderEvent {
         val resetsAccess: Boolean,
         override val choices: List<Choice>,
         override val yourTurn: Boolean = false,
+        val uses: List<String> = emptyList(),
     ) : OpensChoice {
         companion object {
             const val APPROVE = "approve"
@@ -231,6 +257,8 @@ sealed interface BuilderEvent {
         val version: Int,
         @SerialName("package") val file: PackageFile,
         val resetsAccess: Boolean,
+        /** True when the project started from someone else's app. The platform is told, so it asks in stronger words. */
+        val remix: Boolean = false,
         override val yourTurn: Boolean = false,
     ) : BuilderEvent
 

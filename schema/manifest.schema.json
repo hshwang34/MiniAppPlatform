@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://miniapp.invalid/schema/manifest-1.json",
-  "title": "Mini-app manifest, format 1",
+  "title": "Mini-app manifest, formats 1 and 2",
   "type": "object",
   "additionalProperties": false,
   "required": ["formatVersion", "id", "name", "version", "versionCode", "access", "dataTypes", "tools"],
   "properties": {
-    "formatVersion": { "const": 1 },
+    "formatVersion": {
+      "description": "2 only for an app that uses a block or a web service of its own. An older platform then refuses the app, because it can't run it.",
+      "enum": [1, 2]
+    },
     "id": {
       "description": "Reverse-domain identifier. Updates must keep it.",
       "type": "string",
@@ -23,18 +26,10 @@
     "version": { "type": "string", "maxLength": 20, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$" },
     "versionCode": { "type": "integer", "minimum": 1, "maximum": 2000000000 },
     "access": {
-      "description": "What the app asks to use. Stage 1 offers records only.",
+      "description": "What the app asks to use. Format 1 offers records only. Notifications need no item.",
       "type": "array",
-      "maxItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["capability", "reason"],
-        "properties": {
-          "capability": { "enum": ["records"] },
-          "reason": { "$ref": "#/$defs/text" }
-        }
-      }
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/access" }
     },
     "dataTypes": {
       "type": "array",
@@ -88,7 +83,80 @@
       "items": { "$ref": "#/$defs/tool" }
     }
   },
+  "if": { "properties": { "formatVersion": { "const": 1 } } },
+  "then": {
+    "description": "Format 1 stays as it always was: records, once.",
+    "properties": { "access": { "maxItems": 1, "items": { "properties": { "capability": { "const": "records" } } } } }
+  },
   "$defs": {
+    "access": {
+      "description": "One of three shapes, chosen by \"capability\". The platform also checks that records and web appear once at most and a block once, that the block and its operations are in its catalog, and in format 2 that every reason is one line without invisible characters.",
+      "type": "object",
+      "required": ["capability"],
+      "properties": { "capability": { "enum": ["records", "block", "web"] } },
+      "allOf": [
+        { "if": { "properties": { "capability": { "const": "records" } } }, "then": { "$ref": "#/$defs/recordsAccess" } },
+        { "if": { "properties": { "capability": { "const": "block" } } }, "then": { "$ref": "#/$defs/blockAccess" } },
+        { "if": { "properties": { "capability": { "const": "web" } } }, "then": { "$ref": "#/$defs/webAccess" } }
+      ]
+    },
+    "recordsAccess": {
+      "description": "Saving items of the app's own data types.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "reason"],
+      "properties": {
+        "capability": { "enum": ["records"] },
+        "reason": { "$ref": "#/$defs/text" }
+      }
+    },
+    "blockAccess": {
+      "description": "A phone feature or a listed service from the platform's catalog, schema/catalog.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "name", "operations", "reason"],
+      "properties": {
+        "capability": { "const": "block" },
+        "name": { "$ref": "#/$defs/identifier" },
+        "operations": {
+          "description": "The operations of the block that the app uses. For health these are the types the person can tick.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "days": {
+          "description": "Only for a block that reads days back, such as health: how many days before the person's yes the app may read. Without it, the longest period the block allows.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "reason": { "$ref": "#/$defs/text" }
+      }
+    },
+    "webAccess": {
+      "description": "Reading from web addresses that the person approves. The app may only add a path and a query below one of them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "addresses", "reason"],
+      "properties": {
+        "capability": { "const": "web" },
+        "addresses": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "description": "https, a host name in small letters, and a path that ends with a slash, such as https://api.example.org/v1/. No number as the host, no port, no user name, no query and no escaped character. The platform checks this again, more strictly.",
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^https://[a-z0-9.-]+/(?!(.*/)?\\.{1,2}/)([A-Za-z0-9._~-]+/)*$"
+          }
+        },
+        "reason": { "$ref": "#/$defs/text" }
+      }
+    },
     "identifier": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,49}$" },
     "label": {
       "description": "Letters, digits and a few signs. The four excluded letters are invisible.",

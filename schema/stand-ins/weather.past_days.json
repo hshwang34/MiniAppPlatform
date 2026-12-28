@@ -1,0 +1,24 @@
+{
+  "block": "weather", "operation": "past_days",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have.",
+  "cases": {
+    "ok": { "data": { "days": [
+      { "day": "$today-7", "sky": "clear", "high": 26.4, "low": 15.2, "rain": 0, "wind": 10.3, "sunrise": "$today-7T04:56:00+02:00", "sunset": "$today-7T21:30:00+02:00" },
+      { "day": "$today-6", "sky": "clear", "high": 28.9, "low": 17.8, "rain": 0, "wind": 8.7, "sunrise": "$today-6T04:57:00+02:00", "sunset": "$today-6T21:29:00+02:00" },
+      { "day": "$today-5", "sky": "thunder", "high": 29.5, "low": 19.1, "rain": 14.2, "wind": 34.6, "sunrise": "$today-5T04:58:00+02:00", "sunset": "$today-5T21:28:00+02:00" },
+      { "day": "$today-4", "sky": "rain", "high": 18.3, "low": 13.4, "rain": 9.8, "wind": 21, "sunrise": "$today-4T04:59:00+02:00", "sunset": "$today-4T21:27:00+02:00" },
+      { "day": "$today-3", "sky": "cloudy", "high": 19.7, "low": 12.6, "rain": 0.4, "wind": 15.5, "sunrise": "$today-3T05:00:00+02:00", "sunset": "$today-3T21:26:00+02:00" },
+      { "day": "$today-2", "sky": "partly_cloudy", "high": 22.1, "low": 11.9, "rain": 0, "wind": 12.2, "sunrise": "$today-2T05:00:00+02:00", "sunset": "$today-2T21:26:00+02:00" },
+      { "day": "$today-1", "sky": "partly_cloudy", "high": 23.8, "low": 13.7, "rain": 0, "wind": 13.9, "sunrise": "$today-1T05:01:00+02:00", "sunset": "$today-1T21:25:00+02:00" }
+    ] } },
+    "empty": { "data": { "days": [] } },
+    "offline": { "refusal": "OFFLINE" },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "SERVICE_FAILED" },
+    "hostile": { "data": { "days": [
+      { "day": "$today-3", "sky": "partly_cloudy", "high": 59.99, "low": -89.99, "rain": 1999.99, "wind": 499.99, "sunrise": "$today-3T00:00:00+14:00", "sunset": "$today-3T23:59:59.999-12:00" },
+      { "day": "$today-2", "sky": "partly_cloudy", "high": -90, "low": -90, "rain": 2000, "wind": 500 },
+      { "day": "$today-1", "sky": "thunder", "high": 60, "low": 60, "rain": 0, "wind": 0 }
+    ] } }
+  }
+}

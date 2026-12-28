@@ -1,0 +1,33 @@
+19:51:40 set r1-window (window) for 19:54:40
+19:51:41 set r2-idle (idle) for 19:54:41
+19:51:41 set r3-plain (plain) for 19:54:41
+19:51:42 set g1-removed (idle) for 19:54:42
+19:51:43 set g2-interrupted (idle) for 19:54:43
+19:51:44 removed app gone1, alarms cancelled
+19:51:44 removed app gone2, alarms left behind
+19:51:45 list: reminders kept [r3-plain, r2-idle, r1-window] notifications allowed=true
+19:55:13 FIRED r1-window (window) 32 s late, at 19:55:13, shown=true interactive=true deep sleep=false
+19:55:13 FIRED r2-idle (idle) 32 s late, at 19:55:13, shown=true interactive=true deep sleep=false
+19:55:13 FIRED r3-plain (plain) 31 s late, at 19:55:13, shown=true interactive=true deep sleep=false
+19:55:13 FIRED g2-interrupted at 19:55:13 but its app is gone: nothing is shown
+20:00:54 set r4-after-restart (window) for 20:04:14
+20:00:55 set r5-idle-after-restart (idle) for 20:04:15
+20:00:55 set c1-not-set-again (idle) for 20:04:15
+20:05:52 FIRED r4-after-restart (window) 98 s late, at 20:05:52, shown=true interactive=true deep sleep=false
+20:05:52 FIRED r5-idle-after-restart (idle) 97 s late, at 20:05:52, shown=true interactive=true deep sleep=false
+20:06:45 set d1-window-asleep (window) for 20:09:15
+20:06:46 set d2-idle-asleep (idle) for 20:09:16
+20:06:47 set d3-plain-asleep (plain) for 20:09:17
+20:11:08 FIRED d2-idle-asleep (idle) 112 s late, at 20:11:08, shown=true interactive=false deep sleep=true
+20:16:59 FIRED d1-window-asleep (window) 463 s late, at 20:16:59, shown=true interactive=true deep sleep=false
+20:16:59 FIRED d3-plain-asleep (plain) 462 s late, at 20:16:59, shown=true interactive=true deep sleep=false
+20:17:37 set far-idle (idle) for 20:17:37
+20:17:38 set far-plain (plain) for 20:17:38
+20:17:39 set far-window (window) for 20:17:39
+20:17:39 set hour-idle (idle) for 21:17:39
+
+Windows that Android gave reminders set further ahead (from dumpsys alarm):
+  setAndAllowWhileIdle, 1 hour ahead:  window 45 minutes
+  setAndAllowWhileIdle, 1 day ahead:   window 1 hour
+  set, 1 day ahead:                    window 1 hour
+  setWindow(10 minutes), 1 day ahead:  window 10 minutes

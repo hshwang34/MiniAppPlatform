@@ -6,3 +6,6 @@ node_modules/
 .evals/
 .env
 .made/
+.models/
+.playground/
+.playground.lock

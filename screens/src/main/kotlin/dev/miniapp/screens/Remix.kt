@@ -1,6 +1,7 @@
 package dev.miniapp.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +37,10 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.rememberHaptics
 
 /** @param paints each has a name and two colors to show. */
 data class RemixState(
@@ -52,7 +56,7 @@ fun RemixScreen(state: RemixState, actions: RemixActions, canvas: @Composable ()
     "Remix", actions.back,
     bottom = {
         MainButton("Make it mine", actions.keep)
-        QuietButton("Say what else to change", actions.talk, Modifier.padding(top = Space.S.dp))
+        QuietButton("Change more", actions.talk, Modifier.padding(top = Space.S.dp))
     },
 ) {
     Box(Modifier.padding(horizontal = Space.XL.dp, vertical = Space.M.dp).fillMaxWidth().height(200.dp).draftFrame()) { canvas() }
@@ -68,11 +72,13 @@ fun RemixScreen(state: RemixState, actions: RemixActions, canvas: @Composable ()
         Heading("Colors", Modifier.padding(top = Space.L.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
             val ink = LocalPlatformColors.current.ink
+            val haptics = rememberHaptics()
             state.paints.forEachIndexed { i, (name, ground, main) ->
+                val ring by animateColorAsState(if (i == state.paintAt) ink else ink.copy(alpha = 0f), Motion.tap(), label = "ring")
                 Box(
-                    Modifier.size(52.dp).clip(CircleShape).selectable(i == state.paintAt, role = Role.RadioButton) { actions.paint(i) }
+                    Modifier.size(52.dp).clip(CircleShape).selectable(i == state.paintAt, role = Role.RadioButton) { if (i != state.paintAt) haptics.tick(); actions.paint(i) }
                         .semantics { contentDescription = name }
-                        .border(if (i == state.paintAt) 2.5.dp else 0.dp, if (i == state.paintAt) ink else Color.Transparent, CircleShape)
+                        .border(2.5.dp, ring, CircleShape)
                         .padding(6.dp).background(ground, CircleShape),
                     Alignment.Center,
                 ) { Box(Modifier.size(20.dp).background(main, CircleShape)) }
@@ -87,15 +93,15 @@ internal fun PictureChoices(names: List<String>, at: Int, onPick: (Int) -> Unit,
     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp),
 ) {
     val colors = LocalPlatformColors.current
+    val haptics = rememberHaptics()
     names.forEachIndexed { i, name ->
+        // The ring is always there and only changes its tone, so the picture in it never changes size.
+        val ring by animateColorAsState(if (i == at) colors.ink else colors.ink.copy(alpha = 0f), Motion.tap(), label = "ring")
         Column(
-            Modifier.width(112.dp).clip(SmallPicture).selectable(i == at, role = Role.RadioButton) { onPick(i) },
+            Modifier.width(112.dp).clip(SmallPicture).selectable(i == at, role = Role.RadioButton) { if (i != at) haptics.tick(); onPick(i) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(
-                Modifier.fillMaxWidth().height(84.dp), shape = SmallPicture, color = colors.sheet,
-                border = if (i == at) BorderStroke(3.dp, colors.ink) else null,
-            ) { art(i) }
+            Surface(Modifier.fillMaxWidth().height(84.dp), shape = SmallPicture, color = colors.sheet, border = BorderStroke(3.dp, ring)) { art(i) }
             Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
         }
     }

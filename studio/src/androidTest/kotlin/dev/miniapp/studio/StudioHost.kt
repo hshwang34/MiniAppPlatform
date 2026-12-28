@@ -173,7 +173,7 @@ class StudioHost(
     /** Where the person went from the bar. */
     val places = mutableListOf<Place>()
 
-    /** @param home true to begin at the list of projects, as the companion app does. */
+    /** @param home true to begin at the list of projects, as the online part does. */
     fun show(home: Boolean = false) = compose.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(
@@ -194,8 +194,11 @@ class StudioHost(
         }
     }
 
-    /** As the companion app does with what the person typed or picked in the platform. */
+    /** As the online part does with what the person typed or picked in the platform. */
     fun suggest(words: String) = compose.runOnUiThread { session.studio.suggest(words) }
+
+    /** As the online part does when the person taps Make in the platform while Studio is still open. */
+    fun again() = compose.runOnUiThread { session.studio.again() }
 
     /** What Studio keeps for all projects. */
     internal fun projects() = runBlocking { session.studio.store.all.first() }
@@ -250,12 +253,11 @@ class StudioHost(
         send()
     }
 
-    /** To the point where the app is installed. */
+    /** To the point where the app is installed. Approving in the open chat is enough to be asked by the platform. */
     fun make(text: String) {
         say(text)
         tap("Use this layout")
-        tap("Approve this app")
-        tap("Check and install")
+        tap("Approve")
         waitFor("It's ready")
     }
 

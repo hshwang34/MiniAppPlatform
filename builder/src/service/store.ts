@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Uses } from '../catalog.ts';
 import type { LayoutSketch } from '../design.ts';
 import type { Plan } from '../plan.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
@@ -10,7 +11,7 @@ export interface Work {
   /** What happens when it is this project's turn. */
   next: 'talk' | 'design' | 'build' | 'sign';
   /** What the designer hears when it is this project's turn. */
-  talk?: { text: string; photos: string[]; about?: About; ready?: boolean };
+  talk?: { text: string; photos: string[]; about?: About; ready?: boolean; fresh?: boolean };
   /** The draft the person asked to have built, until the build takes it up. */
   agree?: { version: string; changes: string[] };
   /** The agreed design as a style sheet, which the build starts with. */
@@ -18,21 +19,28 @@ export interface Work {
   /** The draft that the app being built follows. */
   drawn?: string;
   /** What the person said since the last finished version. */
-  said: { text: string; photos: string[] }[];
+  said: { text: string; photos: string[]; /** Not looked at by the safety check yet, so nobody else may hear it. */ unseen?: true }[];
   plan?: Plan;
   /** A closer version of an impossible request that the person agreed to. */
   agreed?: string;
+  /** What the person agreed that the app uses, for a build without a plan they approved. */
+  uses?: Uses;
   sketches?: LayoutSketch[];
   layout?: LayoutSketch;
   /** What the person chose after a failed check, and what was wrong. */
-  fix?: { choice: string; problems: string[] };
+  /** `asked` is the problem as the person was told it, so that the same one is not asked the same way twice. */
+  fix?: { choice: string; problems: string[]; asked?: string };
+  /** Parts the person chose to leave out after they failed. Said with the next preview. */
+  left?: string[];
   /** The app's ID, from the first build on. */
   appId?: string;
   runs: number;
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
-  /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. */
-  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string> };
+  /** That run's files passed every check, but the safety check could not be reached. `more`: something new was asked since. */
+  finished?: 'same' | 'more';
+  /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
+  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string; /** Whether its listing was approved with the preview. */ listed?: boolean };
   spentUsd: number;
   /** Everything this project has cost, for all its drafts, builds and changes. */
   totalUsd?: number;

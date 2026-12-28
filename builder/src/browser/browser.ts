@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { chromium, type Browser, type BrowserServer, type Page } from 'playwright';
 import type { Web } from '../build.ts';
 import type { Session } from '../gateway/fake.ts';
+import { Inspector } from './layout.ts';
 
 const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/page-rules.json'), 'utf8')) as {
   headers: Record<string, string>; startScript: string;
@@ -116,7 +117,7 @@ export class AppBrowser {
       const file = web.get(path);
       const mainPage = request.isNavigationRequest() && request.frame() === app.page?.mainFrame();
       if (url.origin !== origin || request.method() !== 'GET' || (request.isNavigationRequest() && !(mainPage && path === 'index.html')) || !file) {
-        if (path !== 'favicon.ico') app.note(`The app tried to load ${url.origin === origin ? `/${path}, which is not in the app` : `${url.origin}, but mini-apps have no internet`}.`);
+        if (path !== 'favicon.ico') app.note(`The app tried to load ${url.origin === origin ? `/${path}, which is not in the app` : `${url.origin}, but mini-apps have no internet of their own`}.`);
         return route.abort('blockedbyclient');
       }
       await route.fulfill({ status: 200, body: file, headers: { ...rules.headers, 'Content-Type': `${TYPES[path.split('.').at(-1)!] ?? 'application/octet-stream'}; charset=utf-8` } });
@@ -179,6 +180,7 @@ export class AppPage {
   }
 
   async load() {
+    this.session.reload();
     try {
       await within(START_MS, this.page.goto(`${this.origin}/index.html`, { waitUntil: 'load', timeout: START_MS }));
       await this.settle();
@@ -193,7 +195,8 @@ export class AppPage {
     do {
       await within(START_MS, this.page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
       await pause(40);
-    } while ((this.open > 0 || Date.now() - this.lastMessage < 120) && Date.now() < until);
+    } while ((this.open > 0 || this.session.gateway.outside.busy || Date.now() - this.lastMessage < 120) && Date.now() < until);
+    for (const problem of await within(START_MS, Inspector.hiddenFields(this.page))) this.note(problem);
   }
 
   async close() {
@@ -208,7 +211,7 @@ declare global {
 
 export class Stuck extends Error {}
 export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-export const firstLine = (error: unknown) => String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, 300);
+export const firstLine = (error: unknown, most = 300) => String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, most);
 
 export function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout;

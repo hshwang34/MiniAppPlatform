@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Gateway
 import dev.miniapp.harness.search.FileVectors
+import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.phonemodel.PhoneModels
 import dev.miniapp.platform.PhoneClock
 import java.io.File
@@ -44,11 +45,16 @@ object AssistantModule {
     @Singleton
     fun phoneModels(@ApplicationContext context: Context, @DoorScope scope: CoroutineScope) = PhoneModels(context, scope)
 
+    // One instance, because it also holds them in memory.
+    @Provides
+    @Singleton
+    fun searchWords(@ApplicationContext context: Context): VectorStore = FileVectors(File(context.filesDir, "tool-vectors"))
+
     @Provides
     @Singleton
     fun phoneAssistant(
         @ApplicationContext context: Context, gateway: Gateway, notices: ChangeNotices, models: PhoneModels,
-        @DoorScope scope: CoroutineScope,
+        searchWords: VectorStore, @DoorScope scope: CoroutineScope,
     ) = PhoneAssistant(
         gateway, models.assistant, scope,
         isLocked = { isLocked(context) },
@@ -56,7 +62,7 @@ object AssistantModule {
         undone = notices::showUndone,
         clock = PhoneClock,
         search = { tools ->
-            PhoneSearch(tools, FileVectors(File(context.filesDir, "tool-vectors")), gateway, models.search, scope)
+            PhoneSearch(tools, searchWords, gateway, models.search, scope)
         },
     )
 

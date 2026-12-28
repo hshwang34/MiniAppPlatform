@@ -53,7 +53,7 @@ class MakingChatTest {
         say("My whole year as one picture")
         tap("Every evening")
         waitFor("Which one is closest?")
-        tap("Start with this one")
+        tap("Start with this")
         waitFor("Your year in color.")
     }
 
@@ -88,14 +88,14 @@ class MakingChatTest {
         waitFor("Shall I build it?")
         assertReadableInTheDark("the check before building")
         tap("Build it")
-        waitFor("Approve this app")
+        waitFor("Approve")
         assertReadableInTheDark("the finished app")
     }
 
     @Test
     fun nothingIsBuiltBeforeBuildItAndNothingInstalledWithoutThePlatform() = with(chat()) {
         toTheDrawing()
-        waitFor("My guess. Tell me if it's different.")
+        waitFor("Tell me if a guess is wrong.")
         tap("Finish")
         waitFor("Shall I build it?")
         assertEquals("asking for the check isn't something the person said", 1, events().count { it is BuilderEvent.Said && it.from == BuilderEvent.Speaker.PERSON })
@@ -106,14 +106,32 @@ class MakingChatTest {
 
         tap("Finish")
         tap("Build it")
-        waitFor("Approve this app")
+        waitFor("Approve")
         assertEquals(0, count<BuilderEvent.Ready>())
-        tap("Approve this app")
-        waitFor("Check and install")
         assertEquals(emptyList<Int>(), installer.asked)
-        tap("Check and install")
+        // Approving here is what hands the app to the platform. Its question, answered with yes, installs it.
+        tap("Approve")
         waitFor("It's ready")
         assertEquals(listOf(1), installer.asked)
+    }
+
+    @Test
+    fun aSecondRunOfTheDemoSaysBeforeTheBuildThatItsAppIsAlreadyOnThePhone() = with(chat()) {
+        // As an earlier demo chat left it.
+        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "Practice year", 1))
+        toTheDrawing()
+        tap("Finish")
+        waitFor("Practice year is already on this phone. Building it again changes nothing.")
+        assertFalse(shows("Build it") || shows("Not yet"))
+        tap("Open Practice year")
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.opened == listOf(ScriptedBuilder.APP_ID) }
+        assertEquals(0, count<BuilderEvent.Preview>())
+        // Building is still possible, and ends where this said it would.
+        tap("Build anyway")
+        tap("Approve")
+        waitFor("Already on this phone.")
+        assertEquals("the platform is never asked to install it", emptyList<Int>(), installer.asked)
+        assertEquals("Already on this phone", host!!.projects().single().status)
     }
 
     @Test
@@ -135,7 +153,7 @@ class MakingChatTest {
         toTheDrawing()
         tap("Make today stand out")
         waitForVersions(2)
-        act("Version 1")
+        act("Drawing 1")
         waitFor("Your next words change this one")
         say("Go on from here")
         waitForVersions(3)
@@ -159,8 +177,7 @@ class MakingChatTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("")
         tap("Finish")
         tap("Build it")
-        tap("Approve this app")
-        tap("Check and install")
+        tap("Approve")
         waitFor("It's ready")
         Unit
     }
@@ -198,7 +215,7 @@ class MakingChatTest {
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Your own words are still here.") }
         assertEquals("My own idea", typed())
         suggest("Count my tea")
-        tap("Use it instead")
+        tap("Use it")
         waitForTyped("Count my tea")
         assertFalse(shows("Your own words are still here."))
     }

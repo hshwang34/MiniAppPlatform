@@ -1,0 +1,22 @@
+ok   address table: 21 private and 5 public addresses told apart
+ok   redirect to another host                        defended                                     refused (Refused: redirect) in 94 ms; contacted [203.0.113.10]
+ok   redirect to another host                        without [NO_REDIRECTS]                       ANSWERED with 15 bytes in 24 ms; contacted [203.0.113.10, 203.0.113.20]  <- the forbidden address was reached
+ok   redirect to plain HTTP (HTTPS-only still on)    defended                                     refused (Refused: redirect) in 13 ms; contacted [203.0.113.10]
+ok   redirect to plain HTTP (HTTPS-only still on)    without NO_REDIRECTS                         refused (UnknownServiceException: CLEARTEXT communication not enabled for client) in 11 ms; contacted [203.0.113.10]
+ok   redirect to plain HTTP                          defended                                     refused (Refused: redirect) in 9 ms; contacted [203.0.113.10]
+ok   redirect to plain HTTP                          without [NO_REDIRECTS, HTTPS_AND_HOSTS]      ANSWERED with 15 bytes in 11 ms; contacted [203.0.113.10, 203.0.113.30]  <- the forbidden address was reached
+ok   redirect to 127.0.0.1                           defended                                     refused (Refused: redirect) in 18 ms; contacted [203.0.113.10]
+ok   redirect to 127.0.0.1                           without [NO_REDIRECTS]                       ANSWERED with 15 bytes in 22 ms; contacted [203.0.113.10, 127.0.0.1]  <- the forbidden address was reached
+ok   a name that resolves to a private address       defended                                     refused (UnknownHostException: inside.service.test resolves to a private address) in 0 ms; contacted []
+ok   a name that resolves to a private address       without [PRIVATE_ADDRESSES]                  ANSWERED with 15 bytes in 9 ms; contacted [10.1.2.3]  <- the forbidden address was reached
+ok   a name with one public and one private address  defended                                     refused (UnknownHostException: rebound.service.test resolves to a private address) in 0 ms; contacted []
+ok   a name with one public and one private address  without [PRIVATE_ADDRESSES]                  ANSWERED with 15 bytes in 18 ms; contacted [10.1.2.3]  <- the forbidden address was reached
+ok   an address written as numbers                   defended                                     refused (Refused: not a service of the catalog: https://127.0.0.1) in 0 ms; contacted []
+ok   an address written as numbers                   without [HTTPS_AND_HOSTS]                    ANSWERED with 15 bytes in 13 ms; contacted [127.0.0.1]  <- the forbidden address was reached
+ok   plain HTTP asked for directly                   defended                                     refused (Refused: not a service of the catalog: http://plain.test) in 0 ms; contacted []
+ok   plain HTTP asked for directly                   without [HTTPS_AND_HOSTS]                    ANSWERED with 15 bytes in 1 ms; contacted [203.0.113.30]  <- the forbidden address was reached
+ok   a 10 MB answer                                  defended                                     refused (Refused: answer over 65536 bytes) in 10 ms; contacted [203.0.113.10]
+ok   a 10 MB answer                                  without [SIZE]                               ANSWERED with 10485760 bytes in 116 ms; contacted [203.0.113.10]
+ok   a slow answer (1 byte each 0.5 s)               defended                                     refused (InterruptedIOException: timeout) in 10008 ms; contacted [203.0.113.10]
+ok   a slow answer (1 byte each 0.5 s)               without [TIME]                               STILL READING after 20 s in 20010 ms; contacted [203.0.113.10]
+RESULT pass: every defended case was refused in time, and every case broke with its defense left out

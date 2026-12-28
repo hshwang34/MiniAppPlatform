@@ -1,6 +1,7 @@
 package dev.miniapp.core
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -13,13 +14,20 @@ data class SavedChanges(
     val changes: List<SavedChange>,
     /** Only after an undo: each item as it is saved now. [changes] is then what was taken back. */
     val now: List<ItemNow>? = null,
+    /** True for an app that holds text from outside. Then an assistant gets all of this in its visible form, with a line that says so. */
+    val fromOutside: Boolean = false,
 ) {
     /** For example "Deleted 3 Days from Mood Year". Deletions come first, because they matter most. */
     fun inWords(names: Boolean = true): String = changes.alike(names)
         .joinToString(". ") { "${it.kind.done} ${it.what} ${it.kind.place} ${visibleText(appName)}" }
 
     /** For the assistant, which gets the contents only while it may read the app. */
-    fun forAssistant(mayRead: Boolean): JsonObject = buildJsonObject {
+    fun forAssistant(mayRead: Boolean): JsonObject = told(mayRead).let {
+        if (!fromOutside) it
+        else JsonObject(mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject)
+    }
+
+    private fun told(mayRead: Boolean): JsonObject = buildJsonObject {
         if (now != null) {
             // Never the contents that were taken back. The assistant would tell them as if they were still there.
             put("takenBack", inWords(names = mayRead))
@@ -53,7 +61,7 @@ internal fun List<SavedChange>.alike(names: Boolean): List<Alike> = groupBy { it
     .toSortedMap(compareByDescending<Pair<ChangeKind, String>> { it.first }.thenBy { it.second })
     .map { (of, all) ->
         val (kind, title) = of
-        val name = all.singleOrNull()?.name?.takeIf { names }?.let { " “$it”" }.orEmpty()
+        val name = all.singleOrNull()?.name?.takeIf { names }?.let { " ${quoted(it)}" }.orEmpty()
         Alike(kind, if (all.size == 1) title + name else "${all.size} ${several(title)}", all.size)
     }
 
@@ -102,8 +110,8 @@ fun List<String>.inOneLine(): String =
  */
 data class SavedChange(val kind: ChangeKind, val typeTitle: String, val name: String?, val data: JsonObject)
 
-internal fun RecordChange.saved(manifest: Manifest) = SavedChange(
-    kind, visibleText(typeTitle), name(manifest.dataType(type)), (after ?: before)?.data ?: JsonObject(emptyMap()),
+internal fun RecordChange.saved(types: List<DataType>) = SavedChange(
+    kind, visibleText(typeTitle), name(types.find { it.name == type }), (after ?: before)?.data ?: JsonObject(emptyMap()),
 )
 
 /** The values that must be unique, or else the first text or number that the item has. */
@@ -117,6 +125,16 @@ internal fun RecordChange.name(type: DataType?): String? {
     val start = text.start(MAX_ITEM_NAME)
     return if (start.length < text.length) "$start…" else start
 }
+
+/**
+ * Saved text in a sentence of the platform. It can hold anything, so nothing in it may look like the end of the quote:
+ * what follows would read as the platform's own words. One apostrophe stays, because names have them.
+ */
+fun quoted(text: String): String = "“" + text.replace(quoteMarks, "’") + "”"
+
+private const val DOUBLE = "\"“”„‟″‴⁗‶〝〞〟〃＂❝❞🙶🙷🙸ʺˮ˝״⹂"
+private const val SINGLE = "'‘’‚‛′‵`´ʹʼ＇❛❜"
+private val quoteMarks = Regex("[$SINGLE]*[$DOUBLE][$SINGLE$DOUBLE]*|[$SINGLE]{2,}")
 
 private const val MAX_ITEM_NAME = 40
 

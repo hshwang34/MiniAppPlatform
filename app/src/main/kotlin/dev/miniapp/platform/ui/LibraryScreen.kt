@@ -2,7 +2,21 @@ package dev.miniapp.platform.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntSize
+import dev.miniapp.core.visibleText
+import dev.miniapp.design.Motion
+import dev.miniapp.screens.Tool
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -10,8 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,7 +59,12 @@ import dev.miniapp.screens.HomeScreen
 import dev.miniapp.screens.HomeState
 import dev.miniapp.screens.HomeTile
 import dev.miniapp.screens.SmallButton
-import dev.miniapp.screens.Tally
+import dev.miniapp.screens.SavedFace
+import dev.miniapp.platform.data.NORMAL_TEXT
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -54,6 +76,7 @@ import kotlinx.coroutines.sync.withLock
 class LibraryViewModel @Inject constructor(
     private val gateway: Gateway,
     private val screens: LastScreens,
+    internal val faces: TileFaces,
 ) : PlatformViewModel() {
     /** Changes with every new picture. */
     val pictures = screens.version
@@ -74,15 +97,19 @@ class LibraryViewModel @Inject constructor(
             attempt {
                 changesOff.value = gateway.changesTurnedOff()
                 val board = gateway.board()
+                // The places in the steps were counted with an app that is gone.
+                if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
                 apps.value = board
                 screens.keepOnly(board.map { it.app.appId }.toSet())
+                faces.keepOnly(board.map { it.app.appId }.toSet())
             }
          }.launchIn(viewModelScope)
     }
 
     /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
-    internal suspend fun picture(app: InstalledApp, dark: Boolean): ImageBitmap? = decode {
-        screens.find(app.appId, dark, lastChange(app, gateway.activity(app.appId)))?.inputStream()
+    internal suspend fun picture(app: InstalledApp, dark: Boolean, textSize: Int): TilePicture? {
+        val kept = screens.find(app.appId, dark, lastChange(app, gateway.activity(app.appId)), textSize) ?: return null
+        return decode { kept.file.inputStream() }?.let { TilePicture(it, kept.exact) }
     }
 
     fun answerAboutChanges(allow: Boolean) = changesOff.value.map { it.appId }.let { shown ->
@@ -133,9 +160,14 @@ fun LibraryScreen(
     onMake: () -> Unit,
     onLookAround: () -> Unit,
     model: LibraryViewModel = hiltViewModel(),
+    removal: RemoveViewModel = hiltViewModel(),
+    /** Lets a tile grow into its app. */
+    tileMotion: @Composable (appId: String) -> Modifier = { Modifier },
 ) {
     val apps by model.apps.collectAsStateWithLifecycle()
-    val problem by model.problem.collectAsStateWithLifecycle()
+    val notDone by model.problem.collectAsStateWithLifecycle()
+    val notRemoved by removal.problem.collectAsStateWithLifecycle()
+    val problem = notDone ?: notRemoved
     val changesOff by model.changesOff.collectAsStateWithLifecycle()
     val steps by model.steps.collectAsStateWithLifecycle()
     val added by add.added.collectAsStateWithLifecycle()
@@ -145,13 +177,20 @@ fun LibraryScreen(
     /** The app that a screen reader's action has just changed. */
     var moved by rememberSaveable { mutableStateOf<String?>(null) }
     val board = apps
+    // A tile that fades after its app was removed still has its picture.
+    val known = remember { mutableMapOf<String, BoardApp>() }
+    board?.forEach { known[it.app.appId] = it }
     val new = board?.find { it.app.packageId == added }?.app?.appId
+    // The tiles that say in words what is saved, where others show a picture.
+    val inWords = remember { mutableStateMapOf<String, Boolean>() }
+    val unknown by add.new.collectAsStateWithLifecycle()
+    val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
     // It has been seen once the person leaves.
     DisposableEffect(new) { onDispose { if (new != null) add.shown() } }
 
     HomeScreen(
         HomeState(
-            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE) },
+            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE, lineAbove = inWords[it.app.appId] == true) },
             arranging = arranging,
             selected = selected,
             canUndoStep = steps.isNotEmpty(),
@@ -173,10 +212,21 @@ fun LibraryScreen(
             resize = { id, wide -> model.resize(id, if (wide) TileSize.WIDE else TileSize.SMALL); moved = id },
             undoStep = { model.undo() },
             done = { moved = null; onArranging(false) },
+            remove = { removal.ask(it) },
         ),
         top = {
+            // Part of the board, so it is there when the person comes back and never rises over the way home.
+            NewAppCard(
+                unknown.takeIf { !arranging }?.let { visibleText(it.name) },
+                updated = unknown?.appId in turnedOff,
+                // It stays until access is given there, or until it is closed.
+                onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
+                // Setting the assistant up gives it no access to this app, so the card is still true afterwards.
+                onSetUp = { context.openAssistantSetUp() },
+                onClose = add::introduced,
+            )
             if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
-                ProblemCard(problem, model::dismissProblem)
+                ProblemCard(problem) { model.dismissProblem(); removal.dismissProblem() }
                 if (changesOff.isNotEmpty()) ChangesOffCard(changesOff.map { it.name }) { allow ->
                     model.answerAboutChanges(allow)
                     // As in Access, because each change is then told with a notice.
@@ -184,20 +234,109 @@ fun LibraryScreen(
                 }
             }
         },
-    ) { id, _ -> board.orEmpty().find { it.app.appId == id }?.let { TileArt(it, model) } }
+        tileMotion = tileMotion,
+    ) { id, _ ->
+        val here = board.orEmpty().find { it.app.appId == id }
+        (here ?: known[id])?.let { TileArt(it, model, keep = arranging || here == null) { words -> if (words) inWords[id] = true else inWords.remove(id) } }
+    }
+    Removing(removal) { selected = null }
+    // Without a tile there is nothing to arrange.
+    LaunchedEffect(board?.isEmpty()) { if (board?.isEmpty() == true) onArranging(false) }
 }
 
-/** The app as the person left it. Before that, and once something else has changed it, only what the platform can count. */
+/** What a tile shows where an app would draw its own. */
+internal enum class Face { NOTHING, PICTURE, WORDS }
+
+/**
+ * A picture of the app as long as one is true: the one that was just read, or while [keep] the one from before. Without
+ * one, the tile says in words what is saved. Until it is known, nothing takes their place for a moment.
+ */
+internal fun face(known: Boolean, picture: Boolean, kept: Boolean, keep: Boolean): Face = when {
+    picture || (kept && keep) -> Face.PICTURE
+    known -> Face.WORDS
+    else -> Face.NOTHING
+}
+
+/**
+ * The app as the person left it. Before that, and once something else has changed it, how much is saved in it: the
+ * name stands below already, and a picture that is no longer true is never shown.
+ *
+ * @param keep true while tiles are arranged or one fades away. Its picture then stays as it was, because moving or
+ * removing a tile is no news about what is in the app, and a tile that turns blank under the finger looks broken.
+ * @param inWords told whether the tile says what is saved in place of a picture.
+ */
 @Composable
-private fun TileArt(tile: BoardApp, model: LibraryViewModel) {
+private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWords: (Boolean) -> Unit) {
     val version by model.pictures.collectAsStateWithLifecycle()
     val changes by model.changes.collectAsStateWithLifecycle()
-    val shown by shownPicture(tile.app, version, changes) { model.picture(tile.app, it) }
-    when (val now = shown) {
-        is Shown.Bitmap -> AppPicture(now.image)
-        Shown.None -> Tally(tile.savedItems)
-        Shown.Loading -> Unit
+    val dark = isSystemInDarkTheme()
+    val textSize = (LocalDensity.current.fontScale * NORMAL_TEXT).roundToInt()
+    // While a new one is read, the old one stays.
+    var known by remember { mutableStateOf(false) }
+    val key = listOf(tile.app, version, changes, dark, textSize)
+    // What the picture in [now] was read for.
+    var readFor by remember { mutableStateOf<Any?>(null) }
+    val now by produceState<TilePicture?>(null, tile.app, version, changes, dark, textSize) {
+        value = model.picture(tile.app, dark, textSize)
+        readFor = key
+        known = true
     }
+    // Coming back from the app, the tile starts on what the app just showed, and coming back from another place on
+    // what it showed before, if that is still what would be read. So it is never blank on the way.
+    var last by remember { mutableStateOf(model.faces.justLeft(tile.app.appId) ?: model.faces.unchanged(tile.app.appId, key)) }
+    LaunchedEffect(now) { now?.let { last = it } }
+    val face = face(known, now != null, last != null, keep || !known)
+    // Told as soon as it is known, so the app's screen opens on what this tile shows.
+    if (known) SideEffect {
+        model.faces.show(tile.app.appId, tile.app.name, now, readFor)
+        inWords(face == Face.WORDS)
+    }
+    when (face) {
+        Face.PICTURE -> (now ?: last)?.let { AppPicture(it.image) }
+        Face.WORDS -> SavedFace(saved(tile.savedItems))
+        Face.NOTHING -> Unit
+    }
+}
+
+/**
+ * Without this, nobody would know that the assistant can use the app, and that it may not yet.
+ *
+ * @param name null when there is no new app to tell about.
+ * @param updated true for an app that is not new: an update turned the access off that the assistant had.
+ */
+@Composable
+private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: () -> Unit, onClose: () -> Unit) {
+    // What it shows while it leaves.
+    var last by remember { mutableStateOf(name.orEmpty()) }
+    var wasUpdated by remember { mutableStateOf(updated) }
+    if (name != null) { last = name; wasUpdated = updated }
+    val card = @Composable {
+        Panel(Modifier.padding(bottom = Space.XL.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (wasUpdated) "The update turned off the assistant's access to $last." else "The assistant can't use $last until you allow it.",
+                    Modifier.weight(1f),
+                )
+                Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
+            }
+            FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
+                SmallButton("Choose access", onAccess)
+                // Someone whose assistant had access has set it up already.
+                if (!wasUpdated) SmallButton("Set up the assistant", onSetUp)
+            }
+        }
+    }
+    // With animations turned off it is there or gone in the same frame as the tiles below it, so they are never seen
+    // in another place first.
+    if (motionOff()) {
+        if (name != null) card()
+    } else AnimatedVisibility(
+        name != null,
+        enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
+        // Its room is given up at once, and it fades where it stood. The tiles glide up by themselves, so they are
+        // moved once, and not a second time by a card that shrinks slowly.
+        exit = shrinkVertically(snap(), clip = false) + fadeOut(Motion.tap()),
+    ) { card() }
 }
 
 /** When what an app shows may last have changed: by a save, by an undo or by a new version of it. */
@@ -215,11 +354,11 @@ internal fun lead(board: List<BoardApp>): String {
     val items = board.sumOf { it.savedItems }
     val using = board.count { it.savedItems > 0 }
     return when {
-        board.isEmpty() -> ""
-        items == 0 -> "Open an app and *save your first thing*"
-        items == 1 -> "*1 item* saved so far"
-        using == 1 -> "*$items items* saved in one app"
-        else -> "*$items items* saved in $using apps"
+        // One tile says it all, and so does every tile with nothing saved.
+        board.size < 2 || items == 0 -> ""
+        items == 1 -> "*1 saved item* in one app"
+        using == 1 -> "*$items saved items* in one app"
+        else -> "*$items saved items* in $using apps"
     }
 }
 
@@ -228,13 +367,13 @@ internal fun lead(board: List<BoardApp>): String {
 private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = Panel {
     Heading("The assistant can't make changes now", style = MaterialTheme.typography.titleMedium)
     Text(
-        "It used to ask you before each change. Now it saves at once, deletions included, and you can undo it. " +
-            "So changes are off in ${names.inOneLine()} until you allow them again.",
+        "It now saves at once, deletions too, and you can undo it. " +
+            "Changes stay off in ${names.inOneLine()} until you allow them.",
         Modifier.padding(vertical = Space.S.dp),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
         SmallButton("Allow changes", { onAnswer(true) })
         SmallButton("Keep off", { onAnswer(false) })
     }
-    Support("You can choose for each app under Access.", Modifier.padding(top = Space.S.dp))
+    Support("Or choose for each app in Access.", Modifier.padding(top = Space.S.dp))
 }

@@ -12,8 +12,7 @@ import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.miniapp.assistant.door.Door
-import dev.miniapp.platform.assistant.CallerCheck
+import dev.miniapp.assistant.door.isOwnApp
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -23,12 +22,13 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The companion app has internet access. So a mini-app must not be able to start it, or any other app, and no
- * other app may use the companion's way into the platform.
+ * The online part of this app has internet access. So a mini-app must not be able to start it, or any other app, and no
+ * other app may use the ways between the two parts.
  */
 @RunWith(AndroidJUnit4::class)
 class AssistantBoundaryTest {
@@ -120,18 +120,24 @@ class AssistantBoundaryTest {
     }
 
     @Test
-    fun theDoorRefusesEveryoneButTheCompanion() {
-        val callers = CallerCheck(platform.context)
+    fun theDoorsLetInOnlyThisApp() {
         val packages = platform.context.packageManager
-        assertFalse("this app itself", callers.isCompanion(Process.myUid()))
-        assertFalse("Android", callers.isCompanion(Process.SYSTEM_UID))
-        // The test package has the same signature, but it is not the companion.
+        assertTrue("this app itself, from either process", isOwnApp(Process.myUid()))
+        assertFalse("Android", isOwnApp(Process.SYSTEM_UID))
+        // Android draws web pages under IDs like this one, so a page that took over its browser is refused.
+        assertFalse("a web page", isOwnApp(FIRST_ISOLATED_UID))
+        // The test package has the same signature, but it is another app.
         val tests = packages.getPackageUid(instrumentation.context.packageName, 0)
         assertEquals(PackageManager.SIGNATURE_MATCH, packages.checkSignatures(tests, Process.myUid()))
-        assertFalse("another app with the same signature", callers.isCompanion(tests))
+        assertFalse("another app with the same signature", isOwnApp(tests))
         for (app in packages.getInstalledPackages(0)) {
-            if (app.packageName == Door.COMPANION_PACKAGE) continue
-            assertFalse(app.packageName, callers.isCompanion(app.applicationInfo!!.uid))
+            if (app.packageName == platform.context.packageName) continue
+            assertFalse(app.packageName, isOwnApp(app.applicationInfo!!.uid))
         }
+    }
+
+    private companion object {
+        /** Android's first ID for an isolated process, such as the one that draws a page. Its name for it isn't public. */
+        const val FIRST_ISOLATED_UID = 99_000
     }
 }

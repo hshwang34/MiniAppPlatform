@@ -48,6 +48,11 @@ export class Budget {
     this.requests = requests;
   }
 
+  /** What a new request can still have. */
+  get leftUsd(): number {
+    return this.limitUsd - this.spentUsd - this.heldUsd;
+  }
+
   private fits(usd: number): boolean {
     return this.spentUsd + this.heldUsd + usd <= this.limitUsd;
   }

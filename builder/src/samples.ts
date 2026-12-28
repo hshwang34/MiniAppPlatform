@@ -38,6 +38,37 @@ function sampleNumber(schema: ValueSchema, index: number): number {
   return first + (room > 0 ? index % (room + 1) : 0);
 }
 
+/** The fields of an item that hold a person's own words: text without a fixed set of values or a form. */
+export const wordFields = (type: DataType): string[] => Object.entries(type.schema.properties ?? {})
+  .filter(([, field]) => field.type === 'string' && !field.format && !field.enum && field.const === undefined).map(([name]) => name);
+
+const SOUNDS = ['ba', 'de', 'fi', 'go', 'ku', 'la', 'me', 'ni', 'po', 'ru', 'sa', 'te', 'vi', 'zo', 'ha', 'ye'];
+
+/**
+ * The same items with other words in them, which nobody could have written into the app beforehand: they are made
+ * anew each time. `swaps` says which words replaced which.
+ */
+export function withOtherWords(types: DataType[], saved: Record<string, JsonObject[]>, random: () => number = Math.random): { saved: Record<string, JsonObject[]>; swaps: Map<string, string> } {
+  const swaps = new Map<string, string>();
+  const word = (length: number) => {
+    const made = Array.from({ length: Math.ceil(length / 2) }, () => SOUNDS[Math.floor(random() * SOUNDS.length)]!).join('');
+    return made[0]!.toUpperCase() + made.slice(1);
+  };
+  const other = Object.fromEntries(Object.entries(saved).map(([name, items]) => {
+    const type = types.find((t) => t.name === name);
+    const fields = type ? wordFields(type) : [];
+    return [name, items.map((item) => Object.fromEntries(Object.entries(item).map(([key, value]) => {
+      if (!fields.includes(key) || typeof value !== 'string' || value.trim().length < 3) return [key, value];
+      const field = type!.schema.properties![key]!;
+      const made = swaps.get(value) ?? `${word(6)} ${word(6)}`.slice(0, Math.max(field.maxLength ?? 13, 3));
+      if (firstProblem(field, made) || made.trim().length < 3) return [key, value];
+      swaps.set(value, made);
+      return [key, made];
+    })))];
+  }));
+  return { saved: other, swaps };
+}
+
 export function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 }

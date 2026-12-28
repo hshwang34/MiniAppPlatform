@@ -1,17 +1,21 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
+import { CLAUDE_MODEL, claudeAndAi } from './agent/claude.ts';
 import { demoAgent } from './agent/demo.ts';
 import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { instructions } from './kit.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
+import { openSearch } from './playground/local.ts';
+import type { FindSimilar } from './playground/playground.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
 import { LIMITS } from './run.ts';
+import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './sandbox.ts';
 import { followPairing, loadPairing, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT, startServer } from './service/server.ts';
@@ -32,30 +36,38 @@ function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; dr
   return {
     draws: model,
     designers: async (saved) => {
-      const chat = new MockupChat({ ai, model, instructions: await designerRules(), ...(saved ? { saved } : {}) });
+      const chat = new MockupChat({ ai, model, instructions: await designerRules(), log: (message) => console.error(message), ...(similar ? { similar } : {}), ...(saved ? { saved } : {}) });
       if (saved) chat.use(model);
       return chat;
     },
   };
 }
 
+/** Set below, once the service starts. A conversation begins later than that. */
+let similar: FindSimilar | undefined;
 let mostUsd: number | undefined;
-function choose(): { agent: CodingAgent; model: string; designers?: Designers; draws?: string } {
-  const { values: { agent, model, flow, 'draft-model': draft, most } } = parseArgs({
-    options: { most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' } },
+function choose(): { agent: CodingAgent; model: string; guard: Guard | null; designers?: Designers; draws?: string } {
+  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most } } = parseArgs({
+    options: { most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
   });
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
   if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
-  mostUsd = most === undefined ? undefined : Number(most);
+  // One app may cost $5 with everything made for it, as the owner chose. The stand-in costs nothing.
+  mostUsd = most !== undefined ? Number(most) : agent === 'scripted' ? undefined : LIMITS.costUsd;
   const design = flow === 'design';
-  if (agent === 'scripted') return { agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
-  if (agent === 'claude') return { agent: claudeFromEnvironment(), model: CLAUDE_MODEL, ...(design ? drawing(Ai.fromEnvironment(), draft) : {}) };
+  // The stand-in makes only its two prepared apps, whatever it is asked for. Real AI never runs without the safety check.
+  const checks = (own: Ai, otherwise: string) => new AiGuard(own, safety ?? safetyModel(own, otherwise));
+  if (agent === 'scripted') return { guard: null, agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
+  if (agent === 'claude') {
+    const { coding, ai: own } = claudeAndAi();
+    return { agent: coding, model: CLAUDE_MODEL, guard: checks(own, draft ?? DRAFT_MODEL), ...(design ? drawing(own, draft) : {}) };
+  }
   if (agent !== 'pi') throw new Error('Use --agent scripted, --agent claude or --agent pi.');
   const ai = Ai.fromEnvironment();
   if (!model) throw new Error(`Choose a model, such as: npm run serve:pi -- --model ${ai.choices()[0]?.id}`);
   ai.model(model); // Fails now and not in the middle of the first app.
-  return { agent: new PiAgent(ai), model, ...(design ? drawing(ai, draft) : {}) };
+  return { agent: new PiAgent(ai), model, guard: checks(ai, draft ?? model), ...(design ? drawing(ai, draft) : {}) };
 }
 let chosen;
 try {
@@ -64,7 +76,7 @@ try {
   console.error((error as Error).message);
   process.exit(1);
 }
-const { agent, model, designers, draws } = chosen;
+const { agent, model, designers, draws, guard } = chosen;
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
@@ -87,10 +99,9 @@ await mkdir(folder, { recursive: true, mode: 0o700 });
 await rm(join(folder, 'token'), { force: true }); // From before there were codes.
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
-const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model, instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') },
+  store, versions, agent, guard, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
 });
 
@@ -105,12 +116,16 @@ try {
     console.log('There is a new pairing code. The old one no longer works.');
   }, (error) => log((error as Error).message));
   // Only now, because a second copy of the service would already have failed on the port.
+  const search = designers && draws !== 'scripted' ? await openSearch(log) : undefined;
+  similar = search?.similar;
   await studio.resume();
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change${mostUsd === undefined ? '' : `, and $${mostUsd} for one app with all its drafts and changes`})`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (makes a prepared app for free: a run planner if you ask for runs or weather, and else a shelf of books)' : ` (${model}, at most $${mostUsd} for one app with all its drafts, builds and changes)`}
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
+Safety check:   ${guard ? guard.model : 'not needed for the two prepared apps'}
+Similar apps:   ${search ? 'looked for in this computer\'s Playground before anything is drawn' : 'not looked for'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 
@@ -122,6 +137,7 @@ Press Control-C to stop.`);
     unfollow();
     await server.close();
     await studio.close();
+    await search?.close();
     await closeSandbox();
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => void close());

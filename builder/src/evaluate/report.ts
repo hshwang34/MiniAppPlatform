@@ -1,11 +1,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { finishTraces, sayTrace, type Summary } from '../trace/read.ts';
+import { TRACES } from '../trace/trace.ts';
 import { CHECKS, type Check, type Measured } from './checks.ts';
 import type { Judged } from './judge.ts';
 import { PEOPLE } from './people.ts';
 import type { Session } from './session.ts';
 
-export interface Result { session: Session; measured: Measured; judged?: Judged; judgeProblem?: string | undefined; usd: number }
+export interface Result { session: Session; measured: Measured; judged?: Judged; judgeProblem?: string | undefined; usd: number; trace?: Summary }
 export interface Run { label: string; at: string; models: Record<'designer' | 'person' | 'judge', string>; results: Result[] }
 
 const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : undefined);
@@ -41,13 +43,15 @@ const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&l
 
 export async function writeReport(folder: string, run: Run, earlier?: Run): Promise<string> {
   const tokens = await readFile(join(import.meta.dirname, '../../../docs/design/tokens.css'), 'utf8');
+  const traced = await finishTraces(folder);
   const [now, old] = [summary(run), earlier && summary(earlier)];
   const checks = byCheck(run), oldChecks = earlier && byCheck(earlier);
-  const person = ({ session: s, measured, judged }: Result) => {
+  const person = ({ session: s, measured, judged, trace }: Result) => {
     const p = PEOPLE.find((x) => x.id === s.person)!;
     return `<section id="${s.person}"><h2>${safe(p.who.split(/[,.]/)[0]!)}: “${safe(p.opening)}”</h2>
 <p class="soft">${safe(p.who)} ${safe(p.wants)}</p>
-<p><b>${s.outcome === 'agreed' ? 'Agreed to a draft' : s.outcome === 'left' ? 'Left' : s.outcome === 'broke' ? 'Broke off' : 'Ran out of patience'}</b> after ${measured.messages} messages. ${s.verdict ? `Rating ${s.verdict.rating} of 5.` : ''} ${s.problem ? safe(s.problem) : ''}</p>
+<p><b>${s.outcome === 'agreed' ? 'Agreed to a draft' : s.outcome === 'left' ? 'Left' : s.outcome === 'broke' ? 'Broke off' : 'Ran out of patience'}</b> after ${measured.messages} messages. ${s.verdict ? `Rating ${s.verdict.rating} of 5.` : ''} ${s.problem ? safe(s.problem) : ''}${traced.has(s.person) ? ` <a href="${TRACES}/${s.person}.html">Every step</a>` : ''}</p>
+${trace ? `<p class="soft">${sayTrace(trace).map(safe).join('<br>')}</p>` : ''}
 ${s.verdict ? `<ul><li>Best: ${safe(s.verdict.best)}</li><li>Worst: ${safe(s.verdict.worst)}</li><li>Missing: ${safe(s.verdict.missing)}</li></ul>` : ''}
 <div class="strip">${s.moments.map((m) => `<figure><img loading="lazy" src="${s.person}/${m.picture}" alt=""><figcaption><b>${safe(m.did)}</b><br>${safe(m.thinks)}<br><span class="soft">Mood ${m.mood} of 5</span></figcaption></figure>`).join('')}</div>
 <h3>The drafts, as large as on the phone</h3><div class="strip">${s.pictures.map((x) => `<figure><img loading="lazy" src="${s.person}/${x.file}" alt=""><figcaption>${safe(x.of)}</figcaption></figure>`).join('')}</div>

@@ -1,0 +1,21 @@
+{
+  "block": "health", "operation": "steps",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "days": [
+      { "day": "$today-6", "steps": 8421 }, { "day": "$today-5", "steps": 10377 }, { "day": "$today-4", "steps": 3120 },
+      { "day": "$today-3", "steps": 12904 }, { "day": "$today-2", "steps": 7655 }, { "day": "$today-1", "steps": 9012 }, { "day": "$today", "steps": 4310 }
+    ] } },
+    "empty": { "data": { "days": [] } },
+    "offline": { "data": { "days": [
+      { "day": "$today-6", "steps": 8421 }, { "day": "$today-5", "steps": 10377 }, { "day": "$today-4", "steps": 3120 },
+      { "day": "$today-3", "steps": 12904 }, { "day": "$today-2", "steps": 7655 }, { "day": "$today-1", "steps": 9012 }, { "day": "$today", "steps": 4310 }
+    ] } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "days": [
+      { "day": "$today-2", "steps": 200000 }, { "day": "$today-1", "steps": 0 }, { "day": "$today", "steps": 199999 }
+    ] } }
+  }
+}

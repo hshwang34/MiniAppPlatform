@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-/** The assistant panel and its set-up, a part of the companion app. It holds no saved mini-app data. */
+/** The assistant panel and its set-up, in the online part of MiniApps. It holds no saved mini-app data. */
 android {
     namespace = "dev.miniapp.assistant"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":assistant:door"))
     implementation(project(":core"))
     implementation(project(":design"))
+    implementation(project(":screens"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

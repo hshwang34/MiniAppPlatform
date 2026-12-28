@@ -19,25 +19,34 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.DataType
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
+import dev.miniapp.platform.ui.DropObscuredTouches
+import dev.miniapp.platform.ui.SheetHandle
 import dev.miniapp.design.Heading
+import androidx.compose.ui.Alignment
+import dev.miniapp.screens.Tool
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
+import dev.miniapp.platform.connections.addressAnswer
+import dev.miniapp.platform.connections.named
+import dev.miniapp.platform.connections.reachLines
+import dev.miniapp.platform.connections.usesLines
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.isShort
 import dev.miniapp.screens.toolWords
@@ -52,12 +61,13 @@ import kotlinx.serialization.json.JsonPrimitive
  * Shows only what was read from the signed package, never a word that Studio sent. Closing it installs nothing.
  *
  * @param from where the package comes from, in the platform's own words.
+ * @param catalog the installer's, so that the question names exactly what the gateway will allow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
     var settled by remember(plan) { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }
@@ -79,34 +89,50 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
     }
     val name = visibleText(plan.pkg.manifest.name)
     val verb = if (plan.replaces == null) "Install" else "Update"
+    val scope = rememberCoroutineScope()
+    // "Not now" and the close button lower the sheet before they answer, as pulling it down does. Otherwise it would
+    // be gone in one frame. Nothing can be installed on the way down.
+    var leaving by remember(plan) { mutableStateOf(false) }
+    val leave: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // See [SheetHandle].
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        SheetHandle()
+        // The sheet has a window of its own. A touch that came through another app's window installs nothing.
+        DropObscuredTouches()
         Column(Modifier.padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, from, name, verb) }
+            ) { Contents(plan, from, catalog, name, verb, leave) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
-                MainButton("$verb $name", onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                // The title names the app. The choice is felt here, and the new tile is felt when it lands.
+                MainButton(verb, onClick = {
+                    haptics.tick()
                     onInstall()
-                }, modifier, enabled = settled && seenAll)
+                }, modifier, enabled = settled && seenAll && !leaving)
             }
             // On a phone on its side, the buttons beside each other leave more room for what there is to read.
             if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-                QuietButton("Don't ${verb.lowercase()}", onClose, Modifier.weight(1f))
+                QuietButton("Not now", leave, Modifier.weight(1f))
                 install(Modifier.weight(1f))
             } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                 install(Modifier)
-                QuietButton("Don't ${verb.lowercase()}", onClose)
+                QuietButton("Not now", leave)
             }
         }
     }
@@ -114,11 +140,15 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
 
 /** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
-private fun Contents(plan: InstallPlan, from: String, name: String, verb: String) {
+private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String, onClose: () -> Unit) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
-        Heading("$verb $name?")
+        // As every sheet that asks: the question, and a way out beside it. It does what "Not now" does.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Heading("$verb $name?", Modifier.weight(1f))
+            Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
+        }
         Support(
             when (val old = plan.replaces) {
                 null -> "New app from $from. Version $version."
@@ -128,14 +158,27 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
         plan.replaces?.takeIf { it.name != manifest.name }?.let { Text("New name. It was called ${visibleText(it.name)}.") }
     }
     if (plan.turnsAccessOff) Part("The assistant's access will be turned off") {
-        Text("This version asks for something different. You can turn access on again after the update.")
+        val changed = remember(plan, catalog) {
+            plan.replaces?.let { old ->
+                try {
+                    changedInUpdate(Manifest.parse(old.manifestText, catalog), manifest, catalog)
+                } catch (_: Exception) {
+                    // The version on the phone can't be read any more, so nothing can be compared.
+                    null
+                }
+            }
+        }
+        // The names are a help only: other details can differ too, and the full list follows.
+        Text("${changed?.let { "$it All it asks for is below." } ?: "This version asks for something different."} Turn access on again after the update.")
     }
     Part("What $name can use") {
-        if (manifest.access.isEmpty()) Text("Nothing on this phone.")
-        for (request in manifest.access) {
-            Text("Its own saved data. The developer says: ${visibleText(request.reason)}")
-        }
-        Support("It can't use the internet, your files or other mini-apps.")
+        // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
+        // A new app has nothing on yet: it asks for each block and address when it first needs it. An update keeps
+        // what was answered, and what it adds is named as new.
+        val uses = remember(plan, catalog) { usesLines(manifest, catalog, plan.kept) }
+        if (uses.isEmpty()) Text("Nothing on this phone.")
+        for (line in uses) Text(line)
+        for (line in remember(plan, catalog) { reachLines(manifest, catalog, addressAnswer(plan.kept)) }) Support(line)
     }
     if (manifest.dataTypes.isNotEmpty()) Part("What it saves on this phone") {
         for (type in manifest.dataTypes) {
@@ -155,6 +198,39 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
         }
         if (plan.replaces == null) Support("The assistant's access starts off.")
     }
+}
+
+/**
+ * What an update saves, offers the assistant or asks to use that the version on the phone doesn't, and what it no
+ * longer does, by name: "New: Note in Day. Gone: “Clear all”." Null when the difference has no name of its own, such as
+ * a reworded reason. An app's own names are in quotes, as everywhere in the question.
+ */
+internal fun changedInUpdate(old: Manifest, new: Manifest, catalog: Catalog): String? {
+    fun named(manifest: Manifest): Set<String> = buildSet {
+        for (type in manifest.dataTypes) {
+            // An app's own words stay in quotes, so they can't read as the platform's sentence.
+            val title = "“${visibleText(type.title)}”"
+            add(title)
+            for (field in type.fieldTitles()) add("“${visibleText(field)}” in $title")
+        }
+        // With what it may do, so that an action that starts to change or delete counts as new.
+        for (tool in shownTools(manifest)) if (tool.own) add(tool.line)
+        for (request in manifest.access) when (request.capability) {
+            Manifest.RECORDS -> add("its own saved data")
+            Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { add(it.named()) }
+            Manifest.WEB -> if (catalog.ownAddresses) add("its own address")
+        }
+    }
+    val before = named(old)
+    val after = named(new)
+    // A field of a new kind of item is named with it, and not once more.
+    fun List<String>.withoutParts(whole: Set<String>) = filterNot { name -> whole.any { name.endsWith(" in $it") } }
+    val added = (after - before).toList().let { it.withoutParts(it.toSet()) }
+    val gone = (before - after).toList().let { it.withoutParts(it.toSet()) }
+    return listOfNotNull(
+        added.takeIf { it.isNotEmpty() }?.let { "New: ${it.joinToString()}." },
+        gone.takeIf { it.isNotEmpty() }?.let { "Gone: ${it.joinToString()}." },
+    ).joinToString(" ").ifEmpty { null }
 }
 
 /** One tool in the question. Everything about it comes from the platform, except its [name], which is always in quotes. */

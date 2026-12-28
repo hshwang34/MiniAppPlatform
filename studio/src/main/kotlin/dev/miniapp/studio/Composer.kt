@@ -14,13 +14,21 @@ import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -40,7 +48,9 @@ import dev.miniapp.screens.WordsBox
  *
  * @param about what the words are about, shown in the box.
  * @param tall gives the words a line of their own.
+ * @param canWrite false when nothing more can be sent. What the person has to know about the computer and this phone stays.
  * @param saysLink false where the screen says in another way whether the computer is there.
+ * @param writesFirst true where writing is all there is to do. The field then has the keyboard when the screen opens, once.
  */
 @Composable
 internal fun Composer(
@@ -55,6 +65,8 @@ internal fun Composer(
     about: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
     saysLink: Boolean = true,
+    canWrite: Boolean = true,
+    writesFirst: Boolean = false,
     onSend: () -> Unit,
 ) {
     val resolver = LocalContext.current.contentResolver
@@ -65,6 +77,10 @@ internal fun Composer(
     val link by model.sync.link.collectAsStateWithLifecycle()
     val notice by model.sync.notice.collectAsStateWithLifecycle()
     val storageFailed by model.storageFailed.collectAsStateWithLifecycle()
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Kept when the screen turns, so that a keyboard the person closed stays closed.
+    var offered by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(Space.S.dp)) {
         if (storageFailed) Support("This phone couldn't save your work. Free some space, then open this again.")
         if (saysLink && link != Link.FINE) Row(
@@ -74,7 +90,7 @@ internal fun Composer(
         ) {
             Support(
                 if (link == Link.LOST) "Can't reach your computer. Trying again. Nothing you sent is lost."
-                else "This phone isn't paired with your computer. Pair them to go on. Nothing you sent is lost.",
+                else "Not paired with your computer. Nothing you sent is lost.",
                 Modifier.weight(1f),
             )
             if (link == Link.LOST) SmallButton("Try now", model.sync::retryNow) else SmallButton("Pair", onPair)
@@ -89,6 +105,7 @@ internal fun Composer(
                 SmallButton("Dismiss", onClick = { model.sync.notice.value = null })
             }
         }
+        if (!canWrite) return@Column
         val dictating by dictation.state.collectAsStateWithLifecycle()
         // The microphone is never left on behind another app.
         LifecycleStartEffect(dictation) { onStopOrDispose { dictation.leave() } }
@@ -110,7 +127,7 @@ internal fun Composer(
                 }
             },
             first = { AddPhotosButton(enabled = !adding && photos.size < MAX_PHOTOS) { model.addPhotos(it, resolver) } },
-            words = { MessageField(model, hint, it) },
+            words = { MessageField(model, hint, it.focusRequester(field)) },
             last = {
                 DictateButton(dictation, model::addWords)
                 if (hasWords) SendButton(enabled = conversation.canWrite && !adding) {
@@ -120,6 +137,12 @@ internal fun Composer(
                 }
             },
         )
+        // After the field is there. Not an animation, so it is the same with animations removed.
+        if (writesFirst && !offered) LaunchedEffect(Unit) {
+            offered = true
+            field.requestFocus()
+            keyboard?.show()
+        }
     }
 }
 
@@ -127,10 +150,10 @@ internal const val LARGE_TEXT = 1.5f
 
 private val Notice.words
     get() = when (this) {
-        Notice.BUSY -> "It is still working, so your message is back in the field. Stop it first, or wait."
+        Notice.BUSY -> "Still working. Your message is back in the field. Stop it first, or wait."
         Notice.TOO_LATE -> "That choice was already closed. Nothing changed."
-        Notice.TOO_LARGE -> "That was too large to send. Try fewer photos."
-        Notice.TOO_MANY -> "Your computer has too much to do right now. Try again in a while."
+        Notice.TOO_LARGE -> "Too large to send. Try fewer photos."
+        Notice.TOO_MANY -> "Your computer is busy. Try again later."
         Notice.NOT_TAKEN -> "Your computer didn't take that. Nothing changed."
     }
 

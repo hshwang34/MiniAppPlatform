@@ -37,9 +37,12 @@ internal class UndoesOnce(private val tools: ToolRunner) : ToolRunner by tools {
  * The notice for the assistant's panel. It names items only of apps that the assistant may read.
  *
  * @param undoes null if [changes] are what was undone.
+ * @param leavesPhone true for the assistant whose words leave the phone. Then nothing of an app that is hidden from
+ * it is named either.
  */
-internal suspend fun Gateway.noticeFor(changes: List<SavedChanges>, undoes: String?): DoorNotice {
-    val readable = changes.map { it.appId }.filter { assistantAccess(it).read }
+internal suspend fun Gateway.noticeFor(changes: List<SavedChanges>, undoes: String?, leavesPhone: Boolean = false): DoorNotice {
+    val readable = changes.map { it.appId }
+        .filter { assistantAccess(it).read && !(leavesPhone && hiddenFromOutsideAssistant(it)) }
     val words = changes.asNotice(undone = undoes == null) { it in readable }
     return DoorNotice(words.title, words.place, words.deletes, undoes)
 }

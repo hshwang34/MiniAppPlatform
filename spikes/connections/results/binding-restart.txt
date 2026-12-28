@@ -1,0 +1,17 @@
+install companion      Success
+install platform       Success
+restarting the emulator
+up after 9.94 s
+== Just restarted, the companion not opened since
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: binds while this screen is in front
+   platform: RESULT status=offline bind=299ms total=312ms reply={"status":"offline"}
+   companion during:     Proc # 2: vis      F/ /BTOP ---NFUATI   the service got 0 request(s)
+   network for apps: Active default network: 100
+== Again, 18.84 s after the restart
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=318ms total=575ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 2: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+./common.sh: line 4: 63475 Terminated: 15          node listen.mjs > build/listen.log

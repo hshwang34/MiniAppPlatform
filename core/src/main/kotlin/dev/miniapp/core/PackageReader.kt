@@ -1,6 +1,7 @@
 package dev.miniapp.core
 
 import com.google.crypto.tink.subtle.Ed25519Verify
+import dev.miniapp.catalog.Catalog
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -28,7 +29,11 @@ class VerifiedPackage internal constructor(
  *
  * Everything is held in memory until it is verified, so an unverified file never reaches storage.
  */
-class PackageReader(private val trustedPublicKeys: List<ByteArray>) {
+class PackageReader(
+    private val trustedPublicKeys: List<ByteArray>,
+    /** The blocks this platform knows. */
+    private val catalog: Catalog = Catalog.standard,
+) {
 
     fun read(input: InputStream): VerifiedPackage {
         val bytes = readLimited(input, MAX_PACKAGE_BYTES)
@@ -47,7 +52,7 @@ class PackageReader(private val trustedPublicKeys: List<ByteArray>) {
         val manifestText = (content[MANIFEST] ?: missing(MANIFEST)).decodeToString()
         checkPage(content[INDEX] ?: missing(INDEX))
         return VerifiedPackage(
-            manifest = Manifest.parse(manifestText),
+            manifest = Manifest.parse(manifestText, catalog),
             manifestText = manifestText,
             revision = sha256(hashes),
             signerId = sha256(signer),

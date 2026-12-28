@@ -33,7 +33,7 @@ const share = (get: (name: string) => string | undefined) => {
   return num(get('at'), of > 0 ? of : 1) / (of > 0 ? of : 1);
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const svg = (width: number, height: number, inside: string) => `<svg viewBox="0 0 ${width} ${height}" role="img" focusable="false">${inside}</svg>`;
+const svg = (width: number, height: number, inside: string) => `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${inside}</svg>`;
 
 const DRAW: Record<Instrument, (get: (name: string) => string | undefined) => string> = {
   /** A grid of dots: `data-of` in all, `data-done` filled, `data-mark` the one in color. */

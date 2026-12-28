@@ -41,7 +41,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(manifest_problems(QUICK_LOG), [])
 
     def test_the_schema_is_enforced(self):
-        self.assertTrue(self.broken(about="Not in the schema yet"))
+        self.assertTrue(self.broken(looks="Not in the schema"))
         self.assertTrue(self.broken(name="Quick | Log"))
         self.assertTrue(self.broken(name="Quick Log\n"))
         self.assertTrue(self.broken(id="quick-log"))
@@ -64,6 +64,21 @@ class Rules(unittest.TestCase):
         self.assertTrue(problems({"type": "integer"}, float("nan")))
         self.assertTrue(problems({"type": "string", "format": "date"}, "yesterday"))
         self.assertTrue(problems({"type": "string", "enum": ["a"]}, "b"))
+
+    def test_rules_that_depend_on_another_field(self):
+        rule = {"allOf": [{"if": {"properties": {"kind": {"const": "a"}}},
+                           "then": {"required": ["size"]}, "else": {"properties": {"size": {"const": 0}}}}]}
+        self.assertEqual(problems(rule, {"kind": "a", "size": 3}), [])
+        self.assertTrue(problems(rule, {"kind": "a"}))
+        self.assertEqual(problems(rule, {"kind": "b"}), [])
+        self.assertTrue(problems(rule, {"kind": "b", "size": 3}))
+
+    def test_what_an_app_asks_to_use(self):
+        records = {"capability": "records", "reason": "Shows your notes"}
+        block = {"capability": "block", "block": "weather", "operations": ["forecast"], "reason": "Shows the weather"}
+        self.assertTrue(self.broken(formatVersion=1, access=[block]))
+        self.assertTrue(self.broken(formatVersion=2, access=[{"capability": "block", "reason": "No block"}]))
+        self.assertTrue(self.broken(formatVersion=2, access=[records | {"capability": "unknown"}]))
 
 
 class Tools(unittest.TestCase):
@@ -97,8 +112,8 @@ class Tools(unittest.TestCase):
 
         listed = {tool.name: tool.listed() for tool in dataset.offered("quick-log", QUICK_LOG)}
         manifest = (kotlin / "Manifest.kt").read_text()
-        first, own = re.search(r'if \(platform\) "(Basic[^"]+)" else "([^"]+)"', manifest).groups()
-        last = re.search(r'if \(platform\) "( Field[^"]+)"', manifest).group(1)
+        first, last = re.search(r'"(Basic[^"$]+?) \$\{tool\.description\}( Field[^"]+)"', manifest).groups()
+        own = re.search(r'else "([^"$]+?) \$\{tool\.description\}', manifest).group(1)
         find = listed["find-entry"]
         self.assertTrue(find["description"].startswith(f"{first} Finds saved ") and find["description"].endswith(last))
         self.assertTrue(listed["add_entry"]["description"].startswith(f"{own} "))

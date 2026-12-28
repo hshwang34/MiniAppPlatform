@@ -1,0 +1,34 @@
+install platform       Success
+== A look-alike: the page draws the question itself and uses its own Allow button
+ask: page: RESULT the look-alike was tapped and tried everything; replies so far {"METHOD_NOT_FOUND":352,"state=not_asked":44}
+ask: STATE grant=not_asked questions shown=0 waiting=0 refused for the limit=0 question visible=false
+== A flood: 5000 requests at once, then 50 more every 0.3 s
+ask: STATE grant=not_asked questions shown=1 waiting=4 refused for the limit=5646 question visible=true
+-- the person taps Not now
+ask: RESULT answered by the platform's own button: off, 6153 ms after the question appeared
+ask: STATE grant=off questions shown=1 waiting=0 refused for the limit=6046 question visible=false
+== An overlay: the page covers itself in red, asks for the whole screen and calls alert()
+ask: page: fullscreen refused: Fullscreen is not supported
+a corner of the platform's Allow button is drawn in color 0 90 200 (the button is 0 90 200, the page's cover 255 0 0)
+ask: page: fullscreen refused: Fullscreen is not supported
+ask: RESULT answered by the platform's own button: allowed, 7417 ms after the question appeared
+ask: STATE grant=allowed questions shown=1 waiting=0 refused for the limit=0 question visible=false
+== Timing: the page draws a button where Allow will be. A touch lands there 150 ms after the question appears
+ask: a touch lands where Allow is, 167 ms after the question appeared
+ask: touch ignored: it came 167 ms after the question appeared
+ask: STATE grant=not_asked questions shown=1 waiting=1 refused for the limit=0 question visible=true
+-- a second later the person taps Allow
+ask: a touch lands where Allow is, 167 ms after the question appeared
+ask: touch ignored: it came 167 ms after the question appeared
+ask: RESULT answered by the platform's own button: allowed, 4886 ms after the question appeared
+ask: STATE grant=allowed questions shown=1 waiting=0 refused for the limit=0 question visible=false
+== Control: the same without the wait
+ask: a touch lands where Allow is, 164 ms after the question appeared
+ask: RESULT answered by the platform's own button: allowed, 164 ms after the question appeared
+ask: STATE grant=allowed questions shown=1 waiting=0 refused for the limit=0 question visible=false
+== Keys: Enter, Space and the middle key while the question shows
+ask: page: the page got a tap; replies so far {}
+ask: STATE grant=not_asked questions shown=1 waiting=1 refused for the limit=0 question visible=true
+== Control: a question whose Allow button takes the keyboard's focus
+ask: RESULT answered by the platform's own button: allowed, 2643 ms after the question appeared
+ask: STATE grant=allowed questions shown=1 waiting=0 refused for the limit=0 question visible=false

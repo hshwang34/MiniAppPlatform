@@ -12,6 +12,8 @@ import { Ledger } from '../src/evaluate/ledger.ts';
 import { PEOPLE } from '../src/evaluate/people.ts';
 import { writeReport } from '../src/evaluate/report.ts';
 import { play } from '../src/evaluate/session.ts';
+import { finishTrace, readSteps } from '../src/trace/read.ts';
+import { startTrace } from '../src/trace/trace.ts';
 import { tempFolder } from './helpers.ts';
 
 const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
@@ -73,7 +75,8 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   t.after(() => browser.close());
   const budget = new Budget(1);
   const into = join(folder, person.id);
-  const session = await play({ ai, browser, person, folder: into, draftModel: 'one/m', personModel: 'two/m', budget, draftLimitUsd: 1 });
+  const trace = await startTrace(folder, person.id, { kind: 'evaluation', models: { designer: 'one/m' }, instructions: {}, limitUsd: 1 }, assert.fail);
+  const session = await play({ watch: (from, who) => trace.watch(from, who), ai, browser, person, folder: into, draftModel: 'one/m', personModel: 'two/m', budget, draftLimitUsd: 1 });
   assert.equal(session.problem, undefined, session.moments.map((m) => m.did).join(' / ') + seen.at(-1)?.slice(-1500));
   assert.equal(session.outcome, 'agreed', JSON.stringify(session.moments));
   assert.equal(photos, 1);
@@ -81,9 +84,31 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   assert.deepEqual(session.log.map((l) => l.who), ['you', 'ai', 'you', 'ai'], 'nothing was built');
   assert.equal(session.pictures.length, 3, 'two screens by day and one by night');
   const measured = measure(session.log, true);
-  const judged = await judge({ ai, budget, model: 'two/m', person, session, measured, folder: into, experience: 'x' });
-  const file = await writeReport(folder, { label: 'a <b>', at: 'now', models: { designer: 'one', person: 'two', judge: 'two' }, results: [{ session, measured, judged, usd: 0 }] });
+  const judged = await judge({ ai: trace.watch(ai, 'judge'), budget, model: 'two/m', person, session, measured, folder: into, experience: 'x' });
+  const steps = readSteps(await readFile(trace.file, 'utf8')).steps;
+  assert.deepEqual(steps.flatMap((s) => (s.type === 'request' ? [s.purpose] : [])), ['designer', 'person', 'person', 'person', 'person', 'designer', 'person', 'person', 'judge']);
+  assert.deepEqual(steps.flatMap((s) => (s.type === 'tool' ? [s.tool] : [])).filter((tool) => tool !== 'answer'), ['show_mockups', 'propose_build']);
+  const summary = (await finishTrace(folder, person.id))!;
+  assert.deepEqual(summary.phases.slice(0, 3).map((p) => p.name), ['designer', 'person', 'judge']);
+  const file = await writeReport(folder, { label: 'a <b>', at: 'now', models: { designer: 'one', person: 'two', judge: 'two' }, results: [{ session, measured, judged, usd: 0, trace: summary }] });
   const html = await readFile(file, 'utf8');
   assert.match(html, /a &lt;b>/);
+  assert.match(html, /traces\/groceries\.html[\s\S]*Money: designer \d+%, person \d+%, judge \d+%/);
   assert.match(html, /Checks passed<\/td><td><b>100%/);
+});
+
+test('the judge must answer every check once and every need, and a proof that is too long is only shortened', async (t) => {
+  const person = PEOPLE.find((p) => !p.photo)!;
+  const checks = Object.keys(CHECKS).map((check) => ({ check, proof: 'Seen in the picture. '.repeat(30), answer: 'yes' }));
+  const needs = person.needs.map((need) => ({ need, proof: 'Seen.', met: true }));
+  const sent: string[] = [];
+  const say = (input: object): FauxResponseStep => (context) => { sent.push(JSON.stringify(context.messages.at(-1))); return call('answer', input); };
+  const ai = new Ai(new Map([['one', 'k']]), [provider('one', [
+    say({ checks: checks.map((c, i) => (i ? c : checks[1])), needs, fixes: [] }), say({ checks, needs: needs.slice(1), fixes: [] }), say({ checks, needs, fixes: [] }),
+  ])]);
+  const session = { person: person.id, outcome: 'agreed' as const, moments: [], log: [], versions: [], brief: [], pictures: [] };
+  const judged = await judge({ ai, budget: new Budget(1), model: 'one/m', person, session, measured: measure([], false), folder: await tempFolder(t), experience: 'x' });
+  assert.deepEqual([judged.checks.length, judged.needs.length], [checks.length, needs.length]);
+  assert.match(sent[1]!, /every check once/);
+  assert.match(sent[2]!, new RegExp(`all ${needs.length} needs`));
 });

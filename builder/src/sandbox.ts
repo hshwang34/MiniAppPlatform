@@ -32,6 +32,21 @@ function configFor(access: Access) {
   };
 }
 
+/**
+ * sandbox-runtime looks for bash with `which`, gives that one second, and says that there is no bash when the
+ * computer is too busy to answer in time. Without another try, a busy computer would end a whole build.
+ */
+async function patiently<T>(work: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (tries === 10 || !/not found in PATH/.test(String(error))) throw error;
+      await new Promise((done) => setTimeout(done, 200 * tries));
+    }
+  }
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 let ready = false;
 
@@ -48,8 +63,8 @@ export function prepareSandbox(access: Access, tmp: string): Promise<(command: C
     else await SandboxManager.initialize(configFor(access));
     ready = true;
     // The returned `env` is the builder's whole environment, keys included, so it is not used.
-    const { argv } = await SandboxManager.wrapWithSandboxArgv(
-      `export TMPDIR=${quote(tmp)}; run="$SANDBOX_RUN"; unset SANDBOX_RUN; eval "exec $run"`, '/bin/bash');
+    const { argv } = await patiently(() => SandboxManager.wrapWithSandboxArgv(
+      `export TMPDIR=${quote(tmp)}; run="$SANDBOX_RUN"; unset SANDBOX_RUN; eval "exec $run"`, '/bin/bash'));
     return (command: Command): Command => ({
       argv, cwd: command.cwd,
       env: { ...command.env, SANDBOX_RUN: command.argv.map(quote).join(' ') },

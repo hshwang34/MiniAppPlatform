@@ -21,8 +21,10 @@ internal object PageGuard {
             "trusted-types 'none'",
             "sandbox allow-scripts allow-same-origin allow-forms",
         ).joinToString("; "),
+        // The motion sensors too: a page that could read them would learn how the phone moves, and nobody was asked.
+        // One string, because the builder copies these rules for its test browser by reading this file.
         "Permissions-Policy" to
-            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=()",
+            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=(), accelerometer=(), gyroscope=(), magnetometer=()",
         "Referrer-Policy" to "no-referrer",
         "X-Content-Type-Options" to "nosniff",
         "X-DNS-Prefetch-Control" to "off",
@@ -34,10 +36,14 @@ internal object PageGuard {
      * WebRTC works in spite of a content security policy and `blockNetworkLoads`.
      *
      * An empty frame would bring a fresh copy back, and `frame-src` does not cover empty frames, so this
-     * also stops script from making one. Frames written in the page are refused at install.
+     * also stops script from making one. Frames written in the page are refused at install. The editing command
+     * that turns text into elements is refused too: it is one more way to a frame, and no page here needs it.
      *
      * It also removes browser storage, which would get around the gateway's storage limits. Whatever is
      * left anyway is deleted when the page closes, see [BrowserStorage].
+     *
+     * The battery and the kind of network go as well. They are small, but they tell one phone from another and say
+     * something about where the person is, and a mini-app gets such things only through the gateway.
      *
      * This is a guard in JavaScript, not a boundary kept by Android. For the network, the boundary
      * is that the released app has no INTERNET permission. If that ever changes, this is not enough by itself.
@@ -46,7 +52,7 @@ internal object PageGuard {
 (() => {
   const { apply, defineProperty } = Reflect;
   const toLowerCase = String.prototype.toLowerCase;
-  const lastIndexOf = String.prototype.lastIndexOf;
+  const indexOf = String.prototype.indexOf;
   const slice = String.prototype.slice;
   const fixed = (target, name, value) =>
     defineProperty(target, name, { value, writable: false, configurable: false });
@@ -64,6 +70,9 @@ internal object PageGuard {
   for (const name of [
     'storage', 'storageBuckets', 'webkitTemporaryStorage', 'webkitPersistentStorage', 'serviceWorker',
   ]) fixed(Navigator.prototype, name, undefined);
+  for (const name of ['getBattery', 'connection', 'mozConnection', 'webkitConnection']) {
+    fixed(Navigator.prototype, name, undefined);
+  }
   for (const name of ['requestStorageAccess', 'requestStorageAccessFor']) {
     fixed(Document.prototype, name, undefined);
   }
@@ -72,9 +81,15 @@ internal object PageGuard {
     __proto__: null,
     iframe: 1, frame: 1, frameset: 1, fencedframe: 1, portal: 1, object: 1, embed: 1,
   };
+  // Whatever stands after any colon is looked at, so it does not matter where a browser splits a name.
   const check = (name) => {
-    const local = apply(slice, name, [apply(lastIndexOf, name, [':']) + 1]);
-    if (blocked[apply(toLowerCase, local, [])]) throw new TypeError('Mini-apps cannot embed pages.');
+    let at = -1;
+    do {
+      const rest = apply(slice, name, [at + 1]);
+      if (blocked[apply(toLowerCase, rest, [])]) throw new TypeError('Mini-apps cannot embed pages.');
+      const next = apply(indexOf, rest, [':']);
+      at = next < 0 ? -1 : at + 1 + next;
+    } while (at >= 0);
   };
   const { createElement, createElementNS } = Document.prototype;
   fixed(Document.prototype, 'createElement', function (name, options) {
@@ -86,6 +101,23 @@ internal object PageGuard {
     const text = '' + name;
     check(text);
     return apply(createElementNS, this, [namespace, text, options]);
+  });
+
+  // A new document gets its first element without either of the two above.
+  const { createDocument } = DOMImplementation.prototype;
+  fixed(DOMImplementation.prototype, 'createDocument', function (namespace, name, doctype) {
+    const text = name === null ? '' : '' + name;
+    check(text);
+    return apply(createDocument, this, [namespace, text, doctype]);
+  });
+
+  // In a field that can be edited, this command turns text into elements, a frame among them.
+  const { execCommand } = Document.prototype;
+  fixed(Document.prototype, 'execCommand', function (command, showUi, value) {
+    // Read once, so that it can't be one name when it is looked at and another when it is used.
+    const name = apply(toLowerCase, '' + command, []);
+    if (name === 'inserthtml') throw new TypeError('Mini-apps cannot insert HTML.');
+    return apply(execCommand, this, [name, showUi, value]);
   });
 
   const { define } = CustomElementRegistry.prototype;

@@ -34,6 +34,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.miniapp.core.Inbox
 import dev.miniapp.core.MessageHandler
+import dev.miniapp.core.PageLoad
 import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -41,13 +42,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * One WebView running one mini-app, cut off from the network, the phone and other mini-apps.
  *
- * Messages from the page go only to [handler], which already knows which app it serves.
+ * Messages from the page go only to [handler], which already knows which app it serves. Each comes with the load of
+ * the page that sent it, and an answer that comes later goes back to that load alone.
  *
  * Only one page exists at a time. Closing a page ends the process running its code, because a script in
  * an endless loop survives its WebView. Pages can share that process, so a second page would be stopped
@@ -58,38 +63,70 @@ import kotlinx.coroutines.withContext
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class MiniAppPage private constructor(
     context: Context,
-    appId: String,
+    private val appId: String,
     folder: File,
     hostLabel: String,
     private val handler: MessageHandler,
     private val onStopped: (String) -> Unit,
+    private val onLoadEnded: (PageLoad) -> Unit,
 ) {
     // ".invalid" never exists on the internet, and a name directly under it cannot share cookies.
     private val host = "$hostLabel.invalid"
     val origin = "https://$host"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val inbox = Inbox<JavaScriptReplyProxy>()
+    private val inbox = Inbox<Load>()
+    private val main = Handler(Looper.getMainLooper())
     private val assets = WebViewAssetLoader.Builder()
         .setDomain(host)
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
+    private val history = PageHistory()
     private var closed = false
 
-    /** Where the page listens. Known once the page has sent its first message. */
-    private var listener: JavaScriptReplyProxy? = null
+    /** True while Android's Back belongs to the app, because it shows an inner screen. */
+    val canGoBack: StateFlow<Boolean> get() = history.canGoBack
+
+    private val _drawn = MutableStateFlow(false)
+
+    /** True once the page has something of its own to show. Until then the view is an empty sheet. */
+    val drawn: StateFlow<Boolean> = _drawn.asStateFlow()
+
+    /** The load that listens now. Known once the page has sent its first message. */
+    private var current: Load? = null
+
+    /**
+     * One load of the page. The browser makes a new page object for every document, so whatever is posted to the
+     * object of an earlier load never reaches a later one. That is what keeps a late answer from the wrong page.
+     */
+    private inner class Load(val page: JavaScriptReplyProxy) : PageLoad {
+        @Volatile var ended = false
+
+        override fun post(text: String) {
+            main.post {
+                if (ended || closed) return@post
+                try {
+                    page.postMessage(text)
+                } catch (_: RuntimeException) {
+                    // The document is gone, and so is whoever waited for this.
+                }
+            }
+        }
+    }
     private val gone = CompletableDeferred<Unit>()
     private val storage: WebStorage
 
     val view: WebView
 
     init {
+        // Every mini-app's page is made here: on the screen, for a tool, for a trial.
+        if (MUST_BE_OFFLINE) OfflineCheck.ofThisProcess.requireOffline()
         WebViewSupport.requireSupported(context)
-        view = WebView(context)
+        view = PersonsWebView(context, history)
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profile = ProfileStore.getInstance().getOrCreateProfile("app-$appId")
+            val profile = ProfileStore.getInstance().getOrCreateProfile(profileName(appId))
             WebViewCompat.setProfile(view, profile.name)
             profile.cookieManager.setAcceptCookie(false)
             storage = profile.webStorage
@@ -116,28 +153,37 @@ class MiniAppPage private constructor(
         WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, setOf(origin), ::receive)
         scope.launch {
             // One at a time and in order, so a tool's answer is handled after its earlier writes.
-            inbox.handleEach { text, page ->
-                val reply = withContext(Dispatchers.Default) { handler.onMessage(text) }
-                if (reply != null) page.postMessage(reply)
+            inbox.handleEach { text, load ->
+                val reply = withContext(Dispatchers.Default) { handler.onMessage(text, load) }
+                if (reply != null) load.page.postMessage(reply)
             }
         }
         // A page that has not sent anything yet has read nothing either, so it misses nothing.
-        scope.launch { handler.outgoing.collect { listener?.postMessage(it) } }
+        scope.launch { handler.outgoing.collect { current?.page?.postMessage(it) } }
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
         if (!closed) view.loadUrl(origin + INDEX_PATH)
     }
 
+    /** Goes to the app's screen before this one. */
+    fun goBack() {
+        if (closed) return
+        history.back()
+        view.goBack()
+    }
+
     /**
      * What the page shows now, from the top and as high as it is wide. Null if it shows nothing yet.
      *
      * It is drawn once more instead of copied from the screen, so nothing that lies over the page can be in it.
+     *
+     * @param whole true for all of what the page shows, however high.
      */
-    fun picture(): Bitmap? {
+    fun picture(whole: Boolean = false): Bitmap? {
         if (closed || view.width == 0 || view.height == 0) return null
         val scale = minOf(1f, PICTURE_WIDTH / view.width)
-        val side = minOf(view.width, view.height)
+        val side = if (whole) view.height else minOf(view.width, view.height)
         val picture = createBitmap((view.width * scale).toInt(), (side * scale).toInt())
         picture.applyCanvas {
             scale(scale, scale)
@@ -147,12 +193,27 @@ class MiniAppPage private constructor(
         return picture.takeUnless { it.isBlank() }
     }
 
+    /**
+     * The color at the lower edge of what the page shows now, where the phone's gesture area begins. Null if it shows
+     * nothing yet. One dot of the page is drawn for it, so nothing is asked of the app's own code.
+     */
+    fun edgeColor(): Int? {
+        if (closed || view.width == 0 || view.height == 0) return null
+        val dot = createBitmap(1, 1)
+        dot.applyCanvas {
+            translate(-view.scrollX.toFloat(), -(view.scrollY + view.height - 1).toFloat())
+            view.draw(this)
+        }
+        return dot[0, 0].takeIf { it ushr 24 == 0xFF }
+    }
+
     /** Stops the app's code for good. The page counts as live until its process has ended. */
     fun close() {
         if (closed) return
         closed = true
         scope.cancel()
         inbox.close()
+        endLoad()
         (view.parent as? ViewGroup)?.removeView(view)
         if (WebViewCompat.getWebViewRenderProcess(view)?.terminate() == true) {
             // Android normally reports the end through the client. Don't wait forever if it doesn't.
@@ -183,8 +244,20 @@ class MiniAppPage private constructor(
         if (closed || !isMainFrame || sourceOrigin.toString() != origin) return
         if (message.type != WebMessageCompat.TYPE_STRING) return
         val text = message.data ?: return
-        listener = page
-        if (!inbox.offer(text, page)) stop("This mini-app sent too many requests and was stopped.")
+        // Another page object means another document, so the load before it is over.
+        val load = current?.takeIf { it.page === page } ?: Load(page).also {
+            endLoad()
+            current = it
+        }
+        if (!inbox.offer(text, load)) stop("This app sent too many requests and was stopped.")
+    }
+
+    /** Tells the session at once, so that what the load waited for and followed ends before the next one asks. */
+    private fun endLoad() {
+        val load = current ?: return
+        current = null
+        load.ended = true
+        onLoadEnded(load)
     }
 
     private fun stop(reason: String) {
@@ -200,6 +273,8 @@ class MiniAppPage private constructor(
             // reload after history.pushState asks for another one without calling the method below.
             val allowed = request.method == "GET" &&
                 (!request.isForMainFrame || request.url.encodedPath == INDEX_PATH)
+            // The document is asked for again, so the load that is there ends. Its first load has none to end.
+            if (request.isForMainFrame) main.post { if (!closed) endLoad() }
             val file = if (allowed) assets.shouldInterceptRequest(request.url) else null
             if (file?.data == null) return blocked()
             return file.apply {
@@ -209,15 +284,27 @@ class MiniAppPage private constructor(
             }
         }
 
+        /** The page as it is now may still be on its way to the screen. Whoever waits hears when it is there. */
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (closed || _drawn.value) return
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) _drawn.value = true
+            else WebViewCompat.postVisualStateCallback(view, 0) { _drawn.value = true }
+        }
+
         /** The first page is loaded by the platform, so any navigation seen here came from the app. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+        /** Also called when the page moves within itself. */
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
+            history.visited(view.copyBackForwardList().currentIndex.coerceAtLeast(0))
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (!closed) {
                 closed = true
                 scope.cancel()
                 inbox.close()
-                onStopped(if (detail.didCrash()) "This mini-app crashed." else "This mini-app was stopped.")
+                endLoad()
+                onStopped(if (detail.didCrash()) "This app crashed." else "This app was stopped.")
             }
             finish()
             return true
@@ -287,6 +374,7 @@ class MiniAppPage private constructor(
          *
          * @param hostLabel makes the page's web origin. It must not be shared with another app.
          * @param onStopped called when the page ends by itself, with a message for the person.
+         * @param onLoadEnded called on the main thread when a load of the page is over, also when the page closes.
          */
         @MainThread
         suspend fun open(
@@ -296,15 +384,38 @@ class MiniAppPage private constructor(
             hostLabel: String,
             handler: MessageHandler,
             onStopped: (String) -> Unit,
+            onLoadEnded: (PageLoad) -> Unit = {},
         ): MiniAppPage {
             while (true) {
                 val previous = live ?: break
-                previous.stop("This mini-app was paused because another one started.")
+                previous.stop("This app was paused because another one started.")
                 previous.gone.await()
             }
             // No suspension from here on, so two callers can't both get through.
-            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped).also { live = it }
+            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped, onLoadEnded).also { live = it }
         }
+
+        /**
+         * For an app that was removed: ends its page, wherever it is open, and deletes its browser profile.
+         *
+         * @return false if the profile was used since the process started. Only a new process can delete it then.
+         */
+        @MainThread
+        suspend fun forget(appId: String): Boolean {
+            live?.takeIf { it.appId == appId }?.let { page ->
+                page.stop("This app was removed.")
+                page.gone.await()
+            }
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return true
+            return try {
+                ProfileStore.getInstance().deleteProfile(profileName(appId))
+                true
+            } catch (_: IllegalStateException) {
+                false
+            }
+        }
+
+        internal fun profileName(appId: String) = "app-$appId"
 
         private fun blocked() = WebResourceResponse(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),

@@ -1,4 +1,4 @@
-import type { StreamFn } from '@earendil-works/pi-agent-core';
+import type { Agent, StreamFn } from '@earendil-works/pi-agent-core';
 import type { Api, AssistantMessage, Model } from '@earendil-works/pi-ai';
 import { calculateCost, createModels, type Models, type Provider } from '@earendil-works/pi-ai/models';
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
@@ -71,27 +71,37 @@ export class Ai {
     return model;
   }
 
+  /** Every agent that uses this AI is shown to it. Here nothing is done with it. A paid trial notes what its tools do (src/trace). */
+  watch(_agent: Agent): void {}
+
+  /** Takes the keys out of a text, also where JSON writes them in another way. Nothing as short as the stand-ins in tests is a key. */
+  hide(text: string): string {
+    return [...this.keys.values()].filter((key) => key.length >= 8).flatMap((key) => [key, JSON.stringify(key).slice(1, -1)]).reduce((left, key) => left.replaceAll(key, '[key]'), text);
+  }
+
   /**
    * Sends requests for Pi's loop. Like the relay, it sets aside the most a request can cost before it leaves, so the
-   * limit holds with every service. Pi expects failures as a reply and not as an exception. `onStatus` receives the
+   * limit holds with every service. When little is left, it allows a shorter reply before it gives up. Pi expects failures as a reply and not as an exception. `onStatus` receives the
    * HTTP status of each answer.
    */
   sender(budget: Budget, { maxReply = MAX_REPLY, onStatus }: { maxReply?: number; onStatus?: (status: number) => void } = {}): StreamFn {
     return (model, context, options) => {
-      const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, mostTokens(model, context.messages), maxReply)) : undefined;
+      const tokens = mostTokens(model, context.messages);
+      const reply = replyFor(model, tokens, budget.leftUsd, maxReply);
+      const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, tokens, reply)) : undefined;
       if (!settle) return failed(model, 'The spending limit was reached.');
       let status = 0;
       const stream = this.models.streamSimple(model, context, {
         ...options,
         apiKey: this.keys.get(model.provider),
-        maxTokens: Math.min(maxReply, model.maxTokens),
+        maxTokens: Math.min(reply, model.maxTokens),
         // Only failures before a reply starts are tried again. The services don't charge for those.
         maxRetries: 2, maxRetryDelayMs: 10_000,
         // The conversation lives here and not on the service's side.
         sessionId: undefined, disableContinuation: true,
         identity: { attribution: null, userAgent: { custom: 'miniapp-builder' } },
         onPayload: (request) => {
-          if (!hasLimit(request, maxReply)) throw new Error('A request without a limit for the reply was not sent.');
+          if (!hasLimit(request, reply)) throw new Error('A request without a limit for the reply was not sent.');
         },
         onResponse: (response) => {
           status = response.status;
@@ -127,6 +137,14 @@ export function mostTokens(model: Pick<Model<Api>, 'id' | 'provider'>, messages:
   });
   const known = usage ? usage.input + usage.cacheRead + usage.cacheWrite + usage.output : 0;
   return known + Buffer.byteLength(text) + pictures * PICTURE_TOKENS + WRAPPING_TOKENS;
+}
+
+/** The longest reply that `leftUsd` pays for, but never under a quarter of the usual length. That would only be cut off. */
+function replyFor(model: Model<Api>, tokens: number, leftUsd: number, maxReply: number): number {
+  const whole = Math.min(maxReply, model.maxTokens);
+  const input = mostUsd(model, tokens, 0);
+  const each = (mostUsd(model, tokens, whole) - input) / whole;
+  return Math.min(whole, Math.max(Math.ceil(whole / 4), Math.floor((leftUsd - input) / each)));
 }
 
 /** The price of the dearest way to read that much, and a reply of full length. */

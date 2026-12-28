@@ -96,6 +96,9 @@ class PhoneAssistant(
 
         /** The apps whose saved data are in the conversation. */
         val gave = mutableSetOf<String>()
+
+        /** False until its first request is answered. Only read and set while [turn] is held. */
+        var begun = false
     }
 
     /** One request. It travels with the coroutine that answers it, so no request can act in the name of another. */
@@ -203,6 +206,13 @@ class PhoneAssistant(
 
     private suspend fun answer(said: String, talk: Talk, asked: Asked): PhoneEvent {
         asked.happened(PhoneEvent(PhoneStep.THINKING))
+        // The conversation before this one is forgotten, and with it the private data it had read. Said here, at the
+        // first request of the new one: by now nothing of the old one runs any more, and nothing of this one has read
+        // yet. Said earlier, a request that was still ending could read after it. Said later, this one could.
+        if (!talk.begun) {
+            gateway.assistantConversationEnded()
+            talk.begun = true
+        }
         // What it read from an app that is off by now must not come back in an answer.
         forgetUnreadable(talk)
         // The person can undo in the panel, in a notification and in Activity. Its memory follows what is really saved.
@@ -232,6 +242,8 @@ class PhoneAssistant(
         if (readable.containsAll(talk.gave)) return false
         talk.conversation.forget()
         talk.gave.clear()
+        // It holds nothing any more, so what it changes from here on carries no private data.
+        gateway.assistantConversationEnded()
         return true
     }
 

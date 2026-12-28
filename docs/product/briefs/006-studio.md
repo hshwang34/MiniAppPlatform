@@ -1,6 +1,6 @@
 # 006: Studio, where people make mini-apps on the phone
 
-**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** built and used with real Claude in the emulator, screen tests need a recorded run · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 ## Problem
 The builder can make, check and sign a mini-app, but only from a command line on a computer. The people this platform is for have an idea and a phone. They need one place to describe the idea, see it take shape, say yes, and ask for changes later.
@@ -35,43 +35,45 @@ You tap **Make an app** and write "My whole year as one picture. One square a da
 - **Photos lose their location and other hidden details** before they leave Studio, and the screen says where they go.
 
 ## Acceptance criteria
-Checked against the scripted builder. Boxes are ticked only for what has been run. The tests for the screens are written and compile, but still have to run in the emulator.
+Since this was written, Studio shapes a new app in a conversation with drafts instead of offering finished layouts first ([010](010-own-builder-harness.md), D-050, Proposed). It was tried by hand with real Claude in the emulator on 2026-12-24 ([013](013-one-real-app.md)).
+
+A box is ticked only if a test that runs without a phone, or a written record, shows all of it, and the line names it. The screen tests are in `studio/src/androidTest` and `companion/src/androidTest`. Brief 013 says that all tests passed on 2026-12-24, but doesn't say whether that includes these. So a line that only they cover stays open, with the name of its test. Nothing was tried on a real phone.
 
 **Making an app**
-- [ ] From one sentence, a person can pick a layout, approve the preview, install the app and open it.
-- [ ] A person can ask for a change to the installed app and install the new version, and the saved data stays.
-- [ ] An impossible request is explained, with a closer version to accept or refuse.
-- [ ] A failed check asks one question, and the chosen answer leads on to a preview.
-- [ ] Stop building stops the work and says what still works.
-- [ ] A package that is altered, badly signed or not the app that was approved is refused with a reason, and nothing is installed.
+- [x] From one sentence, a person can pick a layout, approve the preview, install the app and open it. *Record: 013, by hand in the emulator, with a drawing instead of a layout.*
+- [x] A person can ask for a change to the installed app and install the new version, and the saved data stays. *Record: 013, by hand in the emulator.*
+- [ ] An impossible request is explained, with a closer version to accept or refuse. *`StudioScreenTest.anImpossibleRequestOffersTheClosestVersion`.*
+- [ ] A failed check asks one question, and the chosen answer leads on to a preview. *`StudioScreenTest.aFailedCheckAsksOneQuestion`.*
+- [ ] Stop building stops the work and says what still works. *`StudioScreenTest.stoppingSaysWhatHappened`.*
+- [x] A package that is altered, badly signed or not the app that was approved is refused with a reason, and nothing is installed. *Tests: `InstallQuestionTest`, "anUntrustedSignatureIsRefused" and "anotherIdOrVersionThanAskedForIsRefused"; in Studio, "only the draft that was approved on this phone can be installed".*
 
 **Not losing anything**
 - [x] After a lost connection, Studio continues with the next event and shows nothing twice.
 - [x] A message sent twice because the reply was lost starts the work once.
-- [ ] After the app is closed and opened again, the conversation, an open question, unsent words and unsent photos are still there.
+- [ ] After the app is closed and opened again, the conversation, an open question, unsent words and unsent photos are still there. *`StudioScreenTest.everythingIsThereAfterARestart`. The stored part is tested without a phone in `ProjectStoreTest`.*
 
 **Trust**
-- [ ] Builder text with links, markup or hidden characters is shown as plain, visible text.
-- [ ] A scripted builder is named as one before anything is sent, and on everything it wrote.
-- [ ] Studio installs nothing itself, and shows whether the platform installed, declined or refused.
+- [ ] Builder text with links, markup or hidden characters is shown as plain, visible text. *`StudioScreenTest.theBuildersWordsAreOnlyWords`.*
+- [ ] A scripted builder is named as one before anything is sent, and on everything it wrote. *`PairingScreenTest.theDemoIsMarkedAndStaysADemoAfterPairing`.*
+- [ ] Studio installs nothing itself, and shows whether the platform installed, declined or refused. *`HandOverTest` in the companion, and `StudioScreenTest.aRefusedPackageSaysWhy`.*
 
 **Pairing**
-- [ ] A person can enter or paste the code that the computer shows, and a typing mistake is caught before anything is contacted.
-- [ ] A wrong code, a computer that isn't found, something else that answers and a new code on the computer are each explained, with what to do.
-- [ ] The code is kept only after the computer proved that it knows it, encrypted, outside backups, and gone after unpairing.
-- [ ] A new code or unpairing loses no conversation.
+- [ ] A person can enter or paste the code that the computer shows, and a typing mistake is caught before anything is contacted. *`PairingScreenTest.fromNotPairedToARealApp`. The mistake is tested without a phone: `PairingTest`, "a typing mistake contacts nothing".*
+- [ ] A wrong code, a computer that isn't found, something else that answers and a new code on the computer are each explained, with what to do. *`PairingScreenTest.aComputerThatIsNotThereIsExplained` and `aNewCodeIsAskedForAndNothingIsLost`.*
+- [ ] The code is kept only after the computer proved that it knows it, encrypted, outside backups, and gone after unpairing. *`KeystoreTokensTest`, and without a phone `PairingTest`, "a code that wasn't proved is not kept".*
+- [ ] A new code or unpairing loses no conversation. *`PairingScreenTest.aNewCodeIsAskedForAndNothingIsLost`.*
 
 **Dictation and photos**
-- [ ] Dictated words are blue until Stop, then become text that can be edited. They are never sent by themselves.
-- [ ] With no speech service, or with the microphone refused, Studio says so and typing still works.
-- [ ] A photo with a location in it leaves Studio without the location, and is at most 1,600 pixels long.
+- [ ] Dictated words are blue until Stop, then become text that can be edited. They are never sent by themselves. *`DictationTest.dictatedWordsCanBeEditedAndAreNeverSentByThemselves`.*
+- [ ] With no speech service, or with the microphone refused, Studio says so and typing still works. *`DictationTest.withoutASpeechServiceTypingStillWorks` and `aRefusedMicrophoneSaysWhereToAllowIt`.*
+- [ ] A photo with a location in it leaves Studio without the location, and is at most 1,600 pixels long. *`PhotosTest`.*
 
 **Everyone**
-- [ ] Every action is at least 48 dp and has a name for screen readers.
-- [ ] At 200% text, every action can still be reached.
+- [ ] Every action is at least 48 dp and has a name for screen readers. *`StudioScreenTest.everyActionIsLargeEnough`.*
+- [ ] At 200% text, every action can still be reached. *`StudioScreenTest.largeTextKeepsEveryAction` and `MakingChatTest.largeTextKeepsTheTalkAndEveryAction`.*
 
 ## Out of scope
-- Real AI.
+- Real AI. *(It came later, with [013](013-one-real-app.md).)*
 - Live voice in Studio (D-017).
 - Changing single parts of a layout by hand, which the design flow shows as "Change one part".
 - Notifications when a build is done. Studio catches up when you open it.

@@ -44,6 +44,19 @@ class ConversationTest {
     }
 
     @Test
+    fun `an app like it waits for the person, and words answer it too`() {
+        val similar = BuilderEvent.Similar(
+            3, Step.DESIGNING, listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
+            listOf(Choice(BuilderEvent.Similar.FRESH, "Start fresh")),
+        )
+        val waiting = project(said, similar)
+        assertEquals(similar, Conversation(waiting).open)
+        assertTrue(Conversation(waiting).canWrite)
+        assertEquals("Found an app like yours", waiting.status)
+        assertNull(Conversation(waiting.receive(BuilderEvent.Answered(4, Step.DESIGNING, 3, null))).open)
+    }
+
+    @Test
     fun `a choice closes at once, before the builder confirms it`() {
         val project = project(said, question)
         val sent = project.copy(outbox = listOf(Outgoing("request-1", Action.Choose(3, "fix-1"))))
@@ -127,6 +140,63 @@ class ConversationTest {
     }
 
     @Test
+    fun `a build shows the steps that were reported, in order, and nothing else`() {
+        val answered = BuilderEvent.Answered(2, Step.BUILDING, 1, "build")
+        val writing = BuilderEvent.Progress(3, Step.BUILDING, "Writing")
+        val checking = BuilderEvent.Progress(4, Step.BUILDING, "Checking")
+        val fixing = BuilderEvent.Progress(6, Step.BUILDING, "Fixing")
+
+        val started = Conversation(project(said, answered))
+        assertTrue(started.isBuilding)
+        assertEquals("Working", started.working)
+        assertEquals(emptyList<String>(), started.finished)
+
+        val first = Conversation(project(said, answered, writing))
+        assertEquals("Writing", first.working)
+        assertEquals(emptyList<String>(), first.finished)
+
+        // The same line twice is one step. What isn't progress leaves the list as it is.
+        val later = project(said, answered, writing, writing.copy(id = 4), checking.copy(id = 5), BuilderEvent.Unknown(6, Step.BUILDING), fixing.copy(id = 7))
+        assertEquals(listOf("Writing", "Checking", "Fixing"), later.steps)
+        assertEquals("Fixing", Conversation(later).working)
+        assertEquals(listOf("Writing", "Checking"), Conversation(later).finished)
+
+        // While it is being stopped, the step that was going on is not called finished.
+        val stopping = Conversation(later.copy(outbox = listOf(Outgoing("request-1", Action.Cancel))))
+        assertEquals("Stopping", stopping.working)
+        assertEquals(listOf("Writing", "Checking"), stopping.finished)
+    }
+
+    @Test
+    fun `the steps of one stretch of work never show in the next`() {
+        val writing = BuilderEvent.Progress(2, Step.BUILDING, "Writing")
+        val checking = BuilderEvent.Progress(3, Step.BUILDING, "Checking")
+        val asked = project(said, writing, checking, question.copy(id = 4))
+        assertEquals(emptyList<String>(), asked.steps)
+        assertEquals(emptyList<String>(), Conversation(asked).finished)
+
+        val goesOn = asked.receive(BuilderEvent.Answered(5, Step.BUILDING, 4, "fix-1")).receive(BuilderEvent.Progress(6, Step.BUILDING, "Fixing"))
+        assertEquals(listOf("Fixing"), goesOn.steps)
+        assertEquals(emptyList<String>(), Conversation(goesOn).finished)
+
+        for (end in listOf(preview(7, version = 1), file(1), BuilderEvent.Stopped(7, Step.STOPPED, text = "I stopped."))) {
+            assertEquals(emptyList<String>(), goesOn.receive(end).steps)
+        }
+    }
+
+    @Test
+    fun `how long a build takes is known only for one that was asked for here, and only while it goes on`() {
+        val building = project(said, BuilderEvent.Progress(2, Step.BUILDING, "Writing"))
+        assertNull(Conversation(building).buildStarted)
+        assertEquals(1_000L, Conversation(building.copy(buildStarted = 1_000)).buildStarted)
+        // Not while something else is going on.
+        assertNull(Conversation(project(said).copy(buildStarted = 1_000)).buildStarted)
+        for (end in listOf(preview(3, version = 1), file(1), BuilderEvent.Stopped(3, Step.STOPPED, text = "I stopped."))) {
+            assertNull(building.copy(buildStarted = 1_000).receive(end).buildStarted)
+        }
+    }
+
+    @Test
     fun `signing can't be stopped`() {
         val signing = Conversation(project(said, preview(3, version = 1), BuilderEvent.Answered(4, Step.APPROVED, 3, "approve")))
         assertEquals("Working", signing.working)
@@ -163,11 +233,55 @@ class ConversationTest {
         val ready = project(said, file(1))
         assertEquals("Ready to install", ready.status)
         val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
-        assertEquals("Installed. Open to change it", installed.status)
+        assertEquals("Installed", installed.status)
         assertEquals("Checked name", installed.title)
-        assertEquals("My year", project(said).copy(firstWords = "My year").title)
-        // The builder's name for a draft never stands in the title.
-        assertEquals("New app", ready.title)
+    }
+
+    @Test
+    fun `a chat has one name, the app's as soon as it has one`() {
+        assertEquals("New app", Project("key").title)
+        val words = project(said).copy(firstWords = "A list of small habits that I can tick off every single evening")
+        assertEquals("the first words, cut to one line", "A list of small habits that I can tick o…", words.title)
+        // A drawing alone names nothing yet.
+        val draft = BuilderEvent.Draft(2, Step.DESIGNING, "v1", name = "Habit year", description = "", screens = emptyList())
+        assertEquals("My year", project(said, draft).copy(firstWords = "My year").title)
+        val proposal = BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.", emptyList(), emptyList(), emptyList(), emptyList())
+        assertEquals("the name from the check before the build", "Habit year", project(said, draft, proposal).copy(firstWords = "My year").title)
+        val ready = project(said, file(1)).copy(firstWords = "My year")
+        assertEquals("Year", ready.title)
+        assertEquals("the platform's checked name comes first", "Checked name", ready.copy(installed = InstalledApp("a.b", "Checked name", 1)).title)
+    }
+
+    @Test
+    fun `an app that is on the phone from somewhere else has nothing to install, in the list too`() {
+        val ready = project(said, file(1))
+        val same = ready.copy(elsewhere = InstalledApp("a.b", "Year", 1))
+        assertEquals("Already on this phone", same.status)
+        assertEquals(InstalledApp("a.b", "Year", 1), same.alreadyThere(file(1)))
+        assertFalse("nothing waits for the person", same.isUnderWay)
+        assertEquals("Already on this phone", ready.copy(elsewhere = InstalledApp("a.b", "Year", 3)).status)
+        // An older one can be replaced, and another app is no reason at all.
+        assertEquals("Ready to install", ready.copy(elsewhere = InstalledApp("a.b", "Year", 0)).status)
+        assertEquals("Ready to install", ready.copy(elsewhere = InstalledApp("c.d", "Other", 1)).status)
+        // What the platform says now counts: removed there, it can be installed from here again.
+        assertEquals("Ready to install", same.withInstalled(mapOf("a.b" to null)).status)
+        assertEquals("the platform wasn't asked about it", "Already on this phone", same.withInstalled(emptyMap()).status)
+        val installed = same.copy(handedOver = HandedOver("a.b", 2)).withInstalled(mapOf("a.b" to InstalledApp("a.b", "Year", 2)))
+        assertNull("this chat's own version arrived", installed.elsewhere)
+    }
+
+    @Test
+    fun `asking for Make again leaves a chat that is under way, and no other`() {
+        assertTrue("nothing sent yet", Project("key").isUnderWay)
+        assertTrue("being made", project(said).isUnderWay)
+        assertTrue("waits for an answer", project(said, question).isUnderWay)
+        val ready = project(said, file(1))
+        assertTrue("waits for its install", ready.isUnderWay)
+        val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
+        assertFalse("finished and installed", installed.isUnderWay)
+        assertTrue("words for a change are written", installed.copy(draft = Draft("Larger squares")).isUnderWay)
+        assertTrue("a change is being made", installed.receive(said.copy(id = 20)).isUnderWay)
+        assertFalse("the computer no longer has it", project(said).copy(gone = true).isUnderWay)
     }
 
     @Test

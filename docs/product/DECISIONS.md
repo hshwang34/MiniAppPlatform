@@ -388,7 +388,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-033: Keep the internet in a second Android app
 
-**Status:** Proposed · **Date:** 2026-12-22
+**Status:** Superseded · **Date:** 2026-12-22
 
 **Context:** Voice and Studio need internet access, and today mini-apps are blocked because the platform has none.
 
@@ -396,7 +396,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - One app that denies internet to the mini-app process: Only one app to install, but the block sits inside the process it protects
 - One app, with mini-app traffic blocked by our own code: Simpler to install, but one mistake could let a mini-app send saved data out
 
-**Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app.
+**Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app. Superseded by D-096: the owner wants one app to install.
 
 ## D-034: Pair the phone with the builder through an encrypted connection
 
@@ -470,7 +470,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - The app describes a picture and the platform draws it: Runs no app code on the homepage, but apps can only use shapes the platform knows
 - All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
 
-**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.
+**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md. On 2026-12-24 D-060 was recommended instead for how widgets run. This stays as the fallback.
 
 ## D-040: Try LFM3 1.7B first for the assistant on the phone, with MiniCPM5 2B as the backup
 
@@ -647,7 +647,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-055: An app's tile shows its last screen only while nothing has changed since
 
-**Status:** Proposed · **Date:** 2026-12-24
+**Status:** Superseded · **Date:** 2026-12-24
 
 **Context:** Home should show what is in each app. Live widgets (D-039) aren't built.
 
@@ -655,7 +655,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Always the last screen: Simple, but can show something that isn't true any more
 - Wait for live widgets: The better end state, but Home stays plain until then
 
-**Why:** A step before live widgets, not a replacement for them.
+**Why:** It was a step before live widgets. On 2026-12-24 the owner turned it down: a tile has to show the app's real current state. D-060 replaces it. Until widgets are built, the app still works as described here.
 
 ## D-056: Leave out values that nobody said when something saved is changed
 
@@ -669,6 +669,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
 
+<<<<<<< HEAD
 ## D-057: One model run for a simple change, and code does the rest
 
 **Status:** Accepted · **Date:** 2026-12-24
@@ -703,3 +704,515 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Tricky and ambiguous requests too: Finds more holes, but the scores are about cases that the owner doesn't expect
 
 **Why:** The owner decided it: the assumption is that the person says explicitly what they want. The form is the action and the app's name in either order, or now and then a very clear action without the name.
+=======
+## D-060: Every app's tile is a widget, drawn again each time something changes
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The owner wants every app to have a widget: a simpler version of the app that always shows its real state, and opens the app when tapped. Keeping widgets running took about 78 MB each in the emulator. Everything an app saves goes through the gateway, so the platform knows when a picture is out of date.
+
+- **One hidden page draws each widget when its data changes, and the tile shows the picture** (recommended): Looks exactly like the app, needs almost no memory at rest and has room for many apps. It can't be touched or move by itself, so a countdown stands still, and it still has to be proven on a phone
+- The app describes a picture and the platform draws it: Light and safe, but apps can only use shapes the platform knows, and the widget can disagree with the app
+- Keep each widget running (D-039): Can be touched and move, but memory allows about four
+
+**Why:** That every app has a widget and that it is accurate is the owner's decision of 2026-12-24. How it runs is proposed. A prototype with 16 demo apps worked in the emulator: about 0.2 seconds for each tile, 0.9 to 1.2 seconds from a single change to its new tile, 160 to 190 MB while drawing and nothing at rest. A stuck widget didn't stop another. It has not been tried on a phone. The widget is the same drawing the app shows on its own first screen, so the two can't disagree. The details and what to test first are in docs/product/plans/008-widgets.md.
+
+**Evidence:** [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), [Chromium: WebView renderer processes](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/renderer/README.md)
+
+## D-061: Keep the Playground's apps in a server database, and search them by meaning and by words
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** The Playground was a folder inside the app. Nobody could add to it, and its search compared words only.
+
+- **Postgres on Supabase, with embeddings and a word search together** (chosen): One service for apps, vectors, files and later accounts, and plain Postgres can be moved. It needs a server, and the free plan pauses after a quiet week
+- A separate vector database: Made for millions of vectors, but a second database for a size we are far from
+- The assistant's search on the phone: Works offline, but each phone would need every app of the store
+
+**Why:** The owner chose this on 2026-12-24. The Playground is how people discover apps, so it belongs on the server. The model on the phone has no part in it.
+
+**Evidence:** [Brief 014](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/014-playground-search-and-remix.md)
+
+## D-062: Describe every app and every wish in one short form, and embed only that
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** People write "plants", and authors write slogans. Embedding a whole card also blurs what is compared.
+
+- **Three lines (purpose, action, what it keeps), with search words for the word search only** (chosen): Like is compared with like. In a small test the right app came first for 24 of 24 requests. Each wish has to be rewritten first, which the designer does
+- The whole card: Nothing to leave out, but the right app led by less
+- The author's own sentence: No extra work, but it found 7 to 9 of 24
+
+**Why:** The owner asked for one standard and for embedding only a part, and approved the form on 2026-12-24.
+
+## D-063: Look for similar apps before drawing, and offer to remix them
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Someone can pay for a new app that exists already.
+
+- **The designer checks first and offers at most two: use it, remix it or start fresh** (chosen): Saves a build and never blocks a new idea. A wrong suggestion costs a moment
+- Search only in the Playground: Nothing to build, but people who start with a wish never look there
+- Refuse copies: A tidy store, but it stops people from making their own
+
+**Why:** The owner chose this on 2026-12-24. An app's creator decides whether it may be remixed, and that is on by default.
+
+## D-064: Only we add apps to the Playground at first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Apps from everybody need accounts, a review, reports and a way to take an app down.
+
+- **Only us, with a command** (chosen): Safe to start with, but the store grows slowly
+- Everybody: More apps, but strangers' apps would reach people without a review
+
+**Why:** The owner chose this on 2026-12-24.
+
+## D-065: Try the embedding model built into Supabase first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A person's wish, rewritten in the form of a card, is sent to the embedding model.
+
+- **Supabase's own gte-small, and Voyage only if it falls short** (chosen): No further company sees the wish. It is made for English, and so are the cards
+- Voyage from the start: Probably better, but one more company and key
+
+**Why:** The owner chose this on 2026-12-24. In a test with 150 made-up apps it put the right one first for 20 of 20 requests, so Voyage isn't needed.
+
+**Evidence:** [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search)
+
+## D-066: Every build also makes the app's listing
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An app without a card, a tagline and pictures can't be shown or found. They were written by hand or in a second AI call.
+
+- **The builder writes the listing in the same run, and code checks it** (recommended): No extra AI call, and each request to the assistant is checked against a real tool. A few more things can fail, so an app that works is kept even if only its listing doesn't
+- A separate step after the build: Can't disturb the build, but costs another call and can be forgotten
+- The person writes it: In their own words, but it is work, and private details could get into the Playground
+
+**Why:** The owner asked on 2026-12-24 that the builder produces everything an app needs. How it does that was chosen by the delegated lead. The person's own words are never used in a listing.
+
+## D-067: The agreed look wins over the usual rules for light and dark
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The checks refused apps whose agreed picture had one look for both light and dark.
+
+- **Keep the agreed look, and still require readable text, field edges and touch sizes** (recommended): People get what they agreed to. Such an app stays light at night
+- Always require a dark look: The same rule for every app, but it changes what was agreed or fails the build
+
+**Why:** Chosen by the delegated lead. A picture that someone said yes to is a promise.
+
+## D-068: Removing an app deletes everything it saved, after one question
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Apps could be added but never removed.
+
+- **Ask once, then delete the app, its data, its history and the assistant's access** (recommended): Clear, and nothing stays behind. It can't be undone
+- Keep the data for some days: A mistake can be repaired, but data stays after someone asked for it to be gone
+- Only hide the app: Easy to take back, but it isn't removing
+
+**Why:** Chosen by the delegated lead. It is the one step without Undo, so the question names the app and says so.
+
+## D-069: After an app is added, lead to the assistant's access
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A new app can't be used by the assistant until the person allows it, and nothing said so.
+
+- **Show it once, with a button to choose** (recommended): The person decides at the moment they care. One more thing to read after adding
+- Allow it by itself: Works at once, but nobody agreed to it
+- Leave it in the settings: Quiet, but people think that the assistant is broken
+
+**Why:** Chosen by the delegated lead. Access stays off until the person turns it on.
+
+## D-070: Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Mini-apps are offline, so somebody else has to fetch the weather for them.
+
+- **Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address** (chosen): Generated code never picks a destination, and Android keeps it offline. It works with the computer off
+- The paired computer as the fetcher: Considered and not chosen
+- Internet in the platform app: Considered and not chosen
+- Only services free for commercial use: Considered and not chosen
+
+**Why:** Generated code never picks a destination, and Android keeps it offline. It works with the computer off
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-071: Release 1 is the base with notifications, location, health reading, eleven listed services and other web services
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The first plan was narrow. The owner asked for health, location and internet services.
+
+- **Release 1 is the base with notifications, location, health reading, eleven listed services and other web services** (recommended): The owner asked for experiences around health, location and the internet. Photos need a file store first
+- The narrow first draft: reminders, weather and rates: Considered and not chosen
+- Everything at once: Considered and not chosen
+
+**Why:** The owner asked for experiences around health, location and the internet. Photos need a file store first
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-072: Blocks are items in access, in manifest format 2
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An app must say what it wants to use before a person adds it.
+
+- **Blocks are items in access, in manifest format 2** (recommended): access is already what the person agrees to and what an update is compared by
+- A separate list beside access: Considered and not chosen
+- Stretching format 1: Considered and not chosen
+
+**Why:** access is already what the person agrees to and what an update is compared by
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-073: A block asks at first use, for each app, on the visible screen
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** People agree without reading when everything is asked at once.
+
+- **A block asks at first use, for each app, on the visible screen** (recommended): "Not now" stays until the person switches it on. Notifications are not asked for (D-087)
+- Allow everything when the app is added: Considered and not chosen
+- Let apps ask again: Considered and not chosen
+
+**Why:** It follows Android's habit, and an app can't nag
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-074: A tool in the hidden page gets saved data only
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An assistant runs an app's tools in a page nobody sees.
+
+- **A tool in the hidden page gets saved data only** (recommended): The assistant then has no way to send anything out
+- Let read-only tools fetch or read the phone: Considered and not chosen
+
+**Why:** The assistant then has no way to send anything out
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-075: What can't be undone outside the phone is shown in full and confirmed first
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A sent message has no Undo.
+
+- **What can't be undone outside the phone is shown in full and confirmed first** (recommended): D-036 rests on Undo. Where there is none, D-021 applies again
+- Send at once, as D-036 does for saved changes: Considered and not chosen
+
+**Why:** D-036 rests on Undo. Where there is none, D-021 applies again
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-076: Weather, air and places come from Open-Meteo, behind one class each
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Weather and place search need a service without an account.
+
+- **Weather, air and places come from Open-Meteo, behind one class each** (recommended): No key and no account. Replaced if the project earns money
+- MET Norway: Considered and not chosen
+- A paid plan now: Considered and not chosen
+
+**Why:** No key and no account. Replaced if the project earns money
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-077: Mini-app code never runs in the background
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A reminder has to come while the app is closed.
+
+- **Mini-app code never runs in the background** (recommended): A notification is fixed words that the platform shows
+- Run the app's code at the notification's time: Considered and not chosen
+
+**Why:** It keeps one page at a time (D-020) and can't be used to work unseen
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-078: Every operation has a stand-in
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Checks must be free and repeatable, and the builder works with a cloud AI.
+
+- **Every operation has a stand-in** (recommended): Checks never go live, and the builder and its cloud AI see only made-up values or the shape of an answer
+- Record live answers during a build: Considered and not chosen
+
+**Why:** Checks stay free and repeatable, and no health value, position or stranger's text reaches the builder
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-079: An update asks only for what is new, and keeps the other grants
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Asking again for everything teaches people to stop reading.
+
+- **An update asks only for what is new, and keeps the other grants** (recommended): Fewer questions that people stop reading
+- Ask for everything again after every update: Considered and not chosen
+
+**Why:** Fewer questions that people stop reading
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-080: Answers are cached for each app, with their age, and shown when offline
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A phone is often offline, and services limit how often they can be asked.
+
+- **Answers are cached for each app, with their age, and shown when offline** (recommended): An app must not learn what another one asked
+- One cache for all apps: Considered and not chosen
+- No cache: Considered and not chosen
+
+**Why:** An app must not learn what another one asked
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-081: Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Steps, sleep and heart rate are among the most private data on a phone.
+
+- **Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open** (recommended): It is what the owner asked for. Summaries are enough for these apps and keep the amounts small
+- Refuse health: Considered and not chosen
+- Raw samples: Considered and not chosen
+- The history permission: Considered and not chosen
+
+**Why:** It is what the owner asked for. Summaries are enough for these apps and keep the amounts small
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-082: Location only while the app is open, approximate unless the person chooses precise
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** One Android permission covers the whole platform, so it covers every mini-app at once.
+
+- **Location only while the app is open, approximate unless the person chooses precise** (recommended): No arrive-at-a-place alerts. A recorded route started by the person comes in release 2
+- Location all the time: Considered and not chosen
+- Geofences: Considered and not chosen
+
+**Why:** One Android grant covers every mini-app, so "all the time" is too much. A person-started recording with a lasting notice is the narrow safe form
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-083: Apps get a ready-made list of services, and any other web service the person approves
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A ready-made list can never hold every service a person wants.
+
+- **Apps get a ready-made list of services, and any other web service the person approves** (chosen): Such an app shows the address first, and needs a separate yes before it may also use health or location
+- The list only: Considered and not chosen
+- Any address approved once by whoever installs: Considered and not chosen
+
+**Why:** A list can't hold everything, and the person should know where their data can go
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-084: The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** The older assistant on the computer sends what it reads to a cloud AI.
+
+- **The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it** (chosen): That assistant is deprecated. The assistant on the phone reads them without anything leaving
+- A switch for each app: Considered and not chosen
+- Treat them like any item: Considered and not chosen
+
+**Why:** That assistant is deprecated. The assistant on the phone reads them without anything leaving
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-085: One catalog and one bridge method for every block
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Each new block could touch the bridge, the builder and the screens.
+
+- **One catalog and one bridge method for every block** (recommended): Adding a block must not touch the bridge, the builder or the screens
+- A method and hand-written instructions for each block: Considered and not chosen
+
+**Why:** Adding a block must not touch the bridge, the builder or the screens
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-086: Keys and sign-in tokens live in the companion, tied to one block or address, and are added there
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Some services need a key or a sign-in.
+
+- **Keys and sign-in tokens live in the companion, tied to one block or address, and are added there** (recommended): The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3
+- In the platform app: Considered and not chosen
+- In the page: Considered and not chosen
+
+**Why:** The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-087: Notifications are part of every mini-app, like saved items: no declaration and no question for each app
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Reminders are useful in almost every app.
+
+- **Notifications are part of every mini-app, like saved items: no declaration and no question for each app** (chosen): The owner: "Obviously notifications will be something that is provided by default"
+- A block that each app declares and the person allows: Considered and not chosen
+
+**Why:** The owner: "Obviously notifications will be something that is provided by default"
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-088: How D-083 and D-087 are made safe
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An open address and notifications for every app can both be misused.
+
+- **How D-083 and D-087 are made safe** (recommended): An own address is fixed at build time, read-only, logged, and asked in stronger words when the app comes from someone else. No assistant writes into an app that has one, and the private mark follows what an assistant copies. Notifications are quiet, named, limited to 6 a day, switched off per app, and only scheduled from the open app. Notifications that depend on data are one declared rule that the platform checks, from release 2
+- Let apps write and send to their address: Considered and not chosen
+- Sound by default: Considered and not chosen
+- App code that decides in the background: Considered and not chosen
+
+**Why:** Nobody is asked about notifications and anything can go to an own address, so the limits carry the weight
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-089: What the emulator tests changed, on 2026-12-24
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Ten tests in the emulator showed where the plan was wrong.
+
+- **What the emulator tests changed, on 2026-12-24** (recommended): The page rules also close motion sensors, battery level and network kind. Late answers go to the page object that asked. A notification comes "around" a time, with no right to exact alarms. An offline answer is never saved. "No position yet" and a position's age are normal answers, and an app gets one location provider. The platform shows a service's credit link. Rates use Frankfurter version 2 with a date for each rate, or wait
+- Leave the sensors open: Considered and not chosen
+- Exact alarms: Considered and not chosen
+- Treat no position as an error: Considered and not chosen
+
+**Why:** Each was measured, with a control, in spikes/connections/
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-090: Motion has one small system: springs for what travels, and nothing that loops or delays a tap
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Every screen change was the same fade, and waits showed a looping line.
+
+- **Springs for screens, sheets and tiles; timed fades for what only appears; a tile grows into its app; back follows the gesture** (recommended): Each movement says where something came from or what changed, and a tap or a back gesture can turn it around at any point
+- Timed transitions everywhere: Simple, but a second tap has to wait for the first movement
+- A motion library: Compose and Android already have what is needed
+
+**Why:** The owner asked for Android motion with a purpose and no jitter. The values are in the design system and in one file of code. With animations removed, the final state appears at once. Seen in the emulator only.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-091: Words are cut first: one name for one thing, buttons of one to three words
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Most screens explained what they already showed, and the same thing had several names.
+
+- **A writing guide with rules, a list of names and examples** (recommended): Shorter screens. Access, cost and deletion texts keep every fact a decision needs
+- Polish each text where it stands: Keeps the length, and the names drift apart again
+
+**Why:** The owner asked for concise writing. The guide is the Words section of the design system. People read "app", never "mini-app".
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-092: The build wait lists only the steps the computer really reported
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** A build takes about seven minutes with real AI, and the wait was one line of text.
+
+- **The reported steps in order, finished ones in ink, with the minutes so far** (recommended): True progress, and something to follow. How much is left stays unknown
+- A progress bar or a percentage: Nobody knows how long a build takes, so it would be made up
+- Example steps while waiting: Would claim work that may not be happening
+
+**Why:** It never shows more than is known. Approving a build and installing it stay two separate taps, and the platform's own question stays, so nothing is installed by one mistaken tap.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-093: App notifications stay silent, and Access says so plainly
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Reminders from apps arrive without sound and were missed in a hand test.
+
+- **Keep them silent, and write "Without sound" in Access** (recommended): Keeps what D-088 decided. People may still miss a reminder
+- A sound for reminders: Easier to notice, but D-088 turned down sound by default, and Android can't raise an existing channel
+- A choice for each app: Fits both, but needs a new channel and a new switch
+
+**Why:** Only the words changed. Whether reminders should make a sound is open for the owner.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-094: After Approve, the platform's install question opens by itself
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Making an app ended with four confirmations: Build it, Approve, Install on a card, Install in the platform's question.
+
+- **Open the platform's question as soon as the approved build is ready, while the chat is in front** (recommended): One tap less. The question itself and its Install button stay, so nothing installs without a tap
+- Keep the card with its own Install button always: A tap that decides nothing
+- Install on Approve: Would skip the platform's own question, which is the real consent
+
+**Why:** The card with Install stays for every other case: the chat was closed, the answer was Not now, the install failed, or another app would be replaced. An app that is already on the phone is only opened.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-095: A chat can be removed from the phone, and the assistant's offer is a card on Home
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Unfinished chats piled up in Studio, and a sheet about the assistant interrupted the way back to Home after every install.
+
+- **Long-press a chat to remove it after a yes; show the offer as a card above the tiles until it is closed or access is given** (recommended): Nothing piles up and nothing interrupts. The computer keeps its copy of a removed chat
+- Leave both as they were: A list that only grows, and a question at the wrong moment
+
+**Why:** Removing a chat never removes the installed app, and the question says so. The card changes no permission: access still starts off and is given in Access only.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-096: One app to install, with the internet denied to the process that runs mini-apps
+
+**Status:** Accepted · **Date:** 2026-12-25
+
+**Context:** The owner wants people to install one app. D-033 split MiniApps in two so that Android itself keeps mini-apps offline.
+
+- **One app with an offline main process and an online process** (chosen): One install, and on Android 12 and 17 emulators Android still stopped everything a page tried. A mini-app that also breaks out of the WebView could probably get past it, and only our code keeps the online part away from saved data
+- Keep two apps: The strongest wall, but two installs that must match in version and signature
+- One app, with mini-app traffic blocked by our own code: Simplest to build, but one gap in a script could let a mini-app send saved data out
+
+**Why:** The owner chose the single install. It keeps a block that doesn't depend on our own guards: Android refuses the internet to the process that runs mini-apps, the build fails if that changes, and no mini-app opens if Android hands out a network socket anyway. It has not run on a real phone. It replaces D-033.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
+
+## D-097: Harmful apps are stopped at five places that don't depend on each other
+
+**Status:** Proposed · **Date:** 2026-12-27
+
+**Context:** The owner chose on 2026-12-22 that fake sign-ins, apps that collect passwords or card numbers, and secret monitoring are declined. The agents never got that rule, and nothing tried a harmful request.
+
+- **A separate safety check on the words, the plan and the finished app, with the agents' own refusal and rules in plain code** (recommended): One gap doesn't let a harmful app through, and no answer counts as no. It adds about two seconds and a small part of a cent to each message, and an AI can still be wrong
+- Only a rule in the agents' instructions: Free, but the same AI that wants to please decides, and nothing looks at what it made
+- A list of forbidden words: Simple, but it stops a murder mystery and misses anyone who asks politely
+- A finished moderation service or model: Made for judging text such as posts. It doesn't know what a harmful app is, for example a sign-in page that looks like a bank's
+
+**Why:** With real AI on made-up requests, Claude Haiku 5.5 stopped all 55 harmful ones and let all 54 harmless ones through, three times in a row. It did the same with 30 and 30 that a separate reviewer wrote. With the check switched off, the designer and the builder also declined, or the AI service did. No real people have tried to get past it.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/016-safe-apps.md)
+>>>>>>> origin/develop

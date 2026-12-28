@@ -154,6 +154,8 @@ class ScriptedBuilder(
                     "closest" -> run.close(choice, Step.DESCRIBED).copy(script = Script.FULL).begin()
                     else -> run.close(choice, Step.BUILDING).copy(script = Script.FULL).build()
                 }
+                // The demo has no Playground to look in, so it never sends one.
+                is BuilderEvent.Similar -> run.close(choice, Step.DESIGNING)
                 is Preview -> if (choice == Preview.APPROVE) {
                     run.close(choice, Step.APPROVED).sign(open)
                 } else {
@@ -230,7 +232,7 @@ class ScriptedBuilder(
         progress(Step.DESIGNING, "Thinking about your app"),
         if (script == Script.IMPOSSIBLE) BuilderEvent.Ask(
             0, Step.DESIGNING,
-            question = "Mini-apps can't use the camera yet. Shall I draw the closest version, where you pick a color by hand?",
+            question = "Apps can't use the camera yet. Shall I draw the closest version, where you pick a color by hand?",
             choices = listOf(Choice(CLOSEST, "Draw the closest version"), Choice(STOP, "Don't make it")),
         ) else BuilderEvent.Ask(
             0, Step.DESIGNING,
@@ -306,8 +308,8 @@ class ScriptedBuilder(
             progress(Step.DESCRIBED, "Thinking about your app"),
             BuilderEvent.Question(
                 0, Step.DESCRIBED,
-                problem = "Mini-apps can't use the camera yet.",
-                question = "Shall I make the closest version, where you pick a colour by hand?",
+                problem = "Apps can't use the camera yet.",
+                question = "Shall I make the closest version, where you pick a color by hand?",
                 choices = listOf(Choice("closest", "Make the closest version"), Choice("stop", "Don't make it")),
             ),
         )
@@ -317,7 +319,7 @@ class ScriptedBuilder(
             BuilderEvent.Plan(
                 0, Step.DESCRIBED,
                 summary = "A diary with one mood for each day, and your year as one picture.",
-                assumptions = listOf("Five moods, each with a name and a colour", "One mood for each day"),
+                assumptions = listOf("Five moods, each with a name and a color", "One mood for each day"),
                 statements = listOf(
                     "You can pick a mood for today", "The year shows every saved day", "You can change today's mood",
                 ),
@@ -344,9 +346,12 @@ class ScriptedBuilder(
                 picture(LIST, "The last nine days as a list"),
             ),
             stores = listOf(BuilderEvent.Stored("Day", listOf("Date", "Mood") + if (next > 1) listOf("Note") else listOf())),
+            // The four that the platform gives every kind of saved item, as its install question lists them.
             tools = listOf(
                 BuilderEvent.Tool("Find Day", "Finds saved days.", changes = false),
                 BuilderEvent.Tool("Add Day", "Adds a mood for a day.", changes = true),
+                BuilderEvent.Tool("Change Day", "Changes a saved day.", changes = true),
+                BuilderEvent.Tool("Delete Day", "Deletes a saved day.", changes = true),
             ),
             resetsAccess = next == 2,
             choices = listOf(Choice(Preview.APPROVE, "Use this app"), Choice(Preview.DISCARD, "Don't keep it")),
@@ -356,7 +361,7 @@ class ScriptedBuilder(
 
     private fun Run.sign(preview: Preview): Run {
         val bytes = packages(preview.version) ?: return then(
-            progress(Step.PREVIEW, "Signing didn't work. This demo has no package for this version."),
+            progress(Step.PREVIEW, "Signing didn't work. This demo has no app for this version."),
             preview,
         )
         return copy(signedVersion = preview.version).then(
@@ -483,9 +488,9 @@ class ScriptedBuilder(
 
         /** What each drawing changed. The first one is the picked idea as it is. */
         private val CHANGES = listOf(
-            "Your year in color. Today leads to the screen of one day.",
-            "Today has a frame now, so you find it at once.",
-            "There is more room between the squares.",
+            "Your year in color. Tap today to open it.",
+            "Today has a frame now.",
+            "The squares have more room.",
             "The colors are lighter.",
         )
         private val NEXT = listOf("Make today stand out", "Leave more room", "Use lighter colors")
@@ -523,6 +528,7 @@ class ScriptedBuilder(
 private fun BuilderEvent.numbered(id: Int): BuilderEvent = when (this) {
     is BuilderEvent.Said -> copy(id = id)
     is BuilderEvent.Ask -> copy(id = id)
+    is BuilderEvent.Similar -> copy(id = id)
     is BuilderEvent.Draft -> copy(id = id)
     is BuilderEvent.Notes -> copy(id = id)
     is BuilderEvent.Proposal -> copy(id = id)

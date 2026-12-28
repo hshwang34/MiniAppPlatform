@@ -12,13 +12,16 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-// The manifest schema is shared with tools/package.mjs, so it lives at the repository root.
-sourceSets.main { resources.srcDir(rootProject.file("schema")) }
-
 // Shared with the builder. Without this, a change to the examples alone would not run the tests again.
-tasks.test { inputs.file(rootProject.file("builder/contract/bridge-examples.json")) }
+tasks.test {
+    inputs.file(rootProject.file("builder/contract/bridge-examples.json"))
+    inputs.file(rootProject.file("builder/contract/block-examples.json"))
+    inputs.file(rootProject.file("schema/catalog.json"))
+}
 
 dependencies {
+    // Also brings the manifest schema, which is packed there with the catalog.
+    api(project(":catalog"))
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
     implementation(libs.json.schema.validator)

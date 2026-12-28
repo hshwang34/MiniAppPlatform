@@ -1,5 +1,6 @@
 package dev.miniapp.platform.ui
 
+import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
@@ -29,17 +32,24 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.core.SavedChange
+import dev.miniapp.core.quoted
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.TextAndAction
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ActivityViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
@@ -63,6 +73,19 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
         }.launchIn(viewModelScope)
     }
 
+    /** What each change was about, by its ID. Read only for what is on the screen, because the history can be long. */
+    val names = mutableStateMapOf<String, List<SavedChange>>()
+
+    fun name(receipts: List<ReceiptSummary>) = viewModelScope.launch {
+        for (receipt in receipts) if (receipt.changeId !in names) try {
+            names[receipt.changeId] = gateway.savedAs(receipt.changeId).changes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // For example because the app is gone. The kind of item is still there to read.
+        }
+    }
+
     fun show(appId: String?) {
         shownApp.value = appId
     }
@@ -72,6 +95,33 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
         attempt { gateway.undo(receipt.changeId) }
     }
 }
+
+/**
+ * For example "Added Entry “Walk”". The name helps to find the change that should be undone.
+ *
+ * @param date how a day is written on this phone. A name that is a date as apps save it, such as 2026-12-25, is shown
+ * that way. Only here: what is saved, and what an undo looks for, stays as it is.
+ */
+internal fun ReceiptSummary.inWords(names: List<SavedChange>?, date: (LocalDate) -> String = LocalDate::toString): List<String> =
+    changes.mapIndexed { i, change ->
+        val name = names?.takeIf { it.size == changes.size }?.get(i)?.name
+        "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " ${quoted(savedDay(name)?.let(date) ?: name)}"
+    }
+
+private val SAVED_DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+/** The day that a name stands for, if it is nothing but a date. */
+internal fun savedDay(name: String): LocalDate? = if (!SAVED_DAY.matches(name)) null else try {
+    LocalDate.parse(name)
+} catch (_: DateTimeParseException) {
+    // Four digits and two pairs that are no day, such as a 13th month. It stays as it was written.
+    null
+}
+
+/** "Dec 25" in the phone's own order and language, and with the year when it is not this one. */
+private fun phoneDate(context: Context, day: LocalDate): String = DateUtils.formatDateTime(
+    context, day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+)
 
 @Composable
 fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltViewModel()) {
@@ -94,17 +144,18 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
         }
         LazyColumn(contentPadding = padding) {
             if (requests?.isEmpty() == true) item {
-                Text("No changes yet. Anything you or the assistant saves shows up here, with Undo.")
+                Text("No changes yet. Saves show up here, with Undo.")
             }
             items(requests.orEmpty(), key = { it.first().changeId }) { request ->
                 val time = DateUtils.formatDateTime(
                     context, request.first().savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                 )
-                Entry(request, time) { model.undo(it) }
+                LaunchedEffect(request.map { it.changeId }) { model.name(request) }
+                Entry(request, time, { it.inWords(model.names[it.changeId]) { day -> phoneDate(context, day) } }) { model.undo(it) }
                 HorizontalDivider()
             }
             if (shownApp == null && requests.orEmpty().sumOf { it.size } >= Gateway.MAX_HISTORY) {
-                item { Text("Older changes are not shown here. Choose an app to see all of its changes.") }
+                item { Text("Older changes aren't shown. Pick an app to see all of its changes.") }
             }
         }
     }
@@ -112,8 +163,7 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
 
 /** @param request everything that is undone together, newest first. */
 @Composable
-private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptSummary) -> Unit) {
-    fun changes(receipt: ReceiptSummary) = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
+private fun Entry(request: List<ReceiptSummary>, time: String, changes: (ReceiptSummary) -> List<String>, onUndo: (ReceiptSummary) -> Unit) {
     val newest = request.first()
     val left = request.filter { it.undoneAt == null }
     TextAndAction(

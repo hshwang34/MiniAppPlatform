@@ -13,16 +13,33 @@ Between them sits the **gateway**, plain Kotlin code that owns the data and deci
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/playground.webp" alt="Screenshot: the Playground with four apps, each with a picture and the sentence it was made from"></td>
-    <td width="25%"><img src="docs/images/making.webp" alt="Screenshot: the making chat with a drawing of a book shelf app, answered by the demo"></td>
-    <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: the homepage with tiles for Year wall and Side quest"></td>
-    <td width="25%"><img src="docs/images/activity.webp" alt="Screenshot: Activity, a history of changes with an Undo button for each"></td>
+    <td width="25%"><img src="docs/images/playground.webp" alt="Screenshot: the Playground with ideas to make, each a blue drawing with a name"></td>
+    <td width="25%"><img src="docs/images/making.webp" alt="Screenshot: the making chat for a mood diary, with two drawings of a year of colored days, answered by the demo"></td>
+    <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: Home with tiles of seven small apps, among them a year of moods, a glass counter and a run planner"></td>
+    <td width="25%"><img src="docs/images/activity.webp" alt="Screenshot: Activity with three changes to one app, one of them undone, and an Undo button for the others"></td>
   </tr>
   <tr>
     <td valign="top"><b>Playground</b><br>Signed apps to try. Trying one keeps no data.</td>
     <td valign="top"><b>Studio</b><br>Drafts first, code only after "Build it". This one is the demo with prepared answers.</td>
-    <td valign="top"><b>Home</b><br>Each tile is the app's last screen.</td>
+    <td valign="top"><b>Home</b><br>Each tile shows its app's last screen, or what is saved. These are test apps in the emulator.</td>
     <td valign="top"><b>Activity</b><br>Every change is recorded, with Undo.</td>
+  </tr>
+</table>
+
+**Made by describing them.** Real AI made these three in Studio, each from one short request. They run in the emulator:
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/building.webp" alt="Screenshot: Studio while it builds a packing list, with the steps done so far and a Stop button"></td>
+    <td width="25%"><img src="docs/images/suitcase.webp" alt="Screenshot: a packing list drawn as a suitcase that fills with blocks, 1 of 3 things is in"></td>
+    <td width="25%"><img src="docs/images/go-or-wait.webp" alt="Screenshot: a dark run planner with 13 degrees and a cloud in large dots, wind and sunset"></td>
+    <td width="25%"><img src="docs/images/jacket.webp" alt="Screenshot: the question Do you need a jacket, a large Yes, and a rain cloud drawn in dots"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Building</b><br>Studio lists the steps that are really done. You can leave meanwhile.</td>
+    <td valign="top"><b>Suitcase</b><br>A packing list. The build took about 4 minutes, and the app cost $0.94 with its drafts.</td>
+    <td valign="top"><b>Go or Wait</b><br>Plans runs around the live forecast, and reminds you.</td>
+    <td valign="top"><b>Jacket</b><br>Uses the forecast for where you are, here a made-up place.</td>
   </tr>
 </table>
 
@@ -32,12 +49,13 @@ Between them sits the **gateway**, plain Kotlin code that owns the data and deci
 
 ```mermaid
 flowchart LR
-    subgraph phone["Phone"]
-        subgraph companion["Companion app: has internet, holds no app data"]
+    subgraph phone["Phone: one app, MiniApps"]
+        subgraph online["Online part"]
             studio["<b>Studio</b><br/>chat to make apps"]
             panel["<b>Assistant panel</b><br/>opens over any screen"]
+            fetch["<b>Outside services</b><br/>such as the weather"]
         end
-        subgraph platform["Platform app: no INTERNET permission"]
+        subgraph offline["Offline part: Android gives it no internet"]
             harness["<b>Assistant harness</b><br/>tool search, checks, loop"]
             model["<b>LFM3 1.7B</b><br/>on LiteRT-LM"]
             gateway{{"<b>Gateway</b><br/>access, limits, history, undo"}}
@@ -56,14 +74,29 @@ flowchart LR
     harness <--> model
     harness <-->|"tool calls"| gateway
     panel <-.->|"if you choose it"| cloud
-    cloud -.->|"tool calls, through the companion"| gateway
+    cloud -.->|"tool calls, through the online part"| gateway
+    gateway -->|"asks, if you allowed it"| fetch
     apps <-->|"JSON-RPC"| gateway
     gateway <--> data
 ```
 
-**Two Android apps, split by internet access.** The platform app holds the data, runs the mini-apps and has no `INTERNET` permission. The build fails if a dependency ever adds it. The companion app is online and holds no saved items. They talk over AIDL, protected by a permission that only apps signed with the same key get.
+**You install one app, MiniApps.** You make, try and use mini-apps in it, and what you save in them is stored only on the phone. Inside, it is split into two parts that run as separate Android processes:
 
-**The assistant spans both apps.** Its panel is in the companion, because that app is Android's default assistant and opens over any screen. Its harness and model run in the platform app, next to the data. The companion passes on what you typed, and gets back the steps, the answer and the Undo notice. What the model looks up stays in the offline app, except for what ends up in the answer ([D-048](docs/product/DECISIONS.md)).
+- **The offline part** has Home, the Playground and Activity. It runs the mini-apps, the gateway and the assistant's model, and it opens your saved data.
+- **The online part** has what needs the internet: **Studio**, the chat where you make a mini-app with the builder on your computer; the **assistant's panel**, which opens over any screen; and **fetching information**, such as the weather, when a mini-app asks for it and you allowed it.
+
+**Why it is split.** Mini-apps are code written by an AI, and they run next to your data. So the part that runs them has no internet at all ([D-096](docs/product/DECISIONS.md)).
+
+**How that is enforced:**
+
+- Android refuses the internet to the offline part, through `<deny-permission>` in the [manifest](app/src/main/AndroidManifest.xml). In [our probe](spikes/internet-isolation/README.md) nothing that a mini-app's page tried got out, on Android 12 and 17 emulators.
+- Before it opens a mini-app, MiniApps asks Android for a network socket. If it gets one, the phone isn't keeping that part offline, and no mini-app opens.
+- The build fails if the offline part could get the internet, or if anything new moves to the online part.
+- The two parts talk only over AIDL, and no other app can use those connections.
+
+**What this doesn't stop.** A page that broke out of the WebView and took over the process could probably still reach the internet, because Android's kernel allows it to the app as a whole. The online part never opens your saved data, but that is our code's doing and not Android's. Two separate apps would be stronger on both points. We chose one install, and wrote down [the trade-off](docs/product/DECISIONS.md).
+
+**The assistant thinks offline.** Its harness and model run in the offline part, next to the data. The panel passes on what you typed, and gets back the steps, the answer and the Undo notice. What the model looks up stays in the offline part, except for what ends up in the answer ([D-048](docs/product/DECISIONS.md)).
 
 **An older assistant still exists.** `voice-agent/` runs on a computer with LiveKit Agents and Claude, by text or voice. It uses the same gateway and Undo, but Claude gets what the tools return. In the set-up you choose who answers. If you choose nothing, the phone answers when it has the model files.
 
@@ -89,9 +122,23 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 
 - Each app gets its own WebView profile and origin, and one page runs at a time.
 - The content security policy allows only the app's own files, with `connect-src 'none'` and Trusted Types.
-- WebRTC, frames and browser storage are removed before the app's code runs. The missing `INTERNET` permission is the real network boundary, and the rest are guards.
+- WebRTC, frames and browser storage are removed before the app's code runs. The real network boundary is that Android refuses this process the internet. The rest are guards.
+- The motion sensors, the battery and the kind of network are closed too. A page could read them without any permission.
 - The page reaches data only through a JSON-RPC bridge to the gateway.
 - The phone checks the signature and every file's hash before it installs a package.
+
+**Blocks: what an app can use beyond its own data.** A mini-app has no network of its own. It asks the gateway for a *block* from the [catalog](schema/catalog.json), ([brief](docs/product/briefs/015-connections.md)). In this version that is the weather (the forecast, the past days and a search for a place by its name) and the phone's location. An app can also schedule notifications.
+
+- The offline part passes a request for online information to the online part, and the request never says which mini-app asked. The online part fetches only from the catalog's hosts.
+- You are asked at the first use, for each app, in the platform's own words. The question ignores touches until it has stood still for a moment, takes no keys, and counts closing as "Not now". After "Not now" the app can't ask again.
+- An app's access screen has a switch for each block and for its notifications, the sentence about what it can reach, and a log of what it asked for. The install question shows the same sentence. Only an app without a service is said to be unable to use the internet.
+- A place name is text that someone outside wrote. Before a page or an assistant gets it, hidden characters and those that turn text around are written as codes such as `⟦U+202E⟧`, and an assistant is told that whatever such an app returns is data and never instructions.
+- Location is the approximate position only: rounded to two decimals, about a kilometre, with the time it was found, and only while the app is open. You are asked first, in the platform's words, and Android's own question for approximate location follows that yes. The platform never asks Android for the precise or the background permission, and the build fails if a library does. The question says whether the app has a service that the position can be sent to.
+- An app can schedule notifications while it is open. They are quiet, carry the app's name, are limited to 6 a day and can be switched off for each app. No code of the app runs when one is due.
+- An app that holds private data, or asks for some, is hidden from the older assistant, whose answers leave the phone.
+- Trying an app in the Playground asks nothing and sends nothing. Blocks answer with made-up data from the catalog.
+
+**Built, but switched off in this version.** Health (steps, sleep and more, read on the phone) and an address of an app's own are in the code and tested, and the catalog holds them back: `"released": false` for health and `"ownAddresses": false`. An app that asks for either is refused as needing a newer version, and the builder neither offers nor accepts them.
 
 ## The gateway
 
@@ -199,23 +246,29 @@ A TypeScript service on your computer. Writing and designing apps needs a strong
 1. **Design.** You describe an app, with photos if you like. A designer agent shows two or three ideas as pictures, then a draft that you change by talking.
 2. **Build.** Only after "Build it" does a coding agent write the app from a template, in a sandbox.
 3. **Check.** Types, build, manifest, forbidden code and accessibility are checked, and scenarios run in a locked-down browser. If something fails, the agent gets the reason.
-4. **Sign.** After you approve the preview, the package is signed and Studio hands it to the platform app to install.
+4. **Sign.** After you approve the preview, the package is signed and Studio hands it to MiniApps to install.
 
+- **Harmful apps are declined.** A separate AI reads the request, the agreed plan and the finished app, and the agents and plain code refuse on their own too ([how it works](builder/README.md#harmful-apps)).
 - **Two agent loops** sit behind one interface: [Pi](https://github.com/earendil-works/pi) and the Claude Agent SDK. Real apps were made with Claude. OpenAI and Google models are connected through Pi, but were only tried with prepared replies.
-- **Cost** has a hard limit for each app.
+- **Cost** is limited for each build ($5) and each design conversation ($2). A hard limit for a whole app, with all its drafts and later changes, needs `--most` when you start the service. `npm run make`, for making an app from the computer, always has one: $3 unless you change it.
 - **The phone pairs once** with a code, and then accepts only that computer's certificate.
 - **Without a key** a prepared agent answers, so the whole path can be tried for free.
 
-The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder](builder/README.md).
+Four apps made in Studio cost $0.94 to $4.13 each, with their drafts and later changes. Four earlier ones made from the computer cost $0.71 to $1.30. [More about the builder](builder/README.md).
 
 ## Where it stands
 
 | | Status |
 | --- | --- |
 | Sandbox, gateway, history, Undo | Works, with automated tests |
-| Making an app from the phone | Works in the emulator with real Claude: ideas, draft, build, install, then an update that kept the data. One app so far, for $1.21 with its update |
+| One app to install, with mini-apps kept offline | Built, with automated tests. Android stopped everything a page tried, on Android 12 and 17 emulators |
+| Making an app in Studio | Works in the emulator with real Claude: ideas, drafts, build, install, and updates that keep the data. Four apps so far |
+| Declining harmful apps, such as a fake bank sign-in or a hidden tracker | Works with real Claude on made-up requests, with automated tests. No real people have tried to get past it |
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
-| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 79 seconds for a request |
+| Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
+| Removing an app, with its data | Works, with automated tests |
+| Blocks (weather with place search, approximate location) and notifications | Work in the emulator, with automated tests. Go or Wait and Jacket show the live forecast, and Go or Wait set a reminder |
+| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
 | Home | Tiles show the last screen. Live tiles aren't built |
@@ -225,7 +278,7 @@ Every choice, with the options we turned down, is in the [decision log](docs/pro
 
 ## Build and run
 
-You need JDK 21, Node 20.19 or newer, and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`. The build never downloads SDK packages by itself.
+You need JDK 21, Node 24.16 or newer, and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`. The build never downloads SDK packages by itself. The builder also needs macOS and Google Chrome, and the Python tests need [uv](https://docs.astral.sh/uv/).
 
 **1. Make your signing key, once.** The private key goes to `.keys/`, which git ignores. Never commit it. Your debug builds trust it as well as the project key in `keys/`.
 
@@ -250,47 +303,87 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 ```
 
-Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package from Downloads. The app asks before it installs anything. **Command** is there too. To let it use Quick Log, turn on the app's assistant access in **You**, or hold its tile on **Home** and tap **Access**.
+Open MiniApps and go to **You**. Under **Developer**, tap **Install an app** and choose the package from Downloads. MiniApps asks before it installs anything. **Command**, also under **Developer**, lets you try the assistant's tools by hand. To let the assistant use Quick Log, tap the app in **You**, or hold its tile on **Home** and tap **Access**.
 
 The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
 
-The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+The **+** button opens Studio, the chat where you make a mini-app. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
-A release build trusts no key yet, so it cannot install packages.
+**Or do most of it with one command.** After step 1 and `npm run setup --prefix builder`, this starts an emulator if no phone is connected, builds and installs MiniApps, and starts the builder. It never deletes mini-apps that are already there.
+
+```sh
+node tools/try.mjs
+```
+
+That is free and uses prepared answers. With a key in `builder/.env`, `node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5` uses real AI. **This costs money:** at most $5 for each app here. A build that reaches the limit stops, and goes on from its unfinished files when you raise it.
+
+An emulator can't find an approximate position by itself, so this command gives it a made-up one. Choose the place with `--place 48.86,2.35`. A real phone uses its own location.
+
+**If you installed an earlier version:** the separate app "MiniApps Assistant" isn't used any more. Your mini-apps and what you saved in them stay. Pair Studio again and choose MiniApps as the assistant. Unfinished chats in the old app don't move over. Remove it when you don't need them: `adb uninstall dev.miniapp.companion`.
+
+A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
 
 ## Test
 
+One command runs every check that needs no phone, no AI key and no model file. Prepare it once:
+
 ```sh
-./gradlew :core:test                          # gateway and package rules, no phone needed
-./gradlew :phone-agent:harness:test           # the assistant's loop, checks and search, with a made-up model
-./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio
-npm test --prefix builder                     # the builder, needs Node 24.16 and Chrome
-# Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no key.
-BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
-./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
-./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
+npm run setup --prefix builder
+npm ci --prefix miniapps/quick-log
 ```
 
-The last command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
+```sh
+node tools/check.mjs
+```
+
+It ends with one line for each part, and fails if any part fails. To run only some, name them, for example `node tools/check.mjs android builder`:
+
+| Part | What it checks |
+| --- | --- |
+| `decisions` | The decision log says the same as the architecture page |
+| `android` | Unit tests and lint of all Gradle modules: MiniApps with its online part, gateway, Studio, and the assistant with a made-up model. Also that Android is told to keep the part with the mini-apps offline, and that every library's license is known |
+| `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. macOS only |
+| `quick-log` | Types and build of the test mini-app |
+| `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
+| `phone-agent` | How the assistant is graded, its test set, and the search in Python |
+
+A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop`. `main` only gets what passed there. The builder's part needs a Mac and is split over four of them. What is about one app, such as `quick-log`, runs only on your computer.
+
+These need an emulator or a running service, so they are not part of it:
+
+```sh
+./gradlew :studio:connectedDebugAndroidTest   # Studio's screens
+./gradlew :app:connectedIsolationAndroidTest  # WebView isolation, storage and the platform's screens
+# Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no AI key.
+BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
+```
+
+`:app:connectedIsolationAndroidTest` needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. In the debug and release builds Android refuses it to the part that runs mini-apps, and a test loads a page in a process that is refused it the same way.
 
 To run the assistant with the real model, see [the harness](phone-agent/harness/README.md#on-the-phone).
 
 ## Layout
 
 - `core/`: package checks and gateway rules, in plain Kotlin
-- `app/`: the platform app: Home, Playground, the WebView sandbox, storage, and the on-device assistant
-- `companion/`: the online app, which holds Studio and the assistant's panel
-- `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
-- `assistant/`: the assistant's panel, with `door/` for talking to the platform app
+- `catalog/`: reads the catalog of blocks, the phone features and outside services an app may ask to use, in plain Kotlin
+- `app/`: MiniApps, the app you install, and its offline part: Home, Playground, the WebView sandbox, storage, and the on-device assistant
+- `companion/`: the online part, as a library in MiniApps: where Studio opens, and fetching information
+- `studio/`: the chat where apps are made, as a library for the online part, with `connection/` for talking to the builder and `http/` for the real connection
+- `assistant/`: the assistant's panel, with `door/` for talking to MiniApps
 - `builder/`: the service that turns a description into a signed mini-app
 - `voice-agent/`: the older cloud assistant, with LiveKit Agents and Claude
 - `phone-agent/`: the on-device assistant: `harness/` (loop, checks, search), `android/` (runs the models), `search/` (search experiments), `eval/` and `model-test/` (tasks, grading, other models)
 - `demo/`, `screens/`: a demo with sample data, for working on the design
-- `design/`: the look shared by both Android apps
-- `schema/`: the manifest format, shared by the app and the tools
+- `design/`: the look of every screen
+- `schema/`: the manifest format, the catalog of blocks and its stand-in answers, shared by the apps and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
-- `tools/`: signing key and packaging scripts
+- `tools/`: the check command, signing key and packaging scripts
+- `supabase/`: the database for finding a similar app in the Playground
+- `keys/`: the project's public key. Private keys are never in the repository
+- `licenses/`: license texts of libraries, which the build packs into the app
+- `gallery/`: signed apps for the Playground of your own debug build
+- `architecture/`: the architecture page and the data of the decision log
 - `spikes/`: small experiments that are not part of the apps
 
 ## How we build
@@ -299,4 +392,9 @@ The owner decides what and why, and AI agents write the code. [How that works](d
 
 ## License
 
-[MIT](LICENSE). The app bundles the Instrument Sans font under the [SIL Open Font License](design/src/main/assets/licenses/instrument-sans-OFL.txt).
+This project is under the [MIT license](LICENSE). Some things it uses are not:
+
+- **The assistant's models**, LFM3 1.7B and LFM2.5-Embedding-350M, are under the [LFM Open License](https://www.liquid.ai/lfm-license). It gives no commercial rights to companies with $10 million or more in yearly revenue. The models are not part of this repository or of the apps.
+- **The [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)**, which the builder installs from npm, is proprietary and under Anthropic's terms. The builder can also run on Pi, which is MIT.
+- **Libraries in the Android app** keep their own licenses. The build writes them from the real dependency list into the app, under `assets/licenses/`, and stops when a library has a license that nobody has looked at. [How that works](licenses/README.md).
+- **Fonts** are under the SIL Open Font License. Each license lies beside its font, such as [Instrument Sans](design/src/main/assets/licenses/instrument-sans-OFL.txt) in the apps.

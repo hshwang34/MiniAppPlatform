@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.connspike.leaky">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Android 17 asks for this to reach 10.0.2.2, the computer that plays the service. A real service is a public host. -->
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+  <uses-permission android:name="android.permission.health.READ_STEPS"/>
+  <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+  <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <queries><package android:name="dev.miniapp.connspike.companion"/><package android:name="dev.miniapp.connspike.opencompanion"/><package android:name="dev.miniapp.connspike.platform"/></queries>
+  <application android:label="Conn leaky" android:usesCleartextTraffic="true">
+    <activity android:name="dev.miniapp.connspike.PlatformActivity" android:exported="true"/>
+    <activity android:name="dev.miniapp.connspike.PhoneActivity" android:exported="true"/>
+    <activity-alias android:name="dev.miniapp.connspike.HealthReason" android:exported="true" android:targetActivity="dev.miniapp.connspike.PlatformActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+      <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter>
+    </activity-alias>
+  </application>
+</manifest>

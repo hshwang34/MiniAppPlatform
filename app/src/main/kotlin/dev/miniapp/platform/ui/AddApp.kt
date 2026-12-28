@@ -1,13 +1,17 @@
 package dev.miniapp.platform.ui
 
+import dev.miniapp.core.Arrival
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.install.InstallQuestion
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.studio.door.InstallResult
 import java.io.IOException
@@ -15,8 +19,11 @@ import java.io.InputStream
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /** @param from where the package comes from, for the question. */
@@ -27,30 +34,70 @@ class Asked(val question: InstallQuestion, val from: String)
 class AddViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val installer: Installer,
+    private val gateway: Gateway,
+    private val newApps: NewApps,
     private val readyApps: ReadyApps,
     @DoorScope private val scope: CoroutineScope,
 ) : PlatformViewModel() {
+    val catalog get() = installer.catalog
     val asked = MutableStateFlow<Asked?>(null)
 
     /** The package ID of an app that was just installed, until its tile has been shown. */
     val added = MutableStateFlow<String?>(null)
 
-    fun fromFile(file: Uri) = ask("a file", null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") }
+    /** An app that is new on this phone, wherever it came from, or one that an update took the assistant's access from. The assistant can't use it until the person says so. */
+    val new = MutableStateFlow<InstalledApp?>(null)
 
-    fun fromPlayground(packageId: String) = attempt {
-        val ready = readyApps.find(packageId) ?: return@attempt
-        ask("the Playground", packageId, ready.pkg.manifest.versionCode, ready.open)
+    /** Apps that are told about because an update turned the assistant's access off, and not because they are new. */
+    val turnedOff get() = newApps.turnedOff
+
+    /** From the tap until there is a question or a reason why not. */
+    val checking = MutableStateFlow(false)
+
+    init {
+        combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
+            attempt {
+                val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
+                // Some may be gone again before anybody saw them. And once the assistant may use one, there is nothing
+                // left to tell about it.
+                newApps.introduced(waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } })
+                new.value = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun fromFile(file: Uri) = check { ask("a file", Arrival.FILE, null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
+
+    fun fromPlayground(packageId: String) = check {
+        val ready = readyApps.find(packageId) ?: return@check tell("This app isn't here any more.")
+        ask("the Playground", Arrival.PLAYGROUND, packageId, ready.pkg.manifest.versionCode, ready.open)
     }
 
     fun shown() {
         added.value = null
     }
 
-    private fun ask(from: String, packageId: String?, version: Int?, open: () -> InputStream) {
+    /** The person closed what was told about the app that is [new]. */
+    fun introduced() = newApps.introduced(listOfNotNull(new.value?.appId))
+
+    /** For the first launch, which explains the assistant in its own way. */
+    fun introducedAll() = newApps.introduced(newApps.waiting.value)
+
+    private fun check(ask: suspend () -> Unit) = attempt {
         // One question at a time, however quickly the button is tapped.
-        if (asked.value != null) return
+        if (checking.value || asked.value != null) return@attempt
         dismissProblem()
-        val now = Asked(InstallQuestion(installer, scope), from)
+        checking.value = true
+        try {
+            ask()
+            asked.value?.question?.run { combine(plan, answer) { asks, told -> asks != null || told != null }.first { it } }
+        } finally {
+            checking.value = false
+        }
+    }
+
+    private fun ask(from: String, arrival: Arrival, packageId: String?, version: Int?, open: () -> InputStream) {
+        val now = Asked(InstallQuestion(installer, scope, arrival), from)
         asked.value = now
         now.question.read(packageId, version, open)
         viewModelScope.launch {

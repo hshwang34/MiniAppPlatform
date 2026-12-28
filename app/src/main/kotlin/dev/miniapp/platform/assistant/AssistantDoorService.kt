@@ -11,23 +11,21 @@ import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
 import dev.miniapp.assistant.door.IPhoneEvents
+import dev.miniapp.assistant.door.isOwnApp
 import dev.miniapp.core.Refusal
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-/** The only way into the platform from outside. Android lets in only apps with the same signature. */
+/** The way from the assistant, in the online process, to the mini-apps. Android lets in no other app. */
 @AndroidEntryPoint
 class AssistantDoorService : Service() {
     @Inject lateinit var door: AssistantDoor
     @Inject lateinit var phone: PhoneAssistant
     @Inject @DoorScope lateinit var scope: CoroutineScope
-    private val callers by lazy { CallerCheck(this) }
 
     override fun onBind(intent: Intent): IBinder = object : IAssistantDoor.Stub() {
-        override fun version(): Int = checked { Door.VERSION }
-
         override fun listApps(): String = checked { Door.json.encodeToString(runBlocking { door.apps() }) }
 
         override fun listTools(appId: String): String = checked {
@@ -73,8 +71,8 @@ class AssistantDoorService : Service() {
     }
 
     private fun <T> checked(block: () -> T): T {
-        if (!callers.isCompanion(Binder.getCallingUid())) {
-            throw SecurityException("Only the platform's own assistant can use this.")
+        if (!isOwnApp(Binder.getCallingUid())) {
+            throw SecurityException("Only MiniApps itself can use this.")
         }
         // Android passes only a few kinds of exception on to the caller.
         return try {

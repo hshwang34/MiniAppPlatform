@@ -93,7 +93,7 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
         // One app that can't be read any more must not keep the others from being used.
         val apps = gateway.apps().mapNotNull { app ->
             try {
-                AppTools(app, Manifest.parse(app.manifestText).offeredTools)
+                AppTools(app, Manifest.parse(app.manifestText, gateway.catalog).offeredTools)
             } catch (_: Refusal) {
                 null
             }
@@ -184,7 +184,7 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
-            if (state.apps?.isEmpty() == true) item { Text("Install a mini-app first.") }
+            if (state.apps?.isEmpty() == true) item { Text("Install an app first.") }
             item {
                 Choices("App", state.apps.orEmpty(), { it.app.name }, { it.app.appId == state.appId }, !state.busy) {
                     model.chooseApp(it.app.appId)

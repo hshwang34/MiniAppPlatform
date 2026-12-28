@@ -8,6 +8,9 @@ public class PageActivity extends Activity {
     int tcp = getIntent().getIntExtra("tcp", 0), udp = getIntent().getIntExtra("udp", 0), local = getIntent().getIntExtra("local", 0);
     log(v, "process=" + Application.getProcessName() + " uid=" + android.os.Process.myUid() + " permission="
       + (checkSelfPermission(android.Manifest.permission.INTERNET) == 0 ? "granted" : "denied"));
+    // Makes a socket and sends nothing. This is how the app itself can tell that its process is offline.
+    for (int family : new int[]{android.system.OsConstants.AF_INET, android.system.OsConstants.AF_INET6})
+      attempt(v, "socket-" + family, () -> android.system.Os.close(android.system.Os.socket(family, android.system.OsConstants.SOCK_STREAM, 0)));
     WebView w = new WebView(this); setContentView(w);
     WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);

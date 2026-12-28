@@ -24,7 +24,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -68,6 +67,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.AccessScreen
 import dev.miniapp.screens.AppPageActions
@@ -170,11 +170,11 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
         Column {
         AnimatedVisibility(first != null) { var last by remember { mutableStateOf(first) }; first?.let { last = it }; last?.let { FirstBar(it.part, it.parts, it::finish) } }
         SharedTransitionLayout(Modifier.weight(1f).then(if (first != null) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier)) {
-            AnimatedContent(demo.screen, transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) }, label = "screen") { screen -> pages.SaveableStateProvider(if (screen == Screen.Discover || screen == Screen.You || screen == Screen.Make) "$screen ${demo.again}" else screen.toString()) {
+            AnimatedContent(demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "screen") { screen -> pages.SaveableStateProvider(if (screen == Screen.Discover || screen == Screen.You || screen == Screen.Make) "$screen ${demo.again}" else screen.toString()) {
                 // An app grows out of its tile and returns to it.
                 val grow: @Composable (String) -> Modifier = { id ->
                     Modifier.sharedBounds(
-                        rememberSharedContentState(id), this@AnimatedContent, boundsTransform = { _, _ -> tween(320) },
+                        rememberSharedContentState(id), this@AnimatedContent, boundsTransform = { _, _ -> Motion.settle() },
                         clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                     )
                 }
@@ -186,7 +186,7 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
         demo.place?.let { place = it }
         AnimatedVisibility(
             demo.place != null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(tween(240)) { it }, exit = slideOutVertically(tween(200)) { it },
+            enter = slideInVertically(Motion.settle()) { it }, exit = slideOutVertically(Motion.settle()) { it },
         ) { PlacesBar(place, demo::goTo, waiting = Place.YOU.takeIf { demo.needs.isNotEmpty() }) }
         val answer = remember { mutableStateOf(AssistantState("", false)) }
         demo.assistant?.let { answer.value = it }
@@ -200,16 +200,15 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
         demo.notice?.let { last = it }
         AnimatedVisibility(
             demo.notice != null && demo.assistant == null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(tween(260)) { it } + fadeIn(tween(160)), exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200)),
+            enter = slideInVertically(Motion.settle()) { it } + fadeIn(Motion.move()), exit = slideOutVertically(Motion.settle()) { it } + fadeOut(Motion.move()),
         ) { UndoNotice(last, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = when { demo.place != null -> barHeight() + 8.dp; demo.screen is Screen.Page || demo.screen is Screen.Care -> 84.dp; else -> 12.dp })) }
         Rising(demo.controls) { Controls(demo) }
     }
 }
 
+/** Only a fade. The sheet in it rises and lowers by itself. */
 @Composable
-private fun Rising(shown: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(
-    shown, enter = fadeIn(tween(160)) + slideInVertically(tween(260)) { it / 6 }, exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 6 },
-) { content() }
+private fun Rising(shown: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(shown, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) { content() }
 
 @Composable
 private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modifier) {
@@ -373,7 +372,7 @@ private fun First(demo: Demo, first: FirstLaunch, screen: Screen, grow: @Composa
             DesignArt(demo.designOf(screen.app)!!, marks = demo.marks[screen.app], onTouch = { thing, _, _ -> thing?.let(first::touch) })
         }
         is Screen.Ask -> AskScreen(first.askState(screen.app), first::question, first::allow, first::share, grow(screen.app)) { Widget(demo, screen.app, wide = true) }
-        else -> FirstScreen(first.state(), FirstActions(first::look, first::open, first::search, first::idea, first::own, first::make, first::finish), first.gallery) { id, inked ->
+        else -> FirstScreen(first.state(), FirstActions(first::look, first::open, first::search, first::idea, first::own, first::make, first::finish, first::describe), first.gallery) { id, inked ->
             // A drawing has no color yet, so it is on plain paper.
             demo.designOf(id)?.let { DesignArt(if (inked) it else it.copy(inked = false).grounded(PAPER), pad = 8.dp) }
         }

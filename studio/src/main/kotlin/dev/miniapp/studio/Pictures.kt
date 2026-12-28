@@ -48,6 +48,11 @@ internal class Pictures(private val store: ProjectStore, private val connection:
         }
     }
 
+    /**
+     * The same picture if it was shown a moment ago, without waiting. What is drawn with it is whole in its first frame.
+     */
+    fun kept(picture: Picture, longest: Int = MAX_SHOWN): ImageBitmap? = kept["$picture $longest"]
+
     /** A photo that the person sent, as the builder hands it back. */
     suspend fun sent(picture: Picture): ImageBitmap? {
         if (!isFileId(picture.fileId)) return null

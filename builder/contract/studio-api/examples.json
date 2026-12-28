@@ -393,6 +393,7 @@
       "at": "2026-12-22T09:07:00Z",
       "step": "preview",
       "name": "Year of moods",
+      "tagline": "Mood diary",
       "version": 1,
       "pictures": [
         {
@@ -671,8 +672,38 @@
       ]
     },
     {
-      "type": "layouts",
+      "type": "similar",
       "id": 6,
+      "at": "2026-12-23T10:05:20Z",
+      "step": "designing",
+      "apps": [
+        {
+          "appId": "dev.miniapp.made.fern",
+          "name": "Fern diary",
+          "about": "A page for each plant, with how it grew.",
+          "same": "It keeps a list of your plants.",
+          "different": "It doesn't show which ones need water."
+        }
+      ],
+      "choices": [
+        {
+          "id": "fresh",
+          "label": "Start fresh"
+        }
+      ],
+      "yourTurn": true
+    },
+    {
+      "type": "answered",
+      "id": 7,
+      "at": "2026-12-23T10:05:40Z",
+      "step": "designing",
+      "eventId": 6,
+      "choice": "fresh"
+    },
+    {
+      "type": "layouts",
+      "id": 8,
       "at": "2026-12-23T10:06:00Z",
       "step": "designing",
       "layouts": [
@@ -713,15 +744,15 @@
     },
     {
       "type": "answered",
-      "id": 7,
+      "id": 9,
       "at": "2026-12-23T10:07:00Z",
       "step": "designing",
-      "eventId": 6,
+      "eventId": 8,
       "choice": "d1"
     },
     {
       "type": "draft",
-      "id": 8,
+      "id": 10,
       "at": "2026-12-23T10:08:00Z",
       "step": "designing",
       "version": "v1",
@@ -788,7 +819,7 @@
     },
     {
       "type": "said",
-      "id": 9,
+      "id": 11,
       "at": "2026-12-23T10:09:00Z",
       "step": "designing",
       "from": "person",
@@ -800,7 +831,7 @@
     },
     {
       "type": "draft",
-      "id": 10,
+      "id": 12,
       "at": "2026-12-23T10:10:00Z",
       "step": "designing",
       "version": "v2",
@@ -824,7 +855,7 @@
     },
     {
       "type": "proposal",
-      "id": 11,
+      "id": 13,
       "at": "2026-12-23T10:11:00Z",
       "step": "designing",
       "version": "v2",
@@ -853,22 +884,22 @@
     },
     {
       "type": "answered",
-      "id": 12,
+      "id": 14,
       "at": "2026-12-23T10:12:00Z",
       "step": "building",
-      "eventId": 11,
+      "eventId": 13,
       "choice": "build"
     },
     {
       "type": "progress",
-      "id": 13,
+      "id": 15,
       "at": "2026-12-23T10:13:00Z",
       "step": "building",
       "text": "Writing the app"
     },
     {
       "type": "question",
-      "id": 14,
+      "id": 16,
       "at": "2026-12-23T10:14:00Z",
       "step": "building",
       "problem": "The names of long plants don't fit under a pot.",
@@ -888,18 +919,19 @@
     },
     {
       "type": "answered",
-      "id": 15,
+      "id": 17,
       "at": "2026-12-23T10:15:00Z",
       "step": "building",
-      "eventId": 14,
+      "eventId": 16,
       "choice": "closer"
     },
     {
       "type": "preview",
-      "id": 16,
+      "id": 18,
       "at": "2026-12-23T10:16:00Z",
       "step": "preview",
       "name": "The windowsill",
+      "tagline": "Plant care",
       "version": 1,
       "pictures": [
         {
@@ -926,6 +958,10 @@
           "changes": true
         }
       ],
+      "uses": [
+        "Weather (Open-Meteo)",
+        "https://api.example.org/v1/"
+      ],
       "resetsAccess": false,
       "choices": [
         {
@@ -941,15 +977,15 @@
     },
     {
       "type": "answered",
-      "id": 17,
+      "id": 19,
       "at": "2026-12-23T10:17:00Z",
       "step": "approved",
-      "eventId": 16,
+      "eventId": 18,
       "choice": "approve"
     },
     {
       "type": "ready",
-      "id": 18,
+      "id": 20,
       "at": "2026-12-23T10:18:00Z",
       "step": "ready",
       "name": "The windowsill",
@@ -966,7 +1002,7 @@
     },
     {
       "type": "said",
-      "id": 19,
+      "id": 21,
       "at": "2026-12-23T10:19:00Z",
       "step": "designing",
       "from": "person",
@@ -978,7 +1014,7 @@
     },
     {
       "type": "draft",
-      "id": 20,
+      "id": 22,
       "at": "2026-12-23T10:20:00Z",
       "step": "designing",
       "version": "v3",

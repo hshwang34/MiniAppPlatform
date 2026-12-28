@@ -36,6 +36,9 @@ interface Caller {
  * What the assistant can do, and nothing more. It passes calls to the [Gateway], which keeps the rules about
  * access, limits, saving and undoing. This class saves each change at once and has the person told about it.
  *
+ * What the assistant behind this door is told can leave the phone. So an app that holds private data, or may at any
+ * moment, is not there for it at all: not listed, not read and not changed, whatever the person's switches say.
+ *
  * @param isLocked nothing is changed on a locked phone, because nobody could see the notice.
  * @param notice shows what a request has changed so far.
  * @param undone shows what was undone through this door, because that can't be taken back.
@@ -49,7 +52,9 @@ class AssistantDoor(
     private val oneUndo = OneUndo()
 
     suspend fun apps(): DoorApps {
-        val all = gateway.apps().map { it to gateway.assistantAccess(it.appId) }
+        // A hidden app is not counted among the others either. For this door it is not installed.
+        val all = gateway.apps().filterNot { gateway.hiddenFromOutsideAssistant(it.appId) }
+            .map { it to gateway.assistantAccess(it.appId) }
         val allowed = all.filter { (_, access) -> access.read || access.change }
         return DoorApps(
             allowed.map { (app, access) -> DoorApp(app.appId, visibleText(app.name), access.read, access.change) },
@@ -59,9 +64,9 @@ class AssistantDoor(
 
     suspend fun tools(appId: String): DoorTools {
         val access = gateway.assistantAccess(appId)
-        val app = gateway.apps().find { it.appId == appId } ?: return DoorTools(JsonArray(emptyList()))
+        val app = allowedApp(appId) ?: return DoorTools(JsonArray(emptyList()))
         val manifest = try {
-            Manifest.parse(app.manifestText)
+            Manifest.parse(app.manifestText, gateway.catalog)
         } catch (_: Refusal) {
             // An update can repair it. Until then it has no tools, and the other apps keep theirs.
             return DoorTools(JsonArray(emptyList()))
@@ -70,9 +75,10 @@ class AssistantDoor(
         return DoorTools(JsonArray(usable.map { it.second }))
     }
 
-    /** An app that the assistant may not use looks to it like one that never existed. */
+    /** An app that the assistant may not use looks to it like one that never existed. So does one that is hidden from it. */
     private suspend fun allowedApp(appId: String): InstalledApp? {
         val app = gateway.apps().find { it.appId == appId } ?: return null
+        if (gateway.hiddenFromOutsideAssistant(appId)) return null
         return app.takeIf { gateway.assistantAccess(appId).let { access -> access.read || access.change } }
     }
 
@@ -104,12 +110,14 @@ class AssistantDoor(
         val arguments = parse(argumentsText)
             ?: return refused(RefusalCode.INVALID_INPUT.name, "The input is not readable, or it is too long.")
         val app = allowedApp(appId) ?: return unknownApp()
-        val reads = Manifest.parse(app.manifestText).tool(toolName)?.readOnly == true
+        val reads = Manifest.parse(app.manifestText, gateway.catalog).tool(toolName)?.readOnly == true
         if (!reads && isLocked()) return locked()
         return when (val outcome = gateway.callTool(appId, toolName, arguments)) {
             is ToolOutcome.NeedsConfirmation -> save(requestId, appId, outcome.change, caller)
             else -> {
                 val result = outcome.forAssistant
+                // It got the mark while the tool ran. What was read stays here.
+                if (gateway.hiddenFromOutsideAssistant(appId)) return unknownApp()
                 if (result.toString().length > Door.MAX_TEXT) {
                     refused("RESULT_TOO_LONG", "The answer was too long. Ask for less at once.")
                 } else {
@@ -137,7 +145,8 @@ class AssistantDoor(
             // The person is told first, and whatever happens to the answer.
             val all = gateway.savedBy(requestId)
             notice(requestId, all)
-            changed(listOf(gateway.savedAs(change.changeId))).copy(notice = gateway.noticeFor(all, undoes = requestId))
+            changed(listOf(gateway.savedAs(change.changeId)))
+                .copy(notice = gateway.noticeFor(all, undoes = requestId, leavesPhone = true))
         }
     }
 
@@ -145,20 +154,25 @@ class AssistantDoor(
         when {
             isLocked() -> locked()
             !oneUndo.allows(requestId) -> refused("ONE_UNDO", OneUndo.REASON)
-            else -> undo { gateway.undoLastRequest(during = requestId) }
+            // The gateway looks at whether the app is hidden in the same transaction that would undo. Looked at
+            // here first, an app could get its mark in between and still be undone and named.
+            else -> undo { gateway.undoLastRequest(during = requestId, forOutsideAssistant = true) }
         }
     }
 
     /** From the notice in the assistant's own window. The agent can't ask for this. */
     suspend fun undoShown(requestId: String, caller: Caller) = answer(caller) {
-        if (isLocked()) locked() else undo { gateway.undoLastRequest(only = requestId) }
+        when {
+            isLocked() -> locked()
+            else -> undo { gateway.undoLastRequest(only = requestId, forOutsideAssistant = true) }
+        }
     }
 
     private suspend fun undo(block: suspend () -> List<SavedChanges>): DoorResult = try {
         withContext(NonCancellable) {
             val changes = block()
             undone(changes)
-            changed(changes).copy(notice = gateway.noticeFor(changes, undoes = null))
+            changed(changes).copy(notice = gateway.noticeFor(changes, undoes = null, leavesPhone = true))
         }
     } catch (e: Refusal) {
         DoorResult(DoorStatus.REFUSED, message = e.forAssistant)
@@ -177,7 +191,9 @@ class AssistantDoor(
 
     /** The contents only for apps that the assistant may read, and only if they fit through the door. */
     private suspend fun changed(changes: List<SavedChanges>): DoorResult {
-        val full = changes.map { it.forAssistant(gateway.assistantAccess(it.appId).read) }
+        val full = changes.map {
+            it.forAssistant(gateway.assistantAccess(it.appId).read && !gateway.hiddenFromOutsideAssistant(it.appId))
+        }
         val fits = full.sumOf { it.toString().length } <= Door.MAX_TEXT
         return DoorResult(
             DoorStatus.DONE, changed = if (fits) full else changes.map { it.forAssistant(mayRead = false) },

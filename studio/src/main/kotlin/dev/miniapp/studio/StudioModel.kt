@@ -12,6 +12,7 @@ import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.OpensChoice
 import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.ScriptedBuilder
 import dev.miniapp.studio.connection.isFileId
 import java.io.IOException
 import java.security.MessageDigest
@@ -40,12 +41,46 @@ internal sealed interface InstallState {
     /** Would replace [app], which this conversation never installed. */
     class Replaces(val app: InstalledApp) : InstallState
 
+    /**
+     * [app] is on this phone in the version that was made here, or a newer one. The platform would refuse to install
+     * over it, so there is nothing to install and only something to open.
+     */
+    class AlreadyThere(val app: InstalledApp, val newer: Boolean) : InstallState
+
     /** The platform has the package, and asks the person on its own screen. */
     data object Asking : InstallState
 
     class Failed(val message: String) : InstallState
 
     class Done(val accessTurnedOff: Boolean) : InstallState
+}
+
+/**
+ * What stands in the way of handing [ready] to the platform, or null when nothing does.
+ *
+ * @param there what the platform has under the same name, which may come from another chat.
+ * @param replace true once the person was told that this replaces an app from somewhere else.
+ */
+internal fun beforeInstall(project: Project, ready: BuilderEvent.Ready, there: InstalledApp?, replace: Boolean): InstallState? = when {
+    !project.allows(ready) -> InstallState.Failed("This isn't the app you approved. Nothing was installed.")
+    there == null -> null
+    // Asking would only be refused. Said here once, so that nobody goes round between Install and Replace.
+    there.version >= ready.version -> InstallState.AlreadyThere(there, newer = there.version > ready.version)
+    project.installed == null && !replace -> InstallState.Replaces(there)
+    else -> null
+}
+
+/**
+ * The version that the demo would build after [proposal], or null when a real builder asks, whose next version nobody
+ * knows before it is built. The demo counts on from the last version it finished in this chat, and starts at 1.
+ */
+internal fun demoVersion(project: Project, proposal: BuilderEvent.Proposal, onPhone: Boolean): Int? =
+    if (!onPhone || proposal.id > project.scriptedUpTo) null
+    else (project.events.filterIsInstance<BuilderEvent.Ready>().lastOrNull()?.version ?: 0) + 1
+
+/** Puts unsent words back. Someone can already be typing before they have been read, and those words stay too. */
+internal fun TextFieldState.putBack(unsent: String) {
+    if (unsent.isNotEmpty()) edit { replace(0, 0, unsent) }
 }
 
 internal class StudioModel(
@@ -75,7 +110,7 @@ internal class StudioModel(
 
     init {
         saving.launch {
-            message.setTextAndPlaceCursorAtEnd(store.read(key).draft.text)
+            message.putBack(store.read(key).draft.text)
             saving.launch { sync.run() }
             saving.launch { keepDraft() }
             store.project(key).collect { project.value = it }
@@ -191,9 +226,15 @@ internal class StudioModel(
 
     fun choose(event: OpensChoice, choice: String) = act { project ->
         project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
-            if (event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE) {
-                it.copy(approved = it.approved + event.id)
-            } else it
+            when {
+                event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE -> {
+                    direct.approved(event)
+                    it.copy(approved = it.approved + event.id)
+                }
+                // The one moment of a build that this phone knows for itself.
+                event is BuilderEvent.Proposal && choice == BuilderEvent.Proposal.BUILD -> it.copy(buildStarted = System.currentTimeMillis())
+                else -> it
+            }
         }
     }
 
@@ -209,6 +250,22 @@ internal class StudioModel(
 
     // Installing
 
+    private val direct = DirectInstall()
+
+    /** The apps from somewhere else that the person agreed to replace in this chat. */
+    private val replacing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Something arrived from the builder. If it is the app that the person approved in this chat a moment ago, the
+     * platform's question opens at once, as if they had tapped Install. In every other case the card with its button waits.
+     *
+     * @param inFront true while this chat is what the person looks at.
+     */
+    fun arrived(inFront: Boolean) {
+        val ready = project.value?.let { direct.opens(it, inFront) } ?: return
+        install(ready)
+    }
+
     /**
      * The person tapped Install. The platform then checks the package and asks them itself. Goes on when they
      * leave this screen, because the platform's screen covers it.
@@ -222,7 +279,10 @@ internal class StudioModel(
             install.value = try {
                 fetchAndInstall(ready, replace)
             } catch (_: BuilderProblem) {
-                InstallState.Failed("The app couldn't be fetched from your computer. Nothing was installed.")
+                InstallState.Failed(
+                    if (isOnPhone) "Couldn't get the demo app. Nothing was installed."
+                    else "Couldn't get the app from your computer. Nothing was installed.",
+                )
             } catch (_: IOException) {
                 InstallState.Failed("This phone couldn't save the app. Free some space, then try again.")
             }
@@ -231,23 +291,26 @@ internal class StudioModel(
 
     private suspend fun fetchAndInstall(ready: BuilderEvent.Ready, replace: Boolean): InstallState {
         val project = store.read(key)
-        if (!project.allows(ready)) {
-            return InstallState.Failed("This is not the app that you approved. Nothing was installed.")
-        }
+        beforeInstall(project, ready, there = null, replace)?.let { return it }
         // No answer is not the same as "not installed", which would skip the warning below.
         val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
-            ?: return InstallState.Failed("The platform didn't answer. Nothing was installed.")
-        val there = answer.getOrNull()
-        if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
+            ?: return InstallState.Failed("MiniApps didn't answer. Nothing was installed.")
+        // Someone who agreed to replace it is not asked again when the platform then says no for another reason.
+        if (replace) replacing += ready.appId
+        val before = beforeInstall(project, ready, answer.getOrNull(), replace = ready.appId in replacing)
+        // Kept with the chat, so that the list of chats and a later visit say the same as this card.
+        val there = (before as? InstallState.AlreadyThere)?.app
+        store.update(key) { it.copy(elsewhere = there) }
+        before?.let { return it }
 
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
         val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
         store.update(key) { it.copy(handedOver = HandedOver(ready.appId, ready.version)) }
         install.value = InstallState.Asking
-        val app = FinishedApp(ready.appId, ready.version, bytes)
+        val app = finishedApp(ready, bytes)
         return when (val outcome = askPlatform { studio.installer.install(app) }) {
             is InstallOutcome.Installed -> {
-                store.update(key) { it.copy(installed = outcome.app, handedOver = null) }
+                store.update(key) { it.copy(installed = outcome.app, handedOver = null, elsewhere = null) }
                 InstallState.Done(outcome.assistantAccessTurnedOff)
             }
             is InstallOutcome.Declined -> {
@@ -262,7 +325,7 @@ internal class StudioModel(
             null -> {
                 askPlatform { studio.refreshInstalled() }
                 if (store.read(key).handedOver == null) InstallState.Idle
-                else InstallState.Failed("The platform didn't answer. Look at your apps before you try again.")
+                else InstallState.Failed("MiniApps didn't answer. Check Home before you try again.")
             }
         }
     }
@@ -273,11 +336,35 @@ internal class StudioModel(
             val opened = askPlatform { studio.installer.open(app.packageId) }
             // It may have been removed. The project then offers to install it again.
             if (opened == false) askPlatform { studio.refreshInstalled() }
-            if (opened == null) install.value = InstallState.Failed("The platform didn't answer. Try again.")
+            if (opened == null) install.value = InstallState.Failed("MiniApps didn't answer. Try again.")
         }
     }
 
-    /** Null when it failed. The platform is another app, so anything can go wrong on the way. */
+    /** Opens the app that is already on this phone, which this chat may not have installed. */
+    fun openThere(app: InstalledApp) {
+        viewModelScope.launch {
+            if (!openOther(app.packageId)) install.value = InstallState.Failed("MiniApps couldn't open it. Try again.")
+        }
+    }
+
+    /**
+     * The demo's app, when it is on this phone already in the version that the demo would build after [proposal], or in
+     * a newer one. The platform would refuse to install over it, so the build would change nothing. Null in every other
+     * case, also when the platform doesn't answer.
+     */
+    suspend fun builtAlready(proposal: BuilderEvent.Proposal): InstalledApp? {
+        val next = project.value?.let { demoVersion(it, proposal, isOnPhone) } ?: return null
+        return askPlatform { studio.installer.installed(ScriptedBuilder.APP_ID) }?.takeIf { it.version >= next }
+    }
+
+    /** Which of these are on this phone. One that the platform doesn't answer for counts as not there. */
+    suspend fun onPhone(packageIds: List<String>): Set<String> =
+        packageIds.filter { askPlatform { studio.installer.installed(it) } != null }.toSet()
+
+    /** Opens an app that this project didn't make. Returns false when that failed. */
+    suspend fun openOther(packageId: String): Boolean = askPlatform { studio.installer.open(packageId) } == true
+
+    /** Null when it failed. The platform runs in another process, so anything can go wrong on the way. */
     private suspend fun <T> askPlatform(call: suspend () -> T): T? = try {
         call()
     } catch (e: CancellationException) {
@@ -302,11 +389,14 @@ internal class StudioModel(
         studio.scope.launch(onFailure) {
             // The last words may not have been saved yet.
             if (project.value != null) saveText(text)
-            withTimeoutOrNull(1.minutes) { sync.sendRest() }
+            withTimeoutOrNull(FOLLOWS_FOR) { sync.followRest() }
         }
     }
 
     private companion object {
         const val MAX_PACKAGE_BYTES = 10L * 1024 * 1024
+
+        /** A little longer than the builder's own limit for one build. */
+        val FOLLOWS_FOR = 25.minutes
     }
 }

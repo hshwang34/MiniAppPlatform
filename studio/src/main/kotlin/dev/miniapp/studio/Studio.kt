@@ -2,19 +2,25 @@ package dev.miniapp.studio
 
 import android.content.Context
 import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
 import java.io.IOException
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.serialization.Serializable
 
 /**
- * What the platform does for Studio, which lives in another app. The signature check, the package rules, the
+ * What the platform does for Studio, which runs in another process. The signature check, the package rules, the
  * question to the person and installing all belong to the platform. Studio only hands over a package and hears
  * what became of it.
  */
@@ -39,8 +45,16 @@ interface AppInstaller {
     suspend fun open(packageId: String): Boolean
 }
 
-/** @param packageId and [version] are what the person approved in Studio. The package itself is unchecked. */
-class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray)
+/**
+ * @param packageId and [version] are what the person approved in Studio. The package itself is unchecked.
+ * @param remix true when it was made from someone else's app. The platform then asks about its addresses in the
+ * words for an app that someone else made.
+ */
+class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray, val remix: Boolean = false)
+
+/** What is handed to the platform for a finished app. A remix keeps its mark on the way. */
+internal fun finishedApp(ready: BuilderEvent.Ready, bytes: ByteArray) =
+    FinishedApp(ready.appId, ready.version, bytes, remix = ready.remix)
 
 /** As the platform knows it from a checked package. */
 @Serializable
@@ -74,7 +88,7 @@ class Studio(
     /** Replaced in tests, which can't speak. */
     internal var dictation: (Context) -> Dictation = ::AndroidDictation
 
-    /** An idea from the platform, until it is in the message field of the start screen. */
+    /** An idea from the platform, until it is in a message field. Read it to show it, and [takeHanded] to use it. */
     internal val handed = MutableStateFlow<String?>(null)
 
     /**
@@ -86,7 +100,68 @@ class Studio(
         toStart.tryEmit(Unit)
     }
 
+    /**
+     * The idea that waits, for whoever puts it into a message field. It is given out once: after this, nothing waits, so
+     * the same words can't end up in a second chat.
+     */
+    internal fun takeHanded(): String? = handed.getAndUpdate { null }
+
+    /** The words could not be kept where they were meant to go, so they wait again, unless newer ones came meanwhile. */
+    internal fun handBack(words: String) {
+        handed.compareAndSet(null, words)
+    }
+
+    /** The person left Studio for good without using the idea that waited. It does not come back the next time. */
+    fun forgetSuggestion() {
+        handed.value = null
+    }
+
     internal val toStart = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * The person asked for Make again while Studio was still open on a chat. A chat that is under way stays as they
+     * left it. One whose app is finished and installed gives way to the start screen, where the next app begins.
+     */
+    fun again() {
+        deciding = true
+        asked.trySend(Unit)
+    }
+
+    /**
+     * True from the moment Make was asked for again until it is known which screen answers. Nothing is drawn in between,
+     * so the chat that gives way is not seen once more on the way to the start.
+     */
+    internal var deciding by mutableStateOf(false)
+
+    /**
+     * False while the platform is being asked which apps are still on this phone. The list of what was made waits for
+     * the answer, so that it never shows an app that was removed.
+     */
+    internal val installedKnown = MutableStateFlow(false)
+
+    /** Kept until the screen is there to hear it, which it may not be yet when Android has just made it again. */
+    internal val asked = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * True while the chat in front has nothing left to do: its app is finished and installed. Someone who leaves it
+     * finds the start screen when they come back.
+     */
+    @Volatile
+    var chatIsOver = false
+        internal set
+
+    /**
+     * Studio is no longer on the screen. A chat with nothing left to do gives way to the start right then, and not only
+     * when the person comes back, so the chat is never seen once more on the way in. A chat that is under way stays.
+     */
+    fun left() {
+        if (chatIsOver) leftOver.trySend(Unit)
+    }
+
+    internal val leftOver = Channel<Unit>(Channel.CONFLATED)
+
+    /** True while it is not known yet which screen answers a new request for Make. See [again]. */
+    val isDeciding get() = deciding
 
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -101,7 +176,7 @@ class Studio(
      */
     internal suspend fun refreshInstalled() {
         for (project in store.all.first()) {
-            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId)
+            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId, project.elsewhere?.packageId)
             if (ids.isEmpty()) continue
             val answers = ids.associateWith { installer.installed(it) }
             store.update(project.key) { it.withInstalled(answers) }

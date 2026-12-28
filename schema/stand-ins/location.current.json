@@ -1,0 +1,13 @@
+{
+  "block": "location", "operation": "current",
+  "about": "This operation returns numbers and a time only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. The position is made up: the middle of Berlin, rounded as every real answer is. \"No position yet\" is the empty case, and it is a normal answer. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "latitude": 52.52, "longitude": 13.4, "accuracyMeters": 2000, "at": "$todayT08:30:00Z" } },
+    "empty": { "data": {} },
+    "offline": { "data": { "latitude": 52.52, "longitude": 13.4, "accuracyMeters": 2000, "at": "$todayT08:30:00Z" } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "latitude": -90, "longitude": 180, "accuracyMeters": 100000, "at": "$today-1T23:59:59Z" } }
+  }
+}

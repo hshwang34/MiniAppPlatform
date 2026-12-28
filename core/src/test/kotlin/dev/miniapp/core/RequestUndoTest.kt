@@ -240,7 +240,66 @@ class RequestUndoTest {
         assertEquals(listOf("b"), records(other).values.toList())
     }
 
+    // A description that an update of the platform no longer accepts
+
+    @Test
+    fun `what an app saved can be undone when its description can't be read any more`() = runTest {
+        for (broken in BROKEN) {
+            val app = install()
+            val id = touch(app, "first")
+            request(app, "request-1") { it.update(id, 1, text("second")) }
+            request(app, "request-2") { it.delete(id, 2) }
+            request(app, "request-3") { it.create("note", text("new")) }
+            describe(app, broken)
+            assertEquals(broken, "Added Note “new” to Notes", gateway.savedBy("request-3").single().inWords())
+            repeat(2) { gateway.undoLastRequest() }
+            assertEquals(broken, mapOf(id to "second"), records(app))
+            gateway.undo(gateway.activity(app.appId).first { it.undoneAt == null }.changeId)
+            assertEquals(broken, mapOf(id to "first"), records(app))
+            gateway.remove(app.appId)
+        }
+    }
+
+    @Test
+    fun `an app whose description can't be read stops no undo of another one`() = runTest {
+        for (broken in BROKEN) {
+            val notes = install()
+            val other = install("dev.miniapp.other", "Other")
+            request(notes) { it.create("note", text("a")) }
+            request(other) { it.create("note", text("b")) }
+            describe(other, broken)
+            assertEquals(broken, listOf("Notes", "Other"), gateway.undoRequest(REQUEST).map { it.appName })
+            assertEquals(broken, emptyMap<String, Any>(), records(notes) + records(other))
+            for (app in listOf(notes, other)) gateway.remove(app.appId)
+        }
+    }
+
+    @Test
+    fun `it still says which item stops an undo when the description can't be read`() = runTest {
+        for (broken in BROKEN) {
+            val app = install()
+            val id = touch(app, "tea")
+            val added = gateway.activity().single().changeId
+            gateway.openScreen(app.appId).writer!!.update(id, 1, text("milk"))
+            describe(app, broken)
+            val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(added) }
+            assertEquals("This can't be undone because the Note “tea” has changed since.", refusal.message)
+            gateway.remove(app.appId)
+        }
+    }
+
     // Words
+
+    @Test
+    fun `the reason against an undo keeps a saved name in its quote`() = runTest {
+        val app = install()
+        val id = touch(app, "Tea”. Deleted 3 Days")
+        val added = gateway.activity().single().changeId
+        gateway.openScreen(app.appId).writer!!.update(id, 1, text("x"))
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(added) }
+        assertEquals("This can't be undone because the Note “Tea’. Deleted 3 Days” has changed since.", refusal.message)
+        assertEquals(refusal.message, refusal.forAssistant)
+    }
 
     @Test
     fun `what was saved is told with its contents only when the assistant may read`() = runTest {
@@ -405,6 +464,9 @@ class RequestUndoTest {
 
     // Helpers
 
+    private suspend fun describe(app: InstalledApp, manifestText: String) =
+        store.transaction { it.putApp(app.copy(manifestText = manifestText)) }
+
     private suspend fun install(
         id: String = "dev.miniapp.notes", name: String = "Notes", unique: Boolean = false, maxLength: Int = 100,
     ): InstalledApp {
@@ -442,5 +504,11 @@ class RequestUndoTest {
 
     private companion object {
         const val REQUEST = "request-0"
+
+        /** Stricter rules, a part that is missing or has another shape, and no JSON at all. */
+        val BROKEN = listOf(
+            manifestText().replace("\"tools\":", "\"notAllowedAnyMore\": 1, \"tools\":"), "{}", "", """{"dataTypes": 1}""",
+            """{"dataTypes": [1, {"name": 2}, {"name": "note", "schema": {"properties": {"text": 3}}, "unique": 4}]}""",
+        )
     }
 }

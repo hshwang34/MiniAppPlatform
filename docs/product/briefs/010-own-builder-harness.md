@@ -1,6 +1,6 @@
 # 010: Shaping and building an app, on Pi
 
-**Status:** draft · **Owner:** PM · **PR:** none · **Updated:** 2026-12-23
+**Status:** parts 3 to 5 are built and work with Claude, part 7 is built in part · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 The owner chose two things on 2026-12-23: build on [Pi](https://github.com/earendil-works/pi), an open-source agent toolkit, instead of writing our own loop, and let people bring their own AI keys from several services. The first part, the mockup conversation, is built. **A first trial with real Claude models worked**, and its results are in part 4. OpenAI and Google have not been tried. An earlier version of this brief planned a loop written from scratch. It is in this file's history.
 
@@ -242,7 +242,7 @@ A question took 2 to 6 seconds. The first draft could be seen after 4 to 7 secon
 
 ## 5. The full build
 
-It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi is new, and works with every service. Submitting gives either one the agreed list as its plan, and the HTML and CSS of every screen. Studio still has to use the new conversation.
+It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi is new, and works with every service. Submitting gives either one the agreed list as its plan, and the HTML and CSS of every screen. Studio on the phone uses the new conversation since 2026-12-24 ([013](013-one-real-app.md)).
 
 **On Pi**, the full build is a second `CodingAgent` behind the [interface](../../../builder/src/agent/types.ts) we had. Pi runs the loop. We added four tools, to list, read, write and edit files, that accept only names an app may have. The checks, repair rounds and limits are the same ones the SDK uses. Somebody who has only an OpenAI or Google key needs this.
 
@@ -276,13 +276,13 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 | 2e | Directions, next steps to tap, photos from the phone or camera, and made-up people who test it all *(Proposed)* | **Done**. Real people come next |
 | 2c | A page in the browser with the whole experience, so the owner can judge it before the phone app changes | **Done**. The owner's criticism comes next |
 | 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude**. OpenAI and Google need a key |
-| 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
+| 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | **Done**, and tried once with Claude in the emulator ([013](013-one-real-app.md)) |
 | 5 | The full build on Pi, for people without a Claude key | **Done**, and tried with Claude. OpenAI and Google need a key |
 | 6 | The comparison, then a decision about the SDK | Started with one app. More need an approved amount |
 
 Step 3 comes before step 4 on purpose. If the mockups aren't good or quick enough, it is cheaper to find out before changing the phone app.
 
-Teaching the assistant (part 7) is a second track in code that every agent shares:
+Teaching the assistant (part 7) is a second track in code that every agent shares. Only the fields of T2 exist: the builder must write search words for each tool of a new app, and the phone reads them ([011](011-tool-registry-contract.md)). Test requests and the check that uses them (T1, T3) aren't built.
 
 | Step | What we build | What you can run at the end |
 |---|---|---|
@@ -335,7 +335,7 @@ With real AI:
 - [ ] The finished app looks and behaves like the mockup that was submitted. *One app does, in the lead's judgment. The owner hasn't judged it yet.*
 
 For teaching the assistant (part 7):
-- [ ] A new app without search words, or without two test requests for each tool, doesn't pass.
+- [ ] A new app without search words, or without two test requests for each tool, doesn't pass. *Half: missing search words are refused (`words.test.ts`, "a new app must say how people ask for each of its tools"). Test requests don't exist.*
 - [ ] A test request copied from a search word is refused, and so is changing or removing one from the plan.
 - [ ] Prepared replies fix a miss after one message from the check.
 - [ ] A miss that remains is in the report and doesn't stop the app.

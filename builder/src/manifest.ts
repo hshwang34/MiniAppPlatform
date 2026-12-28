@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { z } from 'zod';
+import { isOutside, outsideProblems, type Outside } from './catalog.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };
@@ -52,15 +53,17 @@ export interface Tool {
   inputSchema: ValueSchema;
   annotations: { readOnlyHint: boolean; title?: string; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
 }
+export type Access = { capability: 'records'; reason: string } | Outside;
 export interface Manifest {
-  formatVersion: 1;
+  /** 2 only for an app that uses a block or a web address. */
+  formatVersion: 1 | 2;
   id: string;
   name: string;
   version: string;
   versionCode: number;
   /** One sentence on what the app is for, for the assistant's search. */
   about?: string;
-  access: { capability: 'records'; reason: string }[];
+  access: Access[];
   dataTypes: DataType[];
   tools: Tool[];
 }
@@ -70,6 +73,8 @@ export interface AppDescription {
   name: string;
   about?: string;
   recordsReason?: string;
+  /** Blocks and web addresses the app uses. */
+  access?: Outside[];
   dataTypes: DataType[];
   tools: Tool[];
   /** Realistic saved items for each data type, used only for testing. */
@@ -77,10 +82,15 @@ export interface AppDescription {
 }
 export interface Identity { id: string; versionCode: number }
 
+export const outsideShape = z.discriminatedUnion('capability', [
+  z.strictObject({ capability: z.literal('block'), name: z.string(), operations: z.array(z.string()), days: z.number().optional(), reason: z.string() }),
+  z.strictObject({ capability: z.literal('web'), addresses: z.array(z.string()), reason: z.string() }),
+]);
 const appShape = z.strictObject({
   name: z.string(),
   about: z.string().optional(),
   recordsReason: z.string().optional(),
+  access: z.array(outsideShape).optional(),
   dataTypes: z.array(z.looseObject({ name: z.string() })),
   tools: z.array(z.looseObject({ name: z.string() })),
   examples: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
@@ -110,6 +120,7 @@ export function firstProblem(schema: ValueSchema, value: unknown): string | unde
   if (validate(value)) return undefined;
   return describe(validate);
 }
+const TITLE = "may have only letters, numbers, spaces and & ' . _ -, and starts with a letter or number. No brackets, commas, slashes or signs such as °.";
 const describe = (validate: ValidateFunction) => {
   const error = validate.errors![0]!;
   const extra = error.params.additionalProperty ?? error.params.allowedValues;
@@ -139,18 +150,21 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   const app = shape.data as unknown as AppDescription;
 
   const manifest: Manifest = {
-    formatVersion: 1,
+    formatVersion: app.access?.length ? 2 : 1,
     id: identity.id,
     name: app.name,
     version: `1.${identity.versionCode - 1}`,
     versionCode: identity.versionCode,
     ...(app.about === undefined ? {} : { about: app.about }),
-    access: app.dataTypes.length ? [{ capability: 'records', reason: app.recordsReason ?? '' }] : [],
+    access: [...(app.dataTypes.length ? [{ capability: 'records' as const, reason: app.recordsReason ?? '' }] : []), ...(app.access ?? [])],
     dataTypes: app.dataTypes,
     tools: app.tools,
   };
+  // First, because these say what to do, and the schema only says what is wrong.
+  const outside = accessProblems(manifest);
+  if (outside.length) return { problems: outside.map((p) => `app.json access: ${p}`) };
   if (!validateManifest(manifest)) {
-    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.message}`) };
+    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}`) };
   }
 
   const problems: string[] = [];
@@ -182,6 +196,15 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`), ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`));
   problems.push(...wordProblems(app));
   return problems.length ? { problems } : { app, manifest, problems };
+}
+
+/** The rules of format 2 that the schema can't tell. An app of format 1 was never held to them. */
+export function accessProblems({ formatVersion, access }: Pick<Manifest, 'formatVersion' | 'access'>): string[] {
+  if (formatVersion === 1) return [];
+  return [
+    ...outsideProblems(access.filter(isOutside)),
+    ...access.filter(({ reason }) => !reason.trim() || UNSEEN.test(reason)).map((a) => `The reason for ${a.capability === 'block' ? a.name : a.capability} must be one line that can be read.`),
+  ];
 }
 
 const sizeProblems = (schema: ValueSchema, place: string) =>
@@ -235,8 +258,8 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
 
 const ACTIONS: BasicAction[] = ['find', 'add', 'change', 'delete'];
 /** Line breaks, and characters nobody can see. Follows VisibleText.kt. */
-const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
-const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
+export const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
+export const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
 
 /** Every tool the assistant can find for this app, with its search words: the platform's own for each data type, then the app's. */
 function searched({ dataTypes, tools }: Pick<AppDescription, 'dataTypes' | 'tools'>): { place: string; words: SearchWords | undefined }[] {

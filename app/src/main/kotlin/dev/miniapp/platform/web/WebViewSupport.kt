@@ -19,11 +19,11 @@ object WebViewSupport {
     fun requireSupported(context: Context, isSupported: (String) -> Boolean = WebViewFeature::isFeatureSupported) {
         if (WebViewCompat.getCurrentWebViewPackage(context) == null) throw Refusal(
             RefusalCode.PHONE_UNSUPPORTED,
-            "Mini-apps need Android System WebView. Install or turn it on, then try again.",
+            "Apps need Android System WebView. Install it or turn it on, then try again.",
         )
         if (!required.all(isSupported)) throw Refusal(
             RefusalCode.PHONE_UNSUPPORTED,
-            "This phone's Android System WebView is too old to run mini-apps safely. Update it, then try again.",
+            "This phone's Android System WebView is too old to run apps safely. Update it, then try again.",
         )
     }
 }

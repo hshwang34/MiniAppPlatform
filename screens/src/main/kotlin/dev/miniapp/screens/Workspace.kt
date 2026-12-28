@@ -30,7 +30,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,13 +82,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
@@ -94,6 +102,8 @@ import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.pressed
+import dev.miniapp.design.reducedMotion
 import kotlinx.coroutines.delay
 
 /** An app the person started and has not finished. */
@@ -110,7 +120,7 @@ fun MakeStartScreen(
     Composer(chat, actions, "An app that…", tall = true)
     Scrolling {
         if (unfinished.isNotEmpty()) {
-            Heading("Not finished yet", Modifier.padding(top = Space.S.dp, bottom = Space.L.dp), MaterialTheme.typography.titleSmall)
+            Heading("Not finished yet", Modifier.padding(top = Space.S.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
             for (item in unfinished) StartedRow(item.name, item.line, { onResume(item.id) }) { art(item.id) }
         }
         Surface(Modifier.fillMaxWidth().tappable("Combine two apps", onCombine), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -131,22 +141,44 @@ fun MakeStartScreen(
 }
 
 /**
- * An app that was started, with a picture of it.
+ * An app that was started, with a picture of it. Every row keeps the place of a picture, so that the names stand in
+ * one line whether or not there is one.
  *
  * @param draft false for an app that is finished, which never has the frame of a draft.
+ * @param onRemove asks to remove it, after a long press or from a screen reader's actions. Null when it can't be removed.
  * @param art null when there is nothing to show yet.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun StartedRow(name: String, line: String, onResume: () -> Unit, draft: Boolean = true, art: (@Composable () -> Unit)?) = Row(
-    Modifier.fillMaxWidth().tappable("Continue", onResume).heightIn(min = Size.TOUCH.dp).padding(bottom = Space.L.dp),
-    Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+fun StartedRow(
+    name: String, line: String, onResume: () -> Unit, draft: Boolean = true, onRemove: (() -> Unit)? = null, art: (@Composable () -> Unit)?,
 ) {
-    if (art != null) Box(Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp).then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture))) { art() }
-    Column(Modifier.weight(1f).padding(start = if (art != null) Space.S.dp else 0.dp)) {
-        Text(name, style = MaterialTheme.typography.titleSmall)
-        Support(line)
+    val touch = remember { MutableInteractionSource() }
+    val colors = LocalPlatformColors.current
+    Row(
+        Modifier.fillMaxWidth().pressed(touch)
+            .combinedClickable(
+                touch, null, onClickLabel = "Continue", role = Role.Button,
+                onLongClickLabel = if (onRemove != null) "Remove" else null, onLongClick = onRemove, onClick = onResume,
+            )
+            .semantics { if (onRemove != null) customActions = listOf(CustomAccessibilityAction("Remove") { onRemove(); true }) }
+            .heightIn(min = Size.TOUCH.dp).padding(vertical = STARTED_GAP.dp),
+        Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+    ) {
+        val place = Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp)
+        if (art == null) Box(place.clip(SmallPicture).background(colors.sheetInset))
+        // A finished picture is mostly white. In the dark, a thin line keeps its edge from glaring.
+        else Box(place.then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture).then(if (isSystemInDarkTheme()) Modifier.border(1.dp, colors.line, SmallPicture) else Modifier))) { art() }
+        Column(Modifier.weight(1f).padding(start = Space.S.dp)) {
+            // One line, as in the top bar of its chat. The line below says the rest.
+            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Support(line)
+        }
     }
 }
+
+/** Above and below each row. The lines of a draft's frame run past its corners, and 12 dp stay free between two frames. */
+private const val STARTED_GAP = 6f + Size.DRAFT_OVERRUN
 
 /** The part of the drawing the person touched. [x] and [y] run from 0 to 1. */
 data class Pointed(val part: String, val x: Float, val y: Float, val ideas: List<String>, val kept: Boolean)
@@ -198,7 +230,7 @@ fun WorkspaceScreen(
             ) { canvas() }
             state.pointed?.let { Pin(it) }
         }
-        if (state.versions > 1 && !typing && !state.ready && state.check == null) Versions(state.versions, state.at, actions.show, version)
+        if (state.versions > 1 && !typing && !state.ready && state.check == null) Versions(state.versions, state.at, actions.show, version = version)
         when {
             state.ready -> Column(Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Heading("${state.name} is ready", style = MaterialTheme.typography.headlineLarge)
@@ -256,9 +288,13 @@ private fun Does(text: String, modifier: Modifier = Modifier) = Row(modifier, Ar
     Text(text, style = MaterialTheme.typography.titleSmall)
 }
 
-/** Every version, side by side. Dragging across them plays the changes forward and back. */
+/**
+ * Every version, side by side. Dragging across them plays the changes forward and back.
+ *
+ * @param name what one of them is called for a screen reader, before its number.
+ */
 @Composable
-fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Composable (Int) -> Unit) {
+fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, name: String = "Version", version: @Composable (Int) -> Unit) {
     val colors = LocalPlatformColors.current
     val scroll = rememberScrollState()
     val show by rememberUpdatedState(onShow)
@@ -272,14 +308,16 @@ fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Composable (I
         Arrangement.spacedBy(Space.S.dp),
     ) {
         val before = remember { count }
+        // A light picture in the dark gets a thin line around it, so that its edge doesn't glare.
+        val dark = isSystemInDarkTheme()
         repeat(count) { i ->
             val grown = remember { Animatable(if (i < before) 1f else 0.4f) }
             LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
             Box(
                 Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
-                    .semantics { contentDescription = "Version ${i + 1}" }
+                    .semantics { contentDescription = "$name ${i + 1}" }
                     // The ring stands around the picture with a gap. On the picture itself it can't be seen if both are dark.
-                    .then(if (i == at) Modifier.border(3.dp, colors.ink, RoundedCornerShape(10.dp)).padding(6.dp).clip(RoundedCornerShape(4.dp)) else Modifier),
+                    .then(if (i == at) Modifier.border(3.dp, colors.ink, RoundedCornerShape(10.dp)).padding(6.dp).clip(RoundedCornerShape(4.dp)) else if (dark) Modifier.border(1.dp, colors.line, RoundedCornerShape(10.dp)) else Modifier),
             ) { version(i) }
         }
     }
@@ -419,18 +457,19 @@ fun ArrivingWords(text: String, fresh: Boolean, modifier: Modifier = Modifier, o
     )
 }
 
-/** A line being drawn, while the next answer is on its way. */
+/** A line being drawn, while the next answer is on its way. With animations removed it is the whole line, and still. */
 @Composable
-fun Drawing() {
+fun Drawing(width: Dp = 64.dp) {
     val color = LocalPlatformColors.current.draftLine
-    val time by rememberInfiniteTransition(label = "drawing").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "line")
-    Canvas(Modifier.size(64.dp, 20.dp).semantics { contentDescription = "Drawing" }) {
-        val from = ((time - 0.35f) * 1.35f).coerceIn(0f, 1f)
-        val to = (time * 1.35f).coerceIn(0f, 1f)
+    val time = if (reducedMotion()) null else rememberInfiniteTransition(label = "drawing")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "line")
+    Canvas(Modifier.size(width, 20.dp).semantics { contentDescription = "Drawing" }) {
+        val from = time?.let { ((it.value - 0.35f) * 1.35f).coerceIn(0f, 1f) } ?: 0f
+        val to = time?.let { (it.value * 1.35f).coerceIn(0f, 1f) } ?: 1f
         var last: Offset? = null
         for (i in 0..24) {
             val part = from + (to - from) * i / 24
-            val next = Offset(size.width * part, size.height / 2 + kotlin.math.sin(part * 14f) * size.height * 0.3f)
+            val next = Offset(size.width * part, size.height / 2 + kotlin.math.sin(part * 14f * (width / 64.dp)) * size.height * 0.3f)
             last?.let { drawLine(color, it, next, 2.dp.toPx(), StrokeCap.Round) }
             last = next
         }

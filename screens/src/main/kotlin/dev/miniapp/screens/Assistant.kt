@@ -15,9 +15,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -90,7 +103,7 @@ fun AssistantPanel(state: AssistantState, onClose: () -> Unit, onSettings: () ->
             if (state.answer != null) Heading(state.answer, Modifier.padding(top = Space.M.dp, bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
             if (state.detail != null) Text(state.detail, Modifier.padding(bottom = Space.L.dp))
         }
-        if (state.needsAccess) MainButton("Open its settings", onSettings)
+        if (state.needsAccess) MainButton("Choose access", onSettings)
         notice()
     }
 
@@ -99,7 +112,7 @@ data class HistoryEntry(val id: Int, val change: String, val app: String, val by
 @Composable
 fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Activity", onBack) {
     Scrolling {
-        if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.")
+        if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (entries.isNotEmpty()) Rows(entries.toList()) { entry ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -115,8 +128,30 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int)
     }
 }
 
-/** The frame around an open mini-app. Everything under the bar belongs to the app. */
+/**
+ * The frame around an open mini-app. Everything under the bar belongs to the app.
+ *
+ * @param below the color the app's page ends in. It goes on under the phone's gesture area, so the page reaches the
+ * edge of the screen while nothing of it lies where it can't be tapped.
+ * @param grown how far the screen has grown out of its tile, from 0 to 1. At 0 the app starts at the very top, where
+ * the tile has its picture, and the bar is above the edge. The bar comes down as the screen grows.
+ */
 @Composable
-fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, app: @Composable () -> Unit) = Frame(
-    name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) },
-) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
+fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, below: Color = Color.Unspecified, grown: () -> Float = { 1f }, app: @Composable () -> Unit) {
+    var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var part by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // How far below the top the app begins.
+    var top by remember { mutableFloatStateOf(0f) }
+    fun measure() {
+        val all = whole?.takeIf { it.isAttached } ?: return
+        part?.takeIf { it.isAttached }?.let { top = all.localPositionOf(it, Offset.Zero).y }
+    }
+    // What the bar leaves open at the lower edge on the way has the color that the page ends in.
+    Box(Modifier.fillMaxSize().background(if (below.isSpecified) below else MaterialTheme.colorScheme.background).graphicsLayer { translationY = -top * (1f - grown()) }) {
+        Box(Modifier.onPlaced { whole = it; measure() }) {
+            Frame(name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) }, below = below) {
+                Box(Modifier.weight(1f).fillMaxWidth().onPlaced { part = it; measure() }) { app() }
+            }
+        }
+    }
+}

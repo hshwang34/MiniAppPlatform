@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.Catalog
 import io.github.optimumcode.json.schema.FormatBehavior
 import io.github.optimumcode.json.schema.JsonSchema
 import io.github.optimumcode.json.schema.JsonSchemaLoader
@@ -56,6 +57,20 @@ data class Manifest(
 
     fun dataType(name: String): DataType? = dataTypes.find { it.name == name }
 
+    /** What the app asks of one block of the catalog, or null when it didn't declare it. */
+    fun block(name: String): AccessRequest? = access.find { it.capability == BLOCK && it.name == name }
+
+    /** The web addresses of its own that the app may read below. Empty for most apps. */
+    val webAddresses: List<String> get() = access.find { it.capability == WEB }?.addresses.orEmpty()
+
+    /** True when the app declares a block that reads something about the person, such as health. */
+    fun isPrivate(catalog: Catalog = Catalog.standard): Boolean =
+        access.any { it.capability == BLOCK && catalog.block(it.name.orEmpty())?.isPrivate == true }
+
+    /** True when the app can get text that someone outside wrote: from an operation that returns text, or from its own address. */
+    fun holdsOutsideText(catalog: Catalog = Catalog.standard): Boolean = webAddresses.isNotEmpty() ||
+        access.any { asked -> asked.capability == BLOCK && asked.operations.any { catalog.operation(asked.name.orEmpty(), it)?.text == true } }
+
     /** The search words that the app wrote for one of its [offeredTools]. */
     fun searchWords(tool: Tool): SearchWords {
         if (tool.provider == ToolProvider.APP) return tool.search ?: SearchWords()
@@ -76,13 +91,19 @@ data class Manifest(
      * new right, but with others it can be found for requests that were meant for another app.
      */
     internal fun asksForSameAs(other: Manifest) =
-        name == other.name && access == other.access && dataTypes == other.dataTypes && tools == other.tools && about == other.about
+        name == other.name && asked() == other.asked() && dataTypes == other.dataTypes && tools == other.tools && about == other.about
+
+    /** What it asks to use, whatever the order in which it is written. */
+    private fun asked(): Set<AccessRequest> =
+        access.map { it.copy(operations = it.operations.sorted(), addresses = it.addresses.sorted()) }.toSet()
 
     private fun everySearchText(): List<String> = listOfNotNull(about) + dataTypes.flatMap { it.alsoCalled } +
         (dataTypes.flatMap { it.search.values } + tools.mapNotNull { it.search }).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
 
     companion object {
         const val RECORDS = "records"
+        const val BLOCK = "block"
+        const val WEB = "web"
         const val PROVIDER = "dev.miniapp/provider"
         private const val MAX_CHARS = 256 * 1024
 
@@ -91,7 +112,11 @@ data class Manifest(
             JsonSchema.fromDefinition(stream.use { it.readBytes().decodeToString() })
         }
 
-        fun parse(text: String): Manifest {
+        /**
+         * @param catalog the blocks this platform knows. An app that names another one is refused, and so is one with
+         * an address of its own while the catalog has those switched off.
+         */
+        fun parse(text: String, catalog: Catalog = Catalog.standard): Manifest {
             val element = SafeJson.parseObject(text, MAX_CHARS) ?: invalid("it is not readable JSON")
             firstProblem(format, element)?.let { invalid(it) }
             val manifest = json.decodeFromJsonElement<Manifest>(element)
@@ -104,12 +129,68 @@ data class Manifest(
             if (looksTwice(manifest.tools.map { it.label })) invalid("two tools have the same title")
             if (looksTwice(manifest.dataTypes.map { it.title })) invalid("two data types have the same title")
             manifest.dataTypes.forEach(::checkUnique)
+            // Format 1 has only the one shape, and what it says there was never checked further. It stays that way,
+            // so that an app that is installed stays valid.
+            if (manifest.formatVersion > 1) checkAccess(manifest.access, catalog)
             // A line break is an invisible character too.
             if (manifest.everySearchText().any { it.isBlank() || visibleText(it) != it }) {
                 invalid("its search words have an empty text, a line break or an invisible character")
             }
             return manifest
         }
+
+        /**
+         * The data types of an app that is installed, for showing and undoing what it saved. After an update of the
+         * platform with stricter rules its description may not be valid any more, and its changes must not get stuck. So
+         * whatever can still be read counts, and without anything the list is empty.
+         */
+        internal fun savedTypes(text: String): List<DataType> = try {
+            parse(text).dataTypes
+        } catch (_: Exception) {
+            val types = SafeJson.parseObject(text, text.length)?.get("dataTypes") as? JsonArray
+            types.orEmpty().mapNotNull { savedType(it as? JsonObject ?: return@mapNotNull null) }
+        }
+
+        private fun savedType(type: JsonObject): DataType? {
+            val name = type["name"].textOrNull() ?: return null
+            val properties = ((type["schema"] as? JsonObject)?.get("properties") as? JsonObject).orEmpty()
+            return DataType(
+                name, title = visibleText(type["title"].textOrNull() ?: name),
+                schema = JsonObject(mapOf("properties" to JsonObject(properties.filterValues { it is JsonObject }))),
+                unique = (type["unique"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }.toSet(),
+            )
+        }
+
+        private fun checkAccess(access: List<AccessRequest>, catalog: Catalog) {
+            for (once in listOf(RECORDS, WEB)) {
+                if (access.count { it.capability == once } > 1) invalid("it asks for $once twice")
+            }
+            val blocks = access.filter { it.capability == BLOCK }
+            if (blocks.distinctBy { it.name }.size != blocks.size) invalid("it asks for the same block twice")
+            // The question shows the reason. A line break is an invisible character too.
+            if (access.any { it.reason.isBlank() || visibleText(it.reason) != it.reason }) {
+                invalid("a reason is empty or has a line break or an invisible character")
+            }
+            for (asked in blocks) {
+                val name = asked.name.orEmpty()
+                val block = catalog.block(name) ?: tooNew(name)
+                asked.operations.find { block.operation(it) == null }?.let { tooNew("$name.$it") }
+                val longest = block.maxDays
+                if (asked.days != null && longest == null) invalid("$name has no period, so it can't have days")
+                if (asked.days != null && longest != null && asked.days > longest) invalid("$name allows $longest days at most")
+            }
+            // Switched off in the catalog until it is finished and tested. It is refused like a block that isn't there.
+            if (!catalog.ownAddresses && access.any { it.capability == WEB }) tooNew(WEB)
+            for (web in access.filter { it.capability == WEB }) {
+                web.addresses.forEach { address -> webAddressProblem(address)?.let { invalid("the address $address $it") } }
+            }
+        }
+
+        /** A newer builder made this app for a block that came later. The name fits the schema, so it is safe to show. */
+        private fun tooNew(name: String): Nothing = refuse(
+            RefusalCode.PACKAGE_BAD_MANIFEST,
+            "This app needs a newer version of MiniApps. It uses \"$name\", which this version doesn't know.",
+        )
 
         private fun checkUnique(type: DataType) {
             for (name in type.unique) {
@@ -129,8 +210,24 @@ data class Manifest(
     }
 }
 
+/**
+ * One thing an app asks to use. [capability] says which of three it is, and so which of the other fields count.
+ *
+ * @property reason the app's own words for the person.
+ * @property name for a block: its name in the catalog.
+ * @property operations for a block: the operations the app uses. For health, the types the person can tick.
+ * @property days for a block that reads days back: how many days before the person's yes. Null means the longest the block allows.
+ * @property addresses for [Manifest.WEB]: the addresses the person is asked about. The app reads only below them.
+ */
 @Serializable
-data class AccessRequest(val capability: String, val reason: String)
+data class AccessRequest(
+    val capability: String,
+    val reason: String,
+    val name: String? = null,
+    val operations: List<String> = emptyList(),
+    val days: Int? = null,
+    val addresses: List<String> = emptyList(),
+)
 
 @Serializable
 data class DataType(

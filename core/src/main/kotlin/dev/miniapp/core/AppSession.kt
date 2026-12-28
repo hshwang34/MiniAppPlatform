@@ -20,14 +20,46 @@ class AppSession internal constructor(
     internal val writer: RecordWriter?,
     /** Emits when someone other than this app's open screen changed the app's data. */
     internal val changedElsewhere: Flow<Unit> = emptyFlow(),
+    /**
+     * The mark of the visible screen. Only a session that has it can use a block, read an address or schedule a
+     * notification. A tool run and a page that only draws a tile have none, whatever their page says.
+     */
+    internal val calls: Calls? = null,
 ) {
     val app: InstalledApp get() = scope.app
 
     internal fun requireWriter() = writer
         ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
+    /**
+     * Also ends every call that is still waiting, and every watch. A question that is open goes away with no
+     * answer, and nothing is saved for it: leaving a screen is not the person's "Not now".
+     */
     fun close() {
         scope.closed = true
+        calls?.close()
+    }
+
+    /**
+     * The person can't see the app's screen any more: it is covered by another screen or left. Watches end, and until
+     * [show] nothing is read, sent or handed over. Not for the platform's own question or Android's, which lie over
+     * the app only while the person answers them.
+     */
+    fun hide() {
+        calls?.hide()
+    }
+
+    fun show() {
+        calls?.show()
+    }
+
+    /**
+     * This load of the page is over: the page is loaded again, goes elsewhere or is taken down. What it waited for
+     * and what it followed ends now, and not only when the next load sends its first message. A message of this
+     * load that arrives after this gets no ticket.
+     */
+    fun pageLoadEnded(load: PageLoad) {
+        calls?.ended(load)
     }
 }
 
@@ -36,9 +68,14 @@ internal class AppScope(val app: InstalledApp, val manifest: Manifest, val forAs
     @Volatile
     var closed = false
 
-    suspend fun requireLive(tx: ReadTransaction) {
+    /** Still open, and the app neither removed nor updated since. */
+    suspend fun requireOpen(tx: ReadTransaction) {
         if (closed) refuse(RefusalCode.SESSION_CLOSED, "${app.name} was closed.")
         tx.requireRevision(app.appId, app.revision)
+    }
+
+    suspend fun requireLive(tx: ReadTransaction) {
+        requireOpen(tx)
         if (manifest.access.none { it.capability == Manifest.RECORDS }) {
             refuse(RefusalCode.APP_ACCESS_MISSING, "${app.name} did not ask to save data.")
         }
@@ -261,7 +298,7 @@ internal class StagingWriter(
                 // Without read access, a different answer here would let an assistant try out what is saved
                 // without limit. Then only saving can fail, which is limited. See [PendingChange.conflict].
                 if (!tx.access(scope.app.appId).read) return@also
-                val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest, staged + change) ?: return@also
+                val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest.dataTypes, staged + change) ?: return@also
                 throw duplicate.refusal(mayRead = true).also { itemExists = it }
             }
         }

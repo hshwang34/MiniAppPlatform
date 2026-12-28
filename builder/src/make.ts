@@ -7,20 +7,28 @@
  *   npm run make -- <name> say "<a change>" [v2] about the newest draft, or about an older one
  *   npm run make -- <name> ready [v2]           asks for the check before the build
  *   npm run make -- <name> show                 everything so far
- *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/
+ *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/,
+ *                                               with its tagline, its sentence and its two pictures
+ *   npm run make -- <name> listing <file>       gives a finished app the listing its build could not finish, without a build
+ *   npm run make -- <name> submit [--no-remix]  puts the finished app in this computer's Playground, with the card in its listing
  */
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { demoAgent } from './agent/demo.ts';
+import { toGallery } from './gallery.ts';
 import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { instructions } from './kit.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
+import { localPlayground } from './playground/local.ts';
+import { entryOf } from './playground/submit.ts';
+import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './sandbox.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
@@ -39,21 +47,21 @@ const fail = (message: string): never => {
 };
 const { values, positionals: [name, action, ...rest] } = parseArgs({
   allowPositionals: true,
-  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' } },
+  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' }, 'no-remix': { type: 'boolean' } },
 });
 if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
-if (!['start', 'pick', 'say', 'ready', 'show', 'gallery'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show or gallery.');
+if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'listing', 'submit'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery, listing or submit.');
 
 const builder = join(import.meta.dirname, '..');
 const home = join(builder, '.made', name!);
 const settingsFile = join(home, 'settings.json');
-if (!existsSync(join(builder, '../.keys/dev-signing.key'))) fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
+if (action !== 'submit' && !existsSync(join(builder, '../.keys/dev-signing.key'))) fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
 
 let settings: Settings;
 if (action === 'start') {
   if (existsSync(settingsFile)) fail(`There is already an app called ${name}. Choose another name, or go on with pick, say, ready or show.`);
   const agent = values.agent ?? 'scripted';
-  if (agent !== 'scripted' && agent !== 'pi') fail('Use --agent scripted (free, always the same prepared app) or --agent pi (real AI).');
+  if (agent !== 'scripted' && agent !== 'pi') fail('Use --agent scripted (free, one of two prepared apps) or --agent pi (real AI).');
   const mostUsd = Number(values.most ?? MOST_USD);
   if (!(mostUsd > 0 && mostUsd <= 50)) fail('--most is the most this app may cost in US dollars, such as 3.');
   if (agent === 'pi' && !values.model) fail('Real AI needs a model for the build, such as: --model anthropic/claude-opus-5-6');
@@ -65,15 +73,18 @@ if (action === 'start') {
 
 let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
+/** The stand-in makes only its two prepared apps, whatever it is asked for. */
+let guard: Guard | null = null;
 // Looking at what there is and signing it again cost nothing, so they need no key.
-if (settings.agent === 'pi' && action !== 'show' && action !== 'gallery') {
+if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].includes(action!)) {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
-  const ai = Ai.fromEnvironment();
-  for (const model of [settings.model, settings.draws]) ai.model(model);
-  agent = new PiAgent(ai);
-  const instructions = await designerRules();
+  const own = Ai.fromEnvironment();
+  for (const model of [settings.model, settings.draws]) own.model(model);
+  agent = new PiAgent(own);
+  guard = new AiGuard(own, safetyModel(own, settings.draws));
+  const rules = await designerRules();
   designers = async (saved) => {
-    const chat = new MockupChat({ ai, model: settings.draws, instructions, ...(saved ? { saved } : {}) });
+    const chat = new MockupChat({ ai: own, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
     if (saved) chat.use(settings.draws);
     return chat;
   };
@@ -83,11 +94,10 @@ await mkdir(join(home, 'pictures'), { recursive: true, mode: 0o700 });
 if (action === 'start') await writeFile(settingsFile, JSON.stringify(settings, null, 2) + '\n');
 const store = await Store.open(join(home, 'studio'));
 const versions = new Versions(join(home, 'apps'));
-const read = (file: string) => readFile(join(builder, 'template', file), 'utf8');
 const logs: string[] = [];
 const studio = new Studio({
-  store, versions, agent, model: settings.model, designers, mostUsd: settings.mostUsd,
-  instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
+  store, versions, agent, guard, model: settings.model, designers, mostUsd: settings.mostUsd,
+  instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message),
 });
 
@@ -124,20 +134,42 @@ try {
     const gallery = join(builder, '../gallery');
     await mkdir(gallery, { recursive: true });
     await copyFile(signed, join(gallery, basename(signed)));
-    const wordsFile = join(gallery, 'words.json');
-    const words = JSON.parse(await readFile(wordsFile, 'utf8').catch(() => '{}')) as Record<string, string>;
-    const first = entry.events.find((e) => e.type === 'said' && e.from === 'person');
-    words[appId!] = first?.type === 'said' ? first.text : '';
-    await writeFile(wordsFile, JSON.stringify(words, null, 2) + '\n');
-    console.log(`In the gallery: gallery/${basename(signed)}, made from "${words[appId!]}"`);
-    // The pictures the checks took of this exact version: 412 wide, as the phone shows it.
+    console.log(`In the gallery: gallery/${basename(signed)}`);
+    // Everything else comes from the listing and the pictures that this exact version was finished with.
+    const version = await versions.read(appId!, number!);
+    const kept = await versions.pictures(version);
+    // A version from before pictures were kept with it still has them in its preview.
     const shown = entry.events.findLast((e) => e.type === 'preview' && e.version === number);
-    for (const [description, file] of [['First screen, light', `${appId}.png`], ['First screen, dark', `${appId}-dark.png`]] as const) {
+    const fromPreview = async (description: string) => {
       const picture = shown?.type === 'preview' ? shown.pictures.find((p) => p.description === description) : undefined;
-      if (picture) await writeFile(join(gallery, file), await store.file(picture.fileId));
-      else await rm(join(gallery, file), { force: true });
-      console.log(picture ? `    ${description}: gallery/${file}` : `    No picture "${description}" of version ${number} was kept, so gallery/${file} is left out.`);
+      return picture ? store.file(picture.fileId) : undefined;
+    };
+    const light = kept.light ?? await fromPreview('First screen, light'), dark = kept.dark ?? await fromPreview('First screen, dark');
+    const said = await toGallery(gallery, appId!, { ...(version.listing ? { listing: version.listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
+    console.log(said.join('\n'));
+  }
+  if (action === 'listing') {
+    const { appId, version: number } = entry.project;
+    if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
+    if (!rest[0]) fail('Which file? Give a listing.json, as template/AGENT.md describes it.');
+    const text = await readFile(rest[0]!, 'utf8').catch(() => fail(`${rest[0]} can't be read.`));
+    const said = entry.events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+    const { problems } = await versions.complete(appId!, number!, text, said);
+    if (problems.length) fail(`The listing was not kept:\n${problems.map((p) => `    ${p}`).join('\n')}`);
+    console.log(`Version ${number} now has its listing. Nothing was built.`);
+  }
+  if (action === 'submit') {
+    const { appId, version: number } = entry.project;
+    if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
+    const { manifest, listing } = await versions.read(appId!, number!);
+    if (!listing) fail(`This version has no listing, and so no card. Change the app and build it again, or give it one: npm run make -- ${name} listing <file>`);
+    const playground = await localPlayground();
+    try {
+      await playground.store.submit(entryOf({ manifest, events: entry.events, card: listing!.card, author: 'MiniAppPlatform', state: 'listed', mayRemix: !values['no-remix'] }));
+    } finally {
+      await playground.close();
     }
+    console.log(`${manifest.name}, version ${number}, is in this computer's Playground.${values['no-remix'] ? ' It can\'t be remixed.' : ''}`);
   }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
@@ -151,6 +183,7 @@ try {
     plan: (e: Extract<EventBody, { type: 'plan' }>) => `Plan: ${e.summary}`,
     notes: (e: Extract<EventBody, { type: 'notes' }>) => `Notes:${e.notes.map((n) => `\n    ${n.title}: ${n.text}${n.guess ? ' (a guess)' : ''}`).join('')}`,
     ask: (e: Extract<EventBody, { type: 'ask' }>) => `Question: ${e.question}${choices(e.choices)}`,
+    similar: (e: Extract<EventBody, { type: 'similar' }>) => `Apps like this exist already:${e.apps.map((a) => `\n    ${a.name}: ${a.about}\n        Same: ${a.same}\n        Different: ${a.different}`).join('')}${choices(e.choices)}`,
     layouts: async (e: Extract<EventBody, { type: 'layouts' }>) => `Ideas:${(await Promise.all(e.layouts.map(async (l) =>
       `\n    pick ${l.choice}   ${l.name}: ${l.description}\n              ${await keep(l.picture.fileId, `pictures/idea-${l.choice}.png`)}`))).join('')}`,
     draft: async (e: Extract<EventBody, { type: 'draft' }>) => `Draft ${e.version}: ${e.name}. ${e.description}${(await Promise.all(e.screens.map(async (s) =>
@@ -158,12 +191,12 @@ try {
     proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
     question: (e: Extract<EventBody, { type: 'question' }>) => `A check failed: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
-    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}, version ${e.version}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
+    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
   };
-  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
+  for (const event of entry.events.slice(action === 'show' ? 0 : ['gallery', 'listing', 'submit'].includes(action!) ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
 
   const spent = entry.work.totalUsd ?? 0;
   await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');
