@@ -356,20 +356,21 @@ class GatewayTools(
                 items.any { (it[title] as? JsonPrimitive)?.content?.words() == written })
             val values = JsonObject(if (named) given - title!! else given)
             val choice = MeantItem.choose(Call(call.tool, values), which, items, situation)
-            fun looked(shown: List<JsonObject>) = Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+            // Through the same way as every other lookup, so that text from outside is marked.
+            suspend fun shown(shown: List<JsonObject>) = looked(find, Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(shown))), next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
             ))
             if (choice != MeantItem.Choice.Nothing) gave(used.app.appId)
             when (choice) {
                 MeantItem.Choice.Nothing -> Picked.Nothing
-                MeantItem.Choice.Unclear -> Picked.ToSee(looked(situation.closest(items, find.about()).ifEmpty { items.take(5) }))
-                is MeantItem.Choice.Doubtful -> Picked.Ask(looked(listOf(choice.item)), MeantItem.doubt(call.tool, choice.item),
+                MeantItem.Choice.Unclear -> Picked.ToSee(shown(situation.closest(items, find.about()).ifEmpty { items.take(5) }))
+                is MeantItem.Choice.Doubtful -> Picked.Ask(shown(listOf(choice.item)), MeantItem.doubt(call.tool, choice.item),
                     Asked(call.tool, choice.item["_id"]))
                 is MeantItem.Choice.Of -> {
-                    val item = choice.items.singleOrNull() ?: return Picked.Ask(looked(choice.items.take(5)), MeantItem.question(choice.items))
+                    val item = choice.items.singleOrNull() ?: return Picked.Ask(shown(choice.items.take(5)), MeantItem.question(choice.items))
                     val change = Call(call.tool, JsonObject(values + mapOf("_id" to item.getValue("_id"), "_version" to item.getValue("_version"))))
-                    if (!used.isDelete && values.none { !it.key.startsWith("_") } && "_remove" !in values || DirectChange.needsOldValue(change, item, situation.said)) Picked.ToSee(looked(listOf(item)))
-                    else Picked.Item(looked(listOf(item)), change)
+                    if (!used.isDelete && values.none { !it.key.startsWith("_") } && "_remove" !in values || DirectChange.needsOldValue(change, item, situation.said)) Picked.ToSee(shown(listOf(item)))
+                    else Picked.Item(shown(listOf(item)), change)
                 }
             }
         } catch (_: Refusal) {

@@ -154,6 +154,8 @@ class GatewayToolsTest {
             "a similar one" to tools.lookBefore(lake, situation("5 km"))!!,
             "a named one" to tools.lookBefore(Call("walks/add-walk", json("""{"place": "shelf", "km": 1}""")), situation("The long lake is on the shelf"))!!,
             "before a question" to tools.lookBeforeAsking(situation("What about the lake"))!!,
+            "for a change" to (tools.pick(Call("walks/change-walk", json("""{"_which": "long lake", "km": 6}""")),
+                situation("The long lake was 6 km").copy(tools = tools.all())) as Picked.Item).looked,
         )
         for ((which, it) in looked) {
             assertEquals(which, GatewayTools.FROM_OUTSIDE_KEY, it.found.result.keys.first())
@@ -596,6 +598,20 @@ class GatewayToolsTest {
         // "Yes" has no words to find an item by, so the tool takes the item that was asked about.
         assertFalse(DirectChange.isDirect(requests.last().tools.single { it.name == "walks/delete-walk" }))
         assertEquals(0, saved().size)
+    }
+
+    @Test fun `with "except", nothing is changed or deleted without a question`() = runTest {
+        install()
+        add("Lake", 5)
+        for ((said, call) in listOf(
+            "Delete all walks except the lake one" to call("delete-walk", """{"_which": "lake"}"""),
+            "Set every walk but not the lake one to 4 km" to call("change-walk", """{"_which": "lake", "km": 4}"""),
+        )) {
+            val outcome = wanting(call).say(said)
+            assertEquals(outcome.text, Ending.WORDS, outcome.ending)
+            assertTrue(outcome.text, outcome.text.endsWith("?"))
+        }
+        assertEquals("5", saved().single()["km"].toString())
     }
 
     @Test fun `the name of an item in its title field is no new name`() = runTest {

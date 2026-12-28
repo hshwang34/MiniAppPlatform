@@ -51,6 +51,8 @@ internal object MeantItem : Check {
         val shown = looked.result?.items().orEmpty()
         val item = shown.first { it["_id"] == id }
         if (situation.agreedTo(call, item)) return Checked.Fine(call)
+        // "All walks except the lake one" names the one that has to stay. The assistant doesn't work that out, so it asks.
+        if (excepting.containsMatchIn(situation.said)) return Checked.Ask(doubt(call.tool, item), call.asked())
         val doubtful = (looked.result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
         if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
@@ -121,6 +123,8 @@ internal object MeantItem : Check {
     }
 
     /** A yes to this lets the call run, so it has to say when that deletes something. */
+    private val excepting = Regex("""\b(except|apart from|other than|all but|every\p{L}* but|but not)\b""", RegexOption.IGNORE_CASE)
+
     internal fun doubt(tool: String, item: JsonObject) = "I couldn't find exactly that. " +
         if (tool.isDelete()) "Should I delete ${item.inShort()}?" else "Do you mean ${item.inShort()}?"
 

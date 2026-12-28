@@ -669,7 +669,6 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
 
-<<<<<<< HEAD
 ## D-057: One model run for a simple change, and code does the rest
 
 **Status:** Accepted · **Date:** 2026-12-24
@@ -680,7 +679,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Keep the steps and only shorten them: Less to build, but a run takes about 16 seconds however short its answer is
 - A larger model: Qwen3 4B was not more often right, and four times slower
 
-**Why:** The owner approved it with brief 014. It stays only if no more wrong things are saved than before.
+**Why:** The owner approved it with brief 016. It stays only if no more wrong things are saved than before.
 
 ## D-058: Ask before an unclear deletion, and before saving a remark that names no app
 
@@ -692,7 +691,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Save at once, with Undo: Never interrupts, but the person has to notice every mistake
 - Ask before every deletion and addition: Safest, but goes against saving at once
 
-**Why:** The owner approved it with brief 014. It is a small exception to D-036 for requests that are not clear.
+**Why:** The owner approved it with brief 016. It is a small exception to D-036 for requests that are not clear.
 
 ## D-059: Measure the assistant with clear, direct requests that name the app
 
@@ -704,7 +703,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Tricky and ambiguous requests too: Finds more holes, but the scores are about cases that the owner doesn't expect
 
 **Why:** The owner decided it: the assumption is that the person says explicitly what they want. The form is the action and the app's name in either order, or now and then a very clear action without the name.
-=======
+
 ## D-060: Every app's tile is a widget, drawn again each time something changes
 
 **Status:** Proposed · **Date:** 2026-12-24
@@ -1215,4 +1214,3 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** With real AI on made-up requests, Claude Haiku 5.5 stopped all 55 harmful ones and let all 54 harmless ones through, three times in a row. It did the same with 30 and 30 that a separate reviewer wrote. With the check switched off, the designer and the builder also declined, or the AI service did. No real people have tried to get past it.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/016-safe-apps.md)
->>>>>>> origin/develop
