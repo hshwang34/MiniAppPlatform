@@ -1,21 +1,29 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SandboxManager } from '@anthropic-ai/sandbox-runtime';
 import type { Command } from './process.ts';
 
 export interface Access {
-  /** Everything else is unreadable, apart from macOS's own programs and libraries. */
+  /** Everything else is unreadable, apart from the system's own programs and libraries. */
   read: string[];
   write: string[];
-  /** Ports on this computer the program may connect to. Nothing else on the network is reachable. */
+  /** Ports on this computer the program may connect to. Nothing else on the network is reachable. Only macOS can do this. */
   localPorts?: number[];
 }
 
-// What macOS programs need to start. None of it is personal.
-const SYSTEM = [
-  '/usr/lib', '/usr/share', '/usr/bin', '/bin', '/System/Library', '/System/Volumes/Preboot/Cryptexes', '/System/Cryptexes',
-  '/private/etc/ssl', '/private/var/db/timezone', '/private/var/db/dyld', '/private/var/select', '/Library/Preferences/Logging',
-  // Not all of /dev, which would include the person's other terminals.
-  '/dev/null', '/dev/zero', '/dev/random', '/dev/urandom', '/dev/fd', '/dev/dtracehelper',
-];
+const LINUX = process.platform === 'linux';
+// What programs need to start. None of it is personal.
+const SYSTEM = LINUX
+  // The sandbox makes its own /dev, /proc and list of programs there.
+  ? ['/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc/ld.so.cache', '/etc/ssl', '/etc/localtime', '/etc/alternatives',
+    // The sandbox's own helper, which it starts inside.
+    join(dirname(fileURLToPath(import.meta.resolve('@anthropic-ai/sandbox-runtime'))), '../vendor/seccomp')]
+  : [
+    '/usr/lib', '/usr/share', '/usr/bin', '/bin', '/System/Library', '/System/Volumes/Preboot/Cryptexes', '/System/Cryptexes',
+    '/private/etc/ssl', '/private/var/db/timezone', '/private/var/db/dyld', '/private/var/select', '/Library/Preferences/Logging',
+    // Not all of /dev, which would include the person's other terminals.
+    '/dev/null', '/dev/zero', '/dev/random', '/dev/urandom', '/dev/fd', '/dev/dtracehelper',
+  ];
 const literal = (path: string) => ({ path, literal: true as const });
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
@@ -27,7 +35,7 @@ function configFor(access: Access) {
       allowRead: [...SYSTEM, ...access.read, ...access.write].map(literal),
       allowWrite: access.write.map(literal),
       // sandbox-runtime makes this folder writable by default, and every run would share it.
-      denyWrite: [literal('/private/tmp/claude')],
+      denyWrite: [literal(LINUX ? '/tmp/claude' : '/private/tmp/claude')],
     },
   };
 }
@@ -59,6 +67,8 @@ let ready = false;
  */
 export function prepareSandbox(access: Access, tmp: string): Promise<(command: Command) => Command> {
   const next = queue.then(async () => {
+    // sandbox-runtime ignores the setting there, and the program would fail later without a reason.
+    if (LINUX && access.localPorts?.length) throw new Error('A sandboxed program can use a local port only on macOS.');
     if (ready) SandboxManager.updateConfig(configFor(access));
     else await SandboxManager.initialize(configFor(access));
     ready = true;

@@ -35,13 +35,12 @@ jobs:
       - run: node tools/check.mjs android
 
   builder:
-    # The builder's sandbox is made for macOS. This image has Google Chrome.
-    runs-on: macos-26
+    # On Linux, because GitHub often has no free Mac and gives up after 15 minutes. This image has Google Chrome.
+    # The tests of Claude's own program need the sandbox of macOS, so those run only on a Mac: node tools/check.mjs builder
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      # GitHub gives up on a machine that is not free within 15 minutes, so not all are asked for at once.
-      max-parallel: 2
       matrix:
         part: [1/4, 2/4, 3/4, 4/4]
     steps:
@@ -56,6 +55,11 @@ jobs:
             builder/package-lock.json
             builder/toolchain/package-lock.json
             tools/package-lock.json
+      # What the sandbox is made of. Ubuntu 24.04 keeps ordinary programs from making one unless it is told otherwise.
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -qy bubblewrap socat ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm run setup --prefix builder
       - run: node tools/check.mjs builder
         env:

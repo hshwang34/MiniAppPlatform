@@ -342,7 +342,7 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | --- | --- |
 | `decisions` | The decision log says the same as the architecture page |
 | `android` | Unit tests and lint of all Gradle modules: MiniApps with its online part, gateway, Studio, and the assistant with a made-up model. Also that Android is told to keep the part with the mini-apps offline, and that every library's license is known |
-| `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. macOS only |
+| `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. GitHub runs them on Linux; the four tests of Claude's own program run only on macOS |
 | `quick-log` | Types and build of the test mini-app |
 | `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
 | `phone-agent` | How the assistant is graded, its test set, and the search in Python |

@@ -76,7 +76,7 @@ test('a style file that runs code is refused, and the sandbox holds without that
   }
   assert.match((await collect(folder)).problems.map((p) => p.message).join(), /@plugin, which is not allowed/);
   const { problems } = await build(t, files);
-  assert.match(problems, /PLUGIN RAN EPERM EPERM/, 'the plugin really ran and was held');
+  assert.match(problems, /PLUGIN RAN (EPERM EPERM|ENOENT ENOENT)/, 'the plugin really ran and was held');
   assert.ok(!existsSync(join(outside, 'written')));
 });
 
@@ -112,7 +112,8 @@ process.on('exit', () => { rmSync(out, { recursive: true }); symlinkSync(${JSON.
 export default () => {};
 `,
   });
-  assert.match(problems, /replaced its output folder/);
+  // On Linux the sandbox doesn't even let go of the folder.
+  assert.match(problems, process.platform === 'linux' ? /resource busy/ : /replaced its output folder/);
   assert.ok(!text.includes(SECRET));
 });
 

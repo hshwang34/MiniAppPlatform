@@ -27,9 +27,10 @@ const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
 const OVER_MIDNIGHT_MS = 40 * 60_000;
 const NEXT_DAY = '2026-07-16';
 const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
-const BROWSER_MS = 110_000;
+/** Far more than an ordinary computer needs, so that only an app that hangs reaches it, and not a slow or busy computer. */
+const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
-const OUTSIDE_MS = 170_000;
+const OUTSIDE_MS = 360_000;
 /** The first screens, and the widget in its three boxes. */
 const MAX_SHOTS = 7;
 /** The boxes a widget is drawn in on Home, in CSS pixels. */

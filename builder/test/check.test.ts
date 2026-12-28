@@ -219,9 +219,11 @@ describe('checks', { concurrency: 3 }, () => {
     process.env.TEST_AI_KEY = 'STAND-IN-SECRET-51c2';
     const browser = await AppBrowser.launch();
     delete process.env.TEST_AI_KEY;
-    const seen = () => { try { return execFileSync('/bin/ps', ['-Eww', '-o', 'command=', '-p', String(browser.pid)]).toString(); } catch { return ''; } };
+    // The command and the environment it was started with.
+    const command = process.platform === 'linux' ? ['/bin/cat', `/proc/${browser.pid}/cmdline`, `/proc/${browser.pid}/environ`] : ['/bin/ps', '-Eww', '-o', 'command=', '-p', String(browser.pid)];
+    const seen = () => { try { return execFileSync(command[0]!, command.slice(1), { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { return ''; } };
     const running = seen();
-    assert.match(running, /Chrome/);
+    assert.match(running, /chrome/i);
     assert.ok(!running.includes('STAND-IN') && !running.includes('--no-sandbox'));
     const gateway = new FakeGateway({ formatVersion: 1, id: 'a', name: 'A', version: '1', versionCode: 1, access: [], dataTypes: [], tools: [] });
     const page = await browser.open(new Map([['index.html', Buffer.from('<p>Hi</p>')]]), gateway.openScreen(), { now: '2026-07-15T08:00:00', zone: 'Pacific/Auckland' });
@@ -238,9 +240,10 @@ describe('checks', { concurrency: 3 }, () => {
 test('a browser that crashes at its start is started again', async (t) => {
   const folder = await tempFolder(t);
   const starts = join(folder, 'starts');
+  const chrome = process.platform === 'linux' ? '/usr/bin/google-chrome' : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   // Crashes once, then becomes the real browser.
   const flaky = join(folder, 'flaky');
-  await writeFile(flaky, `#!/bin/sh\necho x >> '${starts}'\n[ $(wc -l < '${starts}') -lt 2 ] && kill -ABRT $$\nexec '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' "$@"\n`, { mode: 0o755 });
+  await writeFile(flaky, `#!/bin/sh\necho x >> '${starts}'\n[ $(wc -l < '${starts}') -lt 2 ] && kill -ABRT $$\nexec '${chrome}' "$@"\n`, { mode: 0o755 });
   process.env.MINIAPP_BROWSER = flaky;
   t.after(() => { delete process.env.MINIAPP_BROWSER; });
   const browser = await AppBrowser.launch();

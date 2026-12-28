@@ -6,7 +6,7 @@ By default a prepared agent stands in for the AI, so nothing here costs money or
 
 ## Try it
 
-It needs macOS, Google Chrome and Node 24.16 or later. It doesn't run on Linux yet: the sandbox library supports it, but `src/sandbox.ts` lists only the folders of macOS.
+It needs macOS, Google Chrome and Node 24.16 or later. On Linux the checks and the tests run too, with `bubblewrap`, `socat` and `ripgrep`, but building with `--agent claude` doesn't: its program needs a local port, which the sandbox library opens only on macOS.
 
 Node 24.16 must be the **active** version in your terminal, not just installed. Check with `node --version`. The commands below stop with a message if it is older.
 
