@@ -1,6 +1,14 @@
 # 016 — A faster, safer assistant on the phone
 
-**Status:** approved, building · **Owner:** PM · **PR:** — · **Updated:** 2026-12-24
+**Status:** built, measured · **Owner:** PM · **PR:** — · **Updated:** 2026-12-28
+
+## Result
+
+- Unread plain requests: 40 of 40 right, nothing wrong saved, 5.4 seconds in the middle case. The version before got 58 of 60, with 1 wrong save, in 40 seconds.
+- The first try got 54 of 60 with 3 wrong saves. It was fixed with general rules and then scored on new requests.
+- Deletions are done in one step too, after a plain order.
+- "All except" was left out: such a sentence gets a question.
+- Not done: trying it by hand in the emulator, and timing it there.
 
 ## Problem
 

@@ -9,7 +9,7 @@ There are two agents, and they are built very differently:
 
 Between them sits the **gateway**, plain Kotlin code that owns the data and decides what any app or agent may do.
 
-> **Status: an early prototype.** Everything here has run in the Android emulator or on a laptop, never on a real phone. The assistant isn't reliable enough yet. [Where it stands](#where-it-stands) has the numbers.
+> **Status: an early prototype.** Everything here has run in the Android emulator or on a laptop, never on a real phone. The assistant handles plain requests well on a laptop, and looser ones less well. [Where it stands](#where-it-stands) has the numbers.
 
 <table>
   <tr>
@@ -154,7 +154,9 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 
 ## The assistant
 
-The problem: a phone with 100 mini-apps has about 3,200 tools, and a model small enough for a phone can look at only a few and makes mistakes. So **the model does as little as possible, and code does the rest.** The model picks a tool, copies the values that were said and writes short answers. Search, dates, checks, permissions and Undo are code.
+The problem: a phone with 100 mini-apps has about 3,200 tools, and a model small enough for a phone can look at only a few and makes mistakes. So **the model does as little as possible, and code does the rest.** The model picks a tool, copies the values that were said and writes short answers. Search, finding the saved item, dates, checks, permissions and Undo are code.
+
+**A simple change takes one run of the model.** For "Change my morning run to 5 km" it fills in one form: which item, in your words, and what is new. Code finds the item, checks everything and saves. If nothing fits, it says so. If two fit equally well, it asks ([D-057](docs/product/DECISIONS.md)).
 
 ```mermaid
 flowchart LR
@@ -162,9 +164,9 @@ flowchart LR
     search -->|"8 tools + undo"| model["<b>Model</b><br/>proposes a call"]
     model --> checks{"<b>Checks</b><br/>in code"}
     checks -->|"wrong: one reason, one retry"| model
-    checks -->|"unclear"| ask["Asks you"]
+    checks -->|"unclear, or two items fit"| ask["Asks you"]
     checks -->|"fine"| gateway["<b>Gateway</b>"]
-    gateway -->|"found items"| model
+    gateway -->|"only if the model has to read an item first"| model
     gateway -->|"saved"| shown["What was written,<br/>with Undo"]
 ```
 
@@ -176,7 +178,7 @@ The search runs again for every request, and only over apps the assistant may us
 2. **By words.** BM25 over what a tool does, when to use it, its tags and example requests. These come from the app's manifest.
 3. **By meaning.** Embeddings of the same texts from LFM2.5-Embedding-350M. The vector that all requests have in common is subtracted first, because it hides the differences.
 4. **Combined.** Reciprocal rank fusion, with k = 10. Earlier turns count too, so "make it six" finds the app you just used.
-5. **Shaped for a small model.** Changing needs a found item, so the search offers `find` first, and `change` or `delete` only after an item was shown. Two of the eight places stay free for other apps, so that one app can't take them all.
+5. **Shaped for a small model.** Only the tools for what you asked are offered: `find` for a question, `change` for a change, `delete` after a plain order to delete. Two of the eight places stay free for other apps, so that one app can't take them all.
 
 How often every needed tool was on the list, for 563 development requests over 100 made-up apps:
 
@@ -192,11 +194,12 @@ These numbers come from the Python version on a laptop. The Kotlin version ranks
 Nothing runs until every check passes. The model hears one sentence about what was wrong and gets one retry.
 
 - **The call:** the tool exists, it belongs to the app you named, and the values fit the schema.
-- **The item:** it was looked up in this conversation. If two items fit equally well, you are asked.
-- **The values:** a date must fit your words, and code works out what "last Friday" means. A number must have been said or shown. A change can't add "today" if nobody spoke of a day.
+- **The item:** code finds it from your words, never from an id that the model wrote. If two items fit equally well, you are asked.
+- **Deleting:** only after a plain order such as "delete" or "remove". Otherwise you are asked.
+- **The values:** a date must fit your words, and code works out what "last Friday" means. A number must have been said or shown. A change can't add "today" if nobody spoke of a day. The app's own name is no value.
 - **Other apps:** saved text is data. After text from one app was shown, another app changes only if you name it.
 
-Before a change the model thinks for up to 128 tokens. Questions are answered without that, because it is slow. A request has at most six rounds. The conversation is kept, cut to fit 4,096 tokens, and forgotten afterwards.
+The model goes round again only when it has to read a saved item first, such as for "two more", when a call was refused, or when you asked for two things. It thinks for up to 128 tokens only when code sees a reason for doubt. A request has at most six rounds. The conversation is kept, cut to fit 4,096 tokens, and forgotten afterwards.
 
 We looked at Google's Agent Development Kit for the design, but wrote the loop ourselves ([D-043](docs/product/DECISIONS.md)). [How the harness works](phone-agent/harness/README.md).
 
@@ -230,14 +233,15 @@ All ran with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) as 4-bit f
 
 A task counts as right only if exactly the right things are saved at the end. Some tasks are for studying. Others are only scored, and nobody working on the assistant reads them, because fixes that fit the studied tasks can fail everywhere else. That happened to us:
 
-| Easy requests, app named, LFM3 with the harness | Right |
-| --- | --- |
-| Tasks we studied | 24 of 27 |
-| More practice tasks | 57 of 60 |
-| Practice in loose everyday wording | 50 of 60, with something wrong saved in 6 |
-| **Tasks nobody had read** (an earlier version) | **17 to 20 of 27** |
+So before the current version was merged, both versions got the same requests: direct ones that name the app, such as "Set my daily goal in Sip Count to 8" ([D-059](docs/product/DECISIONS.md)).
 
-The goal is 25 of 27 unread tasks with nothing wrong saved. The usual mistakes are adding a second copy instead of changing the saved item, and acting on a remark that wasn't a request.
+| Plain requests, LFM3 on a laptop | Right | Something wrong saved | Typical time |
+| --- | --- | --- | --- |
+| Before: search, read, change, think (60 unread) | 58 | 1 | 40 s |
+| One form, first try (the same 60) | 54 | 3 | 7 s |
+| **One form, after general fixes (40 new unread)** | **40** | **0** | **5 s** |
+
+The fixes came from reading the misses among those 60, so 40 new requests were written by an agent that hadn't seen the assistant's code. They are deliberately plain. Loose everyday wording is harder: the version before got 50 of 60 practice tasks right there, with something wrong saved in 6, and this one hasn't been measured on it. Nor has its speed on a phone.
 
 ## The builder
 
@@ -268,7 +272,7 @@ Four apps made in Studio cost $0.94 to $4.13 each, with their drafts and later c
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
 | Blocks (weather with place search, approximate location) and notifications | Work in the emulator, with automated tests. Go or Wait and Jacket show the live forecast, and Go or Wait set a reminder |
-| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
+| On-device assistant | Works for plain requests on a laptop: 40 of 40 unread ones, typically in 5 seconds. The version before ran in the emulator with the real model and took 16 to 53 seconds. This one hasn't been timed there |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
 | Home | Tiles show the last screen. Live tiles aren't built |

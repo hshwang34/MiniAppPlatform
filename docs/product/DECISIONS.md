@@ -675,11 +675,11 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Context:** A change takes about four model runs and 58 seconds on a laptop: find the item, propose the change, think again.
 
-- **The model fills in one form with the item in the person's words, and code finds it, checks and saves** (chosen): Fewer runs and fewer chances for mistakes, but the model no longer sees the item first. The slower way stays for deletions, an app's own tools and values that depend on the old one
+- **The model fills in one form with the item in the person's words, and code finds it, checks and saves** (chosen): Fewer runs and fewer chances for mistakes, but the model no longer sees the item first. The slower way stays for an app's own tools and values that depend on the old one
 - Keep the steps and only shorten them: Less to build, but a run takes about 16 seconds however short its answer is
 - A larger model: Qwen3 4B was not more often right, and four times slower
 
-**Why:** The owner approved it with brief 016. It stays only if no more wrong things are saved than before.
+**Why:** The owner approved it with brief 016. The rule was that no more wrong things may be saved than before. The first try failed it on 60 unread requests: 54 right and 3 wrong saves, against 58 and 1. After general fixes it got 40 of 40 new unread requests right with nothing wrong saved, typically in 5 seconds and not 40.
 
 ## D-058: Ask before an unclear deletion, and before saving a remark that names no app
 
