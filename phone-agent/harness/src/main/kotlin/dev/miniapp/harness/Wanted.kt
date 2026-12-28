@@ -14,6 +14,9 @@ internal enum class Wanted(vararg val verbs: String) {
         private val polite = Regex("""\b(can|could|will|would) you\b(?! (please )?(tell|show|find|look|list|say|see|count|check|search|pull|read|give|remind|let))""", RegexOption.IGNORE_CASE)
         private val changing = Regex("""\b(change|set|mark|update|correct|fix|rename|switch|move|tick|cross|make|turn|raise|lower|increase|decrease|replace|edit|adjust|clear|empty)\b""", RegexOption.IGNORE_CASE)
 
+        /** Here "list" is no request to list something. */
+        private val fromList = Regex("""\b(from|off|out of) (my|the|our|this|that) (\p{L}+ )?lists?\b""", RegexOption.IGNORE_CASE)
+
         /**
          * @param apps the names of the apps, whose words ask for nothing.
          * @param before what the person said just before. "And the milk too" wants the same again.
@@ -27,7 +30,7 @@ internal enum class Wanted(vararg val verbs: String) {
                     // "Remove Tom from the party" is a change, and "cancel Netflix" can be something to note down.
                     if (!Deletion.isAll(plain)) add(if (Deletion.isPlain(plain)) CHANGE else ADD)
                 }
-                if (Evidence.adding.containsMatchIn(plain)) add(ADD)
+                if (Evidence.adding.containsMatchIn(plain.replace(fromList, " "))) add(ADD)
                 if (changing.containsMatchIn(plain)) add(CHANGE)
             }
             return wanted.ifEmpty { setOf(ADD) + before?.let { of(it, apps) }.orEmpty() }

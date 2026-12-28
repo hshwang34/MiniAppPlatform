@@ -200,7 +200,11 @@ class Agent(
 
     /** @param more tools beside those of the search, for what was talked about just before. */
     suspend fun answer(said: String, before: List<Turn> = emptyList(), more: List<AgentTool> = emptyList()): Outcome {
-        var tools = Checks.ofNamedApps(said, (finder.find(said, before) + more).distinctBy { it.name })
+        // After "yes" to a question about an item that was shown, the tool that takes this item counts, and not the one
+        // that takes words, because "yes" has no words to find it by.
+        val agreed = (before.lastOrNull() as? Turn.Assistant)?.about != null && MeantItem.saysYes(said)
+        val listed = finder.find(said, before)
+        var tools = Checks.ofNamedApps(said, (if (agreed) more + listed else listed + more).distinctBy { it.name })
         val requestId = newId()
         val facts = dates.find(said).map { it.asFact() }
         val talk = (before + Turn.Person(said)).toMutableList()

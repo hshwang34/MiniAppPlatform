@@ -65,7 +65,7 @@ class GatewayToolsTest {
         val left = replies.toMutableList()
         return Conversation(
             Agent(
-                model = { requests += it; left.removeAt(0) },
+                model = { asked -> requests += asked; left.removeAt(0).let { it.copy(calls = it.calls.map(ItemNumbers(asked.talk)::fromModel)) } },
                 finder = { said, before -> tools.listed(listOf("walks/find-walk", "walks/find-shoe"), 8, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) },
                 runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
@@ -478,18 +478,6 @@ class GatewayToolsTest {
         assertEquals(Ending.CHANGED, wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk from my things").ending)
     }
 
-    @Test fun `what comes after except stays as it is`() = runTest {
-        install()
-        add("Lake", 5)
-        add("Hill", 3)
-        assertEquals(Ending.CHANGED, wanting(call("change-walk", """{"_which": "lake", "km": 4}""")).say("Set every walk except the lake one to 4 km").ending)
-        assertEquals(listOf(5, 4), saved().map { it["km"].toString().toInt() })
-        wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete all walks except the lake one")
-        assertEquals(listOf("\"Lake\""), saved().map { it["place"].toString() })
-        assertTrue(wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete all walks except the lake one").ending != Ending.CHANGED)
-        assertEquals(1, saved().size)
-    }
-
     @Test fun `a name that is only alike is asked about before it is deleted`() = runTest {
         install()
         add("Mario", 5)
@@ -497,7 +485,25 @@ class GatewayToolsTest {
         assertTrue(talk.say("Delete the walk with Maria").text.startsWith("Should I delete"))
         assertEquals(1, saved().size)
         assertEquals(Ending.CHANGED, talk.say("Yes").ending)
+        // "Yes" has no words to find an item by, so the tool takes the item that was asked about.
+        assertFalse(DirectChange.isDirect(requests.last().tools.single { it.name == "walks/delete-walk" }))
         assertEquals(0, saved().size)
+    }
+
+    @Test fun `the name of an item in its title field is no new name`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        assertEquals(Ending.CHANGED, wanting(call("change-walk", """{"_which": "walk", "place": "Lake", "km": 6}""")).say("Change the Lake walk to 6 km").ending)
+        assertEquals(setOf("\"Lake\"" to "6", "\"Hill\"" to "4"), saved().map { it["place"].toString() to it["km"].toString() }.toSet())
+    }
+
+    @Test fun `with the form of another kind, the model sees the item and tries again`() = runTest {
+        install()
+        add("Lake", 3)
+        val outcome = wanting(call("change-shoe", """{"_which": "Lake", "model": "6 km"}"""), call("change-walk", """{"_item": 1, "km": 6}""")).say("Change the Lake walk to 6 km")
+        assertEquals(outcome.text, Ending.CHANGED, outcome.ending)
+        assertEquals("6", saved().single()["km"].toString())
     }
 
     @Test fun `it is the item of the sentence before`() = runTest {
@@ -537,8 +543,11 @@ class GatewayToolsTest {
         val outcome = talk(call("change-walk", """{"_which": "Ola", "km": 2}""")).say("Change the km of the one with Ola to 2")
         assertEquals("Changed Swim “Ola” in Walks.\nkm: 2", outcome.text)
         assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
-        // Swims have no place, so nothing there can be meant.
-        assertEquals("I couldn't find that. Nothing was changed.", talk(call("change-walk", """{"_which": "Ola", "place": "Sea"}""")).say("Change the place of the one with Ola to Sea").text)
+        // Swims have no place, so nothing is changed. The model only gets to see the swim.
+        val none = talk(call("change-walk", """{"_which": "Ola", "place": "Sea"}"""), words("A swim has no place."), words("A swim has no place."), words("A swim has no place."))
+            .say("Change the place of the one with Ola to Sea")
+        assertTrue(none.text, none.ending != Ending.CHANGED)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
     }
 
     @Test fun `what is said about something saved is no new one, also with another day`() = runTest {

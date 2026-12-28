@@ -1,8 +1,5 @@
 package dev.miniapp.harness
 
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-
 /**
  * What a sentence says about deleting. Code deletes in one step only after a plain order. Anything less gets a question,
  * because "I didn't mean to delete it" and "should I delete it?" have the same words. English so far, like the numbers.
@@ -62,17 +59,4 @@ internal object Deletion {
     }
 
     private fun String.isSame(other: String) = removeSuffix("s") == other.removeSuffix("s")
-
-    private val except = Regex("""\b(?:except(?: for)?|apart from|other than|all but|everything but|but not)\b\s+([^.,;!?]*)""", RegexOption.IGNORE_CASE)
-    private val keep = Regex("""\b(?:keep|leave)\b\s+(.*?)(?=\band\b|\bbut\b|[.,;!?]|$)""", RegexOption.IGNORE_CASE)
-
-    /** What the person wants to stay as it is, in "all walks except the lake one", and the sentence without it. */
-    fun spared(said: String): Pair<Set<String>, String>? {
-        val match = except.find(said) ?: keep.find(said)?.takeIf { isAsked(said) } ?: return null
-        val words = match.groupValues[1].words() - MeantItem.commands
-        return if (words.isEmpty()) null else words to said.replaceRange(match.range, " ")
-    }
-
-    fun JsonObject.isSpared(title: String?, words: Set<String>) =
-        (this[title] as? JsonPrimitive)?.content?.words().orEmpty().any { part -> words.any { it.isLike(part) } }
 }

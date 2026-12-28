@@ -306,9 +306,16 @@ class GatewayTools(
         // The neighbour of a parcel is no parcel. So something of another kind is deleted only if that kind was said.
         val said = situation.said.words()
         fun Offered.isSaid() = tool.name.substringAfter('-').replace('_', ' ').words().any { word -> said.any { it.isLike(word) } }
-        return offered.filter { it.app.appId == used.app.appId && it.isChange == used.isChange && it.isDelete == used.isDelete && it != used && (it.isChange || it.isSaid()) && (it.tool.inputSchema["properties"] as? JsonObject).orEmpty().keys.containsAll(given) }
-            .map { pick(Call(it.agentTool.name, call.values), it, offered, situation.copy(tools = (situation.tools + it.agentTool).distinctBy { tool -> tool.name })) }
-            .filterIsInstance<Picked.Item>().singleOrNull() ?: Picked.Nothing
+        val others = offered.filter { it.app.appId == used.app.appId && it.isChange == used.isChange && it.isDelete == used.isDelete && it != used && (it.isChange || it.isSaid()) }
+        suspend fun inList(other: Offered, values: JsonObject) = pick(Call(other.agentTool.name, values), other, offered,
+            situation.copy(tools = (situation.tools + other.agentTool).distinctBy { it.name }))
+        val (fitting, rest) = others.partition { (it.tool.inputSchema["properties"] as? JsonObject).orEmpty().keys.containsAll(given) }
+        val found = fitting.map { inList(it, call.values) }
+        found.filterIsInstance<Picked.Item>().singleOrNull()?.let { return it }
+        if (!used.isChange) return Picked.Nothing
+        // The form was for another kind of item, so its values don't count. The model sees the item and fills in the right one.
+        val which = JsonObject(call.values.filterKeys { it == DirectChange.WHICH })
+        return (found + rest.map { inList(it, which) }).filterIsInstance<Picked.ToSee>().singleOrNull() ?: Picked.Nothing
     }
 
     private suspend fun pick(call: Call, used: Offered, offered: List<Offered>, situation: Situation): Picked {
@@ -322,7 +329,9 @@ class GatewayTools(
             val given = shaped.values - DirectChange.WHICH - ItemNumbers.ID - ItemNumbers.VERSION - ItemNumbers.NUMBER
             // A small model also writes the name of the item into its title. That is no new value.
             val title = used.tool.inputSchema.titleField()
-            val named = which.isNotBlank() && given.size > 1 && (given[title] as? JsonPrimitive)?.content?.words() == which.words()
+            val written = (given[title] as? JsonPrimitive)?.content?.words().orEmpty()
+            val named = written.isNotEmpty() && (which.isNotBlank() && given.size > 1 && written == which.words() ||
+                items.any { (it[title] as? JsonPrimitive)?.content?.words() == written })
             val values = JsonObject(if (named) given - title!! else given)
             val choice = MeantItem.choose(Call(call.tool, values), which, items, situation)
             fun looked(shown: List<JsonObject>) = Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
