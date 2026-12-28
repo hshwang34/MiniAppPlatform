@@ -135,7 +135,7 @@ test('make an app, change it, then go back without losing anything saved since',
   const files = (source: Map<string, Buffer>) => Object.fromEntries([...source].map(([k, v]) => [k, v.toString()]));
   const PLAN = { decision: 'build', summary: 'Books', assumptions: [], statements: ['a', 'b', 'c'] };
   const make = async (request: string, write: Record<string, string>, start = books) => {
-    const report = await runBuilder({
+    const report = await runBuilder({ guard: null,
       request, model: 'test', instructions: '', start, checker: await versions.checker(id),
       agent: new ScriptedAgent([{ async act(h) { await h.call('submit_plan', PLAN); await h.write(write); } }]),
       accept: async (app) => void await versions.add(app), limits: { repairs: 0 },

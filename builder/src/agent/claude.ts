@@ -1,3 +1,4 @@
+import { Ai } from '../ai/ai.ts';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -26,6 +27,13 @@ export function claudeFromEnvironment(env: NodeJS.ProcessEnv = process.env): Cla
   delete env.ANTHROPIC_API_KEY;
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set. builder/README.md explains how.');
   return new ClaudeAgent(claudeApi(key));
+}
+
+/** Claude's own program, and every service that the designer and the safety check may use. Both can need the same key. */
+export function claudeAndAi(env: NodeJS.ProcessEnv = process.env): { coding: ClaudeAgent; ai: Ai } {
+  // Reading the keys takes them out of the environment, so this one is kept for the second reader.
+  const { ANTHROPIC_API_KEY } = env, ai = Ai.fromEnvironment(env);
+  return { coding: claudeFromEnvironment({ ...(ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY } : {}) }), ai };
 }
 
 /**

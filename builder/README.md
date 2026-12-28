@@ -124,6 +124,32 @@ npm run app -- send <id>
 
 Then open MiniApps on the phone, go to **You**, tap **Install a mini-app** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
 
+## Harmful apps
+
+Some apps are not made: ones that pass for a real company or person, collect passwords, PINs or card numbers, watch someone in secret, or help with violence, self-harm, hate, sexual harm, crime or a dangerous dose. Dark or sad subjects are fine. [`src/safety/policy.ts`](src/safety/policy.ts) has the whole text, and every agent reads that same text.
+
+A request passes five stops that don't depend on each other:
+
+1. A separate AI, the safety check, reads the words and photos before anything is drawn.
+2. The designer and the builder decline by themselves.
+3. The safety check reads the agreed plan before the build.
+4. Plain code refuses fields that hide what is typed or ask the phone for a password, card or code. It looks in the files and on the running screen.
+5. The safety check reads the finished app, with its code and pictures, before anyone sees a preview.
+
+If the safety check gives no answer, nothing goes on. It runs with `anthropic/claude-haiku-5-5` when there is an Anthropic key, and otherwise with the model that draws. Choose another with `--safety-model`. The log holds the kind of harm and never the words.
+
+Try it with made-up requests. **Both cost money:** about $0.03 for the first with Haiku, and about $4 for the second, which switches the safety check off to see what the designer and the builder do alone.
+
+```bash
+npm run safety -- --apps
+```
+
+```bash
+npm run safety:agents
+```
+
+It has limits. An AI can be wrong in both directions, and it can't know what someone will do with a harmless app. Someone who runs their own copy of this code can take the stops out.
+
 ## Run the service for Studio
 
 ```bash
@@ -260,6 +286,7 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | `src/gateway/outside.ts` | Answers blocks, web addresses and notifications with made-up data |
 | `src/browser/access.ts` | Tries an app with everything outside it that can go wrong |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
+| `src/safety/` | What may not be made, the AI that checks it, and the rules in plain code. See [Harmful apps](#harmful-apps) |
 | `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
 | `src/playground/local.ts` | This computer's Playground. When it exists and its model is here, `npm run serve` with real AI looks in it for similar apps before it draws a new one |
 | `src/gallery.ts` | Writes what the Playground reads from a listing |

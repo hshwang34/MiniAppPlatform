@@ -70,7 +70,7 @@ async function service(t: TestContext, { real, designers, agent = demoAgent(), f
   const store = await Store.open(join(home, 'studio'));
   const versions = new Versions(join(home, 'apps'));
   const log = (text: string) => void logs.push(text);
-  const studio = new Studio({
+  const studio = new Studio({ guard: null,
     store, versions, agent, model: 'test', instructions: { design: '', build: '' }, template: await template(), log,
     ...(real ? {} : { checker: quick(versions, compared) }), ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
     sign: real ? async (version) => packageVersion(versions, version, await signingTools(t)) : sign ?? (async (version) => {

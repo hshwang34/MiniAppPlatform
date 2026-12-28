@@ -1164,3 +1164,18 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The owner chose the single install. It keeps a block that doesn't depend on our own guards: Android refuses the internet to the process that runs mini-apps, the build fails if that changes, and no mini-app opens if Android hands out a network socket anyway. It has not run on a real phone. It replaces D-033.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
+
+## D-097: Harmful apps are stopped at five places that don't depend on each other
+
+**Status:** Proposed · **Date:** 2026-12-27
+
+**Context:** The owner chose on 2026-12-22 that fake sign-ins, apps that collect passwords or card numbers, and secret monitoring are declined. The agents never got that rule, and nothing tried a harmful request.
+
+- **A separate safety check on the words, the plan and the finished app, with the agents' own refusal and rules in plain code** (recommended): One gap doesn't let a harmful app through, and no answer counts as no. It adds about two seconds and a small part of a cent to each message, and an AI can still be wrong
+- Only a rule in the agents' instructions: Free, but the same AI that wants to please decides, and nothing looks at what it made
+- A list of forbidden words: Simple, but it stops a murder mystery and misses anyone who asks politely
+- A finished moderation service or model: Made for judging text such as posts. It doesn't know what a harmful app is, for example a sign-in page that looks like a bank's
+
+**Why:** With real AI on made-up requests, Claude Haiku 5.5 stopped all 55 harmful ones and let all 54 harmless ones through, three times in a row. It did the same with 30 and 30 that a separate reviewer wrote. With the check switched off, the designer and the builder also declined, or the AI service did. No real people have tried to get past it.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/016-safe-apps.md)

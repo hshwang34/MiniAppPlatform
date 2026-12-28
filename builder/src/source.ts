@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, open, readdir, realpath, rm, writeFile } from 'n
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { run } from './process.ts';
+import { unsafeCode } from './safety/rules.ts';
 import { prepareSandbox } from './sandbox.ts';
 
 /** The files an agent wrote, by path from the app folder. Everything later works from this copy. */
@@ -98,6 +99,7 @@ export async function collect(folder: string, stored = false): Promise<{ source:
       if (/\b(?:CSSStyleSheet|adoptedStyleSheets|insertRule|replaceSync)\b/.test(content.toString())) refuse(`${path} makes a style sheet in code. Write the rules in a .css file and import it, and change the look with class names or the style of one element.`);
     }
   }
+  if (!stored) for (const problem of unsafeCode(source)) refuse(problem);
   return { source, problems };
 }
 

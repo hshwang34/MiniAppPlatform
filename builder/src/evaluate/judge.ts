@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import type { Budget } from '../budget.ts';
-import { askFor, type Part } from './ask.ts';
+import { askFor, type Part } from '../ai/ask.ts';
 import { CHECKS, type Check, type Measured } from './checks.ts';
 import type { Person } from './people.ts';
 import type { Session } from './session.ts';
