@@ -258,11 +258,14 @@ internal object MeantItem : Check {
         // "My monthly travel budget" and "the pun with the topic cheese": words for the form itself don't tell which one.
         val form = formWords(call) + item.keys.filter { !it.startsWith("_") }.flatMap { it.replace('_', ' ').words() }
         val telling = (which + things).filter { word ->
-            word !in commands && (about + given + form).none { it.isLike(word) } && form.none { it.length > 3 && word.startsWith(it) }
+            word !in commands && (about + given + form).none { it.isLike(word) } && form.none { it.length > 3 && word.removePrefix(it) in endings }
         }.toSet()
         return if (telling.isEmpty()) fit(item, written, about) > 0 || byAge.containsMatchIn(said)
         else telling.count { word -> held.any { it.isLike(word) } } * 2 > telling.size
     }
+
+    /** "Monthly" is "month". But a placemat is no place. */
+    private val endings = setOf("s", "es", "ly", "ed", "ing")
 
     private val thing = Regex("""\b(?:the|my|our|his|her|their) (\p{L}+)""", RegexOption.IGNORE_CASE)
 

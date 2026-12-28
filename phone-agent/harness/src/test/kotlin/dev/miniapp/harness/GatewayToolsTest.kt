@@ -614,6 +614,14 @@ class GatewayToolsTest {
         assertEquals("5", saved().single()["km"].toString())
     }
 
+    @Test fun `a word that only begins like a field still names another item`() = runTest {
+        install()
+        add("Lake", 5)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete the placemat from the lake")
+        assertTrue(outcome.text, outcome.ending != Ending.CHANGED)
+        assertEquals(1, saved().size)
+    }
+
     @Test fun `the name of an item in its title field is no new name`() = runTest {
         install()
         add("Lake", 3)
