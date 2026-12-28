@@ -423,8 +423,12 @@ class Agent(
             val fine = checked.filterIsInstance<Checked.Fine>()
             var calls = fine.map { it.call }.distinct()
             // The rest of a sentence never adds with the same tool again. One item missing is better than one twice.
-            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } })
-                return end(Ending.CHANGED)
+            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } }) {
+                // The same thing once more is nothing new. But when something else is left out, the person has to know.
+                fun Call.asked() = values - ItemNumbers.VERSION
+                val other = calls.any { call -> !call.tool.substringAfter('/').startsWith("add-") && ran.none { it.call.tool == call.tool && it.call.asked() == call.asked() } }
+                return outcome(Ending.CHANGED, "", after = REST.takeIf { other })
+            }
             if (calls.any { call -> ran.any { it.call == call } }) {
                 correction = AGAIN
                 refusals += AGAIN

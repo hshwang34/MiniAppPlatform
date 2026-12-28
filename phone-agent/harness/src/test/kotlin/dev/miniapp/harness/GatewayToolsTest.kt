@@ -61,12 +61,12 @@ class GatewayToolsTest {
     }
 
     /** Like [talk], with only the tools for what is said. */
-    private fun wanting(vararg replies: ModelReply): Conversation {
+    private fun wanting(vararg replies: ModelReply, lists: List<String> = listOf("walks/find-walk", "walks/find-shoe")): Conversation {
         val left = replies.toMutableList()
         return Conversation(
             Agent(
                 model = { asked -> requests += asked; left.removeAt(0).let { it.copy(calls = it.calls.map(ItemNumbers(asked.talk)::fromModel)) } },
-                finder = { said, before -> tools.listed(listOf("walks/find-walk", "walks/find-shoe"), 8, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) },
+                finder = { said, before -> tools.listed(lists, 8, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) },
                 runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
             clock::monotonicMillis,
@@ -636,6 +636,50 @@ class GatewayToolsTest {
         val outcome = wanting(call("change-shoe", """{"_which": "Lake", "model": "6 km"}"""), call("change-walk", """{"_item": 1, "km": 6}""")).say("Change the Lake walk to 6 km")
         assertEquals(outcome.text, Ending.CHANGED, outcome.ending)
         assertEquals("6", saved().single()["km"].toString())
+    }
+
+    @Test fun `"that 12 km walk" is not the walk of the sentence before when that one has 5`() = runTest {
+        install()
+        add("Hill", 12)
+        val talk = wanting(call("add-walk", """{"place": "Lake", "km": 5}"""), call("delete-walk", """{"_which": "that 12 km walk"}"""), words("Okay."), words("Okay."))
+        talk.say("Add a walk: Lake, 5 km")
+        val outcome = talk.say("Delete that 12 km walk")
+        assertTrue(outcome.text, saved().any { it["place"].toString() == "\"Lake\"" })
+    }
+
+    @Test fun `"that swim from Monday" is not the swim of the sentence before when that one was on Friday`() = runTest {
+        install()
+        val talk = wanting(call("add-swim", """{"with": "Ada", "km": 1, "day": "2025-03-07"}"""), call("delete-swim", """{"_which": "that swim"}"""), call("delete-swim", """{"_item": 1}"""), lists = listOf("walks/find-swim"))
+        assertEquals(Ending.CHANGED, talk.say("Add a swim with Ada last Friday, 1 km").ending)
+        val outcome = talk.say("Delete that swim from last Monday")
+        assertEquals("I couldn't find exactly that. Should I delete “Ada, 1”?", outcome.text)
+        assertEquals(Ending.CHANGED, talk.say("Yes").ending)
+    }
+
+    @Test fun `a new title is saved, also when another item has the same`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Hill", "place": "Lake", "km": 6}""")).say("Change the Hill walk to Lake and 6 km")
+        assertEquals(outcome.text, listOf("\"Lake\"" to "3", "\"Lake\"" to "6"), saved().map { it["place"].toString() to it["km"].toString() }.sortedBy { it.second })
+    }
+
+    @Test fun `titles that differ in one letter are different`() = runTest {
+        install()
+        add("Bag B", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Hill", "place": "Bag A", "km": 6}""")).say("Change the Hill walk: place Bag A, 6 km")
+        assertEquals(outcome.text, setOf("\"Bag B\"" to "3", "\"Bag A\"" to "6"), saved().map { it["place"].toString() to it["km"].toString() }.toSet())
+    }
+
+    @Test fun `a second change that isn't made is told`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Lake", "km": 6}"""), call("change-walk", """{"_item": 1, "km": 7}"""))
+            .say("Change the Lake walk to 6 km and the Hill walk to 7 km")
+        assertTrue(outcome.text, outcome.text.endsWith("Something else you asked for didn't work."))
+        assertEquals(setOf("6", "4"), saved().map { it["km"].toString() }.toSet())
     }
 
     @Test fun `it is the item of the sentence before`() = runTest {

@@ -352,10 +352,16 @@ class GatewayTools(
             // A small model also writes the name of the item into its title. That is no new value.
             val title = used.tool.inputSchema.titleField()
             val written = (given[title] as? JsonPrimitive)?.content?.words().orEmpty()
-            val named = written.isNotEmpty() && (which.isNotBlank() && given.size > 1 && written == which.words() ||
-                items.any { (it[title] as? JsonPrimitive)?.content?.words() == written })
-            val values = JsonObject(if (named) given - title!! else given)
-            val choice = MeantItem.choose(Call(call.tool, values), which, items, situation)
+            val again = written.isNotEmpty() && which.isNotBlank() && given.size > 1 && written == which.words()
+            fun JsonObject.hasTitle() = (this[title] as? JsonPrimitive)?.content?.letters() == (given[title] as? JsonPrimitive)?.content?.letters()
+            // "Change the Hill walk to Lake": another item may be called Lake already, and this one still gets that name.
+            val isNew = written.isNotEmpty() && Regex("\\b(?:to|into|as) (?:the )?${Regex.escape((given[title] as JsonPrimitive).content)}(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(situation.said)
+            val named = again || written.isNotEmpty() && !isNew && items.any { it.hasTitle() }
+            val without = JsonObject(if (named) given - title!! else given)
+            val choice = MeantItem.choose(Call(call.tool, without), which, items, situation)
+            // It names the item only if the item that was found is called that.
+            val chosen = (choice as? MeantItem.Choice.Of)?.items?.singleOrNull()
+            val values = if (named && !again && chosen?.hasTitle() == false) given.let(::JsonObject) else without
             // Through the same way as every other lookup, so that text from outside is marked.
             suspend fun shown(shown: List<JsonObject>) = looked(find, Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(shown))), next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
@@ -377,6 +383,9 @@ class GatewayTools(
             Picked.Nothing
         }
     }
+
+    /** "The Lake" is "lake". "Bag A" isn't "Bag B". */
+    private fun String.letters() = Regex("""[\p{L}\p{M}\d]+""").findAll(lowercase()).map { it.value }.toList().let { if (it.firstOrNull() == "the") it.drop(1) else it }
 
     /** All saved items of a kind, up to a limit, because one that is left out can't be found or asked about. */
     private suspend fun everyItem(find: Offered): Pair<FoundItems, List<JsonObject>> {

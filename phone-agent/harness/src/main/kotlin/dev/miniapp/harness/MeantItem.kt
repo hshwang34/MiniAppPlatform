@@ -199,7 +199,11 @@ internal object MeantItem : Check {
      * rules as in [check]. What the model wrote into [which] only decides between items that fit equally well.
      */
     internal fun choose(call: Call, which: String, items: List<JsonObject>, situation: Situation): Choice {
-        return situation.justSpokenOf(call, items)?.let { Choice.Of(listOf(it)) } ?: chooseOne(call, which, items, situation)
+        situation.justSpokenOf(call, items)?.let { return Choice.Of(listOf(it)) }
+        val choice = chooseOne(call, which, items, situation)
+        // The only swim is from Friday. "Delete the swim from Monday" gets a question.
+        val item = (choice as? Choice.Of)?.items?.singleOrNull() ?: return choice
+        return if (call.tool.isDelete() && situation.contradicts(item, call)) Choice.Doubtful(item) else choice
     }
 
     /** "Delete it" and "make that three" are about the one item of the sentence before, if they name nothing else. */
@@ -209,8 +213,27 @@ internal object MeantItem : Check {
         if ((said.words() - commands - setOf("one", "this", "that")).any { word -> !word[0].isDigit() && Numbers.inText(word).isEmpty() && given.none { it.isLike(word) } }) return null
         val before = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).takeLastWhile { it !is Turn.Person }
         val last = before.filterIsInstance<Turn.Used>().lastOrNull { it.result?.items().orEmpty().isNotEmpty() }?.result?.items()?.singleOrNull() ?: return null
-        return items.find { it["_id"] == last["_id"] }
+        return items.find { it["_id"] == last["_id"] }?.takeUnless { contradicts(it, call) }
     }
+
+    /** "That 12 km walk" and "that walk from Monday" aren't the 5 km walk from Friday, even if it was the last one. */
+    private fun Situation.contradicts(item: JsonObject, call: Call): Boolean {
+        val written = call.written().values.flatMap { it.leaves() }
+        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }
+        fun List<JsonPrimitive>.days() = mapNotNull { value -> runCatching { LocalDate.parse(value.content.take(10)) }.getOrNull() }
+        val spoken = dates.filter { it.words in said }
+        // An item without any day can't be from another one.
+        val otherDay = held.days().isNotEmpty() && spoken.any { day -> (written + held).days().none { known -> day.options.any { known in it } } }
+        // "Two more" is counted from the old number, so it is in neither of them.
+        if (otherDay || !call.tool.isDelete() && relative.containsMatchIn(said)) return otherDay
+        val rest = spoken.fold(said) { left, day -> left.replace(day.words, " ") }
+        val amounts = (written + held).flatMap { value -> Numbers.inText(value.content) }
+        return rest.words().filter { (it[0].isDigit() || it in counting) && it !in about(call) }.flatMap { Numbers.inText(it) }.any { number -> amounts.none { Numbers.sameAmount(number, it) } }
+    }
+
+    /** Not "first", "both" or "a", which are said about many things. */
+    private val counting = setOf("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty", "thirty", "forty", "fifty")
+    private val relative = Regex("""\b(more|less|fewer|another|extra|double|twice|half|add|by)\b""", RegexOption.IGNORE_CASE)
 
     private val pointing = Regex("""\b(it|that|this)\b""", RegexOption.IGNORE_CASE)
 
