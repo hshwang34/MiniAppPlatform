@@ -247,7 +247,6 @@ class ScreenTest {
     fun aShortcutOpensQuickLog() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
     }
 
@@ -256,7 +255,6 @@ class ScreenTest {
     fun backLeavesAnInnerScreenBeforeItLeavesTheApp() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
         touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
@@ -268,11 +266,36 @@ class ScreenTest {
         waitFor("Nothing saved yet")
     }
 
+    /** Apps made before the kit told the phone about inner screens only show a button. */
+    @Test
+    fun backPressesTheAppsOwnBackButtonIfItTellsNothing() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage(
+            """(() => {
+                const back = document.createElement('button');
+                back.ariaLabel = 'Back';
+                back.style = 'position:fixed;top:40px;left:0;width:48px;height:48px';
+                back.onclick = () => { document.title = 'came back'; back.remove(); };
+                document.body.append(back);
+            })()""",
+        )
+        touchPage()
+        // Longer than the page is looked at after a touch.
+        delay(1_500)
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        assertTrue("the app is still open", "Save" in pageText())
+        delay(1_500)
+        back()
+        waitFor("Nothing saved yet")
+    }
+
     @Test
     fun aPageThatAddsScreensByItselfCantHoldThePerson() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
         touchPage()
         inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
@@ -287,7 +310,6 @@ class ScreenTest {
     fun aTouchAfterBackMakesTheNextInnerScreenCount() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
         touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")

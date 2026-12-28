@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * The page decides what it adds, so it could try to keep the person in it. After a Back nothing that it adds counts
  * until the person has used the page again, however long it waits, and never more than a few steps count. So Back
- * leaves after at most [MAX_STEPS] presses. The arrow at the top never asks the page.
+ * leaves after at most [MAX_STEPS] presses.
+ *
+ * An app that says nothing, but shows a Back button of its own, has an inner screen open too. Then Back presses that
+ * button. The same limit holds, and an app that has ever used the web's way is taken at its word instead.
  */
 internal class PageHistory {
     private var place = 0
@@ -22,6 +25,15 @@ internal class PageHistory {
     private var wentBack = false
     /** Where the page was when a finger came down, because a long press opens something before the finger is lifted. */
     private var placeAtTouch: Int? = null
+    /** True once the page has added a screen in the web's way. */
+    private var tells = false
+    /** True while the page shows a Back button of its own that Back may press. */
+    private var button = false
+    /** How often Back pressed that button since the person last used the page. */
+    private var presses = 0
+
+    /** Called when the person has used the page, so what it shows may change. */
+    var onUsed: () -> Unit = {}
 
     private val _canGoBack = MutableStateFlow(false)
     val canGoBack: StateFlow<Boolean> = _canGoBack.asStateFlow()
@@ -30,14 +42,32 @@ internal class PageHistory {
     fun visited(now: Int) {
         val added = now - place
         place = now
+        if (now > 0) {
+            tells = true
+            button = false
+        }
         set(if (added > 0 && !wentBack) steps + added else minOf(steps, now))
     }
 
-    /** The person went back. It counts at once, because a page that hangs never says that it moved. */
-    fun back() {
+    /** @param shown whether the page shows a Back button of its own now. */
+    fun buttonSeen(shown: Boolean) {
+        button = shown && !tells && presses < MAX_STEPS
+        set(steps)
+    }
+
+    /**
+     * The person went back. It counts at once, because a page that hangs never says that it moved.
+     *
+     * @return true if the page's own Back button is what to press, because it has told of no inner screen.
+     */
+    fun back(): Boolean {
+        val press = steps == 0 && button
+        if (press) presses++
+        button = false
         wentBack = true
         placeAtTouch = null
         set(steps - 1)
+        return press
     }
 
     /** @param action of a [MotionEvent]. Android cancels a touch that turns out to be its own Back gesture. */
@@ -65,6 +95,8 @@ internal class PageHistory {
 
     private fun used(since: Int) {
         placeAtTouch = null
+        presses = 0
+        onUsed()
         if (!wentBack) return
         wentBack = false
         set(steps + (place - since).coerceAtLeast(0))
@@ -72,7 +104,7 @@ internal class PageHistory {
 
     private fun set(now: Int) {
         steps = now.coerceIn(0, MAX_STEPS)
-        _canGoBack.value = steps > 0
+        _canGoBack.value = steps > 0 || button
     }
 
     companion object {
