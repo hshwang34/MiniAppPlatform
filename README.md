@@ -272,7 +272,7 @@ Four apps made in Studio cost $0.94 to $4.13 each, with their drafts and later c
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
 | Blocks (weather with place search, approximate location) and notifications | Work in the emulator, with automated tests. Go or Wait and Jacket show the live forecast, and Go or Wait set a reminder |
-| On-device assistant | Works for plain requests on a laptop: 40 of 40 unread ones, typically in 5 seconds. The version before ran in the emulator with the real model and took 16 to 53 seconds. This one hasn't been timed there |
+| On-device assistant | Works for plain requests on a laptop: 40 of 40 unread ones, typically in 5 seconds. In an emulator with 6 GB of memory, four changes took 12 to 14 seconds each, and one question 46. That is a handful of tries, not a test |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
 | Home | Tiles show the last screen. Live tiles aren't built |
