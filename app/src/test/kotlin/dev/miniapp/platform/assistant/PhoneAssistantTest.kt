@@ -471,10 +471,14 @@ class PhoneAssistantTest {
         assertFalse("Recipes" in embedder.texts.toString())
         phone.install(name = "Recipes")
         waitUntil { "Recipes" in embedder.texts.toString() }
-        phone.willSay("Hello.")
-        phone.ask("Hi there")
-        waitUntil(phone::allAnswered)
-        assertTrue(Kind.QUERY to "Hi there" in embedder.texts)
+        // It is still learning the rest of the new app then, and until it has, a request is searched by words only.
+        val end = System.nanoTime() + 10_000_000_000
+        while (Kind.QUERY to "Hi there" !in embedder.texts) {
+            check(System.nanoTime() < end) { "A request is never searched by meaning." }
+            phone.willSay("Hello.")
+            phone.ask("Hi there")
+            waitUntil(phone::allAnswered)
+        }
     }
 
     @Test fun `without the search model, or when it fails, words are enough`() = phoneTest { phone ->
