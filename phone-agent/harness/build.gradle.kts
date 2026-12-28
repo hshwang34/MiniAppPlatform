@@ -42,7 +42,7 @@ tasks.register<JavaExec>("runRequests") {
 tasks.register<JavaExec>("runTasks") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.miniapp.harness.RunTasksKt"
-    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("true"))
+    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("true"), providers.gradleProperty("way").getOrElse(""))
     standardInput = System.`in`
 }
 

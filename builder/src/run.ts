@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -7,15 +7,16 @@ import type { CodingAgent, HostTool } from './agent/types.ts';
 import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
-import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
-import { kitTexts } from './kit.ts';
+import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from './checks.ts';
+import { kitTexts, TEMPLATE } from './kit.ts';
 import { outsideShape } from './manifest.ts';
 import type { Part } from './ai/ask.ts';
 import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from './safety/guard.ts';
 import { appParts, planParts } from './safety/material.ts';
 import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
-import { collectLive, hashes, KIT, writeSource, type Problem, type Source } from './source.ts';
+import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
+import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
@@ -51,6 +52,10 @@ export interface Report {
   seconds: number;
   /** Set when the app works but its listing still had these problems after every repair. The listing can be completed later. */
   unlisted?: string[];
+  /** Set when the app works but no widget for it passed: what was still wrong. The app has none then, and a change can add one. */
+  withoutWidget?: string[];
+  /** What the widget is, such as "a departure board", as the agent chose it from three ideas. */
+  world?: string;
   /** What the version before could do and this one, by its own account, does away with. */
   replaced?: { scenario: string; because: string }[];
   /** SHA-256 of what the agent wrote and what was built from it. */
@@ -58,7 +63,7 @@ export interface Report {
 }
 
 /** One check as it ended, for whoever keeps a trace. */
-export type CheckNote = Report['checks'][number] & { repeated: boolean; seconds: number; shots: Shot[] };
+export type CheckNote = Report['checks'][number] & { /** What was being made: the app, then its widget. */ part: 'app' | 'widget' | 'both'; repeated: boolean; seconds: number; shots: Shot[] };
 
 export interface RunOptions {
   request: string;
@@ -87,6 +92,10 @@ export interface RunOptions {
   kept?: Source;
   /** True when this changes an app the person already has. */
   hasEarlier?: boolean;
+  /** False makes the app and stops there. Only tests about something else leave the widget out. */
+  widget?: false;
+  /** What the widgets of the person's other apps are, so that this one is something else. */
+  worlds?: string[];
   limits?: Partial<Limits>;
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
@@ -99,7 +108,7 @@ export interface RunOptions {
 }
 
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
-const SHOWN = ['host.ts', 'ui.tsx', 'theme.css'];
+const SHOWN = ['host.ts', 'ui.tsx', 'draw.tsx', 'theme.css', 'widget.css'];
 
 /** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
 async function readKit(): Promise<Source> {
@@ -180,7 +189,14 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (time.aborted) throw new Stop('limit', `I stopped at the ${duration(limits.timeMs)} limit before the app was ready. Nothing was installed.`);
   };
   const own = (source: Source) => JSON.stringify(hashes(new Map([...source].filter(([path]) => !path.startsWith(KIT)))));
-  const atStart = own(options.start);
+  /**
+   * The app comes first, then its widget: the widget is the app's own picture, and there is none before the app is
+   * right. While the app is made, every check leaves the widget out, whatever is in its file.
+   */
+  let part: 'app' | 'widget' | 'both' = options.widget === false ? 'both' : 'app';
+  const without = (source: Source): Source => new Map([...source].filter(([path]) => path !== WIDGET));
+  const starting = (await readFile(join(TEMPLATE, WIDGET))).toString();
+  const atStart = own(options.start), appAtStart = own(without(options.start));
   /** The last real result, for exactly these files. A check that could not run is never kept. */
   let last: { files: string; result: Checked } | undefined;
   /**
@@ -193,9 +209,9 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     // `found` is what the check itself found. A file that was put back is told to the agent, and is no fault of the app.
     return { ...checked, found: checked.problems, ...(checked.passed || !putBack.length ? {} : { problems: [...putBack, ...checked.problems] }) };
   };
-  /** The last app that passed every check except those of its listing. A working app is never lost to its listing. */
-  let working: { result: Checked & { app: CheckedApp }; plan: Plan } | undefined;
-  const handOver = async (result: Checked & { app: CheckedApp }, plan: Plan, lacks: Problem[] | undefined) => {
+  /** The last app that works, and what it lacks: some of its listing, its widget. A working app is never lost to either. */
+  let working: { result: Checked & { app: CheckedApp }; plan: Plan; lacks?: Problem[]; noWidget?: string[] } | undefined;
+  const handOver = async ({ result, plan, lacks, noWidget }: NonNullable<typeof working>) => {
     // The one place that every finished app passes, whichever way it got here.
     await mayGoOn('app', appParts({ request: options.request, source: result.app.source, shots: result.shots }));
     // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
@@ -203,20 +219,21 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (result.ran.includes('scenario')) say(tried(result.tried ?? { proven: names, looked: [] }, result.tried ? plan.statements : []));
     delete report.decision;
     Object.assign(report, {
-      outcome: 'ready', message: lacks ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
+      outcome: 'ready', message: `The app passed every check${lacks ? ', but its listing is not complete' : ''}.${noWidget ? ' It has no widget yet.' : ''}`,
       files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
-      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}),
+      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}), ...(noWidget ? { withoutWidget: noWidget } : {}),
     });
     report.seconds = Math.round((Date.now() - started) / 1000);
     await options.accept(result.app, report, result.shots);
   };
   const noted = (check: Report['checks'][number], from: number, repeated = false, shots: Shot[] = []) => {
     report.checks.push(check);
-    options.onCheck?.({ ...check, repeated, seconds: (Date.now() - from) / 1000, shots });
+    options.onCheck?.({ ...check, part, repeated, seconds: (Date.now() - from) / 1000, shots });
   };
   const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
     const from = Date.now();
-    const { source, problems } = await collectLive(work, signal);
+    const { source, problems } = await collectLive(work, signal, part !== 'app');
+    if (part === 'app') source.delete(WIDGET);
     // Kept files are put back in the copy that is checked and delivered. Nothing is written into the agent's folder
     // from here, because the agent could have made a link of any part of it.
     for (const [path, bytes] of options.kept ?? []) {
@@ -229,15 +246,27 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
-      : files === atStart && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      : files === (part === 'app' ? appAtStart : atStart) && part !== 'widget' && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
+      : part === 'widget' && source.get(WIDGET)?.toString() === starting ? { passed: false, problems: [NO_WIDGET], ran: ['rules'], shots: [] }
+      : part === 'widget' && unnamed(source) ? { passed: false, problems: unnamed(source)!, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
     if (!signal.aborted) last = { files, result };
     noted({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
     return known ? { ...result, repeated: true } : result;
   };
 
+  /** A new widget is the world that was chosen for it from three. One that is left as it was is not asked, and one that is only brought up to date keeps its own. */
+  const unnamed = (source: Source): Problem[] | undefined => {
+    if (options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return undefined;
+    const world = worldOf(source), chosen = report.world ?? worldOf(options.start);
+    if (!world || !chosen) return [{ group: 'widget', message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';` }];
+    return !sameWorld(world, chosen) ? [{ group: 'widget', message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.` }] : undefined;
+  };
+
   let calls = 0;
+  /** True once the app's listing was given up on, so the widget isn't held up by it. */
+  let unlisted = false;
   let checking = false;
   const tools: HostTool[] = [...(options.plan ? [] : [planTool(`${asksFor} Write the app, then call check_app.`, (plan) => {
     report.plan = plan;
@@ -309,7 +338,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }];
+  }, ...(options.widget === false ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -326,22 +355,27 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     let session: string | undefined;
     let agentUsd = 0;
     let before: { files: string | undefined; problems: string } | undefined;
+    let photos = options.photos ?? [];
     // It was finished before, and only its safety check is missing. Building it again would only cost more.
     let whole = false;
     if (options.finished === 'same' && report.plan) {
+      const first = part, widget = options.start.get(WIDGET)?.toString();
+      // It may have been finished without a widget. Then the file holds the one that every app starts with.
+      if (widget && widget !== starting) part = 'both';
       const result = await check(true);
       interrupted();
       if (result.passed && result.app) {
-        await handOver({ ...result, app: result.app }, report.plan, undefined);
+        await handOver({ result: { ...result, app: result.app }, plan: report.plan, ...(part === 'app' ? { noWidget: ['It was not made.'] } : {}) });
         whole = true;
       }
+      part = first;
     }
     for (let round = 0; !whole; round++) {
       const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
       for await (const event of options.agent.run({
-        folder: work, instructions, request, photos: session ? [] : options.photos ?? [], tools, model: options.model,
+        folder: work, instructions, request, photos, tools, model: options.model,
         limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}),
       }, signal)) {
         if (event.type === 'progress') { say(event.text); continue; }
@@ -349,6 +383,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         detail = event.detail ?? '';
         agentUsd += event.costUsd;
       }
+      photos = [];
       // The relay also counts replies that were cut off, which the agent may not know about.
       report.estimatedCostUsd = Math.max(agentUsd, budget.spentUsd) + safetyUsd;
       interrupted();
@@ -373,12 +408,29 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       const spent = round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd;
       const app = result.app;
       const onlyListing = !result.passed && !!app && result.found.length > 0 && result.found.every((p) => p.group === 'listing');
-      if (onlyListing) working = { result: { ...result, app, problems: result.found }, plan };
-      // Once the repairs are used up, an app that lacks only its listing is handed over without one.
-      if (app && (result.passed || (onlyListing && spent))) {
-        await handOver({ ...result, app }, plan, result.passed ? undefined : result.found);
-        break;
+      const lacks = result.passed ? undefined : result.found;
+      const noWidget = part === 'app' ? ['It was not made.'] : undefined;
+      if (app && (result.passed || onlyListing)) working = { result: { ...result, app }, plan, ...(lacks ? { lacks } : {}), ...(noWidget ? { noWidget } : {}) };
+      // Once the repairs are used up, an app that lacks only its listing is handed over without one. So is one whose
+      // listing was given up on before its widget was made.
+      if (working && app && (result.passed || (onlyListing && (spent || unlisted)))) {
+        if (part !== 'app') {
+          await handOver(working);
+          break;
+        }
+        // The app is done. Now its widget, from the picture of the app as it is, with its own checks and repairs.
+        part = 'widget';
+        unlisted = !!lacks;
+        calls = 0;
+        round = -1;
+        before = undefined;
+        const picture = firstScreens(result.shots).light;
+        photos = picture ? [picture] : [];
+        request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0, options.worlds ?? []);
+        say('Making its widget');
+        continue;
       }
+      if (part === 'widget' && working?.noWidget) working.noWidget = result.problems.map(line);
       if (spent) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
@@ -391,13 +443,13 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       request = `${again}The final check found problems. Fix them:\n${problems}`;
     }
   } catch (error) {
-    // Whatever ended the work on the listing, a limit, the AI service or a repair that broke the app: what worked
+    // Whatever ended the work on the listing or the widget, a limit, the AI service or a repair that broke the app: what worked
     // before is handed over. Only the person's own stop hands over nothing.
     // An app that the safety check or the builder itself has turned away is never handed over.
     const barred = error instanceof Stop && (error.outcome === 'declined' || error.outcome === 'unchecked');
     const kept = working && !barred && !options.signal?.aborted ? working : undefined;
     let ended = error;
-    const handed = kept && await handOver(kept.result, kept.plan, kept.result.problems).then(() => true, (problem: unknown) => {
+    const handed = kept && await handOver(kept).then(() => true, (problem: unknown) => {
       if (problem instanceof Stop) ended = problem;
       return false;
     });
@@ -451,6 +503,19 @@ export function notAgreed(uses: Uses, source: Source): Problem[] {
     ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days${OR_ADDRESS && ','}${OR_ADDRESS}.`)] : []),
   ];
 }
+
+const NO_WIDGET: Problem = { group: 'widget', message: `${WIDGET} is still the one that every app starts with. Write this app's own widget, as "The widget" in your instructions says, then call check_app.` };
+
+/** What the agent is asked for once the app is done. */
+const widgetRequest = (has: boolean, picture: boolean, taken: string[]) => [
+  `The app is done and passed every check. Now ${has ? 'bring its widget up to date with it' : 'make its widget'}, in ${WIDGET}, as "The widget" in your instructions says.`,
+  picture ? "The picture is the app's first screen as it is now. The widget is not that screen made small. It shows the same one answer, as a thing of its own." : '',
+  has ? 'If the widget is still right, leave it as it is and stop. If only its data changed, keep its world.' : '',
+  `First find its world. This is the library:\n${worldList()}`,
+  taken.length ? `This person's other widgets already are: ${taken.join(', ')}. Choose something that looks like none of them.` : '',
+  "Open two or three of these with open_worlds, at least one with an example, to see how a good one is drawn. Then think of three ideas for this app, far apart from each other, and call choose_world. An idea of your own that could belong to no other app is better than one from the list.",
+  "Then write the widget, call check_app, look at its three pictures as the guide says, fix what looks wrong, and stop. Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards.",
+].filter(Boolean).join('\n');
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;

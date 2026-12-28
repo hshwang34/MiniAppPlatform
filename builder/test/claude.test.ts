@@ -18,6 +18,9 @@ import { tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 
+/** The program reaches the relay through a local port, which the sandbox can open only on macOS. */
+const sandboxed = { skip: process.platform !== 'darwin' && 'the sandbox opens a local port only on macOS' };
+
 type Step = { name: string; input: object } | 'hang' | { status: number };
 interface Sent { model: string; max_tokens: number; system: unknown; messages: { role: string; content: unknown }[]; tools?: { name: string }[] }
 
@@ -65,7 +68,7 @@ async function play(agent: ClaudeAgent, work: AgentJob, signal = new AbortContro
 }
 const programs = (work: AgentJob) => execFileSync('/bin/ps', ['-axo', 'pid,command'], { encoding: 'utf8' }).split('\n').filter((l) => l.includes(work.folder));
 
-test('Claude writes in its folder, uses the tools of the job, and goes on with an earlier session', async (t) => {
+test('Claude writes in its folder, uses the tools of the job, and goes on with an earlier session', sandboxed, async (t) => {
   const secret = join(await tempFolder(t), 'secret.txt');
   await writeFile(secret, 'STAND-IN-SECRET');
   const api = scripted((folder) => [
@@ -103,7 +106,7 @@ test('Claude writes in its folder, uses the tools of the job, and goes on with a
   assert.ok(Math.abs(again.last.costUsd - (work.budget.spentUsd - spent)) < 1e-9, 'each round reports only its own cost');
 });
 
-test('Claude is told the date where the person is, not the one in UTC', async (t) => {
+test('Claude is told the date where the person is, not the one in UTC', sandboxed, async (t) => {
   const before = process.env.TZ;
   t.after(() => { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; });
   // At any moment, at least one of these has another date than UTC.
@@ -118,7 +121,7 @@ test('Claude is told the date where the person is, not the one in UTC', async (t
   }
 });
 
-test('limits, a refused key and a stop end the program before the result is given', async (t) => {
+test('limits, a refused key and a stop end the program before the result is given', sandboxed, async (t) => {
   const write = (folder: string): Step[] => Array.from({ length: 9 }, (_, i) => ({ name: 'Write', input: { file_path: join(folder, `${i}.txt`), content: 'x' } }));
   const reason = async (api: ReturnType<typeof scripted>, more: Partial<AgentJob> = {}, signal?: AbortSignal) => {
     const work = await job(t, more);
@@ -140,7 +143,7 @@ test('limits, a refused key and a stop end the program before the result is give
   assert.equal((await reason(api, {}, AbortSignal.abort()))!.reason, 'stopped');
 });
 
-test('a whole run makes an app with Claude', async (t) => {
+test('a whole run makes an app with Claude', sandboxed, async (t) => {
   const files = await prepared('books');
   const api = scripted((folder) => [
     { name: 'mcp__host__submit_plan', input: { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] } },
@@ -149,7 +152,7 @@ test('a whole run makes an app with Claude', async (t) => {
   ]);
   const accepted: string[] = [];
   const report = await runBuilder({ guard: null,
-    request: 'A list of books', agent: new ClaudeAgent(api.upstream), model: CLAUDE_MODEL, instructions: 'x', start: await template(),
+    request: 'A list of books', agent: new ClaudeAgent(api.upstream), model: CLAUDE_MODEL, instructions: 'x', start: await template(), widget: false,
     checker: { async check(source) {
       const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: 'dev.miniapp.made.test', versionCode: 1 });
       return { passed: true, problems: [], ran: ['rules'], shots: [], app: { source, description: app!, manifest: manifest!, web: new Map() } };

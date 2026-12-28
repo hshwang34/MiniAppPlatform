@@ -1,0 +1,7 @@
+@import './kit/font-sans.css';
+.desk { color: #111111; font-family: 'Geist', sans-serif; }
+.win { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--w2)); height: calc(var(--u) * var(--h2)); border: 2px solid; border-color: #FFFFFF #4A4A4A #4A4A4A #FFFFFF; background: #D4D0C8; }
+.bar { position: absolute; left: 2px; right: 2px; top: 2px; height: calc(var(--u) * 24); background: #5F6470; }
+.front .bar { background: #10207E; }
+.desk .ok { border: 2px solid; border-color: #FFFFFF #4A4A4A #4A4A4A #FFFFFF; background: #D4D0C8; box-shadow: 0 0 0 1px #111111; }
+.desk .ok .print { left: 50%; top: 50%; }

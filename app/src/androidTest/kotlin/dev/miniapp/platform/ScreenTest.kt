@@ -562,7 +562,7 @@ class ScreenTest {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("Access", "Move earlier", "Make wide", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("Access", "Move earlier", "Make wide", "Change", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
@@ -1106,7 +1106,16 @@ class ScreenTest {
         compose.onNode(hasText("Command") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    private fun clickRun() = clickBelow("Run")
+    /**
+     * Run is the last thing in view, where the bar floats over the screen, and the keyboard of the field before may
+     * still be up. A touch aimed at it can land on what lies over it, so it is pressed by its action, as Command is.
+     */
+    private fun clickRun() {
+        val run = hasText("Run") and hasClickAction() and isEnabled()
+        compose.onNodeWithTag("command").performScrollToNode(hasText("Run") and hasClickAction())
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(run).size() > 0 }
+        compose.onNode(run).performSemanticsAction(SemanticsActions.OnClick)
+    }
 
     /** Clicks something further down the Command screen. */
     private fun clickBelow(text: String) {

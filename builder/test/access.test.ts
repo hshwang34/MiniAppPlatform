@@ -35,7 +35,7 @@ describe('an app that uses blocks', { concurrency: 2 }, () => {
     const result = await check();
     assert.equal(result.text, '');
     assert.ok(result.passed);
-    assert.deepEqual(result.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'access', 'layout', 'listing']);
+    assert.deepEqual(result.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'access', 'layout', 'widget', 'listing']);
     assert.equal(result.listing!.uses!.length, 2);
   });
 

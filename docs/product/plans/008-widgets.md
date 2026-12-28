@@ -1,6 +1,15 @@
 # Live widgets on the Board
 
-**Status:** proposed, prototype works in the emulator · **Decision:** D-060, instead of D-039's way of running · **Updated:** 2026-12-24
+**Status:** built and tried in an emulator, not yet on a phone · **Decisions:** D-060, D-098 (the widget's design and checks), D-099 (how Home draws it), D-101 (the phone's home screen), D-102 (buttons) · **Updated:** 2026-12-28
+
+## What is built (2026-12-27)
+- The builder makes the app first. Once it passes, the agent gets a picture of its first screen and writes `src/Widget.tsx`, which has its own checks and repairs. If no widget passes, the app is handed over without one. The design rules are in `builder/template/WIDGET.md`: one personality in all widgets, and a world of its own for each, such as a fish tank, a departure board or an old computer. The agent studies the library in `builder/worlds/` (31 worlds, eight with a finished example), names three ideas and chooses one that no other app of the person has.
+- Home draws each widget in the main process, one at a time, and keeps the picture. It never draws beside an app someone can see. An app that is out of sight stays open, and widgets are drawn meanwhile in a browser profile of their own.
+- A widget can go on the phone's home screen. The person picks the app from pictures of its widgets, and a tap opens the app. Two cells by two are higher there than a tile on Home, so the builder checks and shows each small widget in that box too.
+- A widget may have up to four buttons. A press runs the app's own code in the same hidden page, saves everything at once as the person's change, and draws the widget anew. It works on Home and on the phone's home screen without opening the app, and Activity can undo it.
+- Different from the idea below: there is no process of its own for drawing, an older picture of the same size and light or dark is shown dimmed while a new one is drawn, and the widget is a design of its own, not the first screen's drawing.
+- The unit tests, the builder's tests and the tests in an emulator pass. Nothing has run on a phone, and no real AI has made a widget yet.
+- 16 of the 20 demo apps in `gallery/` have a widget. The four older ones keep the picture of their last screen.
 
 ## What the owner decided
 - Every app can be a widget. The tile shows a simpler version of the app, and a tap opens the app.
@@ -33,7 +42,7 @@ At rest nothing runs, so the number of apps on the homepage hardly matters. iPho
 While it draws, the hidden page needed 160 to 190 MB while drawing 100 tiles, and about 0.2 seconds for each tile. A single change with nothing running took 0.9 to 1.2 seconds to show, mostly for starting up. All measured in the emulator.
 
 ## What an app has to provide
-- One drawing of its state, `Widget({ items, now })`, worked out only from what is saved and the time. It has no buttons and saves nothing.
+- One drawing of its state, `Widget({ items, now })`, worked out only from what is saved and the time. It saves nothing. (Since D-102 it may have buttons, whose code is separate.)
 - The app shows the same drawing at the top of its own first screen. So there is one version, the app and its tile can't disagree, and the builder's checks already cover it.
 - 16 of the 20 demo apps are written this way. The four older ones aren't, and keep the plain tile until they are changed.
 
@@ -43,7 +52,7 @@ While it draws, the hidden page needed 160 to 190 MB while drawing 100 tiles, an
 
 ## Limits
 - Every limit of a mini-app page holds: no internet (D-019), only its own app's data, no phone features.
-- **Read only.** The platform refuses every write from a widget. This needs automated tests.
+- **Read only while it is drawn.** The platform refuses every write then. Only a press by the person may save. Automated tests cover both.
 - A widget that is stuck is stopped after a few seconds and tried once more. Then its tile is plain until the app is updated. It delays the others by those seconds and doesn't change them.
 - While a mini-app or an assistant's tool is running, drawing waits.
 - What a widget says about itself is cut to a short length, and every drawing gets an answer, so no widget can hold up the others. This needs automated tests.

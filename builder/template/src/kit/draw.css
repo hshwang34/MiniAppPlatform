@@ -1,0 +1,11 @@
+/* For draw.tsx. --u is one unit of the scene on this screen. */
+html.widget-page #root { container-type: size; }
+.world { position: relative; overflow: hidden; width: 100%; height: 100%; }
+.scene { --u: min(100cqw / var(--w), 100cqh / var(--h)); position: absolute; left: calc(50% - var(--u) * var(--w) / 2); top: calc(50% - var(--u) * var(--h) / 2); width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); }
+.art { position: absolute; inset: 0; display: block; overflow: visible; width: 100%; height: 100%; }
+/* The phone enlarges the letters, and the scale takes that back: they are part of the object. */
+.print { --px: max(12px, var(--u) * var(--size)); position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); display: block; width: max-content; pointer-events: none; font-size: var(--px); line-height: 1; white-space: nowrap; transform-origin: 50% 50%; transform: translate(-50%, -50%) scale(calc(tan(atan2(var(--px), 1em)) / var(--grown, 1))); }
+.print.left { transform-origin: 0 50%; transform: translate(0, -50%) scale(calc(tan(atan2(var(--px), 1em)) / var(--grown, 1))); }
+.print.right { transform-origin: 100% 50%; transform: translate(-100%, -50%) scale(calc(tan(atan2(var(--px), 1em)) / var(--grown, 1))); }
+.world .press { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: max(48px, var(--u) * var(--bw)); height: max(48px, var(--u) * var(--bh)); translate: -50% -50%; }
+.world .press.round { border-radius: 999px; }

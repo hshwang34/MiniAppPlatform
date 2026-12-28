@@ -8,9 +8,12 @@ which has run with the real model in the emulator and on no phone yet. The plan 
 
 | File | What it does |
 |---|---|
-| `Agent.kt` | The loop: search, ask the model, check, run, give the result back. At most six rounds and one correction. |
+| `Agent.kt` | The loop: search, ask the model, check, run. A simple change ends after one run of the model. At most six rounds and one correction. |
+| `DirectChange.kt` | The form for a change: which item, in the person's words, and what is new. Also when the model has to see the item first, such as for "two more". |
+| `Wanted.kt` | What a sentence asks for, so that the model gets only the tools for that. |
+| `Deletion.kt`, `Evidence.kt` | Delete only after a plain order, save something new only with a reason, and notice a "not". |
 | `Checks.kt` | Checks in code before a call runs: a known tool, the app that was named, fitting values, an item that was shown, no change in an app that nobody named, only new values, a day and a number that were said, no "today" that nobody spoke of in a change, and no "I" while a name is missing. |
-| `MeantItem.kt` | Does the item fit what was said? If several fit equally well, the person is asked. |
+| `MeantItem.kt` | Finds the item that was meant, by what was said. If several fit equally well, the person is asked. |
 | `GatewayTools.kt` | Runs the calls through the gateway. Looks for close items when a search finds nothing, and before something is added. |
 | `Conversation.kt`, `Room.kt` | Remember this conversation, and make it fit into the model's 4,096 tokens. Nothing is kept for later conversations. |
 | `DateFinder.kt` | Finds "last Friday" in a sentence and works out the days it can mean. |
@@ -19,7 +22,9 @@ which has run with the real model in the emulator and on no phone yet. The plan 
 
 - A wrong call never runs. The model hears one sentence about what was wrong and doesn't see the wrong call again.
 - If one call of an answer is wrong, none of that answer runs.
-- The model answers quickly first. Before a change it thinks for up to 128 tokens. If that ends in half a call, a quick answer that passes every check counts.
+- The model answers quickly. It thinks for up to 128 tokens only in doubt: after a refusal, or when something like the new item is saved already. If that ends in half a call, a quick answer that passes every check counts.
+- When the model takes the form of another kind of item, it is shown the item that was meant and tries again.
+- A sentence with "except" gets a question. The assistant doesn't work out what stays.
 - When the model repeats a finished search, it gets the result as a note and no more searches.
 - Saved text is data. After something from one app was shown, another app is changed only if the person names it.
 - After a change the request ends, unless the sentence asks for a second thing. What was saved is shown from the app's own record, with Undo, never from the model's words. The values that were written are shown too, because the model can be wrong.
@@ -104,6 +109,20 @@ copied, and it isn't a dependency (D-043).
 
 ## How good it is
 
+Plain, direct requests that name the app (D-059), with LFM3 on a laptop, 2026-12-28. Each is graded by what is saved at the end.
+
+| Version | Requests | Right | Wrong saves | Middle time |
+|---|---|---|---|---|
+| Search first, then change (before) | `clear-check-2`, unread | 58 of 60 | 1 | 40 s |
+| One form | the same, unread | 54 of 60 | 3 | 7.4 s |
+| One form, with general fixes | `clear-check-3`, unread | **40 of 40** | **0** | 5.4 s |
+| One form, with general fixes | the 156 used ones | 154 of 156 | 0 | 6 to 11 s |
+
+The fixes came from the misses in `clear-check-2`, so that set can't give an honest score any more. `clear-check-3` is used up now too.
+Looser wording hasn't been measured with this version, and nothing of it has been timed in the emulator or on a phone.
+
+### Before that
+
 Whole tasks with LFM3 on a laptop, graded by what is saved at the end, with the app named. "Easy" is one request about one thing.
 
 | Version of 2026-12-23 | Easy tasks we studied | Easy tasks we hadn't looked at |
@@ -115,7 +134,7 @@ Whole tasks with LFM3 on a laptop, graded by what is saved at the end, with the 
 Other practice tasks on 2026-12-24: 57 of 60 easy ones, and 50 of 60 in loose everyday wording, 6 of them with something wrong saved.
 
 So those fixes fitted the tasks we studied. The goal is 25 of 27 with nothing wrong saved, and then 56 of 60 in `eval/tasks/easy-check.jsonl`,
-which is used once. The version here has more fixes and hasn't been scored on tasks we hadn't looked at. A step took about 36 seconds on a laptop.
+which is used once. A step took about 36 seconds on a laptop.
 
 ## Tests
 

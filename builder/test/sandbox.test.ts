@@ -11,11 +11,12 @@ after(closeSandbox);
 
 test('a sandboxed program cannot read another terminal, and has the devices it needs', async (t) => {
   // `script` opens a new terminal, standing in for one the person has open.
-  const terminal = spawn('/usr/bin/script', ['-q', '/dev/null', '/bin/sh', '-c', 'tty; sleep 30'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const linux = process.platform === 'linux';
+  const terminal = spawn('/usr/bin/script', linux ? ['-q', '-f', '-c', 'tty; sleep 30', '/dev/null'] : ['-q', '/dev/null', '/bin/sh', '-c', 'tty; sleep 30'], { stdio: ['ignore', 'pipe', 'ignore'] });
   t.after(() => terminal.kill('SIGKILL'));
   const path = await new Promise<string>((done) => {
     let text = '';
-    terminal.stdout.on('data', (data) => { text += data; const found = /\/dev\/ttys\d+/.exec(text); if (found) done(found[0]); });
+    terminal.stdout.on('data', (data) => { text += data; const found = /\/dev\/(?:ttys|pts\/)\d+/.exec(text); if (found) done(found[0]); });
   });
   const folder = await tempFolder(t);
   const script = `
@@ -35,7 +36,8 @@ test('a sandboxed program cannot read another terminal, and has the devices it n
   assert.deepEqual(JSON.parse(open.output), { terminal: 'worked', list: 'worked', ...works }, 'control: the attempts work without the sandbox');
   const sandboxed = await prepareSandbox({ read: [dirname(dirname(process.execPath))], write: [folder] }, folder);
   const held = await run(sandboxed(command), { timeoutMs: 20_000 });
-  assert.deepEqual(JSON.parse(held.output), { terminal: 'EPERM', list: 'EPERM', ...works });
+  // Linux gives the program a /dev of its own, without the other terminals.
+  assert.deepEqual(JSON.parse(held.output), { ...(linux ? { terminal: 'ENOENT', list: 'worked' } : { terminal: 'EPERM', list: 'EPERM' }), ...works });
 });
 
 test('a computer that is too busy to find bash in time is asked again', async (t) => {

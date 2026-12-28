@@ -10,6 +10,7 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Response
@@ -35,7 +36,8 @@ internal class PinnedClients {
     fun close() {
         current?.client?.run {
             dispatcher.cancelAll()
-            connectionPool.evictAll()
+            // Closing can still send something, which the main thread may not.
+            dispatcher.executorService.execute(connectionPool::evictAll)
         }
         current = null
     }
@@ -57,8 +59,11 @@ internal class PinnedClient(val fingerprint: String) {
     )
 }
 
-/** Fails only with a [BuilderProblem]. Reading happens away from the caller's thread. */
-internal suspend fun <T> Call.answer(read: (Response) -> T): T {
+/**
+ * Fails only with a [BuilderProblem]. Everything happens away from the caller's thread, also closing an answer that
+ * nobody waits for any more: that can still send something, and Android ends an app that does so on its main thread.
+ */
+internal suspend fun <T> Call.answer(read: (Response) -> T): T = withContext(Dispatchers.IO) {
     val response = suspendCancellableCoroutine { next ->
         next.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
@@ -68,7 +73,7 @@ internal suspend fun <T> Call.answer(read: (Response) -> T): T {
             override fun onFailure(call: Call, e: IOException) = next.resumeWithException(problem(e))
         })
     }
-    return response.use {
+    response.use {
         try {
             runInterruptible(Dispatchers.IO) { read(it) }
         } catch (e: BuilderProblem) {

@@ -12,6 +12,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -69,6 +73,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
@@ -83,6 +90,9 @@ import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Space
 import kotlinx.coroutines.flow.first
 
+/** A button in the picture of an app's widget. Where it is counts in parts of the picture, from 0 to 1. [round] 1 is a circle or a pill. */
+data class TileButton(val name: String, val label: String, val left: Float, val top: Float, val width: Float, val height: Float, val round: Float)
+
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
 enum class TileStatus { READY, STARTING, CHANGED, UPDATING, STOPPED, DRAFT }
 
@@ -95,6 +105,17 @@ data class HomeTile(
     val status: TileStatus = TileStatus.READY,
     /** True while the tile says [line] where its picture would be. It is then not said a second time under the name. */
     val lineAbove: Boolean = false,
+    /**
+     * What the app's own picture of its state shows, in the app's words, for a screen reader. It is said after the
+     * name and the line. Only for a picture that is up to date.
+     */
+    val says: String? = null,
+    /** True if the picture was drawn for exactly this tile, edge to edge. Nothing of it is cut, so nothing fades. */
+    val whole: Boolean = false,
+    /** The buttons in the picture. While tiles are arranged they do nothing. */
+    val buttons: List<TileButton> = emptyList(),
+    /** The name of the one that was tapped and isn't saved yet. */
+    val pressed: String? = null,
 )
 
 /**
@@ -134,6 +155,10 @@ class HomeActions(
     val done: () -> Unit,
     /** Asks whether to remove an app. Without it, removing isn't offered. */
     val remove: ((String) -> Unit)? = null,
+    /** Opens the chat that the app was made in, to change it. Without it, changing isn't offered. */
+    val change: ((String) -> Unit)? = null,
+    /** A tap on a button in an app's picture: the tile and the button's name. */
+    val press: (id: String, name: String) -> Unit = { _, _ -> },
 )
 
 /** @param widget draws an app's own picture of its current state, for a wide tile or a small one. */
@@ -145,6 +170,8 @@ fun HomeScreen(
     top: @Composable ColumnScope.() -> Unit = {},
     /** Lets a tile grow into its app when it opens. */
     tileMotion: @Composable (id: String) -> Modifier = { Modifier },
+    /** Told how large each tile's picture is on this screen, in pixels, also for a tile that shows none yet. */
+    pictureArea: (id: String, wide: Boolean, size: IntSize) -> Unit = { _, _, _ -> },
     widget: @Composable (id: String, wide: Boolean) -> Unit,
 ) {
     val tiles = state.tiles
@@ -224,8 +251,10 @@ fun HomeScreen(
                             if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
                             if (place < shown.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
                             if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
+                            actions.change?.let { change -> add("Change" to { change(tile.id) }) }
                             actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
                         },
+                        pictureArea = { pictureArea(tile.id, tile.wide || largeText, it) },
                         widget = { widget(tile.id, tile.wide || largeText) },
                     )
                 }
@@ -375,6 +404,7 @@ private fun Tile(
     /** True for an app that was just installed. It lands once. */
     arrives: Boolean = false,
     haptics: Haptics? = null,
+    pictureArea: (IntSize) -> Unit = {},
     widget: @Composable () -> Unit,
 ) {
     val colors = LocalPlatformColors.current
@@ -432,10 +462,11 @@ private fun Tile(
         Column {
             Box(
                 Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 176.dp else 136.dp)
+                    .onSizeChanged(pictureArea)
                     .background(if (draft) Color.Transparent else colors.sheetInset)
                     // A picture is cut where the tile ends. It fades into the tile there, so that a button or a line
                     // of words that is cut through never looks broken.
-                    .then(if (draft) Modifier else Modifier.drawWithContent {
+                    .then(if (draft || tile.whole) Modifier else Modifier.drawWithContent {
                         drawContent()
                         val fade = PICTURE_FADE.toPx()
                         drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.sheet), size.height - fade, size.height), Offset(0f, size.height - fade), size.copy(height = fade))
@@ -450,7 +481,10 @@ private fun Tile(
                     )
                     // An old picture never looks current.
                     TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
-                    else -> widget()
+                    else -> {
+                        widget()
+                        if (selected == null && tile.status == TileStatus.READY) TileButtons(tile) { haptics?.tick(); actions.press(tile.id, it) }
+                    }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
@@ -470,8 +504,29 @@ private fun Tile(
                     color = if (draft) colors.draftText else colors.inkSoft,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
+                // As words and not as a description, which a screen reader would say in place of the name.
+                tile.says?.takeIf { it.isNotBlank() && tile.status == TileStatus.READY }?.let { says ->
+                    Box(Modifier.semantics { text = AnnotatedString(says) })
+                }
             }
         }
+    }
+}
+
+/** See-through buttons over the ones in the picture. The tile around them still opens the app. */
+@Composable
+private fun TileButtons(tile: HomeTile, onPress: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    for (button in tile.buttons) {
+        val wide = maxWidth * button.width
+        val high = maxHeight * button.height
+        val busy = tile.pressed == button.name
+        Box(
+            Modifier.offset(maxWidth * button.left, maxHeight * button.top).size(wide, high)
+                .clip(RoundedCornerShape(minOf(wide, high) / 2 * button.round))
+                .background(if (busy) Color.Gray.copy(alpha = 0.35f) else Color.Transparent)
+                .clickable(enabled = tile.pressed == null, role = Role.Button) { onPress(button.name) }
+                .semantics { contentDescription = button.label },
+        )
     }
 }
 
@@ -495,6 +550,8 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
         }
         // Without opening the app, so that access can be turned off without running it.
         if (tile != null) SmallButton("Access", { actions.access(tile.id) }, "Access for ${tile.name}")
+        // Changing an app starts from the app. Make is only for new ones.
+        if (tile != null) actions.change?.let { change -> SmallButton("Change", { change(tile.id) }, "Change ${tile.name}") }
         if (tile != null) actions.remove?.let { remove -> SmallButton("Remove", { remove(tile.id) }, "Remove ${tile.name}") }
         if (state.canUndoStep) SmallButton("Undo", { haptics.tick(); actions.undoStep() })
     }

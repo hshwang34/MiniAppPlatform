@@ -51,6 +51,8 @@ class PackageReader(
 
         val manifestText = (content[MANIFEST] ?: missing(MANIFEST)).decodeToString()
         checkPage(content[INDEX] ?: missing(INDEX))
+        // An app has a widget exactly when it has this page, which is opened as a page too.
+        content[WIDGET]?.let(::checkPage)
         return VerifiedPackage(
             manifest = Manifest.parse(manifestText, catalog),
             manifestText = manifestText,
@@ -115,7 +117,7 @@ class PackageReader(
 
     /**
      * The page guard that removes WebRTC stops scripts from making frames, but it can't stop frames
-     * written in the page itself. Only this file can become a page, so checking it is enough.
+     * written in the page itself. Only this file and the widget's can become a page, so checking those is enough.
      */
     private fun checkPage(bytes: ByteArray) {
         val text = String(bytes, Charsets.ISO_8859_1)
@@ -140,6 +142,7 @@ class PackageReader(
         const val SIGNATURE = "hashes.sig"
         const val WEB = "web/"
         const val INDEX = "web/index.html"
+        const val WIDGET = "web/widget.html"
 
         /** Prefixed to the signed bytes so a signature made for another purpose is never accepted. */
         const val SIGNING_CONTEXT = "miniapp-package-v1\n"

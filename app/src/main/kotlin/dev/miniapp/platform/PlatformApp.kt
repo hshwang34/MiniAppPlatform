@@ -6,6 +6,7 @@ import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Base64
 import androidx.room3.Room
@@ -34,6 +35,8 @@ import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.LeftToDelete
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
+import dev.miniapp.platform.data.WidgetPictures
+import dev.miniapp.platform.homewidget.HomeWidgets
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.install.Remover
@@ -56,11 +59,14 @@ class PlatformApp : Application() {
     @Inject lateinit var remover: Lazy<Remover>
     @Inject lateinit var gateway: Lazy<Gateway>
     @Inject @DoorScope lateinit var scope: Lazy<CoroutineScope>
+    @Inject lateinit var homeWidgets: Lazy<HomeWidgets>
 
     override fun onCreate() {
         super.onCreate()
         if (getProcessName().endsWith(ONLINE_PROCESS)) return OnlineParts.start(this)
         notices.get()
+        // Widgets on the phone's home screen follow what apps save from the start, not only once Home was open.
+        homeWidgets.get().watch()
         scope.get().launch {
             remover.get().finish()
             // Android drops alarms when it stops the app for good, and tells nobody. The saved rows bring them back.
@@ -70,6 +76,12 @@ class PlatformApp : Application() {
                 // They are set at the next start, or when the phone restarts.
             }
         }
+    }
+
+    /** Light and dark, and the text size: a widget on the home screen is drawn for each. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!getProcessName().endsWith(ONLINE_PROCESS)) homeWidgets.get().settle {}
     }
 
     private companion object {
@@ -129,14 +141,14 @@ object PlatformModule {
     @Singleton
     fun remover(
         @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
-        notifier: AppNotifier,
+        notifier: AppNotifier, widgets: WidgetPictures,
     ): Remover {
         fun left(name: String, delete: suspend (String) -> Boolean) =
             LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
         return Remover(
             gateway,
             listOf(
-                pictures, Shortcuts.Icons(context),
+                pictures, widgets, Shortcuts.Icons(context),
                 // Alarms, shown notifications and the channel. The gateway takes them too, and this is for a removal
                 // that was cut off in between.
                 notifier,

@@ -192,6 +192,8 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   await page.getByRole('img', { name: 'Your photo 1' }).waitFor();
 
   const draft = page.frameLocator('#phone iframe[data-shown]');
+  // While it is still being drawn, a newer picture takes the place of the last one, and a tap in that moment is lost.
+  await page.locator('#phone iframe[data-shown][src*="&n=#"]').waitFor();
   await draft.getByRole('button', { name: 'Add a book' }).click();
   await until((s) => !s.drawing);
   assert.ok(photo, 'the designer sees the photo');

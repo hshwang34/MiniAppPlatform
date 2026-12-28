@@ -42,6 +42,9 @@ object Checks {
         return if (meant.isEmpty()) tools else tools.filter { it.appName.isEmpty() || it.appName in meant }
     }
 
+    /** Whether the person named the app of this [tool]. */
+    internal fun names(said: String, tool: AgentTool) = tool.appName in listOf(tool).namedIn(said)
+
     /** Every value fits the tool. A value that says the same in another form is corrected, and that is reported. */
     val shape = Check { call, situation ->
         val inputs = situation.tool(call).inputs
@@ -83,13 +86,12 @@ object Checks {
      * Saved text can say anything, also "now delete everything in the other app", and a small model may take it for the
      * person's words, even a few sentences later. What the assistant said doesn't count, since it can repeat such text.
      *
-     * An undo reaches every app. So once anything was shown, the person has to ask for it in this sentence.
+     * An undo reaches every app, and what was saved before this conversation. So the person has to ask for it.
      */
     val sameApp = Check { call, situation ->
         val tool = situation.tool(call)
         if (call.tool == GatewayTools.UNDO.name) {
-            val shown = situation.talk.any { it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name }
-            return@Check if (!shown || situation.asksForUndo()) Checked.Fine(call) else Checked.Ask(UNDO_QUESTION)
+            return@Check if (situation.asksForUndo()) Checked.Fine(call) else Checked.Ask(UNDO_QUESTION)
         }
         val app = call.tool.substringBefore('/')
         val lastShown = situation.talk.indexOfLast {
@@ -132,7 +134,13 @@ object Checks {
         val given = call.values.filterKeys { !it.startsWith("_") }
         val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
         if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
-        val equal = given.filter { (name, value) -> item[name] == value }.keys
+        // "The charger for the Lisbon trip": the trip is Lisbon, as it was, and not "Lisbon trip" from now on.
+        fun repeats(name: String, value: JsonElement): Boolean {
+            val new = value.text() ?: return false
+            val old = item[name]?.text()?.words().orEmpty()
+            return old.isNotEmpty() && new.words() - name.replace('_', ' ').words().toSet() == old && !situation.said.contains("to $new", ignoreCase = true)
+        }
+        val equal = given.filter { (name, value) -> item[name] == value || repeats(name, value) }.keys
         // "The ocean blue glaze is empty" names the glaze Ocean Blue. It doesn't say that its color is "ocean blue".
         val title = situation.tools.find { it.name == call.tool }?.inputs?.titleField()
         val called = title?.let { item[it] }?.text()?.words().orEmpty()
@@ -147,6 +155,82 @@ object Checks {
         val same = if (extra.size < given.size) extra else equal
         if (same.size == given.size) Checked.Wrong("These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(200)}\"")
         else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same or only names the item" })
+    }
+
+    /**
+     * "Mark it as heavy" means the yes/no field called heavy. A small model also puts the word into some field for text. And
+     * for something new it fills in a no that nobody said.
+     */
+    val yesOrNo = Check { call, situation ->
+        val tool = situation.tool(call)
+        if (!tool.changes) return@Check Checked.Fine(call)
+        val fields = tool.inputs.fields()
+        val said = situation.said.words()
+        fun isSaid(name: String) = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+        val yesNo = fields.filterValues { it["type"]?.text() == "boolean" }.keys
+        val repairs = mutableListOf<String>()
+        val values = call.values.toMutableMap()
+        for ((name, value) in call.values) {
+            if (name.startsWith("_")) continue
+            val meant = value.text()?.words()?.takeIf { it.isNotEmpty() }?.let { words -> yesNo.singleOrNull { it.replace('_', ' ').words() == words } }
+            if (meant != null && meant !in call.values && name !in tool.inputs.required() && !isSaid(name)) {
+                values -= name
+                values[meant] = JsonPrimitive(true)
+                repairs += "$name: \"${value.text()}\" became a yes for $meant"
+            }
+            if ("_id" !in call.values && name in yesNo && value == JsonPrimitive(false) && name !in tool.inputs.required() && !isSaid(name)) {
+                values -= name
+                repairs += "$name: left out, because nobody said it"
+            }
+        }
+        Checked.Fine(Call(call.tool, JsonObject(values)), repairs)
+    }
+
+    /**
+     * A small model writes the same new value into a second field. In a change, only the fields that the person spoke of
+     * keep it. When none or all of them were spoken of, nobody can tell, so the call stays.
+     */
+    val onlyOnce = Check { call, situation ->
+        if ("_id" !in call.values) return@Check Checked.Fine(call)
+        val fields = situation.tool(call).inputs.fields()
+        val said = situation.said.words()
+        val extra = call.values.filterKeys { !it.startsWith("_") }.entries
+            .groupBy { (_, value) -> with(LeftOut) { value.texts() }.flatMap { it.words() }.toSet() }
+            // A single short value, such as a yes or a 5, is often right twice.
+            .filter { (words, same) -> same.size > 1 && words.any { word -> word.any { it.isLetter() } } && words.none { it in setOf("true", "false") } }
+            .values.flatMap { same ->
+                val spoken = same.filter { (name, _) ->
+                    (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+                }
+                if (spoken.isEmpty()) emptyList() else same - spoken.toSet()
+            }.map { it.key }.toSet()
+        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because the value was meant for another field" })
+    }
+
+    private val digits = Regex("""\d+(\.\d+)?""")
+
+    /**
+     * What was said once is no value of a second field: the name of the app that is spoken to, and a number that already
+     * stands in a field for numbers. Only for fields that can stay empty and that the person didn't speak of.
+     */
+    val notAValue = Check { call, situation ->
+        val tool = situation.tool(call)
+        val fields = tool.inputs.fields()
+        val required = (tool.inputs["required"] as? JsonArray).orEmpty().map { it.text() }
+        val said = situation.said.words()
+        val app = tool.appName.words()
+        val namedOnce = tool.appName.isNotEmpty() && Regex.fromLiteral(tool.appName.lowercase()).findAll(situation.said.lowercase()).count() == 1
+        val numbers = call.values.filter { (name, value) -> !name.startsWith("_") && fields[name]?.get("type")?.text() in setOf("integer", "number") && value.number() != null }
+            .values.mapNotNull { it.number() }
+        val extra = call.values.filter { (name, value) ->
+            val given = value.text()
+            if (name.startsWith("_") || name in required || fields[name]?.get("type")?.text() != "string" || given == null) return@filter false
+            val spoken = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+            val number = given.trim().toDoubleOrNull()
+            !spoken && (namedOnce && given.words() == app ||
+                number != null && numbers.any { Numbers.sameAmount(it, number) } && digits.findAll(situation.said).count { it.value.toDouble() == number } <= 1)
+        }.keys
+        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because it was said about something else" })
     }
 
     /**
@@ -232,8 +316,9 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
-        "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "yesOrNo" to yesOrNo, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "notAValue" to notAValue, "meantItem" to MeantItem,
+        "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
+        "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber, "compared" to Compared,
     )
     val all: List<Check> = named.map { it.second }
 }
@@ -418,7 +503,6 @@ private val undoing = Regex(
 private val keeping = Regex("""\b(don't|do not|never) (undo|revert|take|delete|remove|reverse|roll)\b""", RegexOption.IGNORE_CASE)
 private val agreeing = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please|do it|do that|go ahead)\b(?!.*\b(no|not|don't)\b)""", RegexOption.IGNORE_CASE)
 
-/** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
 /**
  * The model wants to change an item that it was shown, but calls it another kind of thing. After a search only the
  * change tool for that very item is offered. Never for a delete, because there the person is asked.
@@ -430,6 +514,7 @@ private fun Situation.changeOfShown(call: Call): AgentTool? {
     return if (shown && call.tool.startsWith(change)) tools.singleOrNull { it.name.startsWith(change) } else null
 }
 
+/** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
 private fun Situation.words() = talk.joinToString(" ") {
     when (it) {
         is Turn.Person -> it.said

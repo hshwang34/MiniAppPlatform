@@ -46,7 +46,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) test(`${signal} e
   const ended = once(cli, 'exit');
   const everything = () => execFileSync('/bin/ps', ['-Ao', 'pid=,ppid=,command=']).toString().trim().split('\n')
     .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)!).map(([, pid, parent, command]) => ({ pid: Number(pid), parent: Number(parent), command: command! }));
-  const chrome = () => everything().filter((p) => p.parent === cli.pid && p.command.includes('Chrome'));
+  const chrome = () => everything().filter((p) => p.parent === cli.pid && /chrome/i.test(p.command));
   let browser = chrome();
   for (const until = Date.now() + 20_000; !browser.length && Date.now() < until; browser = chrome()) await new Promise((done) => setTimeout(done, 100));
   assert.ok(browser.length, 'the browser started');

@@ -150,7 +150,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
         checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),
         onCheck: (check) => {
           trace.check(check);
-          purpose = check.passed ? 'last touches' : 'repair';
+          purpose = !check.passed ? 'repair' : check.final && check.part === 'app' ? 'widget' : 'last touches';
         },
         guard: null, // The briefs are our own, and the builder is measured by itself.
         limits: { costUsd: run.mostUsd, reviewUsd: 0 }, keepIn: home, ...(signal ? { signal } : {}),

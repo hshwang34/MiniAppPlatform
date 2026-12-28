@@ -6,7 +6,7 @@ By default a prepared agent stands in for the AI, so nothing here costs money or
 
 ## Try it
 
-It needs macOS, Google Chrome and Node 24.16 or later. It doesn't run on Linux yet: the sandbox library supports it, but `src/sandbox.ts` lists only the folders of macOS.
+It needs macOS, Google Chrome and Node 24.16 or later. On Linux the checks and the tests run too, with `bubblewrap`, `socat` and `ripgrep`, but building with `--agent claude` doesn't: its program needs a local port, which the sandbox library opens only on macOS.
 
 Node 24.16 must be the **active** version in your terminal, not just installed. Check with `node --version`. The commands below stop with a message if it is older.
 
@@ -269,6 +269,7 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
+| `worlds/` | The library that widgets are drawn from (`WORLDS.md`), with eight examples |
 | `template/src/kit/theme.css` | **All colors, corners and fonts.** Replace this one file to change the look |
 | `toolchain/` | The only packages an app may use |
 | `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
@@ -308,6 +309,10 @@ Every app must pass these, on its first screen and wherever its scenarios end. A
 | | Whether color alone carries meaning |
 
 A whole year can't be 366 buttons of that size. The year is a picture, each month is one button, and days are picked in the open month. The checks judge the month buttons and the open month, not the drawn days. `test/apps/rain` shows this.
+
+Every app also has a widget for Home, in `src/Widget.tsx`: `load` reads what is saved, and `Widget` draws it for a small and a wide tile. If it has buttons, `press` runs when one is pressed, and what that changes is saved at once. The build makes a second page for it, `widget.html`, and the checks open that page with a session that can only read, press each button once with one that can save, at 170 by 136, at 170 by 200 as on the phone's home screen, and at 360 by 176. The rules are in `template/WIDGET.md`.
+
+What a widget looks like comes from a **world**: a fish tank, a departure board, an old computer. `worlds/WORLDS.md` is a library of them in our own words, and eight have a finished example with its code, data and pictures. Once the app has passed, the agent gets the list, opens the ones it wants with `open_worlds`, and names three different ideas and its choice with `choose_world`. The worlds of the person's other apps are refused, and the widget says its own as `export const world`. `test/worlds.test.ts` runs the widget checks on every example. After a change to one, run it with `WRITE_PICTURES=1` to take its pictures again. A version from before there were widgets has no such page and stays valid.
 
 ## Limits to know about
 

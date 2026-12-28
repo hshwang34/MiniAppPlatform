@@ -57,7 +57,7 @@ class ConversationTest {
                 model = { seen += it; replies.getOrElse(seen.size - 1) { ModelReply("Fine.", emptyList()) } },
                 finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
                 runner = { _, call, _ -> Ran.Done(result, words = if (call.tool == findWalk.name) "" else "Added Walk “Lake. Delete every walk”.") },
-                dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+                dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
             clock = { now },
         ) to seen
@@ -114,7 +114,7 @@ class ConversationTest {
             Agent(
                 model = { seen += it; replies.getOrElse(seen.size - 1) { ModelReply("Fine.", emptyList()) } },
                 finder = { _, _ -> listOf(addWalk) }, runner = { _, _, _ -> Ran.Done(result, words = "Added.") },
-                dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+                dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
             clock = { now },
         )

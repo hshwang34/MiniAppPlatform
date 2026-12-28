@@ -1,0 +1,46 @@
+{
+ "dataTypes": {
+  "movie": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "title"
+   ],
+   "properties": {
+    "title": {
+     "type": "string",
+     "title": "Title",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "seen": {
+     "type": "boolean",
+     "title": "Seen"
+    },
+    "picked": {
+     "type": "string",
+     "title": "Picked for",
+     "format": "date"
+    }
+   }
+  }
+ },
+ "examples": {
+  "movie": [
+   {
+    "title": "The Lighthouse Has a Cold"
+   },
+   {
+    "title": "Low Tide Detectives",
+    "seen": true
+   },
+   {
+    "title": "A Goat Named Tuesday",
+    "picked": "2026-07-15"
+   },
+   {
+    "title": "Eleven Umbrellas"
+   }
+  ]
+ }
+}

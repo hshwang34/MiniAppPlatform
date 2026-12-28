@@ -8,7 +8,7 @@ import { after, test, type TestContext } from 'node:test';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { z } from 'zod';
-import { prepared } from '../src/agent/demo.ts';
+import { ideasFor, prepared } from '../src/agent/demo.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import type { AgentEvent, AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
@@ -260,7 +260,7 @@ for (const [model, service] of Object.entries(SERVICES)) {
     });
     let built = '';
     const report = await runBuilder({ guard: null,
-      request: 'A list', agent: new PiAgent(new Ai(new Map([[model.split('/')[0]!, 'sk-k']]))), model, instructions: 'x', start: await template(),
+      request: 'A list', agent: new PiAgent(new Ai(new Map([[model.split('/')[0]!, 'sk-k']]))), model, instructions: 'x', start: await template(), widget: false,
       checker: { async check(source) {
         built = source.get('src/App.tsx')!.toString();
         const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: 'dev.miniapp.made.test', versionCode: 1 });
@@ -287,6 +287,9 @@ test('a whole run makes an app with Pi that passes every real check', async () =
     call('edit_file', { path: 'src/App.tsx', edits: [{ old: ' data-broken={missing}', new: '' }] }),
     call('check_app', {}),
     DONE,
+    // Then its widget, which this model wrote already.
+    call('choose_world', ideasFor(files)),
+    DONE,
   ]);
   const accepted: string[] = [];
   const report = await runBuilder({ guard: null,
@@ -295,6 +298,6 @@ test('a whole run makes an app with Pi that passes every real check', async () =
     accept: async (made) => void accepted.push(...made.source.keys()),
   });
   assert.equal(report.outcome, 'ready', report.message + JSON.stringify(report.checks));
-  assert.deepEqual(report.checks.map((c) => c.passed), [false, true, true], 'the mistake was found, fixed and checked again');
+  assert.deepEqual(report.checks.map((c) => c.passed), [false, true, true, true], 'the mistake was found, fixed and checked again, and then the widget was');
   assert.ok(accepted.includes('src/books.ts'));
 });

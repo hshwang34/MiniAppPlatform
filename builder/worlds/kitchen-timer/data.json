@@ -1,0 +1,119 @@
+{
+ "dataTypes": {
+  "tea": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "minutes"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "title": "Name",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "minutes": {
+     "type": "number",
+     "title": "Minutes",
+     "minimum": 0.5,
+     "maximum": 60
+    },
+    "kind": {
+     "type": "string",
+     "title": "Kind",
+     "enum": [
+      "green",
+      "white",
+      "oolong",
+      "black",
+      "herbal"
+     ]
+    }
+   }
+  },
+  "brew": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tea",
+    "endsAt"
+   ],
+   "properties": {
+    "tea": {
+     "type": "string",
+     "title": "Tea",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "endsAt": {
+     "type": "string",
+     "title": "Ready at",
+     "format": "date-time"
+    },
+    "minutes": {
+     "type": "number",
+     "title": "Minutes",
+     "minimum": 0.5,
+     "maximum": 60
+    },
+    "kind": {
+     "type": "string",
+     "title": "Kind",
+     "enum": [
+      "green",
+      "white",
+      "oolong",
+      "black",
+      "herbal"
+     ]
+    }
+   }
+  }
+ },
+ "examples": {
+  "tea": [
+   {
+    "name": "Sencha",
+    "minutes": 2,
+    "kind": "green"
+   },
+   {
+    "name": "Oolong",
+    "minutes": 3,
+    "kind": "oolong"
+   },
+   {
+    "name": "Earl Grey",
+    "minutes": 4,
+    "kind": "black"
+   },
+   {
+    "name": "Mint",
+    "minutes": 7,
+    "kind": "herbal"
+   }
+  ],
+  "brew": [
+   {
+    "tea": "Sencha",
+    "kind": "green",
+    "minutes": 2,
+    "endsAt": "2026-07-13T21:12:00Z"
+   },
+   {
+    "tea": "Hibiscus",
+    "kind": "herbal",
+    "minutes": 7,
+    "endsAt": "2026-07-14T07:40:00Z"
+   },
+   {
+    "tea": "Earl Grey",
+    "kind": "black",
+    "minutes": 4,
+    "endsAt": "2026-07-14T20:01:26Z"
+   }
+  ]
+ }
+}

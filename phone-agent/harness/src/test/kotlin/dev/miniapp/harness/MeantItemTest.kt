@@ -112,7 +112,7 @@ class MeantItemTest {
             {"_id": "n", "_version": 1, "name": "Ann Lee", "house": "9"}]}"""))
         fun delete(kind: String) = MeantItem.check(Call("street/delete-$kind", json("""{"_id": "n", "_version": 1}""")),
             Situation(said, listOf(Turn.Person(said), close), emptyList(), emptyList()))
-        assertEquals("I couldn't find exactly that. Do you mean “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
+        assertEquals("I couldn't find exactly that. Should I delete “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
         assertTrue(delete("parcel") is Checked.Fine)
         // The name of an app can have a hyphen too.
         val sock = Turn.Used(Call("sock-census/find-lost_thing", json("{}")), json("""{"items": [{"_id": "u", "what": "striped umbrella"}]}"""))
@@ -135,9 +135,10 @@ class MeantItemTest {
         for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk")) for (id in listOf("a", "b"))
             assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
         assertTrue(delete("Delete the 2 km forest walk", "b", two) is Checked.Fine)
-        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the forest walk, the last one", "Delete the other one"))
+        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the other one"))
             assertTrue(said, delete(said, "b", two) is Checked.Fine)
-        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk from last week"))
+        // Without any day in them, nobody can tell which one was the last.
+        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk, the last one", "Delete the forest walk from last week"))
             assertTrue(said, delete(said, "b", two) is Checked.Ask)
         val old = walks("""{"_id": "a", "name": "Old town", "km": 1}, {"_id": "b", "name": "Old town", "km": 2}""")
         assertTrue(delete("Delete the old town walk", "a", old) is Checked.Ask)
@@ -158,7 +159,7 @@ class MeantItemTest {
 
     @Test fun `the only item is not deleted when the person named another`() {
         val one = walks("""{"_id": "a", "place": "Porto"}""")
-        assertEquals("I couldn't find exactly that. Do you mean “Porto”?", (delete("Delete the Oslo walk", "a", one) as Checked.Ask).question)
+        assertEquals("I couldn't find exactly that. Should I delete “Porto”?", (delete("Delete the Oslo walk", "a", one) as Checked.Ask).question)
         for (said in listOf("Delete the Porto walk", "Delete my walk", "Delete my last walk", "Please remove it"))
             assertTrue(said, delete(said, "a", one) is Checked.Fine)
     }
@@ -235,5 +236,60 @@ class MeantItemTest {
         assertEquals(listOf("a"), ids("""{"name-contains": "kitchen fern"}"""))
         assertEquals(emptyList<String>(), ids("""{"room": "office"}"""))
         assertEquals(emptyList<String>(), ids("""{"name-contains": "big fern rose"}"""))
+    }
+
+    private val ferns = found.result!!.items()
+    private fun choose(said: String, which: String, values: String = """{"room": "attic"}""") = MeantItem.choose(
+        Call("plants/change-plant", json(values)), which, ferns, Situation(said, listOf(Turn.Person(said)), listOf(plant), dates.find(said), LocalDate.of(2025, 3, 12)),
+    )
+    private val plant = AgentTool("plants/change-plant", "Plants", "", json("""{"properties": {"name": {"type": "string"}, "room": {"type": "string"},
+        "since": {"type": "string", "format": "date"}}}"""), true)
+    private fun ids(choice: MeantItem.Choice) = (choice as MeantItem.Choice.Of).items.map { (it["_id"] as JsonPrimitive).content }
+
+    @Test fun `days decide which one is the oldest or the latest`() {
+        assertEquals(listOf("b"), ids(choose("Move my oldest fern to the attic", "oldest fern")))
+        assertEquals(listOf("a"), ids(choose("My latest fern is in the attic", "latest fern")))
+        assertEquals(listOf("b"), ids(choose("The first plant is in the attic", "first plant")))
+        // Two came on the same day.
+        assertEquals(listOf("a", "c"), ids(choose("My newest plant is in the attic", "newest plant")))
+        val wrong = check("Delete the oldest fern", "a") as Checked.Wrong
+        assertEquals("b", (wrong.about as JsonPrimitive).content)
+        assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
+        // Days can't tell how tall it is.
+        assertEquals(MeantItem.Choice.Unclear, choose("The taller fern is in the attic", "taller fern"))
+    }
+
+    @Test fun `days don't decide when something else was said that no item holds`() {
+        assertEquals(3, ids(choose("Move my last fern from Porto to the attic", "last fern")).size)
+        assertTrue(check("Delete my last fern from Porto", "a") is Checked.Ask)
+        assertTrue(check("Delete my last fern in the bathroom", "a") is Checked.Ask)
+    }
+
+    @Test fun `a thing that isn't there is noticed, whatever the model wrote`() {
+        val tool = AgentTool("lent/change-loan", "Lent Out", "", json("""{"properties": {"what": {"type": "string"}, "to": {"type": "string"}, "returned": {"type": "boolean"}}}"""), true)
+        val drill = listOf(json("""{"_id": "a", "_version": 1, "what": "drill", "to": "Sam", "returned": false}"""))
+        fun choose(said: String, which: String) = MeantItem.choose(Call(tool.name, json("""{"returned": true}""")), which, drill, Situation(said, listOf(Turn.Person(said)), listOf(tool), emptyList()))
+        for (which in listOf("", "it", "Sam")) assertTrue(which, choose("In Lent Out, Sam returned the ladder", which) is MeantItem.Choice.Doubtful)
+        for (said in listOf("In Lent Out, Sam returned the drill", "Lent Out: the drill is returned", "Mark what I lent to Sam as returned"))
+            assertTrue(said, choose(said, "") is MeantItem.Choice.Of)
+    }
+
+    @Test fun `code finds the item that was named`() {
+        assertEquals(listOf("c"), ids(choose("The cactus is in the attic", "cactus")))
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern")))
+        assertEquals(listOf("a"), ids(choose("The kitchen fern is in the attic", "kitchen fern")))
+        assertEquals(MeantItem.Choice.Nothing, choose("The palm is in the attic", "palm"))
+        // One is there already, so the other is meant when something changed. Otherwise they may only repeat it.
+        assertEquals(listOf("b"), ids(choose("Move the fern to the kitchen", "fern", """{"room": "kitchen"}""")))
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the kitchen", "fern", """{"room": "kitchen"}""")))
+        // What the model makes up doesn't decide.
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern in the office")))
+    }
+
+    @Test fun `more was said than the item holds, so it is asked`() {
+        val one = MeantItem.choose(Call("boats/change-boat", json("""{"sold": true}""")), "red kayak",
+            listOf(json("""{"_id": "a", "_version": 1, "name": "red canoe", "sold": false}""")),
+            Situation("The red kayak is sold", listOf(Turn.Person("The red kayak is sold")), emptyList(), emptyList()))
+        assertTrue(one is MeantItem.Choice.Doubtful)
     }
 }

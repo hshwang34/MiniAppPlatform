@@ -20,7 +20,13 @@ data class AgentTool(
 data class Call(val tool: String, val values: JsonObject)
 
 /** The person was asked whether [tool] should be used on the item with this [id]. */
-data class Asked(val tool: String, val id: JsonElement)
+data class Asked(
+    val tool: String,
+    /** Null for something new. */
+    val id: JsonElement?,
+    /** The yes/no field that was asked about. Yes to "do you mean this one?" is no yes to that. */
+    val field: String? = null,
+)
 
 /** One entry of the conversation that the model gets. */
 sealed interface Turn {
@@ -89,8 +95,22 @@ fun interface ToolRunner {
      */
     suspend fun lookBefore(call: Call, situation: Situation): Looked? = null
 
+    /** Finds the item for a [DirectChange]. */
+    suspend fun pick(call: Call, situation: Situation): Picked = Picked.Nothing
+
     /** Saved items that fit what the person said, when the model asks them something without having looked. */
     suspend fun lookBeforeAsking(situation: Situation): Looked? = null
+}
+
+/** What code made of a change in which the model only named the item, in the person's words. See [DirectChange]. */
+sealed interface Picked {
+    /** The [call] for the item that is meant, which was looked up as if the model had searched for it. */
+    data class Item(val looked: Looked, val call: Call) : Picked
+    /** The item is there, but the new value depends on what is saved. So the model has to see it first. */
+    data class ToSee(val looked: Looked) : Picked
+    /** Only the person can tell. */
+    data class Ask(val looked: Looked, val question: String, val about: Asked? = null) : Picked
+    data object Nothing : Picked
 }
 
 /** What code looked up by itself, as if the model had made this [call]. */
@@ -124,6 +144,9 @@ sealed interface Checked {
 fun interface Check {
     fun check(call: Call, situation: Situation): Checked
 }
+
+/** In doubt: something was refused, or something like a new item is saved already. Code sees both. */
+enum class SecondLook { NEVER, IN_DOUBT, ALWAYS }
 
 enum class Ending {
     /** The model answered in words. */
@@ -165,12 +188,8 @@ class Agent(
     private val runner: ToolRunner,
     private val dates: DateFinder,
     private val checks: List<Check> = Checks.all,
-    /**
-     * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
-     * tool that the model picked. The quick answer stays as the way out if the second one can't be used. Not when it
-     * was stuck: then thinking led LFM3 back to searching.
-     */
-    private val thinkBeforeChange: Boolean = true,
+    /** When a change gets a second look with thinking, which takes several times as long as a quick answer. */
+    private val secondLook: SecondLook = SecondLook.IN_DOUBT,
     private val maxRounds: Int = 6,
     private val maxCorrections: Int = 1,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -181,7 +200,11 @@ class Agent(
 
     /** @param more tools beside those of the search, for what was talked about just before. */
     suspend fun answer(said: String, before: List<Turn> = emptyList(), more: List<AgentTool> = emptyList()): Outcome {
-        var tools = Checks.ofNamedApps(said, (finder.find(said, before) + more).distinctBy { it.name })
+        // After "yes" to a question about an item that was shown, the tool that takes this item counts, and not the one
+        // that takes words, because "yes" has no words to find it by.
+        val agreed = (before.lastOrNull() as? Turn.Assistant)?.about != null && MeantItem.saysYes(said)
+        val listed = finder.find(said, before)
+        var tools = Checks.ofNamedApps(said, (if (agreed) more + listed else listed + more).distinctBy { it.name })
         val requestId = newId()
         val facts = dates.find(said).map { it.asFact() }
         val talk = (before + Turn.Person(said)).toMutableList()
@@ -201,6 +224,8 @@ class Agent(
         var stuck = false
         var hinted = false
         var offered = false
+        // It wanted to add something, and something like it is saved already.
+        var similar = false
         var about: JsonElement? = null
         // Every sentence tells something, or at least one does.
         val sentences = said.split(sentenceEnd).filter { it.isNotBlank() }
@@ -213,13 +238,15 @@ class Agent(
             if (saved.isEmpty()) text else (saved + listOfNotNull(after ?: REST.takeIf { ending == Ending.GAVE_UP })).joinToString(" "),
             ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name }, about,
         )
+        /** Once an item was shown, the tool that takes this item replaces the one that takes words. */
+        fun withNext(): List<AgentTool> = tools.map { tool -> next.lastOrNull { it.name == tool.name } ?: tool }.plus(next).distinctBy { it.name }
         fun use(looked: Looked) {
             val used = Turn.Used(looked.call, looked.found.result)
             ran += used
             talk += used
             next += looked.found.next
             finished += looked.found.finished
-            tools = (tools + next).distinctBy { it.name }
+            tools = withNext()
             correction = null
         }
         fun end(ending: Ending, text: String = ""): Outcome {
@@ -241,7 +268,7 @@ class Agent(
 
         try { while (rounds < maxRounds) {
             rounds++
-            val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
+            var open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
                 // The item is found and only the change is missing, so there is nothing else to do.
                 // This push comes from code, so it leads to a deletion only if the person spoke of one.
                 .filter { tool ->
@@ -263,10 +290,17 @@ class Agent(
             val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && ('?' in reply.text || tells) }?.lookBeforeAsking(now)
                 else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
             if (looked != null) {
+                similar = similar || reply.calls.isNotEmpty()
                 use(looked)
                 continue
             }
-            if (thinkBeforeChange && !think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+            fun List<Call>.direct() = isNotEmpty() && all { call -> open.any { it.name == call.tool && DirectChange.isDirect(it) } }
+            // Code sees when a quick answer is doubtful. A change in which code finds the item is checked when it is found.
+            fun inDoubt() = !reply.calls.direct() && (similar || refusals.isNotEmpty() || reply.calls.any { check(it, now) is Checked.Wrong })
+            // The quick answer stays as the way out if the second one can't be used. Not when it was stuck: then thinking
+            // led LFM3 back to searching.
+            if (!think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } } &&
+                (secondLook == SecondLook.ALWAYS || secondLook == SecondLook.IN_DOUBT && inDoubt())) {
                 think = true
                 val quick = reply
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
@@ -300,6 +334,43 @@ class Agent(
                 }
             }
             correction = null
+            if (reply.calls.any { listOf(it).direct() }) {
+                val direct = reply.calls.filter { listOf(it).direct() }
+                val picked = direct.map { runner.pick(it, now) }
+                val one = picked.singleOrNull()?.takeIf { reply.calls.size == 1 }
+                if (one is Picked.Nothing) {
+                    // The person spoke of something that is there. It isn't, so nothing is added in its place, unless they
+                    // asked for something new and the model took the wrong tool.
+                    if (saved.isNotEmpty()) return end(Ending.GAVE_UP)
+                    if (Checks.changing.containsMatchIn(said) || Deletion.isAsked(said) || !Evidence.asksToAdd(said, tools)) return end(Ending.WORDS, NOT_FOUND)
+                    tools = tools.filterNot { it.name == direct.single().tool }
+                    correction = NOT_THERE
+                    refusals += NOT_THERE
+                    if (corrections() > maxCorrections) return end(Ending.WORDS, NOT_FOUND)
+                    continue
+                }
+                val lookups = picked.mapNotNull {
+                    when (it) {
+                        is Picked.Item -> it.looked
+                        is Picked.ToSee -> it.looked
+                        is Picked.Ask -> it.looked
+                        Picked.Nothing -> null
+                    }
+                }
+                lookups.forEach(::use)
+                if (one is Picked.Ask) return outcome(Ending.WORDS, one.question, one.about, after = one.question)
+                if (one !is Picked.Item) {
+                    if (lookups.isEmpty()) return if (saved.isEmpty()) end(Ending.WORDS, NOT_FOUND) else end(Ending.GAVE_UP)
+                    continue
+                }
+                val item = one.looked.found.result.items().single()
+                val given = one.call.values.filterKeys { !it.startsWith("_") }
+                // Nothing is new. If the person corrects something, the model has written the old value, and looks again.
+                if (given.isNotEmpty() && given.all { (name, value) -> item[name] == value } && !Checks.changing.containsMatchIn(said) &&
+                    !Evidence.negated.containsMatchIn(said)) return end(Ending.WORDS, "That's already saved: ${item.inShort()}. Nothing was changed.")
+                reply = reply.copy(calls = listOf(one.call))
+                open = tools.filter { it.name !in finished }
+            }
             if (reply.calls.isEmpty()) {
                 if (saved.isEmpty() && '?' !in said && claims.containsMatchIn(reply.text)) {
                     // "Done, I added it" without a call. The person would believe it.
@@ -336,6 +407,8 @@ class Agent(
             val situation = Situation(said, talk.toList(), open, saidDates, dates.day())
             val checked = reply.calls.map { call -> (if (offered) copyOfShown(call, situation) else null) ?: check(call, situation) }
             checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let {
+                // For "yes", the tool has to be there again.
+                next += situation.tools.filter { tool -> tool.name == it.about?.tool }
                 return outcome(Ending.WORDS, it.question, it.about, after = it.question)
             }
             val wrong = checked.filterIsInstance<Checked.Wrong>()
@@ -350,8 +423,12 @@ class Agent(
             val fine = checked.filterIsInstance<Checked.Fine>()
             var calls = fine.map { it.call }.distinct()
             // The rest of a sentence never adds with the same tool again. One item missing is better than one twice.
-            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } })
-                return end(Ending.CHANGED)
+            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } }) {
+                // The same thing once more is nothing new. But when something else is left out, the person has to know.
+                fun Call.asked() = values - ItemNumbers.VERSION
+                val other = calls.any { call -> !call.tool.substringAfter('/').startsWith("add-") && ran.none { it.call.tool == call.tool && it.call.asked() == call.asked() } }
+                return outcome(Ending.CHANGED, "", after = REST.takeIf { other })
+            }
             if (calls.any { call -> ran.any { it.call == call } }) {
                 correction = AGAIN
                 refusals += AGAIN
@@ -383,7 +460,7 @@ class Agent(
                     if (situation.tool(call).changes) saved += result.words.ifEmpty { "Saved." }
                 }
             }
-            tools = (tools + next).distinctBy { it.name }
+            tools = withNext()
             if (refused.isNotEmpty()) {
                 correction = refused.distinct().joinToString(" ")
                 refusals += listOfNotNull(correction)
@@ -392,7 +469,7 @@ class Agent(
             // to use what the same answer looked up, as in "add the kale, and the poppies are good until 2028".
             if (saved.isNotEmpty() && refused.isNotEmpty()) return end(Ending.GAVE_UP)
             if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) {
-                if (beforeRest != null || !parts.containsMatchIn(said)) return end(Ending.CHANGED)
+                if (beforeRest != null || !RestOfIt.mayBeLeft(said, ran.filter { used -> tools.any { it.name == used.call.tool && it.changes } }, tools)) return end(Ending.CHANGED)
                 beforeRest = ran.size
                 finished.clear()
                 stuck = false
@@ -413,8 +490,6 @@ class Agent(
     private fun AgentTool.isSearch() = !changes && name.substringAfter('/').startsWith("find-")
 
     private companion object {
-        /** A sentence that may ask for two things. Only then is it worth another round. */
-        val parts = Regex("""[.!?;]\s+\S|\s(and|also|plus)\s""", RegexOption.IGNORE_CASE)
         const val REST_OF_IT = "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
         /** English so far, like the numbers. Not for an answer to a question, such as "Yes, the tent is saved". */
         val claims = Regex(
@@ -437,6 +512,7 @@ class Agent(
         val offers = Regex("""\?|\b(let me know|if you('d| would)? (like|want)|I can|I could)\b""", RegexOption.IGNORE_CASE)
         const val DO_IT = "The person told you this so that it is saved. If it is about one of the items you found, change that item now. " +
             "Ask only if you can't tell which item it is."
+        const val NOT_THERE = "Nothing saved fits that. If it is something new, add it. If not, say that it isn't saved."
         const val NOT_SAVED = "Nothing was saved or changed yet. Call the tool that does it, or say what is missing."
         const val NOT_DONE = "I couldn't do that. Nothing was changed. Can you say it in another way?"
         const val NOT_FOUND = "I couldn't find that. Nothing was changed."

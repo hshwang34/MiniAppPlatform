@@ -31,6 +31,8 @@ class AppSession internal constructor(
     internal fun requireWriter() = writer
         ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
+    internal suspend fun requireLive(tx: ReadTransaction) = scope.requireLive(tx)
+
     /**
      * Also ends every call that is still waiting, and every watch. A question that is open goes away with no
      * answer, and nothing is saved for it: leaving a screen is not the person's "Not now".
@@ -262,11 +264,14 @@ internal class StagingWriter(
     private val needsRead: Boolean = false,
     /** The platform's own tools explain their limits without blaming the app. */
     private val platformTool: Boolean = false,
+    /** The person pressed a button on the app's widget. What the assistant may do says nothing about that. */
+    private val byPerson: Boolean = false,
 ) : RecordWriter(scope, newId, clock) {
     private val lock = Mutex()
     private val staged = mutableListOf<RecordChange>()
     private var previewFields = 0
     private var previewChars = 0
+    private var taken = false
 
     /** Set once the app asks for too much. It then holds even if the app ignores the error. */
     private var tooMuch: Refusal? = null
@@ -281,14 +286,23 @@ internal class StagingWriter(
         staged.toList()
     }
 
+    /** What was collected, once. Nothing can be added afterwards. */
+    suspend fun take(): List<RecordChange> = lock.withLock {
+        if (taken) return@withLock emptyList()
+        taken = true
+        tooMuch?.let { throw it }
+        staged.toList()
+    }
+
     override suspend fun handle(plan: suspend (ReadTransaction) -> RecordChange): RecordChange = lock.withLock {
+        if (taken) refuse(RefusalCode.TOOL_READ_ONLY, "The press was already saved, so nothing more can be.")
         tooMuch?.let { throw it }
         if (staged.size >= MAX_STAGED) {
             refuseAll("${scope.app.name} tried to change more than $MAX_STAGED items at once.")
         }
         val change = store.read { tx ->
             scope.requireLive(tx)
-            if (!tx.access(scope.app.appId).change) throw assistantChangeOff(scope.app.name)
+            if (!byPerson && !tx.access(scope.app.appId).change) throw assistantChangeOff(scope.app.name)
             // Before the item is looked up, so that no answer says anything about it.
             if (needsRead && !tx.access(scope.app.appId).read) throw changeNeedsRead(scope.app.name)
             plan(tx).also { change ->
@@ -297,7 +311,7 @@ internal class StagingWriter(
                 }
                 // Without read access, a different answer here would let an assistant try out what is saved
                 // without limit. Then only saving can fail, which is limited. See [PendingChange.conflict].
-                if (!tx.access(scope.app.appId).read) return@also
+                if (!byPerson && !tx.access(scope.app.appId).read) return@also
                 val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest.dataTypes, staged + change) ?: return@also
                 throw duplicate.refusal(mayRead = true).also { itemExists = it }
             }

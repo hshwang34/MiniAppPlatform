@@ -1,0 +1,41 @@
+{
+ "dataTypes": {
+  "countdown": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "day"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "title": "Name",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "day": {
+     "type": "string",
+     "title": "Day",
+     "format": "date"
+    }
+   }
+  }
+ },
+ "examples": {
+  "countdown": [
+   {
+    "name": "Lisbon",
+    "day": "2026-09-17"
+   },
+   {
+    "name": "Mia’s birthday",
+    "day": "2026-10-01"
+   },
+   {
+    "name": "Moving into the new place",
+    "day": "2026-11-14"
+   }
+  ]
+ }
+}

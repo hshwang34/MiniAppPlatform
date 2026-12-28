@@ -25,7 +25,7 @@ export interface AgentJob {
   instructions: string;
   request: string;
   /** JPEG pictures that belong to the request. */
-  photos: Uint8Array[];
+  photos: Uint8Array[]; // From a person as JPEG, or a screenshot as PNG.
   tools: HostTool[];
   model: string;
   limits: { turns: number; costUsd: number };
@@ -60,3 +60,6 @@ export type AgentEvent =
       costUsd: number;
       detail?: string;
     };
+
+/** What an image is, by how it starts. Photos are always turned into JPEG before they come here, and screenshots are PNG. */
+export const imageType = (image: Uint8Array) => (image[0] === 0x89 ? 'image/png' as const : 'image/jpeg' as const);

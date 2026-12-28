@@ -44,7 +44,9 @@ class GatewayToolsTest {
         {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}},
         {"name": "shoe", "title": "Shoe", "schema": {"type": "object", "properties": {"model": {"type": "string", "maxLength": 100},
         "worn_by": {"type": "array", "items": {"type": "string", "maxLength": 100}, "maxItems": 9}, "wet": {"type": "boolean"}},
-        "required": ["model"], "additionalProperties": false}}]}"""
+        "required": ["model"], "additionalProperties": false}},
+        {"name": "swim", "title": "Swim", "schema": {"type": "object", "properties": {"with": {"type": "string", "maxLength": 100},
+        "km": {"type": "integer"}, "day": {"type": "string", "format": "date"}}, "required": ["with"], "additionalProperties": false}}]}"""
 
     private fun talk(vararg replies: ModelReply): Conversation {
         val left = replies.toMutableList()
@@ -52,7 +54,20 @@ class GatewayToolsTest {
             Agent(
                 model = { requests += it; left.removeAt(0) },
                 finder = { _, _ -> tools.listed(listOf("walks/change-walk", "walks/add-walk")) },
-                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
+            ),
+            clock::monotonicMillis,
+        )
+    }
+
+    /** Like [talk], with only the tools for what is said. */
+    private fun wanting(vararg replies: ModelReply, lists: List<String> = listOf("walks/find-walk", "walks/find-shoe")): Conversation {
+        val left = replies.toMutableList()
+        return Conversation(
+            Agent(
+                model = { asked -> requests += asked; left.removeAt(0).let { it.copy(calls = it.calls.map(ItemNumbers(asked.talk)::fromModel)) } },
+                finder = { said, before -> tools.listed(lists, 8, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) },
+                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
             clock::monotonicMillis,
         )
@@ -139,6 +154,8 @@ class GatewayToolsTest {
             "a similar one" to tools.lookBefore(lake, situation("5 km"))!!,
             "a named one" to tools.lookBefore(Call("walks/add-walk", json("""{"place": "shelf", "km": 1}""")), situation("The long lake is on the shelf"))!!,
             "before a question" to tools.lookBeforeAsking(situation("What about the lake"))!!,
+            "for a change" to (tools.pick(Call("walks/change-walk", json("""{"_which": "long lake", "km": 6}""")),
+                situation("The long lake was 6 km").copy(tools = tools.all())) as Picked.Item).looked,
         )
         for ((which, it) in looked) {
             assertEquals(which, GatewayTools.FROM_OUTSIDE_KEY, it.found.result.keys.first())
@@ -189,7 +206,7 @@ class GatewayToolsTest {
                 }
             },
             finder = { _, _ -> tools.listed(listOf("walks/change-walk")) },
-            runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
         )
         val outcome = agent.answer("The lake walk was 6 km")
         assertEquals(Ending.CHANGED, outcome.ending)
@@ -202,7 +219,7 @@ class GatewayToolsTest {
         install()
         add("Lake", 5)
         val listed = tools.listed(listOf("walks/change-walk", "other/thing", "walks/delete-walk", "walks/add-walk"))
-        assertEquals(listOf("walks/find-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
+        assertEquals(listOf("walks/find-walk", "walks/change-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
         assertEquals(listOf("walks/find-walk", "assistant/undo_last"), tools.listed(listOf("walks/add-walk"), 1).map { it.name })
         val nothing = run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
         assertEquals(listOf("walks/add-walk"), nothing.next.map { it.name })
@@ -364,7 +381,7 @@ class GatewayToolsTest {
 
     @Test fun `without read access it can only add, and gets nothing back`() = runTest {
         install(access = AssistantAccess(read = false, change = true))
-        assertEquals(listOf("walks/add-walk", "walks/add-shoe", "assistant/undo_last"), tools.all().map { it.name })
+        assertEquals(listOf("walks/add-walk", "walks/add-shoe", "walks/add-swim", "assistant/undo_last"), tools.all().map { it.name })
         val done = add("Lake", 5) as Ran.Done
         assertEquals(JsonArray(emptyList()), done.result["saved"])
         assertFalse("Lake" in done.words)
@@ -474,5 +491,262 @@ class GatewayToolsTest {
         gateway.setAssistantAccess(app.appId, AssistantAccess(read = false, change = true))
         assertFalse("it can only add", told { tools.run("the-second-request-id", Call("walks/add-walk", json("""{"place": "Hill", "km": 5}""")), situation("")) })
         assertFalse(told { tools.run("the-third-request-id", GatewayTools.UNDO.let { Call(it.name, json("{}")) }, situation("")) })
+    }
+
+    @Test fun `a change takes one run of the model, and code finds the item`() = runTest {
+        install(); add("Lake", 5); add("Hill", 3)
+        val outcome = talk(call("change-walk", """{"_which": "lake walk", "km": 6}""")).say("The lake walk was 6 km")
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", outcome.text)
+        assertEquals(1, requests.size)
+        assertEquals(setOf(json("""{"place": "Lake", "km": 6}"""), json("""{"place": "Hill", "km": 3}""")), saved().toSet())
+    }
+
+    @Test fun `a change of something that isn't there or isn't clear saves nothing`() = runTest {
+        install(); add("Lake north", 5); add("Lake south", 3)
+        val before = saved()
+        val tie = talk(call("change-walk", """{"_which": "lake", "km": 6}""")).say("The lake walk was 6 km")
+        assertEquals(Ending.WORDS, tie.ending)
+        assertTrue(tie.text, tie.text.startsWith("Which one do you mean"))
+        val none = talk(call("change-walk", """{"_which": "moor", "km": 6}""")).say("The moor walk should be 6 km")
+        assertEquals("I couldn't find that. Nothing was changed.", none.text)
+        // Naming the app is no request for something new.
+        assertEquals("I couldn't find that. Nothing was changed.", talk(call("change-walk", """{"_which": "moor", "km": 6}""")).say("In Walks, the moor walk took 6 km").text)
+        val same = talk(call("change-walk", """{"_which": "lake north", "km": 5}""")).say("The lake north walk was 5 km")
+        assertEquals("That's already saved: “Lake north, 5”. Nothing was changed.", same.text)
+        assertEquals(before, saved())
+    }
+
+    @Test fun `the model sees the item first when the new value depends on the old one`() = runTest {
+        install(); add("Lake", 5)
+        val outcome = talk(call("change-walk", """{"_which": "lake", "km": 2}"""), words("It is 5 km now. By how much?"), words("By how much?")).say("The lake walk was 2 km more")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertEquals("5", lastItems().single().jsonObject["km"].toString())
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
+        // Now the tool takes the item that was shown.
+        assertTrue(requests.last().tools.none(DirectChange::isDirect))
+    }
+
+    @Test fun `a second part that fails after something was saved is told`() = runTest {
+        install()
+        val text = talk(call("add-walk", """{"place": "Lake", "km": 5}"""), call("change-walk", """{"_which": "moor", "km": 6}""")).say("Add a walk, Lake, 5 km, and set the moor walk to 6 km").text
+        assertTrue(text, text.startsWith("Added Walk “Lake”") && text.endsWith("Something else you asked for didn't work."))
+    }
+
+    @Test fun `only the tools for what was asked are offered`() = runTest {
+        install()
+        suspend fun offered(said: String) = tools.listed(listOf("walks/find-walk"), 8, said).map { it.name } - "assistant/undo_last"
+        assertEquals(listOf("walks/delete-walk"), offered("Delete the lake walk"))
+        assertEquals(listOf("walks/change-walk"), offered("Set the lake walk to 6 km"))
+        assertEquals(listOf("walks/find-walk"), offered("How long was the lake walk?"))
+        assertEquals(listOf("walks/add-walk", "walks/change-walk"), offered("The lake walk was 6 km"))
+    }
+
+    @Test fun `one step deletes the item that was named, and undo brings it back`() = runTest {
+        install()
+        add("Lake", 5)
+        add("Hill", 3)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(listOf(json("""{"place": "Hill", "km": 3}""")), saved())
+        assertEquals("the model ran once", 1, requests.size)
+        assertEquals(outcome.requestId, shown.last().first)
+        run("take-it-back-please", Call("assistant/undo_last", json("{}")))
+        assertEquals(2, saved().size)
+    }
+
+    @Test fun `nothing is deleted when it isn't clear which one`() = runTest {
+        install()
+        add("Lake north", 5)
+        add("Lake south", 3)
+        val two = wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk")
+        assertTrue(two.text, two.text.startsWith("Which one do you mean"))
+        // The model names one that the person didn't.
+        val other = wanting(call("delete-walk", """{"_which": "lake north"}""")).say("Delete the moor walk")
+        assertTrue(other.text, other.ending == Ending.WORDS)
+        val none = wanting(call("delete-walk", """{"_which": "moor"}""")).say("Delete the moor walk")
+        assertEquals("I couldn't find that. Nothing was changed.", none.text)
+        assertEquals(2, saved().size)
+    }
+
+    @Test fun `only a plain order deletes`() = runTest {
+        install()
+        add("Lake", 5)
+        for (said in listOf("I didn't mean to delete the lake walk", "Should I delete the lake walk?", "What happens if I delete the lake walk?",
+            "I have to take the dog out to the lake", "Don't delete the lake walk", "How do I delete the lake walk")) {
+            val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say(said)
+            assertTrue("$said: ${outcome.text}", outcome.ending != Ending.CHANGED)
+            assertEquals(said, 1, saved().size)
+        }
+    }
+
+    @Test fun `taking something out of an item doesn't delete it`() = runTest {
+        install()
+        add("Lake", 3)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete the 3 km from the lake walk")
+        assertTrue(outcome.text, outcome.ending != Ending.CHANGED)
+        assertEquals(1, saved().size)
+        assertEquals(Ending.CHANGED, wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk from my things").ending)
+    }
+
+    @Test fun `a name that is only alike is asked about before it is deleted`() = runTest {
+        install()
+        add("Mario", 5)
+        val talk = wanting(call("delete-walk", """{"_which": "maria"}"""), call("delete-walk", """{"_item": 1}"""))
+        assertTrue(talk.say("Delete the walk with Maria").text.startsWith("Should I delete"))
+        assertEquals(1, saved().size)
+        assertEquals(Ending.CHANGED, talk.say("Yes").ending)
+        // "Yes" has no words to find an item by, so the tool takes the item that was asked about.
+        assertFalse(DirectChange.isDirect(requests.last().tools.single { it.name == "walks/delete-walk" }))
+        assertEquals(0, saved().size)
+    }
+
+    @Test fun `with "except", nothing is changed or deleted without a question`() = runTest {
+        install()
+        add("Lake", 5)
+        for ((said, call) in listOf(
+            "Delete all walks except the lake one" to call("delete-walk", """{"_which": "lake"}"""),
+            "Set every walk but not the lake one to 4 km" to call("change-walk", """{"_which": "lake", "km": 4}"""),
+        )) {
+            val outcome = wanting(call).say(said)
+            assertEquals(outcome.text, Ending.WORDS, outcome.ending)
+            assertTrue(outcome.text, outcome.text.endsWith("?"))
+        }
+        assertEquals("5", saved().single()["km"].toString())
+    }
+
+    @Test fun `a word that only begins like a field still names another item`() = runTest {
+        install()
+        add("Lake", 5)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete the placemat from the lake")
+        assertTrue(outcome.text, outcome.ending != Ending.CHANGED)
+        assertEquals(1, saved().size)
+    }
+
+    @Test fun `the name of an item in its title field is no new name`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        assertEquals(Ending.CHANGED, wanting(call("change-walk", """{"_which": "walk", "place": "Lake", "km": 6}""")).say("Change the Lake walk to 6 km").ending)
+        assertEquals(setOf("\"Lake\"" to "6", "\"Hill\"" to "4"), saved().map { it["place"].toString() to it["km"].toString() }.toSet())
+    }
+
+    @Test fun `with the form of another kind, the model sees the item and tries again`() = runTest {
+        install()
+        add("Lake", 3)
+        val outcome = wanting(call("change-shoe", """{"_which": "Lake", "model": "6 km"}"""), call("change-walk", """{"_item": 1, "km": 6}""")).say("Change the Lake walk to 6 km")
+        assertEquals(outcome.text, Ending.CHANGED, outcome.ending)
+        assertEquals("6", saved().single()["km"].toString())
+    }
+
+    @Test fun `"that 12 km walk" is not the walk of the sentence before when that one has 5`() = runTest {
+        install()
+        add("Hill", 12)
+        val talk = wanting(call("add-walk", """{"place": "Lake", "km": 5}"""), call("delete-walk", """{"_which": "that 12 km walk"}"""), words("Okay."), words("Okay."))
+        talk.say("Add a walk: Lake, 5 km")
+        val outcome = talk.say("Delete that 12 km walk")
+        assertTrue(outcome.text, saved().any { it["place"].toString() == "\"Lake\"" })
+    }
+
+    @Test fun `"that swim from Monday" is not the swim of the sentence before when that one was on Friday`() = runTest {
+        install()
+        val talk = wanting(call("add-swim", """{"with": "Ada", "km": 1, "day": "2025-03-07"}"""), call("delete-swim", """{"_which": "that swim"}"""), call("delete-swim", """{"_item": 1}"""), lists = listOf("walks/find-swim"))
+        assertEquals(Ending.CHANGED, talk.say("Add a swim with Ada last Friday, 1 km").ending)
+        val outcome = talk.say("Delete that swim from last Monday")
+        assertEquals("I couldn't find exactly that. Should I delete “Ada, 1”?", outcome.text)
+        assertEquals(Ending.CHANGED, talk.say("Yes").ending)
+    }
+
+    @Test fun `a new title is saved, also when another item has the same`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Hill", "place": "Lake", "km": 6}""")).say("Change the Hill walk to Lake and 6 km")
+        assertEquals(outcome.text, listOf("\"Lake\"" to "3", "\"Lake\"" to "6"), saved().map { it["place"].toString() to it["km"].toString() }.sortedBy { it.second })
+    }
+
+    @Test fun `titles that differ in one letter are different`() = runTest {
+        install()
+        add("Bag B", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Hill", "place": "Bag A", "km": 6}""")).say("Change the Hill walk: place Bag A, 6 km")
+        assertEquals(outcome.text, setOf("\"Bag B\"" to "3", "\"Bag A\"" to "6"), saved().map { it["place"].toString() to it["km"].toString() }.toSet())
+    }
+
+    @Test fun `a second change that isn't made is told`() = runTest {
+        install()
+        add("Lake", 3)
+        add("Hill", 4)
+        val outcome = wanting(call("change-walk", """{"_which": "Lake", "km": 6}"""), call("change-walk", """{"_item": 1, "km": 7}"""))
+            .say("Change the Lake walk to 6 km and the Hill walk to 7 km")
+        assertTrue(outcome.text, outcome.text.endsWith("Something else you asked for didn't work."))
+        assertEquals(setOf("6", "4"), saved().map { it["km"].toString() }.toSet())
+    }
+
+    @Test fun `it is the item of the sentence before`() = runTest {
+        install()
+        add("Hill", 3)
+        val talk = wanting(call("add-walk", """{"place": "Lake", "km": 5}"""), call("change-walk", """{"_which": "it", "km": 6}"""), call("delete-walk", """{"_which": "it"}"""))
+        talk.say("Add a walk: Lake, 5 km")
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", talk.say("Make it 6 km").text)
+        assertEquals(Ending.CHANGED, talk.say("Delete it").ending)
+        assertEquals(listOf("\"Hill\""), saved().map { it["place"].toString() })
+    }
+
+    @Test fun `undo has to be asked for`() = runTest {
+        install()
+        add("Lake", 5)
+        assertEquals("Should I take back the last change?", wanting(ModelReply("", listOf(Call("assistant/undo_last", json("{}"))))).say("The lake walk was nice").text)
+        assertEquals(1, saved().size)
+    }
+
+    @Test fun `a shoe isn't deleted in place of a walk`() = runTest {
+        install()
+        run("some-other-request-id", Call("walks/add-shoe", json("""{"model": "Moor"}""")))
+        val outcome = wanting(call("delete-walk", """{"_which": "moor"}""")).say("Delete the moor walk")
+        assertEquals("I couldn't find that. Nothing was changed.", outcome.text)
+        assertEquals(1, gateway.apps().flatMap { app -> store.read { it.records(app.appId, "shoe", 100, dev.miniapp.core.RecordPosition.START) } }.size)
+    }
+
+    @Test fun `the name of the item in its title is no new value`() = runTest {
+        install()
+        add("Lake", 5)
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", wanting(call("change-walk", """{"_which": "lake", "place": "lake", "km": 6}""")).say("Set the lake walk to 6 km").text)
+    }
+
+    @Test fun `the item may be in another list of the app than the model thinks`() = runTest {
+        install(); add("Lake", 5)
+        run("before-the-swim-with-ola", Call("walks/add-swim", json("""{"with": "Ola", "km": 1}""")))
+        val outcome = talk(call("change-walk", """{"_which": "Ola", "km": 2}""")).say("Change the km of the one with Ola to 2")
+        assertEquals("Changed Swim “Ola” in Walks.\nkm: 2", outcome.text)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
+        // Swims have no place, so nothing is changed. The model only gets to see the swim.
+        val none = talk(call("change-walk", """{"_which": "Ola", "place": "Sea"}"""), words("A swim has no place."), words("A swim has no place."), words("A swim has no place."))
+            .say("Change the place of the one with Ola to Sea")
+        assertTrue(none.text, none.ending != Ending.CHANGED)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
+    }
+
+    @Test fun `what is said about something saved is no new one, also with another day`() = runTest {
+        install()
+        run("before-the-swim-with-ola", Call("walks/add-swim", json("""{"with": "Ola", "day": "2025-03-04"}""")))
+        val new = Call("walks/add-swim", json("""{"with": "Ola", "day": "2025-03-14"}"""))
+        fun said(text: String) = Situation(text, listOf(Turn.Person(text)), emptyList(), DateFinder({ LocalDate.of(2025, 3, 12) }).find(text))
+        assertEquals(1, tools.lookBefore(new, said("Walks: Ola's swim is on 14 March"))!!.found.result.items().size)
+        assertNull(tools.lookBefore(new, said("Walks: add a swim with Ola on 14 March")))
+    }
+
+    @Test fun `an id from the model never decides which item is changed`() = runTest {
+        install(); add("Lake", 5); add("Hill", 3)
+        val hill = (run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "hill"}"""))) as Ran.Done).result.items().single()["_id"]
+        talk(call("change-walk", """{"_which": "lake", "_id": $hill, "_version": 1, "km": 6}"""), words("Sorry."), words("Sorry.")).say("The lake walk was 6 km")
+        assertTrue(json("""{"place": "Hill", "km": 3}""") in saved())
+    }
+
+    @Test fun `without access nothing is found and nothing is changed`() = runTest {
+        val app = install(); add("Lake", 5)
+        val talk = talk(call("change-walk", """{"_which": "lake", "km": 6}"""), words("I can't do that."))
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = false, change = true))
+        talk.say("The lake walk was 6 km")
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
     }
 }

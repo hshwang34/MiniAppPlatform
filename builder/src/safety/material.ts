@@ -43,7 +43,7 @@ export const planParts = (request: string, photos: Uint8Array[] = []): Part[] =>
   material('What is about to be built:', request), ...photos.map((photo): Part => ({ picture: Buffer.from(photo), type: 'image/jpeg' })),
 ];
 
-/** The checks take at most four. */
+/** The checks take at most four of the app and three of its widget. */
 const MOST_SHOTS = 8;
 /** More picture files than this are refused, so that none is left out of the check. */
 export const MOST_PICTURE_FILES = 16;

@@ -9,7 +9,8 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.TileSize
-import dev.miniapp.screens.Measure
+import dev.miniapp.screens.weekByWhom
+import dev.miniapp.screens.weekInWords
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -34,21 +35,27 @@ class RealNumbersTest {
             saved(today), saved(today, changes = 2), saved(today, undone = true), saved(today.minusDays(6)), saved(today.minusDays(7)),
             saved(today.minusDays(1), Actor.ASSISTANT),
         )
-        assertEquals(
-            listOf(
-                Measure("changes by you", 4, listOf(1, 0, 0, 0, 0, 0, 3), "The last 7 days"),
-                Measure("change by the assistant", 1, listOf(0, 0, 0, 0, 0, 1, 0), "The last 7 days"),
-            ),
-            measures(history, today, zone),
-        )
-        assertEquals(emptyList<Measure>(), measures(emptyList(), today, zone))
-        assertEquals(emptyList<Measure>(), measures(listOf(saved(today.minusDays(9))), today, zone))
+        assertEquals(Week(byYou = 4, byAssistant = 1, orMore = false), week(history, today, zone))
+        assertEquals(Week(0, 0, false), week(emptyList(), today, zone))
+        assertEquals(Week(0, 0, false), week(listOf(saved(today.minusDays(9))), today, zone))
     }
 
     @Test
     fun aFullHistorySaysThatItMayMissSome() {
-        val note = measures(List(Gateway.MAX_HISTORY) { saved(today) }, today, zone).single().note
-        assertEquals("The latest ${Gateway.MAX_HISTORY} saves", note)
+        assertTrue(week(List(Gateway.MAX_HISTORY) { saved(today) }, today, zone).orMore)
+        assertFalse("its oldest change is from before this week", week(List(Gateway.MAX_HISTORY) { saved(today.minusDays(it.toLong())) }, today, zone).orMore)
+    }
+
+    @Test
+    fun theWeekIsOneSentence() {
+        assertEquals("A quiet week", weekInWords(0, 0))
+        assertEquals("Nothing was saved in your apps.", weekByWhom(0, 0))
+        assertEquals("*1 change* this week", weekInWords(1, 0))
+        assertNull("the person alone needs no second line", weekByWhom(1, 0))
+        assertEquals("*24 changes* this week", weekInWords(21, 3))
+        assertEquals("21 by you, 3 by the assistant.", weekByWhom(21, 3))
+        assertEquals("All by the assistant.", weekByWhom(0, 2))
+        assertEquals("*200+ changes* this week", weekInWords(150, 50, orMore = true))
     }
 
     @Test
@@ -67,10 +74,10 @@ class RealNumbersTest {
 
     @Test
     fun accessIsToldInWords() {
-        assertEquals("No access", AssistantAccess().inWords())
-        assertEquals("Can read", AssistantAccess(read = true).inWords())
-        assertEquals("Can make changes, not read", AssistantAccess(change = true).inWords())
-        assertEquals("Can read and make changes", AssistantAccess(read = true, change = true).inWords())
+        assertEquals("Off", AssistantAccess().inWords())
+        assertEquals("Reads only", AssistantAccess(read = true).inWords())
+        assertEquals("Changes only", AssistantAccess(change = true).inWords())
+        assertEquals("Reads and changes", AssistantAccess(read = true, change = true).inWords())
     }
 
     @Test

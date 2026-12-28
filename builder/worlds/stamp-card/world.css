@@ -1,0 +1,5 @@
+@import './kit/font-title.css';
+@import './kit/font-label.css';
+.card { color: #2A1A12; }
+.count { font-family: 'IBM Plex Serif', serif; font-weight: 400; letter-spacing: -.04em; }
+.small { font-family: 'Geist Mono', monospace; }

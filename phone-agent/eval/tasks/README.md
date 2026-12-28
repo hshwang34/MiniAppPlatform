@@ -6,6 +6,9 @@ Only the shared find, add, change and delete tools are offered, because the apps
 
 `build.jsonl` is for looking at while building. `check.jsonl` only gives scores: nobody who works on the assistant reads it.
 
+`clear-build.jsonl`, `clear-check.jsonl`, `clear-check-2.jsonl` and `clear-check-3.jsonl` have direct requests that name the app (D-059).
+All of them are used up: a new honest score needs new requests.
+
 `easy-build-2.jsonl` has 45 changes and 15 adds in loose everyday wording, written without knowing how the assistant works.
 
 One JSON object per line:

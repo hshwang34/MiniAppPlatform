@@ -60,6 +60,9 @@ function send(message: object) {
 /** For the other files of the kit: a message of the platform that is no answer to a request. */
 export const hear = (method: string, listener: (params: unknown) => void) => void others.set(method, listener);
 
+/** For the other files of the kit: a message to the platform that gets no answer. */
+export const tell = (method: string, params: object) => send({ method, params });
+
 /** For the other files of the kit. An app uses `records` and what `./blocks` has. */
 export function request<T>(method: string, params: object): Promise<T> {
   const id = nextId++;
@@ -101,6 +104,11 @@ export function connect(tools: Tools) {
   handlers = tools;
   window.miniappHost.onmessage = receive;
   send({ method: 'notifications/initialized' });
+}
+
+/** Called once by the widget page in place of `connect`. It hears the answers to what it reads and offers no tools. */
+export function listen() {
+  window.miniappHost.onmessage = receive;
 }
 
 /**
@@ -154,3 +162,16 @@ export const records = {
   remove: (item: Pick<Saved<unknown>, 'id' | 'version'>) =>
     request<{ id: string }>('records/delete', { id: item.id, expectedVersion: item.version }),
 };
+
+/** The box a widget is drawn in on Home: about 170 by 136, or about 360 by 176. */
+export type WidgetSize = 'small' | 'wide';
+
+/**
+ * What `Widget` in src/Widget.tsx is given: what its own `load` returned, the size of its box and the time.
+ * Written as `export function Widget({ data, size, now }: WidgetProps<typeof load>)`.
+ */
+export interface WidgetProps<Load extends () => Promise<unknown>> {
+  data: Awaited<ReturnType<Load>>;
+  size: WidgetSize;
+  now: Date;
+}

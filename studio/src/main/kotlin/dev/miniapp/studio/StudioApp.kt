@@ -39,6 +39,7 @@ import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -88,6 +89,22 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
         studio.toStart.collect {
             if (studio.deciding) arrival.cuts = true
             navigation.popBackStack(HomeRoute, false)
+        }
+    }
+    // Change was chosen for an app on Home. Its chat opens over the start, so Back leads to the start and then home.
+    LaunchedEffect(studio, navigation) {
+        for (app in studio.toChange) {
+            arrival.cuts = true
+            try {
+                val chat = studio.store.all.first().filter { it.installed?.packageId == app.packageId }.maxByOrNull { it.updatedAt }
+                navigation.popBackStack(HomeRoute, false)
+                studio.noChat.value = if (chat == null) app.name else null
+                if (chat != null) navigation.navigate(ProjectRoute(chat.key)) { launchSingleTop = true }
+            } finally {
+                studio.deciding = false
+            }
+            repeat(2) { withFrameNanos { } }
+            arrival.cuts = false
         }
     }
     // Make was asked for again. Only a chat with nothing left to do gives way to the start.

@@ -73,8 +73,8 @@ class ToolSearchTest {
         loaded = null
         assertEquals("cups/delete-tea", search.rank("remove that tea").first())
         assertEquals("steps/add-walk", search.rank("save a new walk").first())
-        // What the model gets ends with undo, and the find tool stands for a change.
-        assertEquals(listOf("cups/find-tea", "cups/add-tea", "assistant/undo_last"), search.find("Cups: correct the tea", emptyList()).map { it.name })
+        // What the model gets ends with undo, and holds only the tools for what was asked.
+        assertEquals(listOf("cups/change-tea", "assistant/undo_last"), search.find("Cups: correct the tea", emptyList()).map { it.name })
     }
 
     @Test fun `search words find a tool and the model never sees them`() = runTest {

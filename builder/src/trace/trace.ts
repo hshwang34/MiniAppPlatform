@@ -45,7 +45,7 @@ export interface AnswerStep extends Base {
   tokens: { input: number; cached: number; stored: number; output: number; thinking?: number }; content: Block[];
 }
 export interface ToolStep extends Base { type: 'tool'; tool: string; call: string; input: unknown; output: Block[]; seconds: number; failed: boolean; /** False when it was refused before it began. */ ran: boolean }
-export interface CheckStep extends Base { type: 'check'; final: boolean; passed: boolean; repeated: boolean; ran: string[]; problems: string[]; seconds: number; pictures: (Picture & { of: string })[] }
+export interface CheckStep extends Base { type: 'check'; /** The app or its widget. Older traces don't say. */ part?: 'app' | 'widget' | 'both'; final: boolean; passed: boolean; repeated: boolean; ran: string[]; problems: string[]; seconds: number; pictures: (Picture & { of: string })[] }
 export interface OutcomeStep extends Base { type: 'outcome'; outcome: string; message: string; usd: number }
 export type Step = StartStep | RequestStep | AnswerStep | ToolStep | CheckStep | OutcomeStep;
 type What<T extends Step> = Omit<T, 'n' | 'at' | 'type'>;
