@@ -26,8 +26,15 @@ export interface Tried { proven: string[]; looked: string[] }
 
 export interface CheckedApp { source: Source; description: AppDescription; manifest: Manifest; web: Web }
 
+/**
+ * How much of an app is there to check. `app`: its code, without tests, widget and listing. `proof`: also its tests.
+ * `all`: everything, which is what every finished app has to pass.
+ */
+export type Step = 'app' | 'proof' | 'all';
+
 export interface Checker {
-  check(source: Source, signal: AbortSignal): Promise<Checked>;
+  /** Without `step`, everything is checked. */
+  check(source: Source, signal: AbortSignal, step?: Step): Promise<Checked>;
 }
 
 /** The two pictures an app is shown by: its first screen with example data, as the checks saw it. */

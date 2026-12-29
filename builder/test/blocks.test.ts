@@ -137,3 +137,14 @@ test('no more than so many notifications are set, and no more are shown in a day
   assert.equal(outside.shown.length, OUTSIDE_LIMITS.MAX_SHOWN_A_DAY);
   assert.equal(outside.dropped, OUTSIDE_LIMITS.MAX_SCHEDULED - OUTSIDE_LIMITS.MAX_SHOWN_A_DAY);
 });
+
+test('the made-up sun rises by the clock of the phone, so an app can tell day from night wherever the checks run', async () => {
+  for (const [zone, sunrise] of [['UTC', '05:02:00+00:00'], ['Pacific/Auckland', '05:02:00+12:00'], ['America/Los_Angeles', '05:02:00-07:00']]) {
+    const gateway = new FakeGateway(manifestOf([{ capability: 'block', name: 'weather', operations: ['forecast'], reason: 'r' }]), { now: () => Date.parse('2026-07-15T12:00:00Z'), zone: zone!, conditions: { grants: { weather: 'allowed' } }, answerMs: 0 });
+    const page = gateway.openScreen(), got: string[] = [];
+    page.push = (text) => void got.push(text);
+    ask(page, 'blocks/call', { block: 'weather', operation: 'forecast', params: { latitude: 1, longitude: 1, days: 2 } });
+    await soon();
+    assert.ok(got.join().includes(sunrise!), `${zone}: ${got.join().slice(0, 300)}`);
+  }
+});

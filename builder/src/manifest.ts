@@ -38,6 +38,8 @@ export type BasicAction = 'find' | 'add' | 'change' | 'delete';
  */
 export interface DataType {
   name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[]; unique?: string[];
+  /** Only in app.json: the block, or "web", whose last answer these items keep. Never in the manifest that is signed. */
+  copyOf?: string;
   /** Other words for the item, for the assistant's search. */
   alsoCalled?: string[];
   /** Search words for each tool the platform offers for this data. */
@@ -157,14 +159,15 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
     versionCode: identity.versionCode,
     ...(app.about === undefined ? {} : { about: app.about }),
     access: [...(app.dataTypes.length ? [{ capability: 'records' as const, reason: app.recordsReason ?? '' }] : []), ...(app.access ?? [])],
-    dataTypes: app.dataTypes,
+    // `copyOf` is for the checks only. The phone knows nothing of it.
+    dataTypes: app.dataTypes.map(({ copyOf: _, ...type }) => type),
     tools: app.tools,
   };
   // First, because these say what to do, and the schema only says what is wrong.
   const outside = accessProblems(manifest);
   if (outside.length) return { problems: outside.map((p) => `app.json access: ${p}`) };
   if (!validateManifest(manifest)) {
-    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}`) };
+    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}${e.params.additionalProperty === undefined ? '' : `, and "${e.params.additionalProperty}" is one`}`) };
   }
 
   const problems: string[] = [];
@@ -173,6 +176,8 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   if (twice(app.dataTypes.map((t) => t.name))) problems.push('Two data types have the same name.');
   if (looksTwice(app.tools.map(toolLabel))) problems.push('Two tools have titles that look the same.');
   if (looksTwice(app.dataTypes.map((t) => t.title))) problems.push('Two data types have titles that look the same.');
+  problems.push(...copyProblems(app));
+  const copies = copiesIn(app);
   for (const type of app.dataTypes) {
     problems.push(...schemaProblems(type.schema, `Data type ${type.name}`), ...sizeProblems(type.schema, `Data type ${type.name}`));
     const examples = app.examples[type.name] ?? [];
@@ -183,7 +188,9 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
       }
     }
     if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
-    if (examples.length < 3) problems.push(`examples.${type.name} needs at least 3 realistic items.`);
+    // There is often only one last answer.
+    const least = copies.has(type.name) ? 1 : 3;
+    if (examples.length < least) problems.push(`examples.${type.name} needs at least ${least} realistic item${least > 1 ? 's' : ''}.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
       if (problem) problems.push(`examples.${type.name}[${i}] does not fit its data type. ${problem}`);
@@ -196,6 +203,18 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`), ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`));
   problems.push(...wordProblems(app));
   return problems.length ? { problems } : { app, manifest, problems };
+}
+
+/** A data type that only keeps what a block or an address answered last. What the person wrote is never one of these. */
+export const copiesIn = ({ dataTypes }: Pick<AppDescription, 'dataTypes'>): Set<string> => new Set(dataTypes.filter((type) => type.copyOf !== undefined).map((type) => type.name));
+
+function copyProblems({ dataTypes, access = [] }: AppDescription): string[] {
+  const asked = access.filter(isOutside).map((a) => (a.capability === 'web' ? 'web' : a.name));
+  return dataTypes.filter((type) => type.copyOf !== undefined).flatMap((type) => [
+    ...(asked.includes(type.copyOf!) ? [] : [`Data type ${type.name}: "copyOf" names ${JSON.stringify(type.copyOf)}, which this app doesn't ask for under "access". ${asked.length ? `It asks for ${asked.join(', ')}.` : 'Leave "copyOf" out.'}`]),
+    // What the person or the assistant can write is not only a copy.
+    ...(type.basicTools?.every((action) => action === 'find' || action === 'delete') ? [] : [`Data type ${type.name} is a copy of what a service said, so nobody adds or changes it by hand: give it "basicTools": ["find"].`]),
+  ]);
 }
 
 /** The rules of format 2 that the schema can't tell. An app of format 1 was never held to them. */

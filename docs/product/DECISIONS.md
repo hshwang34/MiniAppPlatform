@@ -1356,3 +1356,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Go on without asking: One tap less, but it spends money while nobody is there
 
 **Why:** The code is what counts, and the checks can prove it again. One file for each build is replaced as a whole, so a crash never leaves half of one. A saved app is never believed: it passes every check and the safety check again. If the app was done and only its widget was missing, only the widget is made. A cancelled build and one that was turned away are not gone on with. A crash before the first check still loses what was written.
+
+## D-109: One agent builds an app, and the widget is the app's own picture
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** Two weather apps stopped at the limit and were never finished. The owner asked for a builder that works in fixed steps with a separate verifier, approved brief 017 with a rule for deciding, and allowed up to $30 of real AI to compare it with the builder of today.
+
+- **Keep one agent, repair the checks, and make the widget from the app's own drawing** (chosen): Finished all six apps it was given, for $0.62 to $1.83 each. The same agent writes the app and its tests
+- Four steps with a planner, a builder, a verifier and a finisher: Nobody can bend a test, and each step is saved. Cost 40 to 130 percent more for the same four apps, and one was left without a widget at the limit
+- The steps only for apps that use outside information: The two weather apps were not finished more often, and cost more
+
+**Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
+
+**Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)

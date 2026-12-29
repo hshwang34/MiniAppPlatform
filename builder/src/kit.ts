@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CATALOG, listed, OWN_ADDRESSES, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
 import type { ValueSchema } from './manifest.ts';
+import { KIT, type Source } from './source.ts';
 import { OUTSIDE_LIMITS } from './gateway/outside.ts';
 
 /**
@@ -81,6 +82,19 @@ export async function kitTexts(): Promise<Map<string, Buffer>> {
   const files = await Promise.all(names.map(async (name) => [name, await readFile(join(folder, name))] as const));
   return new Map([...files, [KIT_BLOCKS, Buffer.from(kitModule())] as const].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
+
+/** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
+export async function readKit(): Promise<Source> {
+  return new Map([...await kitTexts()].map(([name, bytes]) => [`${KIT}${name}`, bytes]));
+}
+
+/** Some of the supplied files, as an agent reads them in its instructions. */
+export const showKit = (kit: Source, names: string[]) => names.map((name) => {
+  const text = kit.get(KIT + name)!.toString();
+  // The agent copies the style it sees, and comments are refused in its own .css files.
+  const shown = name.endsWith('.css') ? text.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : text;
+  return `### ${KIT}${name}\n\n\`\`\`${name.split('.').at(-1)}\n${shown}\`\`\``;
+}).join('\n\n');
 
 const time = (seconds: number) => (seconds >= 86_400 ? `${Math.round(seconds / 86_400)} days` : seconds >= 3600 ? `${Math.round(seconds / 3600)} hours` : `${Math.round(seconds / 60)} minutes`).replace(/^1 (\w+)s$/, '1 $1');
 const asks = (block: Block) => (block.kind === 'service' ? `may the app use ${block.title}` : `may the app ${block.maxDays ? 'read' : 'use'} their ${block.title.toLowerCase()}`);

@@ -51,7 +51,7 @@ export type Scenario = z.infer<typeof shape>['scenarios'][number];
 export type Step = z.infer<typeof step>;
 
 /** Scenarios are data, never code, so the agent cannot run anything outside the page. */
-export function readScenarios(source: string, manifest: Manifest): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
+export function readScenarios(source: string, manifest: Manifest, copies: ReadonlySet<string> = new Set()): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(source);
@@ -80,7 +80,8 @@ export function readScenarios(source: string, manifest: Manifest): { scenarios: 
     const at = s.steps.findIndex((step) => step.do === 'reload');
     return at > 0 && s.steps.slice(at).some((step) => step.do === 'expectText' || step.do === 'expectCount');
   });
-  if (manifest.dataTypes.length && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
+  // What only keeps a service's last answer is not saved by touch.
+  if (manifest.dataTypes.some((type) => !copies.has(type.name)) && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
   return { scenarios, replaced, problems };
 }
 

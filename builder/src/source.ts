@@ -19,7 +19,7 @@ const MAX_FILES = 200;
 const MAX_BYTES = 2 * 1024 * 1024;
 const APP_FILES = ['app.json', 'scenario.json'];
 /** Read when it is there. The check of the listing says so when it is missing, so that a working app is not lost to it. */
-const LISTING_FILE = 'listing.json';
+export const LISTING_FILE = 'listing.json';
 const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp)$/;
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
