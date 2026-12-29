@@ -8,7 +8,7 @@ import { firstLine } from '../browser/browser.ts';
 import { readScenarios } from '../browser/scenario.ts';
 import { isOutside } from '../catalog.ts';
 import { AppChecker } from '../check.ts';
-import { writeSource } from '../source.ts';
+import { KIT, writeSource } from '../source.ts';
 import type { Subject } from './corpus.ts';
 import { build, tryFault } from './faults.ts';
 import { replay, type Replayed } from './replay.ts';
@@ -22,7 +22,9 @@ export const LIMITS = { usd: 1, walks: 40, turns: 60, ms: 20 * 60_000, bugs: 8, 
  * How much of the money may be spent when a last walk begins. Before each request the whole price of the conversation is
  * set aside, so an agent that goes on for longer is cut off with nothing handed in. That happened in the first real try.
  */
-const WALKS_UNTIL = { first: 0.45, again: 0.55, reading: 0.7 };
+const WALKS_UNTIL = { first: 0.35, again: 0.42, reading: 0.6 };
+/** How much code goes into the first message of part 2. Reading it file by file costs more, and the rest can still be read so. */
+const MOST_CODE = 60_000;
 const MOST_WORDS = 1500;
 
 const words = z.string().min(1).max(400);
@@ -49,6 +51,8 @@ export interface Opinion { question: Look; answer: 'yes' | 'no' | 'does_not_appl
 export interface TestView { promise: string; test?: string; why: string }
 export interface Session extends Judged {
   looks: Opinion[]; tests: TestView[];
+  /** Why the code and the tests were not read. */
+  unread?: string;
   usd: number; walks: number; seconds: number;
   /** The first pictures of the app and its widget. */
   pictures: { name: string; png: Uint8Array }[];
@@ -256,8 +260,15 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
         ...done.promises.map((p, i) => `- Promise ${i + 1} is ${p.says}.${p.walk ? ` Walk ${walks.indexOf(p.walk) + 1}: ${JSON.stringify(p.walk)}` : ''}`),
         ...done.bugs.map((b) => `- ${b.says === 'confirmed' ? 'Bug' : 'Not confirmed'}: ${b.title}`),
       ];
-      why = await talk(`Do part 2 now. Part 1 is done, and this came of it:\n${found.join('\n')}\n\n${about}`, [useApp, report]);
-      if (!reported) say(`Part 2 is missing: ${why}.`);
+      const code: string[] = [], left: string[] = [];
+      let size = 0;
+      for (const [path, bytes] of [...source].filter(([p]) => p === 'scenario.json' || (/^src\/.*\.tsx?$/.test(p) && !p.startsWith(KIT))).sort((a, b) => a[1].length - b[1].length)) {
+        if (size + bytes.length > MOST_CODE) { left.push(path); continue; }
+        size += bytes.length;
+        code.push(`${path}:\n${bytes.toString()}`);
+      }
+      why = await talk(`Do part 2 now. Part 1 is done, and this came of it:\n${found.join('\n')}\n\n${about}\n\nThe code and the tests of the app${left.length ? `, without ${left.join(', ')}, which you can read` : ''}:\n\n${code.join('\n\n')}`, [useApp, report]);
+      if (!reported) done.unread = `The code and the tests were not judged: ${why}.`;
     }
   } catch (error) {
     // What was paid for and found so far is kept, whatever happened.

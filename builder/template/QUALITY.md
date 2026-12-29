@@ -52,8 +52,8 @@ apart. When in doubt, say no.
 
 ## Part 2: read it
 
-Part 1 was done before, and you get what came of it. `list_files` and `read_file` show the app. Read the screen, the logic, the widget and `scenario.json`. You can't change
-anything.
+Part 1 was done before, and you get what came of it, with the code and the tests of the app. `list_files` and `read_file`
+show the rest, which you rarely need. Money is short, so go straight to what matters. You can't change anything.
 
 1. Look for faults you couldn't see. Show each with a walk of `use_app`, as in part 1. Without one, it is only a note.
 2. For each promise, name the test in `scenario.json` that would fail if it were broken, or none. A test that only looks at

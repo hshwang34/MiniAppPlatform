@@ -51,6 +51,8 @@ test('the code stays closed until the first part is handed in, and nothing can b
     assert.equal((await h.call('hand_in_use', { promises: [], bugs: [], looks: [] })).isError, true, 'what was found by using it stays');
   }, { costUsd: 0.2, read: async (h) => {
     assert.deepEqual(h.job.tools.map((t) => t.name), ['use_app', 'report']);
+    for (const file of ['src/water.ts', 'src/App.tsx', 'scenario.json']) assert.ok(h.job.request.includes(`\n\n${file}:\n`), file);
+    assert.doesNotMatch(h.job.request, /src\/kit\/\w+\.tsx?:\n/);
     assert.match(h.job.request, /Promise 1 is kept\. Walk 1: \{/);
     assert.match(await readFile(join(h.job.folder, 'src/App.tsx'), 'utf8'), /Drink a glass/);
     assert.match(String(h.job.mayWrite!('src/App.tsx')), /only read/);
@@ -66,6 +68,7 @@ test('the code stays closed until the first part is handed in, and nothing can b
   // The first fault is only in a day with nothing yet, which this proof doesn't touch. So it is not held against the tests.
   assert.deepEqual(session.faults.map((f) => f.says), ['not real', 'missed', 'not real']);
   assert.equal(session.walks, 6);
+  assert.equal(session.unread, undefined);
 });
 
 test('what does not repeat is a note, and what names no reason is one too', async () => {
