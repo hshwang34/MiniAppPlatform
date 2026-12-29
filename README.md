@@ -66,7 +66,7 @@ Three AI agents do the work. Each has one job, its own tools and its own limits,
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph computer["Your computer"]
         designer["<b>1. Designer</b><br/>asks, draws, changes"]
         builder["<b>2. Builder</b><br/>plans, writes, repairs"]
@@ -164,14 +164,12 @@ The phone gets pictures and the places to tap, never the HTML.
 
 ```mermaid
 flowchart LR
-    agreed["Agreed plan<br/>+ drawing"] --> plan["<b>Technical plan</b><br/>data, files, easily missed<br/>cases, a proof for each<br/>agreed statement"]
-    plan --> write["<b>Write</b><br/>app, tools, scenarios"]
+    plan["<b>Technical plan</b><br/>a proof for each<br/>agreed statement"] --> write["<b>Write</b><br/>app, tools,<br/>scenarios"]
     write --> check{"<b>Checks</b><br/>in code"}
-    check -->|"problems, in words"| write
+    check -->|"problems"| write
     check -->|"pass"| widget["<b>Widget</b><br/>from the app's<br/>own drawing"]
-    widget --> safe{"<b>Safety check</b><br/>another AI"}
-    safe -->|"fine"| you["You approve"]
-    you --> signed["Signed package"]
+    widget --> safe{"<b>Safety</b><br/>another AI"}
+    safe -->|"fine"| you["<b>You approve</b><br/>then it is signed"]
 ```
 
 **What it writes:** a React app, a `manifest.json` with data types and typed tools, its own test scenarios, a listing for the Playground, and a widget for Home. If only the widget or the listing can't be finished, you still get the app.
