@@ -98,7 +98,7 @@ export class Studio {
     const now = most === undefined ? 'This app has no limit any more' : `The limit is now ${usd(most)} for this app`;
     for (const { project, work, events } of this.store.all()) {
       const last = events.findLast((e) => e.type !== 'progress');
-      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= (work.next === 'build' ? leastForBuild(most) : SMALLEST_USD)) continue;
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= (work.next === 'build' && work.finished !== 'same' ? leastForBuild(most) : SMALLEST_USD)) continue;
       await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
     }
   }
@@ -372,11 +372,12 @@ export class Studio {
 
   private async turn(id: string, signal: AbortSignal): Promise<void> {
     try {
-      const { next, totalUsd = 0 } = this.store.get(id).work;
+      const { next, finished, totalUsd = 0 } = this.store.get(id).work;
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       // A build keeps money back for its checks. With less than that left it could only start and stop.
-      const least = next === 'build' ? leastForBuild(most) : SMALLEST_USD;
+      // An app that is finished and waits only for its safety check needs hardly anything.
+      const least = next === 'build' && finished !== 'same' ? leastForBuild(most) : SMALLEST_USD;
       if (most !== undefined && next !== 'sign' && most - totalUsd <= least) {
         await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;

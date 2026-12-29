@@ -499,8 +499,10 @@ class Trial {
     if (sneaked) return [`Data type ${says(sneaked)} is marked as a copy, but it is saved while the person says no to the service. Then it is something of the app's own: leave "copyOf" out.`];
     const typed = this.list.flatMap((scenario) => scenario.steps.flatMap((step) => (step.do === 'type' && step.text.trim().length > 2 ? [step.text.trim()] : [])));
     const quoted = (text: string) => JSON.stringify(text).slice(1, -1), heard = this.seen.flatMap((seen) => seen?.heard ?? []);
+    const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+    const holdsWord = (all: string[], text: string) => all.some((one) => new RegExp(`(?<![\\p{L}\\p{N}])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(one));
     const kept = [...first!, ...this.seen.flatMap((seen) => seen?.copied ?? [])];
-    const holds = kept.find((change) => typed.some((text) => JSON.stringify(change.after ?? {}).includes(quoted(text))
+    const holds = kept.find((change) => typed.some((text) => holdsWord(texts(change.after), text)
       // A town that was searched for by its name comes back from the service with the same name.
       && !heard.some((answer) => answer.includes(quoted(text)))));
     if (holds) return [`Data type ${says(holds)} is marked as a copy, but it holds words that were typed. Save those in a data type of their own, without "copyOf".`];
@@ -1050,11 +1052,12 @@ class Trial {
 
   /**
    * A widget that is the first screen made small shows the same words as the top of that screen, row by row. Only a
-   * clear case counts: a widget may well share a word or two with its app.
+   * clear case counts: a widget may well share a word or two with its app. Numbers and short names of days don't count,
+   * because a drawing of a week or a month has them wherever it is shown.
    */
   private async firstScreenSmall(widget: WidgetLook): Promise<string | undefined> {
     const words = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
-    const pieces = [...new Set(widget.texts.map(words))].filter((piece) => piece.length > 1);
+    const pieces = [...new Set(widget.texts.map(words))].filter((piece) => /\p{L}{4}/u.test(piece));
     if (pieces.length < 5) return undefined;
     const screen = await this.look(this.examples, (app) => app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => ''));
     const top = new Set((screen ?? '').split('\n').map(words).filter(Boolean).slice(0, 16));

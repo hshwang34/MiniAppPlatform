@@ -330,6 +330,7 @@ test('the drawing is shared: the screen and the widget use it, and the widget br
   assert.match(said({ 'src/Drawing.tsx': "import { useState } from 'react';\nexport const Shelf = () => { useState(1); return null; };" }), /uses useState/);
   assert.match(said({ 'src/Widget.tsx': 'export const Widget = () => <p>3</p>;' }), /doesn't use the app's drawing/);
   assert.match(widgetProblems(base, { dataTypes: [{}] } as never).join(), /reads nothing that is saved/, 'the drawing alone reads nothing');
+  assert.equal(said({ 'src/widget.css': '.w { fill: url(#face); mask: url("#bed"); }' }), '', 'the name of a part of a picture is no color');
   assert.match(said({ 'src/widget.css': '.w { color: #ff0000; font-family: Papyrus; }' }), /#ff0000[\s\S]*papyrus/);
   assert.equal(said({ 'src/widget.css': '.w { color: #123456; font-family: var(--text-font); }' }), '');
 });

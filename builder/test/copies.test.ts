@@ -93,6 +93,11 @@ describe('an app that keeps the last forecast', { concurrency: 2 }, () => {
     const r = await check({ 'src/App.tsx': screen(ASK, more), 'scenario.json': scenario({ do: 'type', label: 'Note', text: '2026-07-16' }, { do: 'tap', role: 'button', name: 'Save' }) });
     assert.doesNotMatch(r.text, /words that were typed/);
   });
+  test('is not refused because a typed word is part of another word that was kept', async () => {
+    const more = `<TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} /><Button disabled={!answer} onClick={() => void keep(answer!.data.days[0]!.day, 1, 'Unsunny')}>Save</Button>`;
+    const r = await check({ 'src/App.tsx': screen(ASK, more), 'scenario.json': scenario({ do: 'type', label: 'Note', text: 'sunny' }, { do: 'tap', role: 'button', name: 'Save' }) });
+    assert.doesNotMatch(r.text, /words that were typed/);
+  });
   test('is refused when a tool saves them', async () => {
     const tool = {
       name: 'note_sky', title: 'Note the sky', description: 'Writes a note about the sky of a day.', inputSchema: { type: 'object', additionalProperties: false, required: ['day', 'note'], properties: { day: { type: 'string', title: 'Day', format: 'date' }, note: { type: 'string', title: 'Note', maxLength: 200 } } },

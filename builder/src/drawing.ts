@@ -47,7 +47,9 @@ export function widgetOfApp(source: Source, kit: Source): Problem[] {
   const names = [...widget.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]\.\/Drawing(?:\.tsx)?['"]/g)].flatMap(([, list]) => list!.split(',').map((n) => n.trim().split(/\s+as\s+/).at(-1)!));
   const theirs = [...source, ...kit].filter(([path]) => path !== WIDGET && path !== WIDGET_CSS && /\.(?:css|tsx?|svg)$/.test(path)).map(([path, bytes]) => (path.startsWith(KIT) && !path.endsWith('.css') ? '' : bytes.toString())).join('\n');
   const known = new Set([...theirs.matchAll(COLOR)].map(([value]) => color(value)));
-  const strange = [...new Set([...own.matchAll(COLOR)].map(([value]) => value))].filter((value) => !known.has(color(value)));
+  // A part of a picture is named with the same sign as a color, such as url(#face).
+  const plain = own.replace(/url\(\s*['"]?#[^)]*\)|href\s*=\s*(?:\{\s*)?['"`]#[^'"`]*/gi, '');
+  const strange = [...new Set([...plain.matchAll(COLOR)].map(([value]) => value))].filter((value) => !known.has(color(value)));
   const fonts = [...new Set([...own.matchAll(FAMILY)].map(([, value]) => family(value!)))].filter((name) => name && !/^(?:var\(|inherit)/.test(name) && !theirs.toLowerCase().includes(name));
   return as('widget', [
     ...(names.some((name) => new RegExp(`<${name.replace(/[^\w$]/g, '')}\\b`).test(widget)) ? [] : [`${WIDGET} doesn't use the app's drawing. Import it with import { … } from './Drawing' and draw the widget from it, so that people recognize the app.`]),
