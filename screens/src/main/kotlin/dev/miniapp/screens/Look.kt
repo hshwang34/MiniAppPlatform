@@ -30,8 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -158,27 +158,22 @@ fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick
     ) { Text(text, color = ink, style = MaterialTheme.typography.titleSmall) }
 }
 
-/** One pencil stroke for each day. They are drawn once, from left to right. The thick one is today. */
+/** One bar for each day, the last one today. They grow once, from left to right. */
 @Composable
-fun Strokes(values: List<Int>, modifier: Modifier = Modifier) {
-    val colors = LocalPlatformColors.current
+fun Bars(values: List<Int>, modifier: Modifier = Modifier) {
+    val ink = LocalPlatformColors.current.ink
     val most = values.max().coerceAtLeast(1)
     val drawn = remember { Animatable(0f) }
     LaunchedEffect(drawn) { drawn.animateTo(1f, tween(MotionMillis.INK_IN * 2, easing = FastOutSlowInEasing)) }
-    val parts = values.mapIndexed { i, value -> animateFloatAsState(value.toFloat() / most, tween(MotionMillis.INK_IN, i * 20), label = "stroke") }
-    Canvas(modifier.semantics { contentDescription = "The last seven days: ${values.joinToString()}" }) {
-        val lean = 7.dp.toPx()
-        val room = 4.dp.toPx()
+    val parts = values.mapIndexed { i, value -> animateFloatAsState(value.toFloat() / most, tween(MotionMillis.INK_IN, i * 20), label = "bar") }
+    Canvas(modifier.semantics { contentDescription = "The last ${values.size} days: ${values.joinToString()}" }) {
+        val gap = 6.dp.toPx()
+        val wide = (size.width - gap * (parts.size - 1)) / parts.size
         parts.forEachIndexed { i, part ->
-            val x = room + (size.width - lean - 2 * room) * i / (parts.size - 1)
             val here = (drawn.value * 2 - i.toFloat() / parts.size).coerceIn(0f, 1f)
-            if (here <= 0f) return@forEachIndexed
-            val high = (size.height - 2 * room) * part.value * here
-            val now = i == parts.lastIndex
-            drawLine(
-                if (now) colors.ink else colors.control, Offset(x, size.height - room), Offset(x + lean * high / size.height, size.height - room - high),
-                (if (now) 6.dp else 2.5.dp).toPx(), StrokeCap.Round,
-            )
+            // A day with nothing keeps a low bar, so it is seen as a day.
+            val high = maxOf(size.height * part.value, 5.dp.toPx()) * here
+            drawRoundRect(ink, Offset(i * (wide + gap), size.height - high), androidx.compose.ui.geometry.Size(wide, high), CornerRadius(minOf(5.dp.toPx(), high / 2)))
         }
     }
 }

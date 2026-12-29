@@ -40,6 +40,9 @@ class RealNumbersTest {
         assertEquals(shown.social!!.stars, shown.apps.sumOf { it.stars!! })
         assertEquals(shown.social!!.downloads, shown.apps.sumOf { it.downloads!! })
         assertEquals("the same each time", shown, own.withExamples())
+        val work = shown.social!!.days.flatMap { it.work }.map { it.words }
+        assertEquals("each app is made once", listOf("Made Jacket", "Made Mood Year"), work.filter { it.startsWith("Made") })
+        assertTrue("and only changed after that", work.indexOf("Changed Mood Year") > work.indexOf("Made Mood Year"))
         assertEquals("Robin makes small apps with MiniApps: Jacket, Mood Year", pageInWords(own))
         assertEquals("I make small apps with MiniApps: Jacket", pageInWords(ProfileState("", own.apps.take(1))))
     }

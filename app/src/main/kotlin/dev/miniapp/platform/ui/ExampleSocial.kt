@@ -1,5 +1,6 @@
 package dev.miniapp.platform.ui
 
+import dev.miniapp.screens.Day
 import dev.miniapp.screens.MadeHere
 import dev.miniapp.screens.Measure
 import dev.miniapp.screens.News
@@ -8,6 +9,9 @@ import dev.miniapp.screens.Person
 import dev.miniapp.screens.ProfileState
 import dev.miniapp.screens.Review
 import dev.miniapp.screens.Social
+import dev.miniapp.screens.Work
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 
 /*
@@ -21,7 +25,7 @@ private val ANA = Person("Ana", 27)
 private val KAI = Person("Kai", 52)
 
 /** The same app always has the same numbers. The three at the top are the sums of what stands below the apps. */
-internal fun ProfileState.withExamples(): ProfileState {
+internal fun ProfileState.withExamples(today: LocalDate = LocalDate.now()): ProfileState {
     // Someone without an app has nothing that others could star.
     if (apps.isEmpty()) return this
     val shown = apps.map { app ->
@@ -41,7 +45,7 @@ internal fun ProfileState.withExamples(): ProfileState {
                 News(LEO, NewsKind.REMIX, app(1).id, "remixed ${app(1).name}", "3 h"),
             ),
             measures = listOf(together(shown, 0), together(shown, 1), lately("followers", 214, 3)),
-            days = days(),
+            days = days(shown, today),
             reviews = listOf(
                 review(KAI, app(2), 5, "Part of my morning now.", "5 h"),
                 review(MIA, app(0), 5, "So simple. I sent it to my sister.", "1 day"),
@@ -54,8 +58,21 @@ internal fun ProfileState.withExamples(): ProfileState {
 private fun review(by: Person, app: MadeHere, stars: Int, words: String, ago: String) = Review(by, app.id, app.name, stars, words, ago)
 
 /** The same each time, and fuller towards today, as for someone who has just found out that they can. */
-private fun days(): List<Int> = Random(7).let { random ->
-    List(DAYS) { day -> if (day == DAYS - 1 || random.nextInt(100) < 20 + day * 45 / DAYS) 1 + random.nextInt(3) else 0 }
+private fun days(apps: List<MadeHere>, today: LocalDate): List<Day> {
+    val random = Random(7)
+    val said = DateTimeFormatter.ofPattern("EEE d MMM")
+    // Each app is made on one day, and changed on others after it.
+    val made = mutableListOf<MadeHere>()
+    return List(DAYS) { day ->
+        val much = if (day == DAYS - 1 || random.nextInt(100) < 20 + day * 45 / DAYS) 1 + random.nextInt(3) else 0
+        val work = mutableListOf<Work>()
+        if (much > 0) {
+            val new = apps.getOrNull(made.size).takeIf { made.isEmpty() || day >= made.size * (DAYS - 10) / apps.size }
+            for (app in made.shuffled(random).take(if (new == null) much else much - 1)) work += Work(app.id, "Changed ${app.name}")
+            if (new != null) { made += new; work.add(0, Work(new.id, "Made ${new.name}")) }
+        }
+        Day(today.minusDays(DAYS - 1L - day).format(said), work)
+    }
 }
 
 /** Eighteen weeks. */

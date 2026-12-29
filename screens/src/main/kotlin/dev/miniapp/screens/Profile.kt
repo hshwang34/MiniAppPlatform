@@ -4,6 +4,13 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,13 +94,19 @@ data class Review(val by: Person, val app: String, val appName: String, val star
 /** @param app the ID of the app it is about, or null for one about the person. */
 data class News(val by: Person, val kind: NewsKind, val app: String?, /** Such as "starred Coffee Count". */ val what: String, val ago: String)
 
+/** What the person did with one app on a day, such as "Changed Coffee Count". */
+data class Work(val app: String, val words: String)
+
+/** @param date as it is said, such as "Mon 14 Dec". */
+data class Day(val date: String, val work: List<Work>)
+
 /**
  * @param known a few of the followers, to show their faces.
- * @param days how much the person made or changed on each day, from 0 to 3. The last one is today, and they fill whole weeks.
+ * @param days what the person made or changed on each day. The last one is today, and they fill whole weeks.
  */
 data class Social(
     val downloads: Int, val stars: Int, val followers: Int, val known: List<Person>, val news: List<News>,
-    val measures: List<Measure> = emptyList(), val days: List<Int> = emptyList(), val reviews: List<Review> = emptyList(),
+    val measures: List<Measure> = emptyList(), val days: List<Day> = emptyList(), val reviews: List<Review> = emptyList(),
 )
 
 /** @param name what the person calls themselves, or empty. It is only on this phone, and so is [face]. */
@@ -154,7 +167,7 @@ fun ProfileScreen(
             state.social?.let { social ->
                 Numbers(social)
                 Followers(social)
-                if (social.days.isNotEmpty()) Days(social.days, Modifier.padding(top = Space.XL.dp))
+                if (social.days.isNotEmpty()) Days(social.days, Modifier.padding(top = Space.XL.dp), actions.momentum)
                 Section("Your apps")
             }
             Grid(state.apps + null) { app, modifier ->
@@ -314,23 +327,59 @@ private fun Count(@DrawableRes icon: Int, number: Int, what: String, large: Bool
     Text("%,d".format(number), color = if (large) LocalPlatformColors.current.ink else soft, style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall)
 }
 
-/** A dot for each day, darker the more was made. A column is a week, and the last dot is today. */
+/**
+ * A dot for each day, stronger the more was made. A column is a week, and the last dot is today. A tap on a day says
+ * under the dots what was made then, and a second tap lets it go. The nearest dot is meant, because they are small.
+ */
 @Composable
-private fun Days(days: List<Int>, modifier: Modifier) {
+private fun Days(days: List<Day>, modifier: Modifier, onApp: (id: String) -> Unit) {
+    var at by rememberSaveable { mutableStateOf<Int?>(null) }
     val ink = LocalPlatformColors.current.ink
-    val made = days.count { it > 0 }
+    val haptics = rememberHaptics()
+    val made = days.count { it.work.isNotEmpty() }
     val weeks = (days.size + 6) / 7
-    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$made days of making in the last $weeks weeks" }) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(weeks / 7f)) {
+    val chosen = at?.let(days::getOrNull)
+    fun pick(day: Int?) { haptics.tick(); at = day }
+    Column(modifier.fillMaxWidth()) {
+        Canvas(
+            Modifier.fillMaxWidth().aspectRatio(weeks / 7f)
+                .pointerInput(days.size) {
+                    detectTapGestures { tap ->
+                        val step = size.width / weeks.toFloat()
+                        val day = (tap.x / step).toInt().coerceIn(0, weeks - 1) * 7 + (tap.y / step).toInt().coerceIn(0, 6)
+                        if (day < days.size) pick(day.takeIf { it != at })
+                    }
+                }
+                .semantics {
+                    contentDescription = "$made days of making in the last $weeks weeks"
+                    // A screen reader goes from one day with something in it to the next.
+                    customActions = listOf(
+                        CustomAccessibilityAction("Earlier day") { days.indices.lastOrNull { it < (at ?: days.size) && days[it].work.isNotEmpty() }?.let { pick(it) } != null },
+                        CustomAccessibilityAction("Later day") { days.indices.firstOrNull { it > (at ?: days.size) && days[it].work.isNotEmpty() }?.let { pick(it) } != null },
+                    )
+                },
+        ) {
             val step = size.width / weeks
-            days.forEachIndexed { i, much ->
-                drawCircle(ink.copy(alpha = floatArrayOf(0.1f, 0.4f, 0.7f, 1f)[much.coerceIn(0, 3)]), step * 0.38f, Offset(step * (i / 7 + 0.5f), step * (i % 7 + 0.5f)))
+            days.forEachIndexed { i, day ->
+                val center = Offset(step * (i / 7 + 0.5f), step * (i % 7 + 0.5f))
+                // The others step back while one is chosen.
+                val back = if (at == null || at == i) 1f else 0.45f
+                drawCircle(ink.copy(alpha = floatArrayOf(0.1f, 0.4f, 0.7f, 1f)[day.work.size.coerceIn(0, 3)] * back), step * (if (at == i) 0.3f else 0.38f), center)
+                if (at == i) drawCircle(ink, step * 0.46f, center, style = Stroke(1.75.dp.toPx()))
             }
         }
-        Row(Modifier.padding(top = Space.S.dp)) {
-            Support("$made days of making", Modifier.weight(1f))
-            Support("Today")
+        Row(Modifier.padding(top = Space.S.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (chosen == null) {
+                Support("$made days of making", Modifier.weight(1f))
+                Support("Today")
+            } else {
+                Text(chosen.date, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                if (chosen.work.isEmpty()) Support("A day off")
+            }
         }
+        for (one in chosen?.work.orEmpty()) Row(
+            Modifier.fillMaxWidth().tappable("See how it does") { onApp(one.app) }.heightIn(min = 48.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+        ) { Text(one.words, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
