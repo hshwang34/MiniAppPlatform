@@ -448,7 +448,7 @@ private const val SETTLED_MILLIS = 150L
 
 /** The local day, which changes at midnight and is read again whenever the screen comes back. */
 @Composable
-private fun today(): String {
+internal fun today(): String {
     var day by remember { mutableStateOf(LocalDate.now().toString()) }
     LifecycleResumeEffect(Unit) {
         day = LocalDate.now().toString()
@@ -564,7 +564,7 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
 internal fun lastChange(app: InstalledApp, history: List<ReceiptSummary>): Long =
     (history.flatMap { listOfNotNull(it.savedAt, it.undoneAt) } + app.installedAt).max()
 
-private fun saved(items: Int) = when (items) {
+internal fun saved(items: Int) = when (items) {
     0 -> "Nothing saved yet"
     1 -> "1 saved item"
     else -> "$items saved items"

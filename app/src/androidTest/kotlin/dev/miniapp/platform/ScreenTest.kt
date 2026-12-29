@@ -126,11 +126,36 @@ class ScreenTest {
         fixtures.close()
     }
 
+    /** You shows the person's own apps and name, and claims nobody else is there. */
+    @Test
+    fun youIsAProfileWithTheAppsThePersonMade() = runBlocking<Unit> {
+        context.getSharedPreferences("you", Context.MODE_PRIVATE).edit().clear().commit()
+        launch()
+        click("You")
+        waitFor("No apps made yet")
+        waitFor("Make your first app")
+        install("quick-log")
+        waitFor("1 app, only on this phone")
+        waitFor("Make another")
+        click("Add your name")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput("  Robin ")
+        click("Save")
+        waitFor("Robin")
+        scenario!!.close()
+        launch()
+        click("You")
+        waitFor("Robin")
+        click("Quick Log")
+        waitForPage("Save")
+    }
+
     /** Opens every license text that the app carries, also those with 2 MB. */
     @Test
     fun everyLicenseCanBeRead() {
         launch()
         click("You")
+        click("Settings")
         waitFor("Licenses")
         compose.onNode(hasText("Licenses") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         val titles = Licenses.of(context.assets).all.map { it.title }
@@ -1122,9 +1147,10 @@ class ScreenTest {
     private fun waitForButton(description: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1 }
 
-    /** It is far down on You, and the bar floats over the end of that screen. */
+    /** It is far down in Settings. */
     private fun openCommand() {
         click("You")
+        click("Settings")
         waitFor("Command")
         compose.onNode(hasText("Command") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }

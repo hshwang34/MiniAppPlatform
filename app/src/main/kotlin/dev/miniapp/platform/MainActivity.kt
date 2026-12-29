@@ -21,7 +21,7 @@ import dev.miniapp.platform.ui.AccessRoute
 import dev.miniapp.platform.ui.ActivityRoute
 import dev.miniapp.platform.ui.AppRoute
 import dev.miniapp.platform.ui.PlatformUi
-import dev.miniapp.platform.ui.YouRoute
+import dev.miniapp.platform.ui.SettingsRoute
 import dev.miniapp.platform.ui.routeOf
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         if (Shortcuts.asksForActivity(intent)) ActivityRoute
         // From Android's settings for a notification. Any app can send this too. It only opens the access screen.
         else if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)) {
-            AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: YouRoute
+            AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: SettingsRoute
         }
         // Any app can ask for this too. It only opens one of the platform's own places.
         else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE)).also {

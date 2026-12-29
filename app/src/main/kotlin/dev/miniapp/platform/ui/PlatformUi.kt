@@ -82,6 +82,7 @@ import dev.miniapp.screens.LicensesScreen
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
+import dev.miniapp.screens.SETTINGS
 import dev.miniapp.screens.barHeight
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
@@ -97,17 +98,19 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlaygroundRoute
 @Serializable data class TryRoute(val packageId: String)
 @Serializable data object YouRoute
+@Serializable data object SettingsRoute
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
 @Serializable data object LicensesRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
-/** What the online part may ask for: one of the platform's main places. */
+/** What the online part may ask for: one of the platform's main places, or Settings. */
 internal fun routeOf(place: String?): Any? = when (place) {
     Place.HOME.name -> LibraryRoute
     Place.DISCOVER.name -> PlaygroundRoute
     Place.YOU.name -> YouRoute
+    SETTINGS -> SettingsRoute
     else -> null
 }
 
@@ -244,7 +247,11 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     composable<YouRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
                         Coming(Place.YOU) { coming = it }
-                        YouPlace(navigation, add)
+                        YouPlace(navigation, onMake = { make(null) })
+                    }
+                    composable<SettingsRoute> {
+                        if (it.id == direct) Asked(shown) { direct = null }
+                        SettingsPlace(navigation, add)
                     }
                     composable<CommandRoute> { CommandScreen(navigation) }
                     composable<ActivityRoute> {

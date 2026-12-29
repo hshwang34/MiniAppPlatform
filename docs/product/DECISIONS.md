@@ -1320,3 +1320,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - A bar with a wide Make an app button and the places as words below: Closest to the Board drawing, but the tallest
 
 **Why:** The owner chose both from drawings. Ideas stand on the same grid as the apps, as blue drawings. What You shows is still open.
+
+## D-106: You is a maker's profile, and settings stand behind an icon
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** You showed a count of changes and a long list of what the assistant may do. The owner wanted a page for people who make apps, like a GitHub profile with stars, downloads and followers.
+
+- **A profile: the name, the numbers and then your apps on the grid of Home** (chosen): The cleanest, and closest to Home. Nothing shows what changed since yesterday
+- One large number with its last two weeks, then who starred, remixed or followed: A reason to come back every day, but flat until people use the apps
+- The profile with a dot for each day an app was made or changed: Alive before anyone else is there, but more on the page
+
+**Why:** The owner chose the profile from three drawings. Decided by the lead while building it: there are no accounts and nobody can share an app yet, so the page has no numbers and says that the apps are only on this phone. The numbers get their place under the name once sharing exists, which needs a new decision about D-064. Your apps are those that don't come from the Playground. The name is kept only on the phone. The assistant, its access and the licenses moved to Settings, and the weekly count is gone, because Activity on Home has every change.

@@ -1,16 +1,14 @@
 package dev.miniapp.platform.ui
 
 import dev.miniapp.core.Actor
+import dev.miniapp.core.BoardApp
 import dev.miniapp.core.AssistantAccess
-import dev.miniapp.core.ChangeKind
-import dev.miniapp.core.ChangeLabel
-import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.screens.weekByWhom
-import dev.miniapp.screens.weekInWords
-import java.time.LocalDate
-import java.time.ZoneId
+import dev.miniapp.core.TileSize
+import dev.miniapp.screens.SETTINGS
+import dev.miniapp.screens.initialOf
+import dev.miniapp.screens.madeInWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -19,41 +17,22 @@ import org.junit.Test
 
 /** What Home and You say comes only from what is saved. */
 class RealNumbersTest {
-    private val zone = ZoneId.of("Europe/Berlin")
-    private val today = LocalDate.of(2026, 12, 23)
-
-    private fun saved(day: LocalDate, by: Actor = Actor.TOUCH, changes: Int = 1, undone: Boolean = false) = ReceiptSummary(
-        "c", "a", "App", by, null, List(changes) { ChangeLabel(ChangeKind.CREATE, "Entry") },
-        day.atTime(0, 5).atZone(zone).toInstant().toEpochMilli(), if (undone) 1 else null,
-    )
-
+    /** A profile never claims an app from the Playground, and never counts anyone but the person. */
     @Test
-    fun aWeekCountsWhatWasSavedAndNotUndone() {
-        val history = listOf(
-            saved(today), saved(today, changes = 2), saved(today, undone = true), saved(today.minusDays(6)), saved(today.minusDays(7)),
-            saved(today.minusDays(1), Actor.ASSISTANT),
-        )
-        assertEquals(Week(byYou = 4, byAssistant = 1, orMore = false), week(history, today, zone))
-        assertEquals(Week(0, 0, false), week(emptyList(), today, zone))
-        assertEquals(Week(0, 0, false), week(listOf(saved(today.minusDays(9))), today, zone))
+    fun yourAppsAreTheOnesYouMade() {
+        fun app(id: String) = BoardApp(InstalledApp(id, "test.$id", id, "1", 1, "r", "s", "{}", installedAt = 1), TileSize.WIDE, savedItems = 0)
+        val board = listOf(app("mine"), app("ready"), app("remix"))
+        assertEquals(listOf("mine", "remix"), board.madeHere(setOf("test.ready", "test.other")).map { it.app.appId })
+        assertEquals("No apps made yet", madeInWords(0))
+        assertEquals("1 app, only on this phone", madeInWords(1))
+        assertEquals("3 apps, only on this phone", madeInWords(3))
     }
 
     @Test
-    fun aFullHistorySaysThatItMayMissSome() {
-        assertTrue(week(List(Gateway.MAX_HISTORY) { saved(today) }, today, zone).orMore)
-        assertFalse("its oldest change is from before this week", week(List(Gateway.MAX_HISTORY) { saved(today.minusDays(it.toLong())) }, today, zone).orMore)
-    }
-
-    @Test
-    fun theWeekIsOneSentence() {
-        assertEquals("A quiet week", weekInWords(0, 0))
-        assertEquals("Nothing was saved in your apps.", weekByWhom(0, 0))
-        assertEquals("*1 change* this week", weekInWords(1, 0))
-        assertNull("the person alone needs no second line", weekByWhom(1, 0))
-        assertEquals("*24 changes* this week", weekInWords(21, 3))
-        assertEquals("21 by you, 3 by the assistant.", weekByWhom(21, 3))
-        assertEquals("All by the assistant.", weekByWhom(0, 2))
-        assertEquals("*200+ changes* this week", weekInWords(150, 50, orMore = true))
+    fun aNameGivesItsFirstLetter() {
+        assertNull(initialOf("  "))
+        assertEquals("R", initialOf(" robin"))
+        assertEquals("a letter of two characters stays whole", "\uD83C\uDF31", initialOf("\uD83C\uDF31 Fig"))
     }
 
     @Test
@@ -69,6 +48,7 @@ class RealNumbersTest {
         assertEquals(LibraryRoute, routeOf("HOME"))
         assertEquals(PlaygroundRoute, routeOf("DISCOVER"))
         assertEquals(YouRoute, routeOf("YOU"))
+        assertEquals(SettingsRoute, routeOf(SETTINGS))
         for (other in listOf(null, "", "MAKE", "home", "AccessRoute")) assertNull(routeOf(other))
     }
 

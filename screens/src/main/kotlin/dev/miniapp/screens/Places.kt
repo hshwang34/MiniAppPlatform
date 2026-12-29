@@ -76,6 +76,9 @@ import dev.miniapp.design.Support
 /** The four main places. */
 enum class Place(val title: String) { HOME("Home"), DISCOVER("Playground"), MAKE("Make"), YOU("You") }
 
+/** Settings stands behind You. The online part asks for it by this name, as for a place. */
+const val SETTINGS = "SETTINGS"
+
 /** The room the bar takes above the phone's own navigation area. */
 @Composable
 fun barHeight(): Dp = if (LocalDensity.current.fontScale >= LARGE_TEXT) 80.dp else 72.dp
