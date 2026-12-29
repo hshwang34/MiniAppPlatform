@@ -66,7 +66,7 @@ export class PiAgent implements CodingAgent {
         tools: [...fileTools(job.folder, job.mayWrite), ...job.tools].map(piTool),
         ...(earlier ? { messages: earlier } : {}),
       },
-      streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
+      streamFn: this.ai.sender(job.budget, { maxReply: job.maxReply ?? MAX_REPLY, onStatus: (seen) => { status = seen; } }),
       toolExecution: 'sequential', // A check must see every file that was written before it.
       missingToolError: ({ name }) => `There is no tool called ${String(name).slice(0, 40)}. Your tools are: ${toolNames.join(', ')}. Nothing here can run commands or install packages.`,
       // A call from a reply that was cut off can look whole and still hold half a file.

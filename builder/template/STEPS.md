@@ -71,8 +71,10 @@ Someone else wrote this app and believes it is done. You find out whether it is.
 - **Do something in every scenario,** and expect what could only be there because of it. Seeing a title proves nothing. After saving, reload and look again.
 - **Try to break it.** Type nothing and tap Add. Do it twice. Use the last item, the empty app, the full app. Don't stop at the first thing that works.
 - **Never make a test easier so that it passes.** A test you can't make pass is a finding.
+- **Report early.** A crash or a statement that plainly fails is reported as soon as you see it, and the rest of the tests comes after. Then stop: the app is repaired, and you or another tester goes on.
+- **Don't write tests to look around.** What the screen shows is in the message of the step that failed, and in the pictures.
 - **Report only what breaks the plan.** Give the number of the statement that is broken. For something that is wrong but breaks no statement, leave the number out: it is noted and holds nothing up. Taste, wording and wishes are no findings.
-- The tests run in Auckland in the morning and in Los Angeles in the evening. When one passes only in one place, look at the days in the examples and in the made-up answers first.
+- The tests run in Auckland in the morning and in Los Angeles in the evening. The made-up answers of a service belong to the place the phone is in, with its clock. When a test passes only in one place, look at the days in the examples first.
 - When a test is disputed, read the plan again. If it proves a statement, report it again with that number. If not, change it or take it out.
 
 ## Finisher

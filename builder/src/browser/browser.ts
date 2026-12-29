@@ -130,7 +130,7 @@ export class AppBrowser {
     page.on('dialog', (dialog) => { app.note(`The app used ${dialog.type()}(), which shows nothing on the phone.`); void dialog.dismiss().catch(() => {}); });
     page.on('pageerror', (error) => app.note(`Error in the app: ${error.message}`));
     page.on('crash', () => app.note('The page crashed.'));
-    page.on('console', (message) => { if (message.type() === 'error') app.note(`The console shows an error: ${message.text().slice(0, 300)}`); });
+    page.on('console', (message) => { if (message.type() === 'error') app.note(`The console shows an error: ${message.text().split(/\n\s+at /)[0]!.slice(0, 300)}`); });
     await app.load();
     return app;
   }

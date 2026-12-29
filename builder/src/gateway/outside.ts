@@ -338,6 +338,8 @@ export class OutsideGateway {
     // The phone's own position comes rounded to two decimals, as the platform gives it. A service answers with what it has.
     const near = (n: number) => (block.kind === 'phone' ? Number(n.toFixed(2)) : n);
     if (this.position && typeof data.latitude === 'number' && typeof data.longitude === 'number') Object.assign(data, { latitude: near(this.position.latitude), longitude: near(this.position.longitude) });
+    // The made-up answers are about where the phone is, so the sun rises and a night ends by the phone's own clock.
+    if (block.name === 'weather' || block.name === 'health') Object.assign(data, bent(data, (value) => (value.endsWith(MADE_IN) ? value.replace(MADE_IN, offset(this.now, this.zone)) : value)));
     const answer = { data, fetchedAt: this.now };
     if (operation.freshFor !== undefined) this.cache.set(key, answer);
     return { ...answer, stale: false };
@@ -374,6 +376,9 @@ export class OutsideGateway {
   get notifications(): readonly Notification[] { return [...this.scheduled.values()]; }
 }
 
+/** The clock that the made-up answers were written with. */
+const MADE_IN = '+02:00';
+const offset = (at: number, timeZone: string | undefined) => new Intl.DateTimeFormat('en-US', { ...(timeZone ? { timeZone } : {}), timeZoneName: 'longOffset' }).formatToParts(at).find((part) => part.type === 'timeZoneName')!.value.replace(/^GMT/, '') || '+00:00';
 const step = (repeat: string) => (repeat === 'weekly' ? 7 : 1) * DAY;
 const local = (at: number, timeZone: string | undefined) => new Intl.DateTimeFormat('sv-SE', { ...(timeZone ? { timeZone } : {}), dateStyle: 'short', timeStyle: 'short' }).format(at).replace(' ', 'T');
 const bent = (value: Json, by: (text: string) => string): Json => (typeof value === 'string' ? by(value) : Array.isArray(value) ? value.map((v) => bent(v, by)) : isObject(value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, bent(v, by)])) : value);

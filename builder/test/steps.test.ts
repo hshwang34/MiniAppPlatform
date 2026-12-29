@@ -256,6 +256,18 @@ test('a checkpoint is only gone on from for the same request, and never when it 
   await rm(join(steps, 'void'));
 });
 
+test('an app from an earlier try that no longer passes is mended by the builder, and not written anew', async (t) => {
+  const { home } = await twice(t, 'verifier');
+  const strict: Checker = { async check(source, signal, step) {
+    const result = await checker().check(source, signal, step);
+    return text(source, 'src/App.tsx')!.includes('mended') ? result : { passed: false, problems: [{ group: 'rules', message: 'Something new is asked for.' }], ran: ['rules'], shots: [] };
+  } };
+  const { report, agent, order } = await go({ builder: (h) => h.write({ 'src/App.tsx': `${APP['src/App.tsx']} // mended` }) }, { earlier: [join(home, '1/steps')], checker: strict });
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.deepEqual(order, ['builder', 'verifier', 'finisher']);
+  assert.match(agent.jobs[0]!.request, /with these problems:\n\[rules\] Something new is asked for/);
+});
+
 test('an app that is turned away leaves nothing to go on from', async (t) => {
   const home = await tempFolder(t), keepIn = join(home, '1');
   const { report } = await go({ builder: async (h) => { await h.call('decline', { reason: 'That is not something I make.' }); await new Promise(() => {}); } }, { keepIn });
@@ -355,4 +367,18 @@ test('a wish that is only about the widget leaves the app as it is, and no versi
   assert.equal(text(accepted[0], 'src/Widget.tsx'), WIDGET['src/Widget.tsx']);
   const nothing = await go({ builder: async () => {}, verifier: async () => {}, finisher: async () => {} }, change);
   assert.deepEqual([nothing.report.outcome, nothing.accepted.length], ['checks-failed', 0]);
+});
+
+test('tests that were begun when the money ran out are gone on with, together with the repairs made for them', async (t) => {
+  const home = await tempFolder(t);
+  const first = await go({
+    builder: async (h, time) => { await h.write(time ? { ...APP, 'src/App.tsx': `${APP['src/App.tsx']} // repaired` } : breaks('You can add a book')); if (time) await h.call('check_app'); },
+    verifier: async (h) => { await h.write(TESTS); await h.call('report_findings', finding('You can add a book', 1)); },
+  }, { keepIn: join(home, '1') }, (name, time) => (name === 'builder' && time ? { reason: 'error' } : {}));
+  assert.equal(first.report.outcome, 'agent-failed');
+  const second = await go({ verifier: async () => {} }, { earlier: [join(home, '1/steps')] });
+  assert.equal(second.report.outcome, 'ready', second.report.message);
+  assert.deepEqual(second.order, ['verifier', 'finisher']);
+  assert.match(second.agent.jobs[0]!.request, /tests that were begun in a try before/);
+  assert.match(text(second.accepted[0], 'src/App.tsx')!, /repaired/);
 });

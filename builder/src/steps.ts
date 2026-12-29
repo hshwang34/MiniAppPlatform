@@ -152,6 +152,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   const known = new Map<string, Checked>();
   /** The newest files that passed each check. An agent that is cut off in the middle of a last touch loses only that. */
   const good = new Map<Step, Source>();
+  /** Tests that were begun, and the app as it was repaired for them. The next try goes on from here when this one ends first. */
+  let halfway: Source | undefined;
   /** Checks what is on a desk. A result that passed holds for the same files. One that failed is tried again when it counts. */
   const check = async (at: Desk, part: Step, final: boolean, extra: { fresh?: boolean; noWidget?: boolean; by?: AbortSignal } = {}) => {
     const from = Date.now(), by = extra.by ?? signal;
@@ -192,7 +194,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
         checking = true;
         try {
           say(part === 'proof' ? 'Trying the app out' : part === 'all' ? 'Checking the widget' : 'Checking the app');
-          const { result, repeated, told } = await check(at(), part, false);
+          const { result, whole, repeated, told } = await check(at(), part, false);
+          if (part === 'proof' && ran(result)) halfway = whole;
           say(result.passed ? 'All checks passed' : fixing(result.problems));
           if (repeated) return { text: result.passed ? 'Nothing has changed since the last check, which passed. Stop now.' : `Nothing has changed since the last check, so it was not run again. These problems remain:\n${told.map(line).join('\n')}`, isError: !result.passed };
           return { text: result.passed ? passed(result) : told.map(line).join('\n'), images: pictures(result, part), isError: !result.passed };
@@ -216,7 +219,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
     if (left <= 0) return 'share';
     let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error', detail = '';
     for await (const event of options.agent.run({
-      folder: at.folder, instructions: texts[at.role], request, photos, tools, model: options.model, mayWrite: (path) => mine(at.role, path),
+      folder: at.folder, instructions: texts[at.role], request, photos, tools, model: options.model, ...(REPLY[at.role] ? { maxReply: REPLY[at.role]! } : {}), mayWrite: (path) => mine(at.role, path),
       limits: { turns: limits.turns, costUsd: left }, budget, ...(at.session ? { resume: at.session } : {}),
     }, signal)) {
       if (event.type === 'progress') { say(event.text); continue; }
@@ -297,10 +300,13 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   const circles = new Circles(limits.repairs);
   const canRethink = () => rewrites < REWRITES;
 
+  /** What is wrong with an app that an earlier try left. */
+  let mend: Problem[] | undefined;
   /** Step 2. */
   const make = async () => {
     let at = await desk('builder', source), photos = options.photos ?? [];
     let request = `${job()}\n\n${improves ? 'Your folder holds the app as it is now. Change it as the person asks, and keep everything else. If all they ask is about the widget or the listing, change nothing and stop: that comes later.' : 'Write the app: first its logic, then its drawing, then its screen.'} Then call check_app.`;
+    if (mend) request = `${job()}\n\nYour folder holds the app so far, with these problems:\n${mend.map(line).join('\n')}\n\nFix them, and call check_app.`;
     for (let round = 0; ; round++) {
       const ended = await ask(at, request, builderTools(at, 'app'), photos);
       photos = [];
@@ -363,12 +369,14 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       if (problem.group === 'rules') return problem.message.startsWith(TESTS);
       return problem.group === 'scenario' && (name ? !found.has(name) : /^In every scenario|add a scenario/i.test(problem.message));
     };
-    const tests = () => (namesOf(source).length && own(source) !== own(before) ? '' : options.hasEarlier ? '\n\nscenario.json holds the tests of the version before. Keep those that still hold, and add what the change needs.' : '\n\nscenario.json only holds an example. Write it anew.');
+    const begun = !!source.get(TESTS) && !beginning.get(TESTS)?.equals(source.get(TESTS)!);
+    const tests = () => (begun ? '\n\nscenario.json holds tests that were begun in a try before this one. Run them first, and go on from there.' : options.hasEarlier ? '\n\nscenario.json holds the tests of the version before. Keep those that still hold, and add what the change needs.' : '\n\nscenario.json only holds an example. Write it anew.');
     /** After a repair, somebody else tests it, who has read nothing yet. */
     const anew = () => (at.session ? '' : `${job()}\n\nYour folder holds the app and its tests.\n\n`);
     let ended = await ask(at, `${job()}${tests()}\n\nWrite the tests, run them, and report what the app does wrong.`, tools());
     for (let round = 0; ; round++) {
       const { result, whole } = await check(at, 'proof', true);
+      if (ran(result)) halfway = whole;
       interrupted();
       if (result.passed && result.app) {
         const missing = untested(namesOf(whole), statements);
@@ -492,6 +500,13 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       done = STEPS.indexOf(before.state.step);
       say(`Going on after step ${done + 1} of ${STEPS.length}`);
       // The files are kept and not the built app, so it is checked again. That costs no money.
+      if (done === 1) {
+        const at = await desk('builder', source);
+        const { result, told } = await check(at, 'app', true);
+        interrupted();
+        // The builder mends it, and doesn't begin anew. Whoever tests it later could only say what is known already.
+        if (!result.passed) [done, mend] = [0, told];
+      }
       if (done >= 2) {
         const at = await desk('finisher', source), whole = done === 3;
         const { result } = await check(at, whole ? 'all' : 'proof', true);
@@ -529,6 +544,9 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       report.message = ended instanceof Stop ? ended.message : 'Something went wrong while making the app. Nothing was installed.';
       delete report.files;
       if (!(ended instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(ended)], crashed: true });
+      if (home && halfway && step === 'proof' && ['limit', 'checks-failed', 'agent-failed', 'stopped'].includes(report.outcome)) {
+        await keep(home, halfway, { key, step: 'app', technical: technical!, rewrites, notes, spentUsd: report.estimatedCostUsd, ...(options.plan ? {} : { plan: agreed() }) }).catch(() => {});
+      }
       if (opened && ['limit', 'checks-failed', 'agent-failed'].includes(report.outcome) && report.steps!.some((s) => s.step === 'proof') && options.onUnproven) {
         // Nobody sees an app that the safety check hasn't seen, finished or not.
         const refused = await mayGoOn('app', appParts({ request: options.request, ...opened })).then(() => undefined, (problem: unknown) => problem);
@@ -574,6 +592,12 @@ function without(tests: Buffer, names: Set<string>): Buffer {
 
 /** The finisher looks at its widget. The screens were looked at in the steps before. */
 const pictures = ({ shots }: Checked, part: Step) => shots.filter(({ name }) => part !== 'all' || name.startsWith('Widget')).map(({ png }) => png);
+
+/** The longest reply of whoever writes less than a whole app. The most a reply can cost is set aside before each request. */
+const REPLY: Partial<Record<Role, number>> = { planner: 8_000, verifier: 12_000, finisher: 16_000 };
+
+/** The app was opened and its tests were tried, whatever came of them. */
+const ran = (result: Checked) => result.passed || result.ran.includes('scenario');
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 const NO_WIDGET: Problem = { group: 'widget', message: `${WIDGET} is still the one that every app starts with. Write this app's own widget from ${DRAWING}, and its ${LISTING_FILE}.` };

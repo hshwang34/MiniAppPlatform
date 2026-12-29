@@ -47,6 +47,8 @@ const BLANK = 0.004;
 const MAX_TAPS = 8;
 /** How many scenarios are gone through again with every service refused, to see that a copy is only a copy. */
 const MOST_COPY_TRIES = 4;
+/** How many buttons of the first screen are tapped before there are scenarios. */
+const MOST_PRESSES = 6, PRESSED_AT_ONCE = 3;
 
 export type Saved = Record<string, JsonObject[]>;
 
@@ -86,6 +88,14 @@ export function widgetProblems(source: Source, manifest: Manifest): string[] {
   // It may read through one of the app's own files, which this doesn't follow. The drawing reads nothing.
   if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/|Drawing(?:\.tsx)?['"])/.test(widget)) return [];
   return [`${WIDGET} reads nothing that is saved, so it would show the same on every day. In \`load\`, read what the widget needs with \`records\`, and draw this app's one answer from it, as "The widget" says.`];
+}
+
+/** In a new Chrome, scrolling answers with a promise. An effect that hands it back to React crashes when it is cleaned up. */
+export function effectProblems(source: Source): string[] {
+  return [...source].filter(([path]) => /^src\/.*\.tsx?$/.test(path) && !path.startsWith(KIT)).flatMap(([path, content]) => {
+    const found = /use(?:Layout)?Effect\(\s*\(\)\s*=>\s*(?!void\b)[\w$.?!()[\]]*\bscroll(?:To|By|IntoView)?\(/.exec(content.toString());
+    return found ? [`${path} has an effect that returns what scrolling returns, and the app crashes when the effect ends. Put it in braces: useEffect(() => { … }, […]).`] : [];
+  });
 }
 
 export function markupProblems(source: Source, manifest: Manifest): string[] {
@@ -134,7 +144,7 @@ export class AppChecker implements Checker {
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
     // An example of the library is a widget with its data. It has no voice and no scenario to be judged by.
-    const early = [...(earlier || this.options.only ? [] : newAppProblems(app)), ...(this.options.only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...widgetProblems(source, manifest)];
+    const early = [...(earlier || this.options.only ? [] : newAppProblems(app)), ...(this.options.only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...effectProblems(source), ...widgetProblems(source, manifest)];
     if (early.length) return failed(as('rules', early));
 
     if (earlier) {
@@ -167,6 +177,8 @@ export class AppChecker implements Checker {
       trial.copies = copiesIn(app);
       const groups: [Problem['group'], () => Promise<string[]>, (() => boolean)?][] = [
         ['start', () => trial.starts()],
+        // Later, the scenarios do this.
+        ['start', () => trial.presses(), () => step === 'app'],
         ['data', () => trial.data(earlier?.samples)],
         ['tools', () => trial.tools()],
         ['scenario', () => trial.scenarios()],
@@ -179,7 +191,7 @@ export class AppChecker implements Checker {
         if (this.options.only && group !== this.options.only) continue;
         if (applies && !applies()) continue;
         if (step === 'app' && (group === 'scenario' || group === 'access')) continue;
-        ran.push(group);
+        if (ran.at(-1) !== group) ran.push(group);
         let messages: string[];
         try {
           messages = await work();
@@ -302,6 +314,26 @@ class Trial {
     ])).flat();
   }
 
+  /** Each button of the first screen is tapped once, in an app of its own. Nothing is expected of it but that the app goes on. */
+  async presses(): Promise<string[]> {
+    const buttons = ({ page }: AppPage) => page.locator('#root').getByRole('button', { disabled: false });
+    const names = await this.look(this.examples, async (app) => Promise.all((await buttons(app).all()).slice(0, MOST_PRESSES)
+      .map(async (button) => ((await button.getAttribute('aria-label')) ?? (await button.innerText())).replace(/\s+/g, ' ').trim().slice(0, 60)))) ?? [];
+    const found: string[] = [];
+    for (let i = 0; i < names.length; i += PRESSED_AT_ONCE) {
+      found.push(...(await Promise.all(names.slice(i, i + PRESSED_AT_ONCE).map(async (name, at) => {
+        const problems = await this.screen(this.gateway(this.examples, PLACES[0]!), PLACES[0]!, async (app) => {
+          // One that can't be tapped here is for the scenarios to find.
+          await buttons(app).nth(i + at).click({ timeout: 2000 }).catch(() => {});
+          await app.settle();
+          return /Something went wrong\. Close this app/.test(await app.page.locator('#root').innerText({ timeout: 3000 })) ? ['The app crashed.'] : [];
+        });
+        return [...new Set(problems)].map((problem) => `After tapping "${name}" on the first screen: ${problem}`);
+      }))).flat());
+    }
+    return found;
+  }
+
   async data(earlier: Saved | undefined) {
     if (!this.manifest.dataTypes.length) return [];
     return (await Promise.all([
@@ -409,7 +441,10 @@ class Trial {
     for (const [i, scenario] of this.list.entries()) {
       const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1, ...(at === 1 ? { width: 360 } : {}) }, i === 0 && at === 0, at === 0 ? i : undefined)));
       const failed = results.findIndex((found) => found.length), passes = results.findIndex((found) => !found.length);
-      problems.push(...results.flat().map((problem) => (failed >= 0 && passes >= 0 ? `${problem} ${this.onlyThere(scenario, PLACES[failed]!, PLACES[passes]!)}` : problem)));
+      // What goes wrong the same way in both places is said once.
+      const same = (problem: string) => problem.replace(/^(".*?") at [^:]*:\d\d in [^:]*:/, '$1').split(' The screen shows:')[0]!;
+      const once = results.flat().filter((problem, at, all) => all.findIndex((other) => same(other) === same(problem)) === at);
+      problems.push(...once.map((problem) => (failed >= 0 && passes >= 0 ? `${problem} ${this.onlyThere(scenario, PLACES[failed]!, PLACES[passes]!)}` : problem)));
     }
     // The scenarios are the agent's own, and can pass without the app saving or showing anything.
     if (problems.length) return problems;
