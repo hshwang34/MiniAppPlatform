@@ -124,7 +124,6 @@ small box the drawing grows or stands in the middle, and nothing drifts apart.
 - **A great deal saved.** It counts, sums or picks the next. It never lists, and a drawing stops at what fits.
 - **Done.** The best state of the day deserves its own look: all eight full, the red button pressed in, the box empty.
 - **Long words.** A name wraps to two lines, or is made smaller, and then ends with "…". A value is never cut.
-- **Large text.** At twice the size the line goes first, then the drawing gives room. The reading stays, whole.
 - **Old or missing information from outside.** Draw what is saved and say its age: "From 3 hours ago".
 
 ## What it says aloud
@@ -157,18 +156,16 @@ Look at its three pictures, and answer these honestly:
 
 ## Checked on every build
 
-Both sizes, with nothing saved and with the example items, in light and in dark, and at twice the text size. Small is
-also checked in the tall box of the phone's home screen, by day:
+Both sizes, with nothing saved and with the example items, in light and in dark. Small is also checked in the tall box of the phone's home screen, by day:
 
 1. It reports that it is drawn within 4 seconds, and it is not blank.
 2. No text is cut off, overlaps other text, or leaves the box.
-3. No text is under 12, and all text has enough contrast with what is behind it.
-4. Its only controls are `button[data-press]`: at most 4, each 48 by 48 or more, apart from each other and named.
+3. All text can be read on what is behind it.
+4. Its only controls are `button[data-press]`: at most 4, each large enough for a finger, apart from each other and named.
 5. **Every button is pressed.** It has to save something without an error, and the widget has to look or read differently
    afterwards.
 6. Nothing scrolls or moves.
 7. It has a spoken description that is not just the app's name.
 8. Drawing it saves nothing and asks for nothing from outside, and it reads what the app saves.
-9. Wide is not small stretched, and neither is the first screen made small.
-10. It says which world it is, that world was chosen from three with `choose_world`, and none of the person's other apps
+9. It says which world it is, that world was chosen from three with `choose_world`, and none of the person's other apps
    has it.

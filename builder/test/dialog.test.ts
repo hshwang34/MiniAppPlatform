@@ -29,7 +29,7 @@ const check = async (app: string, ...groups: NonNullable<CheckerOptions['groups'
 test('an app that ends a scenario with an open dialog passes, and what is inside the dialog is still checked', async () => {
   assert.equal(await check(withAbout(dialog('<form method="dialog"><Button type="submit">Close</Button></form>'))), '');
   const small = await check(withAbout(dialog('<form method="dialog"><button type="submit" style={{ width: 20, height: 20 }}>x</button></form>')), 'scenario', 'layout');
-  assert.match(small, /\[layout\].*About opens.*20 by 20\. Controls need at least 48 by 48/s);
+  assert.match(small, /\[layout\].*About opens.*20 by 20\. Give controls 48 by 48/s);
 });
 
 test('something that covers a button without being a dialog is still refused', async () => {
