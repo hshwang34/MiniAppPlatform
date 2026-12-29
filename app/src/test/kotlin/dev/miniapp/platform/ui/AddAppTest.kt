@@ -53,8 +53,8 @@ class AddAppTest {
     private var version = 1
     private val mayRead = CountDownLatch(1)
 
-    private fun pack(version: Int, reason: String? = null) = TestPackage(
-        """{"formatVersion":1,"id":"test.notes","name":"Notes","version":"$version","versionCode":$version,
+    private fun pack(version: Int, reason: String? = null, id: String = "test.notes", name: String = "Notes") = TestPackage(
+        """{"formatVersion":1,"id":"$id","name":"$name","version":"$version","versionCode":$version,
             "access":[${reason?.let { """{"capability":"records","reason":"$it"}""" }.orEmpty()}],"dataTypes":[],"tools":[]}""",
     ).build(signer)
 
@@ -134,6 +134,22 @@ class AddAppTest {
         gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
         model.new.waitFor { it == null }
         assertEquals("nothing is left to tell", emptyList<String>(), NewApps(kept).waiting.value)
+    }
+
+    /** Otherwise the same card comes back with another name, as if nothing had been saved. */
+    @Test
+    fun severalNewAppsAreCountedAndClosedTogether() = runBlocking<Unit> {
+        val installer = Installer(store, gateway, reader, clock, newApps)
+        for (name in listOf("Tea", "Bread", "Stones")) installer.install(installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() })
+        val model = model()
+        val first = model.new.waitFor { it != null }!!
+        assertEquals(2, model.more.value)
+        gateway.setAssistantAccess(first.appId, AssistantAccess(read = true))
+        model.new.waitFor { it != null && it.appId != first.appId }
+        assertEquals("allowing one gets on", 1, model.more.value)
+        model.introduced()
+        model.new.waitFor { it == null }
+        assertEquals("closing it is for all it counted", emptyList<String>(), kept.ids)
     }
 
     @Test

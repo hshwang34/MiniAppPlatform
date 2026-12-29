@@ -327,6 +327,7 @@ fun LibraryScreen(
     val inWords = remember { mutableStateMapOf<String, Boolean>() }
     val unknown by add.new.collectAsStateWithLifecycle()
     val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
+    val more by add.more.collectAsStateWithLifecycle()
     // How large each tile's picture is on this screen, and whether the tile is told that it is wide.
     val areas = remember { mutableStateMapOf<String, Pair<Boolean, IntSize>>() }
     val day = today()
@@ -391,7 +392,7 @@ fun LibraryScreen(
         top = {
             // Part of the board, so it is there when the person comes back and never rises over the way home.
             NewAppCard(
-                unknown.takeIf { !arranging }?.let { visibleText(it.name) },
+                unknown.takeIf { !arranging }?.let { visibleText(it.name) + if (more > 0) " and $more more" else "" },
                 updated = unknown?.appId in turnedOff,
                 // It stays until access is given there, or until it is closed.
                 onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
@@ -522,7 +523,7 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWo
 /**
  * Without this, nobody would know that the assistant can use the app, and that it may not yet.
  *
- * @param name null when there is no new app to tell about.
+ * @param name of the app, and how many more there are. Null when there is no new app to tell about.
  * @param updated true for an app that is not new: an update turned the access off that the assistant had.
  */
 @Composable
