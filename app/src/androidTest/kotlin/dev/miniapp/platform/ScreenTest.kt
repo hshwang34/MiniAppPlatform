@@ -126,17 +126,21 @@ class ScreenTest {
         fixtures.close()
     }
 
-    /** You shows the person's own apps and name, and claims nobody else is there. */
+    /** You shows the person's own apps and name, and keeps the name and whom they follow. */
     @Test
     fun youIsAProfileWithTheAppsThePersonMade() = runBlocking<Unit> {
-        context.getSharedPreferences("you", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("you", 0).edit().clear().commit()
         launch()
         click("You")
         waitFor("No apps made yet")
         waitFor("Make your first app")
         install("quick-log")
-        waitFor("1 app, only on this phone")
+        waitFor("Made 1 app")
         waitFor("Make another")
+        // The examples of a test build.
+        waitFor("Ana")
+        click("Follow Ana")
+        waitForButton("Stop following Ana")
         click("Add your name")
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
         compose.onNode(hasSetTextAction()).performTextInput("  Robin ")
@@ -146,8 +150,10 @@ class ScreenTest {
         launch()
         click("You")
         waitFor("Robin")
-        click("Quick Log")
-        waitForPage("Save")
+        compose.onNode(hasText("Quick Log") and hasClickAction() and hasText("“", substring = true).not() and hasText("starred", substring = true).not() and hasText("remixed", substring = true).not()).performScrollTo().performClick()
+        waitFor("Two weeks")
+        click("Open")
+        waitForPage { "Save" in pageText() }
     }
 
     /** Opens every license text that the app carries, also those with 2 MB. */

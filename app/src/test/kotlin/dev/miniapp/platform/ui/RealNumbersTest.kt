@@ -6,8 +6,11 @@ import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.TileSize
+import dev.miniapp.screens.MadeHere
+import dev.miniapp.screens.Person
+import dev.miniapp.screens.ProfileState
 import dev.miniapp.screens.SETTINGS
-import dev.miniapp.screens.initialOf
+import dev.miniapp.screens.followedInWords
 import dev.miniapp.screens.madeInWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,10 +32,25 @@ class RealNumbersTest {
     }
 
     @Test
-    fun aNameGivesItsFirstLetter() {
-        assertNull(initialOf("  "))
-        assertEquals("R", initialOf(" robin"))
-        assertEquals("a letter of two characters stays whole", "\uD83C\uDF31", initialOf("\uD83C\uDF31 Fig"))
+    fun theExamplesAddUpAndAreNeverShared() {
+        val none = ProfileState("Robin", emptyList())
+        assertEquals("nothing to star without an app", none, none.withExamples())
+        val own = ProfileState("Robin", listOf(MadeHere("a", "Jacket"), MadeHere("b", "Mood Year")))
+        val shown = own.withExamples()
+        assertEquals(shown.social!!.stars, shown.apps.sumOf { it.stars!! })
+        assertEquals(shown.social!!.downloads, shown.apps.sumOf { it.downloads!! })
+        assertEquals("the same each time", shown, own.withExamples())
+        assertEquals("Robin makes small apps with MiniApps: Jacket, Mood Year", pageInWords(own))
+        assertEquals("I make small apps with MiniApps: Jacket", pageInWords(ProfileState("", own.apps.take(1))))
+    }
+
+    @Test
+    fun followersAreToldByName() {
+        val known = listOf(Person("Mia", 1), Person("Leo", 2), Person("Kai", 3))
+        assertEquals("No followers yet", followedInWords(emptyList(), 0))
+        assertEquals("Followed by Mia", followedInWords(known.take(1), 1))
+        assertEquals("Followed by Mia and Leo", followedInWords(known.take(2), 2))
+        assertEquals("Followed by Mia, Leo and 212 more", followedInWords(known, 214))
     }
 
     @Test

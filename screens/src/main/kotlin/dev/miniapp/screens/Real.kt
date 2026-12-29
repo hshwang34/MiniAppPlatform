@@ -2,18 +2,6 @@ package dev.miniapp.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.rememberScrollState
@@ -198,7 +186,7 @@ private fun columns(width: Dp): Int = if (LocalDensity.current.fontScale >= LARG
 
 /** In rows, so that they are read in the order they are in. */
 @Composable
-private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+internal fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val columns = columns(maxWidth)
     Column(verticalArrangement = Arrangement.spacedBy(Space.L.dp)) {
         for (row in items.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp)) {
@@ -226,11 +214,11 @@ private fun IdeaCard(idea: Idea, modifier: Modifier, onPick: () -> Unit, art: @C
 }
 
 /** As a small widget on Home. */
-private const val SMALL_PICTURE = 170f / 136f
+internal const val SMALL_PICTURE = 170f / 136f
 
 /** A name and one line, on the background itself, as below a tile on Home. */
 @Composable
-private fun Words(name: String, line: String?, ink: Color, soft: Color) = Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
+internal fun Words(name: String, line: String?, ink: Color, soft: Color) = Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
     Text(name, color = ink, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
     line?.let { Text(it, color = soft, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
@@ -273,104 +261,6 @@ fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onAdd: () -> Unit
 
 /** @param access what the assistant may do with it now, in a word or two, such as "Reads and changes" or "Off". */
 data class MineApp(val id: String, val name: String, val access: String)
-
-/** An app that the person made. */
-data class MadeHere(val id: String, val name: String)
-
-/** @param name what the person calls themselves, or empty. It is only on this phone. */
-data class ProfileState(val name: String, val apps: List<MadeHere>)
-
-class ProfileActions(val settings: () -> Unit, val rename: (String) -> Unit, val open: (String) -> Unit, val make: () -> Unit)
-
-/** The longest name that is kept. */
-const val LONGEST_NAME = 40
-
-/** What stands under the name. It counts only what is on this phone, because nothing can be shared yet. */
-fun madeInWords(apps: Int): String = when (apps) {
-    0 -> "No apps made yet"
-    1 -> "1 app, only on this phone"
-    else -> "$apps apps, only on this phone"
-}
-
-/** The first letter as a person sees it, also when it takes more than one character, or null without a name. */
-fun initialOf(name: String): String? = name.trim().ifEmpty { null }?.let { it.substring(0, it.offsetByCodePoints(0, 1)).uppercase() }
-
-/**
- * You, as someone who makes apps: the name, then the apps on the grid of Home. Downloads, stars and followers get
- * their place under the name once apps can be shared. Until then nothing here pretends that they exist.
- *
- * @param pictureArea told how large each app's picture is, in pixels.
- */
-@Composable
-fun ProfileScreen(
-    state: ProfileState, actions: ProfileActions, top: @Composable () -> Unit = {},
-    pictureArea: (id: String, IntSize) -> Unit = { _, _ -> }, art: @Composable (id: String) -> Unit,
-) {
-    var naming by rememberSaveable { mutableStateOf(false) }
-    Frame(if (isShort()) "" else "You", bar = true, actions = { IconAction(R.drawable.ic_tune, "Settings", actions.settings) }) {
-        val scroll = rememberScrollState()
-        Scrolling(modifier = Modifier.softTop(scroll), state = scroll) {
-            top()
-            Who(state) { naming = true }
-            Grid(state.apps + null) { app, modifier ->
-                if (app == null) MakeCard(state.apps.isEmpty(), modifier, actions.make)
-                else Column(modifier.tappable("Open") { actions.open(app.id) }) {
-                    Picture(Modifier.aspectRatio(SMALL_PICTURE).onSizeChanged { pictureArea(app.id, it) }) { art(app.id) }
-                    val colors = LocalPlatformColors.current
-                    Words(app.name, "Only you", colors.ink, colors.inkSoft)
-                }
-            }
-        }
-    }
-    if (naming) NamePanel(state.name, { naming = false }) { actions.rename(it); naming = false }
-}
-
-@Composable
-private fun Who(state: ProfileState, onName: () -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(bottom = Space.XL.dp).tappable(if (state.name.isEmpty()) "Add your name" else "Change your name", onName),
-    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-) {
-    val colors = LocalPlatformColors.current
-    Box(Modifier.size(64.dp).background(colors.ink, CircleShape).clearAndSetSemantics { }, Alignment.Center) {
-        val initial = initialOf(state.name)
-        if (initial != null) Text(initial, color = MaterialTheme.colorScheme.background, style = MaterialTheme.typography.headlineMedium)
-        else Icon(painterResource(R.drawable.ic_you), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.background)
-    }
-    Column(Modifier.weight(1f)) {
-        Text(state.name.ifEmpty { "Add your name" }, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Support(madeInWords(state.apps.size))
-    }
-}
-
-/** The next place on the grid. Blue, because there is no app in it yet. */
-@Composable
-private fun MakeCard(first: Boolean, modifier: Modifier, onMake: () -> Unit) = Box(
-    modifier.tappable(onClick = onMake).aspectRatio(SMALL_PICTURE).draftFrame(overrun = 5.dp), Alignment.Center,
-) {
-    Text(
-        if (first) "Make your first app" else "Make another", Modifier.padding(Space.M.dp), LocalPlatformColors.current.draftText,
-        style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun NamePanel(name: String, onClose: () -> Unit, onSave: (String) -> Unit) = BottomPanel("Your name", onClose) {
-    var typed by rememberSaveable { mutableStateOf(name) }
-    val field = remember { FocusRequester() }
-    val colors = LocalPlatformColors.current
-    LaunchedEffect(field) { field.requestFocus() }
-    Column(Modifier.imePadding()) {
-        Support("Only on this phone.", Modifier.padding(bottom = Space.M.dp))
-        BasicTextField(
-            typed, { typed = it.take(LONGEST_NAME) },
-            Modifier.fillMaxWidth().background(colors.sheetInset, MaterialTheme.shapes.medium).padding(Space.L.dp).focusRequester(field).semantics { contentDescription = "Your name" },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink), cursorBrush = SolidColor(colors.ink), singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSave(typed) }),
-        )
-        MainButton("Save", { onSave(typed) }, Modifier.padding(top = Space.L.dp))
-    }
-}
 
 /** What a build says and may do that is not about making: the assistant, then the little about MiniApps itself. */
 class SettingsActions(

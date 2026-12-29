@@ -1,6 +1,7 @@
 package dev.miniapp.platform.ui
 
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -42,10 +43,12 @@ import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.AppPicture
+import dev.miniapp.screens.FACE_COUNT
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.LONGEST_NAME
 import dev.miniapp.screens.MadeHere
 import dev.miniapp.screens.MineApp
+import dev.miniapp.screens.MomentumScreen
 import dev.miniapp.screens.ProfileActions
 import dev.miniapp.screens.ProfileScreen
 import dev.miniapp.screens.ProfileState
@@ -101,6 +104,8 @@ class YouViewModel @Inject constructor(
 ) : PlatformViewModel() {
     private val kept = context.getSharedPreferences("you", Context.MODE_PRIVATE)
     val name = MutableStateFlow(kept.getString(NAME, null).orEmpty())
+    val face = MutableStateFlow(kept.getInt(FACE, 0))
+    val following = MutableStateFlow(kept.getStringSet(FOLLOWING, null).orEmpty().toSet())
     /** Null until the first load. */
     val apps = MutableStateFlow<List<BoardApp>?>(null)
     internal val faces = mutableStateMapOf<String, ProfileFace>()
@@ -120,6 +125,17 @@ class YouViewModel @Inject constructor(
     fun rename(to: String) {
         name.value = visibleText(to).trim().take(LONGEST_NAME)
         kept.edit { putString(NAME, name.value) }
+    }
+
+    fun newFace() {
+        // Seven steps on, so that the color, the eyes and the mouth all change in turn.
+        face.value = (face.value + 7) % FACE_COUNT
+        kept.edit { putInt(FACE, face.value) }
+    }
+
+    fun follow(person: String) {
+        following.value = if (person in following.value) following.value - person else following.value + person
+        kept.edit { putStringSet(FOLLOWING, following.value) }
     }
 
     /** Says how large an app's picture is on the screen now, and what else it depends on. */
@@ -161,11 +177,13 @@ class YouViewModel @Inject constructor(
 
     private companion object {
         const val NAME = "name"
+        const val FACE = "face"
+        const val FOLLOWING = "following"
     }
 }
 
 @Composable
-fun YouPlace(navigation: NavController, onMake: () -> Unit, model: YouViewModel = hiltViewModel()) {
+fun YouPlace(navigation: NavController, onMake: () -> Unit, onPanel: (Boolean) -> Unit = {}, model: YouViewModel = hiltViewModel()) {
     val apps by model.apps.collectAsStateWithLifecycle()
     val name by model.name.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -178,21 +196,57 @@ fun YouPlace(navigation: NavController, onMake: () -> Unit, model: YouViewModel 
         val look = sizes[one.app.appId]?.let { ProfileLook(day, dark, textSize, it) }
         LaunchedEffect(look) { if (look != null) model.look(one.app.appId, look) }
     }
+    val face by model.face.collectAsStateWithLifecycle()
+    val following by model.following.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val own = profile(name, made, face, following)
     ProfileScreen(
-        ProfileState(name, made.map { MadeHere(it.app.appId, visibleText(it.app.name)) }),
-        ProfileActions(settings = { navigation.open(SettingsRoute) }, rename = model::rename, open = { navigation.open(AppRoute(it)) }, make = onMake),
+        own.asShown(),
+        ProfileActions(
+            settings = { navigation.open(SettingsRoute) }, rename = model::rename, open = { navigation.open(AppRoute(it)) }, make = onMake,
+            newFace = model::newFace, share = { context.sharePage(pageInWords(own)) }, follow = model::follow,
+            momentum = { navigation.open(MomentumRoute(it)) }, panel = onPanel,
+        ),
         top = { ProblemCard(problem, model::dismissProblem) },
         pictureArea = { id, size -> if (size.width > 0 && size.height > 0) sizes[id] = size },
     ) { id ->
-        when (val face = model.faces[id]) {
+        ProfileArt(model.faces[id])
+    }
+}
+
+@Composable
+private fun ProfileArt(face: ProfileFace?) {
+    when (face) {
             // An old picture never looks current.
             is ProfileFace.Widget -> Box(Modifier.fillMaxSize().alpha(if (face.current) 1f else 0.3f)) { WidgetPicture(face.image) }
             is ProfileFace.Screen -> AppPicture(face.image)
             is ProfileFace.Words -> SavedFace(face.line)
             null -> Unit
         }
-    }
 }
+
+private fun profile(name: String, made: List<BoardApp>, face: Int, following: Set<String>) =
+    ProfileState(name, made.map { MadeHere(it.app.appId, visibleText(it.app.name)) }, face, following = following)
+
+/** Nobody can share an app yet, so a build that people get never shows the examples. */
+private fun ProfileState.asShown() = if (BuildConfig.DEBUG) withExamples() else this
+
+/** @param model the one of You, so the picture is the one that was just tapped. */
+@Composable
+fun MomentumPlace(appId: String, navigation: NavController, model: YouViewModel) {
+    val apps by model.apps.collectAsStateWithLifecycle()
+    val state = profile("", apps ?: return, 0, emptySet()).asShown()
+    val app = state.apps.find { it.id == appId } ?: return
+    MomentumScreen(app, state.social?.news.orEmpty().filter { it.app == appId }, state.social?.reviews.orEmpty().filter { it.app == appId }, navigation::back, { navigation.open(AppRoute(appId)) }) { ProfileArt(model.faces[appId]) }
+}
+
+/** What is shared of the page: only what is true, so never an example. */
+internal fun pageInWords(state: ProfileState): String =
+    (if (state.name.isEmpty()) "I make" else "${state.name} makes") + " small apps with MiniApps: " + state.apps.joinToString(", ") { it.name }
+
+/** The person picks who gets it, or nobody. */
+private fun Context.sharePage(words: String) =
+    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words), null))
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {

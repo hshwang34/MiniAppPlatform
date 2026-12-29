@@ -77,7 +77,7 @@ enum class Reach(val line: String) {
     ONLY_YOU("Only you"), LINK("Anyone with the link"), CHECKING("Being checked"), DISCOVER("In the Playground"),
 }
 
-/** @param week how often something happened on each of the last seven days. */
+/** @param week how often something happened on each of the last days. The last one is today. */
 data class Measure(val title: String, val total: Int, val week: List<Int>, val note: String)
 
 /** @param action what the button says. */

@@ -99,6 +99,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class TryRoute(val packageId: String)
 @Serializable data object YouRoute
 @Serializable data object SettingsRoute
+@Serializable data class MomentumRoute(val appId: String)
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
 @Serializable data object LicensesRoute
@@ -208,6 +209,8 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             opening = false
         }
     }
+    /** A panel is up on You. The bar lies over every screen, so it makes room. */
+    var covered by remember { mutableStateOf(false) }
     fun go(place: Place) {
         when (place) {
             Place.MAKE -> make(null)
@@ -247,7 +250,11 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     composable<YouRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
                         Coming(Place.YOU) { coming = it }
-                        YouPlace(navigation, onMake = { make(null) })
+                        YouPlace(navigation, onMake = { make(null) }, onPanel = { covered = it })
+                    }
+                    composable<MomentumRoute> { entry ->
+                        val you = remember(entry) { navigation.getBackStackEntry<YouRoute>() }
+                        MomentumPlace(entry.toRoute<MomentumRoute>().appId, navigation, hiltViewModel(you))
                     }
                     composable<SettingsRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
@@ -308,7 +315,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         }
         val here = navigation.currentBackStackEntryAsState().value?.destination
         val place = when {
-            here == null || arranging -> null
+            here == null || arranging || covered -> null
             here.hasRoute<LibraryRoute>() -> Place.HOME
             here.hasRoute<PlaygroundRoute>() -> Place.DISCOVER
             here.hasRoute<YouRoute>() -> Place.YOU
