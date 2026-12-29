@@ -138,6 +138,25 @@ class PlaygroundTest {
         assertEquals(0, compose.onAllNodes(hasText(ready.words!!.substringBefore('.'), substring = true)).size())
     }
 
+    /** The box opens from the magnifier. Back closes it and brings everything back, and only then leaves the place. */
+    @Test
+    fun theSearchOpensFromTheMagnifierAndBackClosesIt() {
+        val name = runBlocking { visibleText(aReadyApp().pkg.manifest.name) }
+        launch()
+        click("Playground")
+        waitFor(name)
+        assertEquals("the box is closed at first", 0, compose.onAllNodes(hasSetTextAction()).size())
+        click("Find or describe an app")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput("zzqx")
+        waitFor("Nothing fits yet.")
+        waitFor("Make “zzqx”")
+        assertEquals(0, count(name))
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor(name)
+        assertEquals(0, compose.onAllNodes(hasSetTextAction()).size())
+    }
+
     @Test
     fun anOlderAppIsUpdatedOnlyAfterTheQuestion() = runBlocking<Unit> {
         val ready = aReadyApp()
