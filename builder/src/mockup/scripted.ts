@@ -144,7 +144,7 @@ export class ScriptedDesigner implements Designer {
   get said(): string[] { return this.heard.slice(this.from); }
   get photoNames(): string[] { return this.photos.filter((p) => p.at >= this.from).map((p) => p.name); }
   leave() { this.from = this.heard.length; }
-  get guesses(): string[] { return this.current ? guessed(this.current.app, this.facts) : []; }
+  get guesses(): string[] { return this.current?.app ? guessed(this.current.app, this.facts) : []; }
   get changes(): string[] { return this.built && this.current ? [`It will look like ${this.current.id}.`] : []; }
 
   look(id: string): Version {

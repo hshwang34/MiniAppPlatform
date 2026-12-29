@@ -34,7 +34,7 @@ export function transcript({ log, versions }: Pick<Session, 'log' | 'versions'>)
       ...drafts.map((v) => `  shows ${v.id} "${v.name}"${v.from ? `, made from ${v.from}` : ''}: ${v.description}`),
       e.ideas && `  suggests, to tap: ${e.ideas.join(' | ')}`,
       e.ask && `  asks: ${e.ask.question} [${e.ask.options.map((o) => o.label + (o.detail ? ` (${o.detail})` : '')).join(' | ')}]`,
-      ...(e.ready ? ['  asks whether it can be built. The list:', ...versions.filter((v) => v.id === e.ready!.version).flatMap((v) => [v.app.summary, ...v.app.statements.map((l) => `- ${l.text}`), ...v.app.assumptions.map((l) => `- guess: ${l.text}`)].map((l) => `    ${l}`))] : []),
+      ...(e.ready ? ['  asks whether it can be built. The list:', ...versions.filter((v) => v.id === e.ready!.version).flatMap(({ app }) => (app ? [app.summary, ...app.statements.map((l) => `- ${l.text}`), ...app.assumptions.map((l) => `- guess: ${l.text}`)] : []).map((l) => `    ${l}`))] : []),
     ].filter(Boolean).join('\n');
   }).join('\n');
 }

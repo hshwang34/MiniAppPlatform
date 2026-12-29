@@ -13,7 +13,7 @@ import { shortened } from '../mockup/fit.ts';
 import { LISTING, readListing } from '../listing.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
-import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
+import { ABOUT, makeshift, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
 import { wholeSummary, type Plan } from '../plan.ts';
 import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
@@ -851,7 +851,7 @@ function changesRead(events: StudioEvent[], listed: string[]): string[] {
 
 /** The check before a build. `rest` says in words what its lists have no room for: a person can't agree to what they don't see. */
 function proposal(draft: Draft, guesses: string[], changes: string[]): { body: EventBody; rest: string[] } {
-  const app = plain(draft.app);
+  const app = plain(draft.app ?? makeshift(draft, {}));
   const list = (all: string[], most: number, longest: number, intro: string) => {
     const shown = all.slice(0, most).map((line) => shortened(line, longest));
     return { shown, rest: all.filter((line, i) => shown[i] !== line).map((line) => `${intro} ${line}`) };

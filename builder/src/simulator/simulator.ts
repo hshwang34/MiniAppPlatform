@@ -65,7 +65,7 @@ export interface State {
   /** When the round or build that is running began. */
   drawing?: number;
   building?: number;
-  versions: { id: string; name: string; description: string; from?: string; look: Look; app: App; screens: { id: string; title: string }[] }[];
+  versions: { id: string; name: string; description: string; from?: string; look: Look; app?: App; screens: { id: string; title: string }[] }[];
   /** Still being written. `n` goes up each time more of it can be seen. */
   early: { id: string; name: string; say: string; n: number }[];
   offering?: Offering;

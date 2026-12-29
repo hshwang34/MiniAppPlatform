@@ -25,7 +25,7 @@ const look = (wish: object = WISH) => call('find_similar', wish);
 const same = (id: string) => ({ id, same: 'You rate each day.', different: 'It shows a whole year.' });
 const offer = (...ids: string[]) => call('offer_existing', { say: 'There is already an app like this.', apps: ids.map(same) });
 const DRAWN = { name: 'One', design: 'A quilt.', css: '', description: 'Plain.', screens: [{ id: 'year', title: 'Year', html: '<h1 id="title">My year</h1>' }] };
-const show = () => call('show_mockups', { say: 'Here.', mockups: [DRAWN], app: { summary: 'Moods.', statements: ['One mood a day.', 'It stays.', 'It can change.'], assumptions: [] } });
+const show = () => call('show_mockups', { say: 'Here.', mockups: [DRAWN] });
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const quick: NonNullable<ConstructorParameters<typeof MockupChat>[0]['draw']> = async (screens) => ({
   pictures: screens.map(() => png), sharp: screens.map(() => png), parts: screens.map(() => []), seen: screens.map(() => ''), problems: [], flaws: [],
