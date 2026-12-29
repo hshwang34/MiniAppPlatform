@@ -7,7 +7,7 @@ import type { Json, JsonObject, Manifest } from '../manifest.ts';
 
 const text = z.string().min(1).max(200);
 const index = z.number().int().min(1).optional().describe('Which one, counting from 1, when several match.');
-const step = z.discriminatedUnion('do', [
+export const step = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('tap'), role: z.enum(['button', 'link', 'checkbox', 'radio', 'tab', 'switch', 'gridcell', 'option', 'menuitem']), name: text, index }),
   z.strictObject({ do: z.literal('type'), label: text, text: z.string().max(2000), index }),
   z.strictObject({ do: z.literal('choose'), label: text, option: text, index }),
@@ -27,7 +27,7 @@ const step = z.discriminatedUnion('do', [
 /** What the person and the services do in a scenario. What is left out is allowed and works. */
 const REFUSED = 'refused';
 const blockSettings = Object.fromEntries(CATALOG.map(({ name }) => [name, z.enum([REFUSED, ...CASES]).optional()]));
-const settings = {
+export const settings = {
   /** "ask" lets the platform ask, and a step answers. */
   access: z.enum(['allowed', 'ask', REFUSED]).optional(),
   notifications: z.enum(['on', 'off', 'phone_off']).optional(),
@@ -97,7 +97,7 @@ export const tryProblems = (asked: Try, manifest: Manifest): string[] => [
 const webAddresses = (manifest: Manifest) => manifest.access.flatMap((a) => (a.capability === 'web' ? a.addresses : []));
 const blockSetting = (scenario: Scenario, name: string) => (scenario as unknown as Record<string, string | undefined>)[name];
 
-function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
+export function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
   const wrong = (text: string) => `scenario.json, "${scenario.name}": ${text}`;
   const asked = manifest.access.filter(isOutside), blocks = asked.flatMap((a) => (a.capability === 'block' ? [a.name] : []));
   const addresses = webAddresses(manifest);
