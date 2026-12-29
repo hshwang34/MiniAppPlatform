@@ -123,6 +123,15 @@ describe('checks', { concurrency: 3 }, () => {
     });
   }
 
+  test('a choice that is drawn by its label is tapped where a finger lands, and one that is turned off is not', async () => {
+    const pick = (more = '') => ({
+      ...change('src/App.tsx', '      <Card>', `      <label className="block p-4"><input type="radio" name="how"${more} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />Good night</label>\n      <Card>`),
+      ...change('scenario.json', '"steps": [', '"steps": [{ "do": "tap", "role": "radio", "name": "Good night" }, '),
+    });
+    assert.doesNotMatch((await check(pick())).text, /Good night"\): /);
+    assert.match((await check(pick(' disabled'))).text, /Good night"\): It can't be tapped/);
+  });
+
   // The widget is a page of its own, so each of these apps is otherwise the full app that passes.
   const widget = (...swaps: [from: string, to: string][]) => ({
     [WIDGET]: swaps.reduce((whole, [from, to]) => {

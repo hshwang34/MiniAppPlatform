@@ -46,6 +46,8 @@ export interface StudioOptions {
   builder?: 'one' | 'steps';
   /** Widgets are made from the app's own drawing, and are no world of their own. */
   ownWidget?: boolean;
+  /** A new app begins with a technical plan by the builder. */
+  plansFirst?: boolean;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -101,8 +103,9 @@ export class Studio {
         const before = !!building && this.options.builder !== 'steps' && !!await this.tried({ project, work });
         await this.store.change(project.id, (entry) => {
           if (saved && !building?.paid && saved.spentUsd > 0) spend(entry.work, saved.spentUsd);
-          if (building && saved?.files) keepTry(entry.work, building.run, saved);
-          if (building && (saved?.files || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
+          if (building && saved) keepTry(entry.work, building.run, saved);
+          if (building && (saved?.files || saved?.technical || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
+          if (building && this.options.builder !== 'steps') return askToGoOn(entry, 'The computer stopped before anything was made.', false);
           stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.');
         });
       }
@@ -168,6 +171,7 @@ export class Studio {
         this.hear(entry, body, photos);
         // New words can change the plan, so the agent makes a new one. A picked layout stays.
         delete work.plan;
+        delete work.technical;
         // A choice belonged to the question before. What the unfinished files got wrong is still true.
         if (work.attempt && work.fix?.problems.length) work.fix = { choice: '', problems: work.fix.problems };
         else delete work.fix;
@@ -310,7 +314,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'technical', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -341,6 +345,7 @@ export class Studio {
       // Only the change is dropped. The app that was checked before it still waits.
       emit(entry, { type: 'answered', eventId, choice });
       work.attempt = undefined;
+      delete work.technical;
       delete work.finished;
       work.plan = undefined;
       work.fix = undefined;
@@ -356,7 +361,7 @@ export class Studio {
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
     } else if (picked.id === GO_ON.id || picked.id === START_OVER.id) {
-      if (picked.id === START_OVER.id) for (const key of ['attempt', 'finished', 'fix'] as const) delete work[key];
+      if (picked.id === START_OVER.id) for (const key of ['attempt', 'finished', 'fix', 'technical'] as const) delete work[key];
       work.spentUsd = 0;
       go('building', 'build');
     } else {
@@ -658,6 +663,8 @@ export class Studio {
     const appId = work.appId!;
     const run = this.home(id, work.runs);
     const earlier = await this.tried(started);
+    // What was planned holds for the same request only. When the person chose something else, the builder plans anew.
+    const technical = [undefined, '', AGAIN].includes(work.fix?.choice) ? work.technical : undefined;
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
@@ -681,6 +688,7 @@ export class Studio {
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      plansFirst: !!this.options.plansFirst && !hasBase(started), ...(technical ? { technical } : {}),
       ownWidget: this.options.ownWidget ?? false, worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, ...(earlier ? { finished: work.finished ?? 'part' } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
@@ -708,14 +716,15 @@ export class Studio {
         this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
         // Neither an app that was turned away nor its half-finished files are a place to go on from.
         // The words, the plan and the drawing led here, so the next build must not be asked for them again.
-        for (const key of ['attempt', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
+        for (const key of ['attempt', 'technical', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
         next.said = [];
         return stop(entry, 'declined', report.message);
       }
       if (refused(entry, report.plan)) return;
+      if (report.technical && !inSteps) next.technical = report.technical;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
       // A run that changed nothing leaves the try before it as the place to go on from.
-      if (report.outcome === 'agent-failed' && !inSteps && (saved || earlier)) {
+      if (report.outcome === 'agent-failed' && !inSteps && (saved || report.technical || earlier)) {
         if (saved) keepTry(next, next.runs, saved);
         return askToGoOn(entry, report.message.replace(' Nothing was installed.', ''));
       }
@@ -760,6 +769,7 @@ export class Studio {
     return (entry: Entry) => {
       const { project, work } = entry;
       delete work.attempt;
+      delete work.technical;
       delete work.finished;
       delete work.fix;
       work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}) };
@@ -951,7 +961,9 @@ function spend(work: Work, usd: number) {
 const lastProblems = (report: Report) => report.checks.findLast((c) => !c.crashed)?.problems ?? [];
 
 /** The next build goes on from what this one saved. */
-function keepTry(work: Work, run: number, { done, problems }: Checkpoint) {
+function keepTry(work: Work, run: number, { files, technical, done, problems }: Checkpoint) {
+  if (technical) work.technical = technical;
+  if (!files) return;
   work.attempt = run;
   work.fix = { choice: '', problems };
   delete work.finished;
@@ -959,13 +971,13 @@ function keepTry(work: Work, run: number, { done, problems }: Checkpoint) {
 }
 
 /** A build broke off, and there is a try to go on from. The person says so first, because going on costs money. */
-function askToGoOn(entry: Entry, why: string) {
+function askToGoOn(entry: Entry, why: string, kept = true) {
   const { project } = entry;
   project.step = 'building';
   project.running = false;
   emit(entry, {
-    type: 'question', problem: `${why} What was made so far is kept.`.slice(0, 600), question: 'What should I do?', stillWorks: project.version ? HAS_VERSION : null,
-    choices: [GO_ON, START_OVER],
+    type: 'question', problem: `${why}${kept ? ' What was made so far is kept.' : ''}`.slice(0, 600), question: kept ? 'What should I do?' : 'Shall I try again?', stillWorks: project.version ? HAS_VERSION : null,
+    choices: kept ? [GO_ON, START_OVER] : [{ ...START_OVER, label: AGAIN }],
   });
 }
 
@@ -1074,6 +1086,6 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
     work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
-    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` Its last check said:\n${fix.problems.join('\n')}` : ''}` : '',
+    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` The last check said this, and some of it may be mended already:\n${fix.problems.join('\n')}` : ''}` : '',
   ].filter(Boolean).join('\n\n');
 }

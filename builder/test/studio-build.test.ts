@@ -44,7 +44,7 @@ function talk(responses: FauxResponseStep[]) {
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };
 }
-async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one') {
+async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one', plansFirst = false) {
   let home = await tempFolder(t);
   let store = await Store.open(join(home, 'studio'));
   let versions = new Versions(join(home, 'apps'));
@@ -63,7 +63,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'o
     },
   });
   const start = await template();
-  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', plansFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());
@@ -343,7 +343,7 @@ test('a restart in the middle of a build keeps the talk, and the same draft can 
   await s.ready();
   const { events, project } = await s.restart(async () => { await s.start('build'); await until(() => s.agent.jobs.length === 1); });
   const last = events.at(-1)!;
-  assert.ok(last.type === 'stopped' && last.reason === 'interrupted' && project.draft === 'v1', JSON.stringify(last));
+  assert.ok(last.type === 'question' && last.choices.map((c) => c.label).join() === 'Try again' && project.draft === 'v1', JSON.stringify(last));
   s.act = async (h) => { await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }' }); };
   await s.ready();
   assert.equal((await s.pick('build')).project.step, 'preview');
@@ -408,8 +408,8 @@ const WHOLE = { 'src/App.tsx': 'export function App() { return <p>Whole</p>; }',
 /** What the agent found in its folder when it was asked to build. */
 const found = (h: Hands) => readFile(join(h.job.folder, 'src/App.tsx'), 'utf8');
 const forever = () => new Promise<never>(() => {});
-async function built(t: TestContext) {
-  const s = await studio(t, [show(), propose(), propose(), propose()]);
+async function built(t: TestContext, plansFirst = false) {
+  const s = await studio(t, [show(), propose(), propose(), propose()], 'one', plansFirst);
   await s.say('A mood a day');
   await s.ready();
   return s;
@@ -469,7 +469,32 @@ test('a crash in the middle of a build loses neither the files of the last check
   s.act = async (h) => { was = await found(h); await h.write(WHOLE); };
   assert.equal((await s.pick('go-on')).project.step, 'preview');
   assert.match(was, /Half/);
-  assert.match(s.agent.jobs[1]!.request, /Its last check said:\n\[rules\]/);
+  assert.match(s.agent.jobs[1]!.request, /The last check said this, and some of it may be mended already:\n\[rules\]/);
+});
+
+test('a crash before any file was written keeps the technical plan, and one before that offers another try', async (t) => {
+  const s = await built(t, true);
+  const planned = async (h: Hands) => {
+    const { statements } = s.store.all()[0]!.work.plan!;
+    const reply = await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The month of moods.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    assert.ok(!reply.isError, reply.text);
+  };
+  let begun = false;
+  s.act = async () => { begun = true; await forever(); };
+  const nothing = await s.crash(async () => { await s.start('build'); await until(() => begun); }), first = nothing.events.at(-1)!;
+  assert.ok(first.type === 'question' && /before anything was made\.$/.test(first.problem), JSON.stringify(first));
+  assert.deepEqual(first.choices.map((c) => c.label), ['Try again']);
+  // A reply that costs money ends after the plan, and then the power goes.
+  let done = false;
+  s.act = async (h) => { await planned(h); h.job.budget.reserve(0.1)!(0.1); await h.call('check_app'); done = true; await forever(); };
+  const { events, work } = await s.crash(async () => { await s.pickOnly('start-over'); await until(() => done); }), asked = events.at(-1)!;
+  assert.ok(asked.type === 'question' && /What was made so far is kept/.test(asked.problem), JSON.stringify(asked));
+  assert.equal(work.technical!.drawing, 'The month of moods.');
+  s.act = async (h) => { await h.write(WHOLE); };
+  const ready = await s.pick('go-on');
+  assert.equal(ready.project.step, 'preview');
+  assert.equal(ready.work.technical, undefined, 'it is done, so the next change is not told of it');
+  assert.match(s.agent.jobs.findLast((job) => /The technical plan/.test(job.request))!.request, /The drawing: The month of moods\./);
 });
 
 test('a shutdown in the middle of a build counts its cost once, and it can be gone on with', async (t) => {
@@ -494,7 +519,8 @@ test('a build that the person cancelled is not gone on with, not even after a cr
   await s.ready();
   const { events } = await s.crash(async () => { await s.start('build'); await until(() => was !== ''); });
   assert.doesNotMatch(was, /Half/);
-  assert.equal(events.at(-1)!.type, 'stopped');
+  const last = events.at(-1)!;
+  assert.ok(last.type === 'question' && last.choices.map((c) => c.label).join() === 'Try again', JSON.stringify(last));
 });
 
 test('a crash while the widget is made keeps the finished app, and only the widget is made again', async (t) => {

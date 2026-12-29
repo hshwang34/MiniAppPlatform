@@ -35,9 +35,9 @@ export interface AgentJob {
   maxReply?: number;
   /**
    * The files this agent may write, when it may not write all. Whoever builds reads back only these, so this is here to
-   * tell the agent at once.
+   * tell the agent at once. Words say why not now.
    */
-  mayWrite?: (path: string) => boolean;
+  mayWrite?: (path: string) => boolean | string;
   /** The session of an earlier `finished` event, to continue with its context. */
   resume?: string;
 }

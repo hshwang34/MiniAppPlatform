@@ -195,6 +195,24 @@ test('a dropped reply is asked for again, and a cut off one goes on', async (t) 
   assert.equal(declined.sent.length, 1);
 });
 
+test('a service that is too busy is waited for longer than a reply that broke off, and not for ever', async (t) => {
+  const body = '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+  let busy = 0, asked = 0;
+  t.mock.method(globalThis, 'fetch', async () => (asked++ < busy ? new Response(body, { status: 529, headers: { 'content-type': 'application/json' } }) : new Response(SERVICES['anthropic/claude-opus-5-6'].reply(1), { headers: { 'content-type': 'text/event-stream' } })));
+  const run = async (turnedAway: number) => {
+    busy = turnedAway;
+    asked = 0;
+    const budget = new Budget(5), agent = new PiAgent(new Ai(new Map([['anthropic', 'k']])), [1]);
+    return { ...(await play(agent, await job(t, { model: 'anthropic/claude-opus-5-6', budget }))), budget };
+  };
+  // Each time, the service's own package asks three times.
+  const late = await run(5);
+  assert.equal(late.last.reason, 'done');
+  assert.ok(late.budget.spentUsd < 0.01, 'being turned away costs nothing');
+  assert.equal((await run(99)).last.reason, 'error');
+  assert.equal(asked, 6);
+});
+
 test('a refused key or an empty account ends the run at once', async (t) => {
   const answer = { status: 401, body: '{"type":"error","error":{"type":"authentication_error","message":"no"}}' };
   const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(answer.body, { status: answer.status, headers: { 'content-type': 'application/json' } }));

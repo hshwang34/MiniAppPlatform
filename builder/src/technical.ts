@@ -13,21 +13,34 @@ export const technicalShape = z.strictObject({
     how: said(400).describe('What someone does in the app, and what they then see, that shows it is true.'),
   })).min(1).max(16),
 });
-export type Technical = z.infer<typeof technicalShape>;
+/** The same with the files, for a builder that writes the whole app itself. */
+export const buildShape = technicalShape.extend({
+  files: z.array(z.strictObject({
+    path: said(80).describe('Such as "src/App.tsx".'),
+    holds: said(400).describe('Its parts with their names, and what each does.'),
+  })).min(1).max(20).describe('Every file you will write, in the order you write them. Not the widget.'),
+});
+export type Technical = z.infer<typeof technicalShape> & Partial<Pick<z.infer<typeof buildShape>, 'files'>>;
 
-/** Takes one technical plan, when it covers every statement that the person agreed to. */
-export function technicalTool(plan: () => Plan | undefined, accept: (technical: Technical) => void): HostTool {
+/**
+ * Takes one technical plan, when it covers every statement that the person agreed to. With `builds`, it is for the agent
+ * that then writes the app: the plan names the files. It can be handed in again when `wrongNow` says that the plan there is may be wrong.
+ */
+export function technicalTool(plan: () => Plan | undefined, accept: (technical: Technical) => void, wrongNow?: () => boolean): HostTool {
+  const builds = !!wrongNow, shape = builds ? buildShape : technicalShape;
   let done = false;
   return {
     name: 'submit_technical_plan',
-    description: 'Hands over the technical plan. Call it once, when you have thought everything through.',
-    input: technicalShape,
+    description: builds ? 'Hands in your technical plan. Call it before you write any file. Call it again only when the plan itself turned out wrong, before you change the app.'
+      : 'Hands over the technical plan. Call it once, when you have thought everything through.',
+    input: shape,
     async run(input) {
       const wrong = (text: string) => ({ isError: true, text });
       if (done) return wrong('The technical plan was already accepted. Stop here.');
+      if (wrongNow?.() === false) return wrong('There is a technical plan already, and no check has shown that it is wrong. Go on with the files.');
       const agreed = plan();
       if (agreed?.decision !== 'build') return wrong('Call submit_plan first.');
-      const read = technicalShape.safeParse(input);
+      const read = shape.safeParse(input);
       if (!read.success) return wrong(z.prettifyError(read.error));
       const { statements } = agreed, named = new Set(read.data.proofs.map((proof) => proof.statement));
       const missing = statements.flatMap((text, i) => (named.has(i + 1) ? [] : [`${i + 1}. ${text}`]));
@@ -38,9 +51,9 @@ export function technicalTool(plan: () => Plan | undefined, accept: (technical: 
           unknown.length ? `The agreed plan has ${statements.length} statements, so there is no number ${unknown.join(' or ')}.` : '',
         ].filter(Boolean).join('\n'));
       }
-      done = true;
+      done = !builds;
       accept(read.data);
-      return { text: 'Accepted. Stop here.' };
+      return { text: builds ? 'Accepted. Now write the app as it says.' : 'Accepted. Stop here.' };
     },
   };
 }
@@ -52,9 +65,10 @@ export const agreedText = ({ summary, assumptions, statements }: Plan) => [
   `These must be true:\n${statements.map((text, i) => `${i + 1}. ${text}`).join('\n')}`,
 ].filter(Boolean).join('\n');
 
-export const technicalText = ({ saves, drawing, edges, proofs }: Technical) => [
+export const technicalText = ({ saves, drawing, edges, proofs, files }: Technical) => [
   `The technical plan:\n\nWhat is saved: ${saves}`,
   `The drawing: ${drawing}`,
+  files?.length ? `The files:\n${files.map(({ path, holds }) => `- ${path}: ${holds}`).join('\n')}` : '',
   edges.length ? `Cases to think of:\n${edges.map((edge) => `- ${edge}`).join('\n')}` : '',
   `How each statement can be seen to be true:\n${proofs.map(({ statement, how }) => `${statement}. ${how}`).join('\n')}`,
 ].filter(Boolean).join('\n\n');

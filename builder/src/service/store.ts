@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Uses } from '../catalog.ts';
 import type { LayoutSketch } from '../design.ts';
 import type { Plan } from '../plan.ts';
+import type { Technical } from '../technical.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */
@@ -35,6 +36,8 @@ export interface Work {
   /** The app's ID, from the first build on. */
   appId?: string;
   runs: number;
+  /** The builder's technical plan of a build that was not finished. It holds until the person asks for something else. */
+  technical?: Technical;
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
   /**

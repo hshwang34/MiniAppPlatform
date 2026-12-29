@@ -54,6 +54,9 @@ export async function withOwnWidget(all: string): Promise<string> {
   return all.replace(/^## The widget\n[\s\S]*?(?=^## |$(?![\s\S]))/m, (part) => `## The widget\n\n${rules}\n\n${ownWidget(part.replace(/^.*\n+/, ''))}\n\n`);
 }
 
+/** What an agent reads that writes a technical plan before it writes an app. */
+export const planningRules = async () => `## Your technical plan\n\n${(await jobs()).find((part) => part.title === 'Planning before writing')!.text}`;
+
 /** What an agent reads: its job, then what it needs of `all`, the instructions for making a whole app. */
 export async function jobInstructions(role: Role, all: string, kit: Source): Promise<string> {
   const steps = await jobs();

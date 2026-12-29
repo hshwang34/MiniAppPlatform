@@ -53,6 +53,7 @@ What it can use is listed under "What an app can use" and nowhere else. If somet
 - Declare dates. A day is text with `"format": "date"`, such as `2026-07-15`. A moment is text with `"format": "date-time"`, made with `new Date().toISOString()`. The platform checks them and lets the assistant search by them.
 - Make a day `format(new Date(), 'yyyy-MM-dd')`. Never use `toISOString` for a day, because it can give tomorrow or yesterday.
 - The assistant or an undo can change saved items while the app is open. Load them again when that happens: `useEffect(() => onRecordsChanged(() => void load()), [])`.
+- An effect returns nothing or a function that cleans up. So put anything else in braces, such as scrolling: `useEffect(() => { ref.current?.scrollIntoView(); }, [])`.
 - The assistant can save anything your data type allows, without running your code. So the screen must cope with an item that has only its required fields, and with two items for the same day unless the data type rules that out.
 - If there can be only one item for each day, book or other value, say so in the data type: `"unique": ["day"]`, beside `"schema"`. The platform then refuses a second one from the screen, a tool, the assistant and undo. Up to three fields can be named, and they count together. Each must be a required text field and not a date-time. Text must match exactly, so this suits days, choices and names picked from a list.
 - With `unique`, look for the existing item first and `update` it instead of creating another. A save can still be refused with the reason `ITEM_EXISTS` when the assistant was faster: load again and show what is there.
@@ -146,7 +147,7 @@ Start from the controls in `src/kit/ui.tsx` and the default look. Then make the 
 These rules are checked and cannot be turned off:
 
 - Text has a contrast of at least 4.5 to 1, and large text and field edges 3 to 1.
-- Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month.
+- Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month. The design's `ol.month` only draws its days, with gaps between them. Where days are tapped, give it `gap: 0` and `margin-inline: -6px`, let each button fill its whole day, and give the day no border, which would take from the button.
 - It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
 - The phone's Back button closes the app, unless the app has told the phone that an inner screen is open. So every screen, sheet or dialog that covers the first screen is opened with `useBack` from `src/kit/back`: `useBack(open, () => setOpen(false))`, called once for each, beside the state that opens it. Back then closes the newest one, and your own close button keeps working. The phone counts at most 8 screens deep. Tabs and filters on one screen need none. Where a scenario ends on an inner screen, the checks press Back themselves.
@@ -262,7 +263,13 @@ export function Widget({ data, size, now }: WidgetProps<typeof load>) {
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`: `button`, `gridcell`, `listitem`, `row`, `checkbox` or `radio`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. `expectText` looks for words that stand together in one element. It can't read what is typed in a field: to test a saved text, look for it where the app shows it.
+```json
+{ "scenarios": [{ "name": "You can add a plant and it stays", "data": "empty", "steps": [
+  { "do": "tap", "role": "button", "name": "Add" }, { "do": "type", "label": "Name", "text": "Fern" }, { "do": "tap", "role": "button", "name": "Save" },
+  { "do": "reload" }, { "do": "expectText", "text": "Fern" }] }] }
+```
+
+Every step names what it does under `do`: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`: `button`, `gridcell`, `listitem`, `row`, `checkbox` or `radio`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. `expectText` looks for words that stand together in one element. It can't read what is typed in a field: to test a saved text, look for it where the app shows it.
 
 For an app that uses a block{{#own}}, an address{{/own}} or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
 

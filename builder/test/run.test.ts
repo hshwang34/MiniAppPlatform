@@ -5,6 +5,7 @@ import { readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
+import type { CodingAgent } from '../src/agent/types.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { explain, failedPart, fixing, tried } from '../src/explain.ts';
 import { readCheckpoint } from '../src/checkpoint.ts';
@@ -452,6 +453,56 @@ test('a build that broke off is saved with its problems and its cost, and one th
   assert.equal(await readCheckpoint(keepIn), undefined, 'a damaged one counts as none');
   const none = await go([{ reason: 'error', async act() {} }], { plan: AGREED, keepIn: join(await tempFolder(t), 'kept') });
   assert.equal(none.report.saved, undefined);
+});
+
+const PLANNED = {
+  saves: 'One item for each day.', drawing: 'The list.', files: [{ path: 'src/App.tsx', holds: 'The list.' }], edges: [],
+  proofs: [1, 2, 3].map((statement) => ({ statement, how: 'Add one and see it.' })),
+};
+
+test('a new app begins with a technical plan: nothing is written or checked before it, and it is saved with the files', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept'), told: unknown[] = [];
+  const { report, agent } = await go([{ costUsd: 0.1, reason: 'error', async act(h) {
+    told.push(h.job.mayWrite!('src/App.tsx'), (await h.call('check_app')).text, (await h.call('submit_technical_plan', { ...PLANNED, proofs: PLANNED.proofs.slice(1) })).text);
+    told.push((await h.call('submit_technical_plan', PLANNED)).text, h.job.mayWrite!('src/App.tsx'));
+    told.push((await h.call('submit_technical_plan', PLANNED)).text);
+    await h.write({ 'src/App.tsx': 'half' });
+    await h.call('check_app');
+    await h.call('submit_technical_plan', { ...PLANNED, drawing: 'A better list.' }); // The check failed, so the plan may be wrong.
+  } }], { plan: AGREED, keepIn, plansFirst: true });
+  assert.match(String(told[0]), /^Hand in your technical plan/);
+  assert.match(String(told[1]), /^Hand in your technical plan/);
+  assert.match(String(told[2]), /Nothing under "proofs" shows these statements:\n1\. a/);
+  assert.match(String(told[3]), /Now write the app/);
+  assert.equal(told[4], true);
+  assert.match(String(told[5]), /no check has shown that it is wrong/);
+  assert.match(agent.jobs[0]!.instructions, /## Your technical plan/);
+  assert.equal(report.rewrites, 1);
+  const saved = (await readCheckpoint(keepIn))!;
+  assert.equal(saved.technical!.drawing, 'A better list.');
+
+  // The next try keeps to it and needs no new one.
+  const next = await go([{ act: async (h) => { assert.equal(h.job.mayWrite!('src/App.tsx'), true); await h.write({ 'src/App.tsx': 'good' }); } }], { plan: AGREED, plansFirst: true, technical: saved.technical!, start: saved.files!, finished: 'part' });
+  assert.equal(next.report.outcome, 'ready');
+  assert.match(next.agent.jobs[0]!.request, /The drawing: A better list\./);
+});
+
+test('a change to an app the person has needs no technical plan', async () => {
+  const { agent } = await go([{ act: (h) => h.write({ 'src/App.tsx': 'good' }) }], { plan: AGREED, plansFirst: true, hasEarlier: true });
+  assert.ok(!agent.jobs[0]!.tools.some((tool) => tool.name === 'submit_technical_plan') && !agent.jobs[0]!.mayWrite);
+});
+
+test('files are saved while they are written, long before the first check', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept');
+  const agent: CodingAgent = { name: 'slow', async *run(job) {
+    await writeFile(join(job.folder, 'src/App.tsx'), 'good, not checked');
+    job.budget.reserve(0.2)!(0.2);
+    yield { type: 'progress', text: 'Working on the screen' };
+    const saved = (await readCheckpoint(keepIn))!; // As a crash at this moment would leave it.
+    assert.deepEqual([saved.files!.get('src/App.tsx')!.toString(), saved.done, saved.problems, saved.spentUsd], ['good, not checked', undefined, [], 0.2]);
+    yield { type: 'finished', reason: 'done', session: 's', costUsd: 0.2 };
+  } };
+  assert.equal((await go([], { plan: AGREED, keepIn, agent })).report.outcome, 'ready');
 });
 
 test('an app that was saved as right gets only its widget made, after it is checked again', async (t) => {
