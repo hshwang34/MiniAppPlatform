@@ -9,6 +9,7 @@ import { firstScreens, type Checker } from '../checks.ts';
 import { Ledger } from '../evaluate/ledger.ts';
 import { LISTING, readListing as readBuilt } from '../listing.ts';
 import type { Manifest } from '../manifest.ts';
+import { runSteps } from '../steps.ts';
 import { runBuilder, type Outcome } from '../run.ts';
 import { collect, writeSource, type Source } from '../source.ts';
 import { finishTrace, type Summary } from '../trace/read.ts';
@@ -45,6 +46,8 @@ export interface Result {
 
 export interface Run {
   label: string; at: string; agent: string; model: string;
+  /** `steps` is the builder of brief 017. Runs from before it have none, and used one agent for everything. */
+  builder?: 'steps';
   /** The code that was measured, so that nobody has to remember. */
   code: string;
   limitUsd: number; mostUsd: number; briefs: string[]; rounds: number;
@@ -144,7 +147,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       const agreed = given.design ? { css: given.design, ...(given.html ? { html: given.html } : {}) } : undefined;
       const trace = await startTrace(folder, name, { kind: 'benchmark', models: { builder: run.model }, instructions: { builder: instructions }, limitUsd: run.mostUsd }, say);
       let purpose = 'first version';
-      const report = await runBuilder({
+      const report = await (run.builder === 'steps' ? runSteps : runBuilder)({
         request: given.request, plan: given.plan, agent: agent((call) => calls.push(call), (ai) => trace.watch(ai, () => purpose)), model: run.model, instructions,
         start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before,
         checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),

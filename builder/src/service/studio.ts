@@ -5,6 +5,7 @@ import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
 import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
+import { runSteps } from '../steps.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
@@ -40,6 +41,8 @@ export interface StudioOptions {
   designers?: Designers;
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
+  /** `steps` builds in four steps with a separate verifier (brief 017). Without it, one agent makes the whole app. */
+  builder?: 'one' | 'steps';
   /** Tests only. */
   checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -93,7 +96,7 @@ export class Studio {
     const now = most === undefined ? 'This app has no limit any more' : `The limit is now ${usd(most)} for this app`;
     for (const { project, work, events } of this.store.all()) {
       const last = events.findLast((e) => e.type !== 'progress');
-      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= (work.next === 'build' ? leastForBuild(most) : SMALLEST_USD)) continue;
       await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
     }
   }
@@ -371,7 +374,7 @@ export class Studio {
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       // A build keeps money back for its checks. With less than that left it could only start and stop.
-      const least = SMALLEST_USD + (next === 'build' ? LIMITS.reviewUsd : 0);
+      const least = next === 'build' ? leastForBuild(most) : SMALLEST_USD;
       if (most !== undefined && next !== 'sign' && most - totalUsd <= least) {
         await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
@@ -626,16 +629,26 @@ export class Studio {
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
+    let unproven: Shot[] | undefined;
     // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
     // draft's screens no longer say what the app must show, but its file stays.
     const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
     const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
-    const report = await runBuilder({
-      request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
+    const inSteps = this.options.builder === 'steps';
+    // In steps, a try that was cut off is gone on with from its last checkpoint, and not from the files it left behind.
+    const goesOn = inSteps && [undefined, '', AGAIN].includes(work.fix?.choice);
+    const { attempt: _, fix: __, ...fresh } = work;
+    const report = await (inSteps ? runSteps : runBuilder)({
+      ...(inSteps ? {
+        earlier: Array.from({ length: Math.min(work.runs - 1, MOST_TRIES) }, (_, i) => join(this.store.home(id), 'runs', String(work.runs - 1 - i), 'steps')),
+        sameAs: [work.said, work.left ?? [], work.agreed ?? '', goesOn ? '' : work.fix?.choice, project.version, work.held?.run ?? null],
+        onUnproven: (shots: Shot[]) => { unproven = shots; },
+      } : {}),
+      request: requestText(goesOn ? fresh : work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
@@ -647,6 +660,9 @@ export class Studio {
     });
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
+    // An app that opens but wasn't proven can be looked at. It is no preview: nothing here can be approved or installed.
+    const looks = unproven && await Promise.all(Object.values(firstScreens(unproven)).map((png) => this.picture(png, 'The app so far. Not tested yet.')));
+    if (looks?.length) await this.change(id, (entry) => emit(entry, { type: 'said', from: 'agent', text: 'This is how far it is. It opens, but it hasn’t passed its tests, so it can’t be installed yet.', photos: looks }));
     if (report.outcome === 'declined' && this.flow === 'design') {
       const session = await this.session(id);
       session.leave();
@@ -671,7 +687,11 @@ export class Studio {
         delete next.finished;
         if (report.outcome === 'unchecked' && report.checks.at(-1)!.passed) next.finished = 'same';
       }
-      if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
+      if (report.outcome !== 'checks-failed' || !report.decision) {
+        // Another try with this little left would only start and stop, so none is offered.
+        const over = report.outcome === 'limit' && this.left(next) <= leastForBuild(this.options.mostUsd);
+        return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', over ? `${report.message} Too little is left of the limit of ${usd(this.options.mostUsd!)} for this app to try again. The limit is set where the builder is started on your computer, with --most.` : report.message, over);
+      }
       const { problem, question, stillWorks, fixes } = report.decision;
       // Trying the same thing again has just failed the same way, so it is not offered a third time.
       const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
@@ -876,7 +896,11 @@ const firstWords = (text: string) => {
 };
 
 /** Less than this is not worth starting anything with. */
+/** How many earlier tries are looked through for a checkpoint. */
+const MOST_TRIES = 10;
 const SMALLEST_USD = 0.05;
+/** What a build needs to do something useful, beside what is kept back for its checks. Under a small limit it is a part of that. */
+const leastForBuild = (most = Infinity) => LIMITS.reviewUsd + Math.min(0.5, most * 0.2);
 
 function spend(work: Work, usd: number) {
   work.spentUsd += usd;

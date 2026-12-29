@@ -58,12 +58,12 @@ export class PiAgent implements CodingAgent {
     const repeats = { call: '', times: 0 };
     let cuts = 0;
     let empty = 0;
-    const toolNames = [...fileTools(job.folder), ...job.tools].map((t) => t.name);
+    const toolNames = [...fileTools(job.folder, job.mayWrite), ...job.tools].map((t) => t.name);
     const agent = new Agent({
       initialState: {
         systemPrompt: `${job.instructions}\n\nName your files from the app's folder, such as src/App.tsx.`,
         model: this.ai.model(job.model), thinkingLevel: 'medium',
-        tools: [...fileTools(job.folder), ...job.tools].map(piTool),
+        tools: [...fileTools(job.folder, job.mayWrite), ...job.tools].map(piTool),
         ...(earlier ? { messages: earlier } : {}),
       },
       streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
