@@ -10,7 +10,7 @@ import { explain, failedPart, fixing, tried } from '../src/explain.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
-import { tempFolder, template, withFiles } from './helpers.ts';
+import { tempFolder, template, withFiles, ownWidget } from './helpers.ts';
 
 after(closeSandbox);
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: ['One list'], statements: ['a', 'b', 'c'] };
@@ -338,6 +338,38 @@ test('the app is made first, and then its widget from a picture of it', async ()
   assert.equal(report.withoutWidget, undefined);
   assert.equal(report.estimatedCostUsd, 1.5);
   assert.ok(progress.includes('Making its widget'));
+});
+
+test('a widget of the app itself is made from its drawing, with nothing that the app does not have', async () => {
+  const { checker } = chained();
+  const drawing = { 'src/Drawing.tsx': 'export const Jar = () => <p style={{ color: "#123456" }} />;', 'src/App.tsx': "import { Jar } from './Drawing';\ngood <Jar />" };
+  const widget = (color = '#123456') => ({ [WIDGET]: `import { Jar } from './Drawing';\ngood <Jar color="${color}" />` });
+  const { report, accepted, agent } = await go([{ act: good }, { async act(h) {
+    assert.ok(!h.job.tools.some((tool) => tool.name === 'choose_world'), 'there is no world to choose');
+    await h.write({ [WIDGET]: 'good' });
+    assert.match((await h.call('check_app')).text, /src\/Drawing.tsx is missing/);
+    await h.write({ ...drawing, ...widget('#FF0000') });
+    assert.match((await h.call('check_app')).text, /colors that the app doesn't: #FF0000/);
+    await h.write(widget());
+  } }], { checker, widget: undefined, ownWidget: true });
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(report.withoutWidget, undefined);
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), widget()[WIDGET]);
+  assert.match(agent.jobs[1]!.request, /The drawing people know the app by belongs in src\/Drawing.tsx/);
+  const world = new Map([...await template(), [WIDGET, Buffer.from(GOOD)]]);
+  const change = await go([{ act: good }, { async act(h) { assert.ok(h.job.tools.some((tool) => tool.name === 'choose_world'), 'an app with a world of its own keeps it'); } }], { checker, widget: undefined, ownWidget: true, start: world, hasEarlier: true });
+  assert.equal(change.report.outcome, 'ready', change.report.message);
+});
+
+test('a widget that passed is handed over, although there was no money for a last word about it', async () => {
+  const { checker } = chained();
+  const make = async (h: Hands) => { await ownWidget(h); await h.write({ [WIDGET]: "export const world = 'a red button';\ngood" }); assert.ok(!(await h.call('check_app')).isError); };
+  const { report, accepted } = await go([{ act: good }, { reason: 'cost', costUsd: 0.5, act: make }], { checker, widget: undefined });
+  assert.deepEqual([report.outcome, report.withoutWidget], ['ready', undefined], report.message);
+  assert.ok(accepted[0]!.has(WIDGET));
+  const half = await go([{ act: good }, { reason: 'cost', costUsd: 0.5, async act(h) { await make(h); await h.write({ [WIDGET]: 'half a wid' }); } }], { checker, widget: undefined });
+  assert.equal(half.report.outcome, 'ready');
+  assert.ok(half.report.withoutWidget, 'what was changed after it passed is not trusted');
 });
 
 test('no widget is asked for before the app passes', async () => {

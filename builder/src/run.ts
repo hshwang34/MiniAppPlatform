@@ -8,13 +8,17 @@ import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsidePr
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from './checks.ts';
-import { kitTexts, TEMPLATE } from './kit.ts';
+import { readKit, showKit, TEMPLATE } from './kit.ts';
 import { outsideShape } from './manifest.ts';
 import type { Part } from './ai/ask.ts';
 import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from './safety/guard.ts';
 import { appParts, planParts } from './safety/material.ts';
 import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
+import type { StepName } from './step-saves.ts';
+import type { Technical } from './technical.ts';
+import { DRAWING, withOwnWidget } from './jobs.ts';
+import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
 import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
@@ -58,6 +62,15 @@ export interface Report {
   world?: string;
   /** What the version before could do and this one, by its own account, does away with. */
   replaced?: { scenario: string; because: string }[];
+  /** Only of a build in steps: what each step took. `from` says that it was done in an earlier try and not paid for again. */
+  steps?: { step: StepName; seconds: number; usd: number; from?: 'earlier' }[];
+  /** Only of a build in steps: what the planner worked out, and how often it had to be written anew. */
+  technical?: Technical;
+  rewrites?: number;
+  /** Found by the verifier, and true, but no statement is broken by it. */
+  notes?: string[];
+  /** The build ended before its app was proven, and there is an app that opens. */
+  unproven?: true;
   /** SHA-256 of what the agent wrote and what was built from it. */
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
@@ -94,6 +107,8 @@ export interface RunOptions {
   hasEarlier?: boolean;
   /** False makes the app and stops there. Only tests about something else leave the widget out. */
   widget?: false;
+  /** The widget is made from the app's own drawing, and is no world of its own. An app that already has a widget of the other kind keeps it. */
+  ownWidget?: boolean;
   /** What the widgets of the person's other apps are, so that this one is something else. */
   worlds?: string[];
   limits?: Partial<Limits>;
@@ -105,22 +120,16 @@ export interface RunOptions {
   accept: (app: CheckedApp, report: Report, shots: Shot[]) => Promise<void>;
   /** Where to keep the report and the agent's files. */
   keepIn?: string;
+  /** Only for a build in steps: where earlier tries were kept, newest first. It goes on from the last step they finished. */
+  earlier?: string[];
+  /** Only for a build in steps: what makes an earlier try one for the same app, when the request also says other things. */
+  sameAs?: unknown;
+  /** Only for a build in steps: gets the pictures of an app that works but was not proven when the build ended. */
+  onUnproven?: (shots: Shot[]) => void;
 }
 
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
 const SHOWN = ['host.ts', 'ui.tsx', 'draw.tsx', 'theme.css', 'widget.css'];
-
-/** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
-async function readKit(): Promise<Source> {
-  return new Map([...await kitTexts()].map(([name, bytes]) => [`${KIT}${name}`, bytes]));
-}
-
-const showKit = (kit: Source) => SHOWN.map((name) => {
-  const text = kit.get(KIT + name)!.toString();
-  // The agent copies the style it sees, and comments are refused in its own .css files.
-  const shown = name.endsWith('.css') ? text.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : text;
-  return `### ${KIT}${name}\n\n\`\`\`${name.split('.').at(-1)}\n${shown}\`\`\``;
-}).join('\n\n');
 
 const cantShape = z.strictObject({
   reason: z.string().min(1).max(400).describe('What is not possible, in plain words for the person.'),
@@ -133,7 +142,8 @@ const declineShape = z.strictObject({ reason: z.string().min(1).max(400).describ
 /** Money as people read it. A sum of costs is never an even number of cents. */
 export const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
-class Stop extends Error {
+/** Ends a run with words for the person. */
+export class Stop extends Error {
   readonly outcome: Outcome;
   constructor(outcome: Outcome, message: string) {
     super(message);
@@ -141,11 +151,60 @@ class Stop extends Error {
   }
 }
 
+/** Asks the safety check. What it returns throws unless the work may go on. It isn't tied to the time limit, because an app that is kept at the limit needs its look too. */
+export const safetyGate = ({ guard, onProgress, signal }: Pick<RunOptions, 'guard' | 'onProgress' | 'signal'>, report: Report, paid: (usd: number) => void) => async (stage: Stage, parts: Part[]) => {
+  if (!guard) return;
+  onProgress?.(stage === 'plan' ? 'Checking that it is safe to make' : 'Checking that the finished app is safe');
+  try {
+    const { verdict, costUsd } = await guard.look(stage, parts, signal);
+    paid(costUsd);
+    (report.safety ??= []).push({ stage, ...(verdict.harm ? { harm: verdict.harm } : {}), ...(verdict.danger ? { danger: true } : {}), ...(verdict.refused ? { refused: true } : {}) });
+    const no = refusal(verdict);
+    if (no) throw new Stop('declined', no);
+  } catch (error) {
+    if (!(error instanceof Unchecked)) throw error;
+    paid(error.costUsd);
+    throw new Stop('unchecked', UNCHECKED);
+  }
+};
+
+/**
+ * The only ways to say that a plan which the person agreed to can't be built. `refused` gets what they are asked or
+ * told instead.
+ */
+export const refusalTools = (agreed: () => Plan, uses: Uses, refused: (plan: Plan) => void): HostTool[] => [{
+  name: 'not_possible',
+  description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
+  input: cantShape,
+  async run(input: unknown) {
+    const adds = addsUses(input);
+    if (adds) return { isError: true, text: adds };
+    const cant = cantShape.safeParse(input);
+    if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
+    const instead = { ...cant.data, ...withUses(uses) };
+    const wrong = tellsWell(instead);
+    if (wrong.length) return { isError: true, text: wrong.join('\n') };
+    refused({ decision: 'offer_alternative', assumptions: agreed().assumptions, ...instead });
+    return { text: 'The person will be asked. Stop here.' };
+  },
+}, {
+  name: 'decline',
+  description: 'Call this in place of building when the app would be something under "What is never made", even though the person agreed to the plan. Stop after it.',
+  input: declineShape,
+  async run(input: unknown) {
+    const why = declineShape.safeParse(input);
+    if (!why.success) return { isError: true, text: z.prettifyError(why.error) };
+    refused({ decision: 'decline', summary: agreed().summary, assumptions: [], statements: [], reason: why.data.reason });
+    return { text: 'The person will be told. Stop here.' };
+  },
+}];
+
 export async function runBuilder(options: RunOptions): Promise<Report> {
   const limits = { ...LIMITS, ...options.limits };
   const started = Date.now();
   const kit = await readKit();
-  const instructions = `${options.instructions}\n\n## The supplied files\n\n${showKit(kit)}\n`;
+  const ownWidget = !!options.ownWidget && (options.start.has(DRAWING) || !worldOf(options.start));
+  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
@@ -166,23 +225,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const budget = new Budget(limits.costUsd - limits.reviewUsd);
 
   let safetyUsd = 0;
-  /** Throws unless this may go on. It isn't tied to the time limit, because an app that is kept at the limit needs its look too. */
-  const mayGoOn = async (stage: Stage, parts: Part[]) => {
-    if (!options.guard) return;
-    say(stage === 'plan' ? 'Checking that it is safe to make' : 'Checking that the finished app is safe');
-    const paid = (usd: number) => { safetyUsd += usd; report.estimatedCostUsd += usd; };
-    try {
-      const { verdict, costUsd } = await options.guard.look(stage, parts, options.signal);
-      paid(costUsd);
-      (report.safety ??= []).push({ stage, ...(verdict.harm ? { harm: verdict.harm } : {}), ...(verdict.danger ? { danger: true } : {}), ...(verdict.refused ? { refused: true } : {}) });
-      const no = refusal(verdict);
-      if (no) throw new Stop('declined', no);
-    } catch (error) {
-      if (!(error instanceof Unchecked)) throw error;
-      paid(error.costUsd);
-      throw new Stop('unchecked', UNCHECKED);
-    }
-  };
+  const mayGoOn = safetyGate(options, report, (usd) => { safetyUsd += usd; report.estimatedCostUsd += usd; });
 
   const interrupted = () => {
     if (options.signal?.aborted) throw new Stop('stopped', 'You stopped this run. Nothing was installed.');
@@ -259,6 +302,10 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   /** A new widget is the world that was chosen for it from three. One that is left as it was is not asked, and one that is only brought up to date keeps its own. */
   const unnamed = (source: Source): Problem[] | undefined => {
     if (options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return undefined;
+    if (ownWidget) {
+      const wrong = [...drawingProblems(source), ...widgetOfApp(source, kit)];
+      return wrong.length ? wrong : undefined;
+    }
     const world = worldOf(source), chosen = report.world ?? worldOf(options.start);
     if (!world || !chosen) return [{ group: 'widget', message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';` }];
     return !sameWorld(world, chosen) ? [{ group: 'widget', message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.` }] : undefined;
@@ -274,35 +321,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (options.onPlan) return options.onPlan(plan);
     say(plan.summary);
     for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
-  }, uses)]), ...(options.plan ? [{
-    // With a plan that the person has agreed to, this is the only way to say that it promises too much.
-    name: 'not_possible',
-    description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
-    input: cantShape,
-    async run(input: unknown) {
-      const adds = addsUses(input);
-      if (adds) return { isError: true, text: adds };
-      const cant = cantShape.safeParse(input);
-      if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
-      const instead = { ...cant.data, ...withUses(uses) };
-      const wrong = tellsWell(instead);
-      if (wrong.length) return { isError: true, text: wrong.join('\n') };
-      report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...instead };
-      planned.abort();
-      return { text: 'The person will be asked. Stop here.' };
-    },
-  } satisfies HostTool, {
-    name: 'decline',
-    description: 'Call this in place of building when the app would be something under "What is never made", even though the person agreed to the plan. Stop after it.',
-    input: declineShape,
-    async run(input: unknown) {
-      const why = declineShape.safeParse(input);
-      if (!why.success) return { isError: true, text: z.prettifyError(why.error) };
-      report.plan = { decision: 'decline', summary: options.plan!.summary, assumptions: [], statements: [], reason: why.data.reason };
-      planned.abort();
-      return { text: 'The person will be told. Stop here.' };
-    },
-  } satisfies HostTool] : []), {
+  }, uses)]), // With a plan that the person has agreed to, these are the only ways to say that it promises too much.
+    ...(options.plan ? refusalTools(() => options.plan!, uses, (plan) => { report.plan = plan; planned.abort(); }) : []), {
     name: 'check_app',
     description: 'Checks, builds and tries out the app in your folder. Returns problems to fix, or screenshots.',
     input: z.strictObject({}),
@@ -338,7 +358,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }, ...(options.widget === false ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
+  }, ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -396,9 +416,10 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (ended === 'error' || ended === 'stopped') {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
-      if (ended === 'cost' || report.estimatedCostUsd > limits.costUsd) {
-        throw new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
-      }
+      const over = () => new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
+      // The final check costs nothing. So what passed before the money ran out is not lost for want of a last word about it.
+      const unpaid = ended === 'cost' && report.estimatedCostUsd <= limits.costUsd && !!plan && !!last?.result.passed;
+      if (!unpaid && (ended === 'cost' || report.estimatedCostUsd > limits.costUsd)) throw over();
       if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
       if (!plan) throw new Stop('agent-failed', 'The agent did not make a plan. Nothing was installed.');
 
@@ -426,11 +447,13 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         before = undefined;
         const picture = firstScreens(result.shots).light;
         photos = picture ? [picture] : [];
-        request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0, options.worlds ?? []);
+        const has = options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting;
+        request = ownWidget ? ownWidgetRequest(has) : widgetRequest(has, photos.length > 0, options.worlds ?? []);
         say('Making its widget');
         continue;
       }
       if (part === 'widget' && working?.noWidget) working.noWidget = result.problems.map(line);
+      if (unpaid) throw over();
       if (spent) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
@@ -483,7 +506,7 @@ export const usesOfApp = (source: Source): Uses => usesFrom(accessOf(source));
  * What a person agreed that the app uses: the plan they approved, or else what they already have. Never anything the
  * builder wrote in this run. A new app without an approved plan starts from the template, so it may use nothing.
  */
-const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
+export const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
 
 /** The app uses what was agreed, no more and no less: by the words a person reads, and by the operations behind them. */
 export function notAgreed(uses: Uses, source: Source): Problem[] {
@@ -517,6 +540,13 @@ const widgetRequest = (has: boolean, picture: boolean, taken: string[]) => [
   "Then write the widget, call check_app, look at its three pictures as the guide says, fix what looks wrong, and stop. Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards.",
 ].filter(Boolean).join('\n');
 
+/** The same for a widget that is the app's own picture. */
+const ownWidgetRequest = (has: boolean) => [
+  `The app is done and passed every check. Now ${has ? 'bring its widget up to date with it' : 'make its widget'}, in ${WIDGET}, as "The widget" in your instructions says.${has ? ' If the widget is still right, leave it as it is and stop.' : ''}`,
+  `The picture is the app's first screen as it is now. The drawing people know the app by belongs in ${DRAWING}: a component that only draws, and gets everything it shows as props. If it isn't there yet, move it there with its styles, and let the screen import it. The app must look the same afterwards. Change nothing else in the app.`,
+  'Then draw the widget from it, call check_app, look at its three pictures, fix what looks wrong, and stop.',
+].join('\n');
+
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
-const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;
-const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);
+export const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;
+export const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);

@@ -46,15 +46,19 @@ function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; dr
 /** Set below, once the service starts. A conversation begins later than that. */
 let similar: FindSimilar | undefined;
 let mostUsd: number | undefined;
+let inSteps = false;
 function choose(): { agent: CodingAgent; model: string; guard: Guard | null; designers?: Designers; draws?: string } {
-  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most } } = parseArgs({
-    options: { most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
+  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most, builder: way } } = parseArgs({
+    options: { builder: { type: 'string', default: 'one' }, most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
   });
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
   if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
   // One app may cost $5 with everything made for it, as the owner chose. The stand-in costs nothing.
   mostUsd = most !== undefined ? Number(most) : agent === 'scripted' ? undefined : LIMITS.costUsd;
+  if (way !== 'one' && way !== 'steps') throw new Error('Use --builder one or --builder steps.');
+  if (way === 'steps' && agent !== 'pi') throw new Error('--builder steps works only with --agent pi.');
+  inSteps = way === 'steps';
   const design = flow === 'design';
   // The stand-in makes only its two prepared apps, whatever it is asked for. Real AI never runs without the safety check.
   const checks = (own: Ai, otherwise: string) => new AiGuard(own, safety ?? safetyModel(own, otherwise));
@@ -102,7 +106,8 @@ const versions = new Versions(join(builder, '.apps'));
 const log = (message: string) => console.error(message);
 const studio = new Studio({
   store, versions, agent, guard, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
-  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
+  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }), ...(inSteps ? { builder: 'steps' as const } : {}),
+  ownWidget: guard !== null,
 });
 
 try {

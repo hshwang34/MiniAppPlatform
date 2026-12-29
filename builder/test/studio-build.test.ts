@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
+import type { AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checker } from '../src/checks.ts';
 import type { Agreed } from '../src/check.ts';
@@ -43,13 +44,13 @@ function talk(responses: FauxResponseStep[]) {
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };
 }
-async function studio(t: TestContext, responses: FauxResponseStep[]) {
+async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one') {
   const home = await tempFolder(t);
   let store = await Store.open(join(home, 'studio'));
   const versions = new Versions(join(home, 'apps'));
   const { make } = talk(responses);
   let act: Act = async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); };
-  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? ownWidget(h) : act(h)) }));
+  const agent = new ScriptedAgent((job) => ({ act: (h) => (builder === 'one' && forWidget(job) ? ownWidget(h) : act(h)) }));
   let fails: { group: 'scenario'; message: string }[] = [];
   let replaced: { scenario: string; because: string }[] = [];
   const checked: { agreed?: Agreed; said?: string[] }[] = [];
@@ -61,7 +62,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
     },
   });
   const start = await template();
-  const open = () => new Studio({ guard: null, store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());
@@ -384,4 +385,61 @@ test('an unfinished listing is not said to be something that can be added later'
   const told = events.filter((e) => e.type === 'said' && e.from === 'agent').map((e) => (e.type === 'said' ? e.text : '')).find((text) => /Playground is not finished/.test(text));
   assert.ok(told, 'the person hears that the listing is missing');
   assert.ok(!/later/.test(told), told);
+});
+
+// The builder that works in steps (brief 017), as the Studio runs it.
+const jobOf = (job: AgentJob) => (['submit_technical_plan', 'run_tests', 'not_possible'].find((name) => job.tools.some((tool) => tool.name === name)) ?? 'finish');
+const inSteps: Act = async (h) => {
+  const job = jobOf(h.job);
+  if (job === 'submit_technical_plan') await h.call(job, { saves: 'One mood a day.', drawing: 'The year.', edges: ['A day without a mood.'], proofs: APP.statements.map((_, i) => ({ statement: i + 1, how: 'Try it.' })) });
+  else if (job === 'not_possible') await h.write({ 'src/Drawing.tsx': 'export const Year = () => <p>A year</p>;', 'src/App.tsx': "import { Year } from './Drawing';\nexport function App() { return <Year />; }" });
+  else if (job === 'run_tests') await h.write({ 'scenario.json': JSON.stringify({ scenarios: APP.statements.map((name) => ({ name, data: 'empty', steps: [{ do: 'reload' }] })) }) });
+  else await h.write({ 'src/Widget.tsx': "import { Year } from './Drawing';\nexport const Widget = () => <Year />;", 'listing.json': JSON.stringify(LISTING) });
+};
+const jobs = (s: { agent: ScriptedAgent }, from = 0) => [...new Set(s.agent.jobs.slice(from).map(jobOf))];
+
+test('in steps: "Try again" goes on from the last checkpoint, and an app that was not proven is shown and cannot be approved', async (t) => {
+  const s = await studio(t, [show(), propose()], 'steps');
+  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
+  await s.say('A mood a day');
+  await s.ready();
+  const failed = await s.pick('build');
+  const asked = failed.events.at(-1)!;
+  assert.ok(asked.type === 'question' && asked.choices[0]!.label === 'Try again', JSON.stringify(asked));
+  const looks = failed.events.find((e) => e.type === 'said' && e.from === 'agent' && /hasn’t passed its tests/.test(e.text));
+  assert.ok(looks?.type === 'said' && looks.photos?.length, 'the person sees how far it is');
+  assert.ok(!failed.events.some((e) => e.type === 'preview'));
+  const before = s.agent.jobs.length;
+  s.fails = [];
+  s.act = inSteps;
+  assert.equal((await s.pick('fix-1')).project.step, 'preview');
+  assert.deepEqual(jobs(s, before), ['run_tests', 'finish'], 'the plan and the app are not paid for again');
+});
+
+test('in steps: after a restart in the middle, the same build goes on from its last checkpoint', async (t) => {
+  const s = await studio(t, [show(), propose(), propose()], 'steps');
+  s.act = (h) => (jobOf(h.job) === 'run_tests' ? new Promise(() => {}) : inSteps(h));
+  await s.say('A mood a day');
+  await s.ready();
+  await s.restart(async () => { await s.start('build'); await until(() => jobs(s).includes('run_tests')); });
+  const before = s.agent.jobs.length;
+  s.act = inSteps;
+  await s.ready();
+  assert.equal((await s.pick('build')).project.step, 'preview');
+  assert.deepEqual(jobs(s, before), ['run_tests', 'finish']);
+});
+
+test('in steps: another wish begins with a new plan', async (t) => {
+  const s = await studio(t, [show(), propose(), change('v1', 'Our year'), propose()], 'steps');
+  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
+  await s.say('A mood a day');
+  await s.ready();
+  await s.pick('build');
+  const before = s.agent.jobs.length;
+  s.fails = [];
+  s.act = inSteps;
+  await s.say('Call it Our year');
+  await s.ready();
+  assert.equal((await s.pick('build')).project.step, 'preview');
+  assert.equal(jobs(s, before)[0], 'submit_technical_plan');
 });

@@ -94,6 +94,14 @@ Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, 
 - It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
 - The prices of the first real run may differ. The estimate comes from a few single builds.
 
+To build a real request from the Studio once more, exactly as the person agreed to it, and to compare both ways of building with it (this costs money, at most `--most` dollars):
+
+```bash
+npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --builder steps --most 3
+```
+
+It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own. `--continue <folder>` goes on from the steps that an earlier run saved.
+
 ### Read what an agent did, step by step
 
 Both trials keep a trace of each app or person in the run's folder, under `traces/`:
@@ -104,7 +112,7 @@ Both trials keep a trace of each app or person in the run's folder, under `trace
 
 Each trace begins with what is needed to do it again: the commit, whether files were changed, the models, the instructions and the number of the format. In the builder's trace, a request is for the first version, a repair (after a failed check) or the last touches (after a passed one). In the designer's, it is for the designer, the person or the judge. An app that was stopped and made again has both tries in one file, and the summary counts the last. A request that failed without a known price is shown with the whole amount that was set aside for it, as the budget counts it.
 
-Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials and nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
+Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials, and for `npm run again` with `--trace`. It is on nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
 
 The code is small and our own (`src/trace/`), and needs no new package. Messages keep the form Pi gives them, and requests and tools are noted from Pi's own requests and events. Pi's session file belongs to its command line program, which we don't use, and has no place for our checks, budget or roles. OpenTelemetry's conventions for generative AI divide the work the same way (`chat` and `execute_tool`), so a trace could be exported later. But they are still marked as in development, and a span is written only when it ends, so a crash would lose the request that was open. Showing one would also need another program or service.
 
@@ -266,15 +274,35 @@ Run one step at a time for one name.
 
 The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
+### In four steps
+
+This is an experiment. One agent finished the same apps for less, so it stays the default ([the numbers](../docs/product/briefs/017-builder-in-steps.md#what-we-measured)).
+
+`--builder steps`, for `npm run serve:pi`, `npm run benchmark` and `npm run again`, builds the same app another way. The order is in our code and never in the hands of an agent. Each step has an agent of its own, in a folder of its own. Only the files that belong to its job are read back, whatever it wrote.
+
+| Step | Who | Writes | Goes on when |
+|---|---|---|---|
+| 1. Plan | Planner | The technical plan: what is saved, the main drawing, what is easily missed, and how each agreed statement can be shown | It covers every statement |
+| 2. App | Builder | The logic, the drawing, the screen | It builds, opens at every hour, and its buttons work |
+| 3. Proof | Verifier, who never hears the builder's reasons | The tests, taken from what the person agreed to | Every test and every fixed check passes |
+| 4. Finish | Finisher | The widget, from the app's own drawing, and the listing | The whole app passes. If not, the app is handed over without them |
+
+- **Nobody can bend a test.** The builder can't change the tests, and the verifier can't change the app. A finding counts only when it fails again. The builder can dispute a test, and the verifier then looks at the agreed plan once more.
+- **The technical plan can be wrong.** When two repairs of the same problem fail, it is written anew, at most twice. What the person agreed to never changes without them.
+- **Each step that passes is saved** in the project's `runs/<n>/steps/`, with the hashes of its files. The next try of the same request goes on from there. So do tests that were begun.
+- **An app that opens but isn't proven** is shown to the person as pictures, after the safety check. It can't be approved or installed.
+- **No step can use up the money of a later one.** What passed before the money ran out is handed over.
+
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
-| `worlds/` | The library that widgets are drawn from (`WORLDS.md`), with eight examples |
+| `worlds/` | The library that older widgets are drawn from (`WORLDS.md`), with eight examples |
 | `template/src/kit/theme.css` | **All colors, corners and fonts.** Replace this one file to change the look |
 | `toolchain/` | The only packages an app may use |
 | `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
 | `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
 | `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
+| `src/steps.ts` | The builder in four steps. `src/jobs.ts` says what each agent reads and may write, `src/technical.ts` holds the technical plan, `src/step-saves.ts` the saved steps, and `src/drawing.ts` compares the widget with its app |
 | `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
@@ -312,7 +340,7 @@ A whole year can't be 366 buttons of that size. The year is a picture, each mont
 
 Every app also has a widget for Home, in `src/Widget.tsx`: `load` reads what is saved, and `Widget` draws it for a small and a wide tile. If it has buttons, `press` runs when one is pressed, and what that changes is saved at once. The build makes a second page for it, `widget.html`, and the checks open that page with a session that can only read, press each button once with one that can save, at 170 by 136, at 170 by 200 as on the phone's home screen, and at 360 by 176. The rules are in `template/WIDGET.md`.
 
-What a widget looks like comes from a **world**: a fish tank, a departure board, an old computer. `worlds/WORLDS.md` is a library of them in our own words, and eight have a finished example with its code, data and pictures. Once the app has passed, the agent gets the list, opens the ones it wants with `open_worlds`, and names three different ideas and its choice with `choose_world`. The worlds of the person's other apps are refused, and the widget says its own as `export const world`. `test/worlds.test.ts` runs the widget checks on every example. After a change to one, run it with `WRITE_PICTURES=1` to take its pictures again. A version from before there were widgets has no such page and stays valid.
+With real AI, a new app's widget is made from the app's own drawing in `src/Drawing.tsx`, with its colors and lettering, and the checks compare them (D-109). The stand-in, and apps that already have an older widget, use a **world**: a fish tank, a departure board, an old computer. `worlds/WORLDS.md` is a library of them in our own words, and eight have a finished example with its code, data and pictures. Once the app has passed, the agent gets the list, opens the ones it wants with `open_worlds`, and names three different ideas and its choice with `choose_world`. The worlds of the person's other apps are refused, and the widget says its own as `export const world`. `test/worlds.test.ts` runs the widget checks on every example. After a change to one, run it with `WRITE_PICTURES=1` to take its pictures again. A version from before there were widgets has no such page and stays valid.
 
 ## Limits to know about
 

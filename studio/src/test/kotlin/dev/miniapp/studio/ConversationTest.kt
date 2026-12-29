@@ -211,6 +211,9 @@ class ConversationTest {
             outbox = listOf(Outgoing("request-1", Action.Say("More", listOf("b", "c")))),
         )
         assertEquals(5, Conversation(project).photos)
+        // Pictures from the builder take none of the person's places.
+        val shown = said.copy(id = 99, from = BuilderEvent.Speaker.AGENT, photos = listOf(picture))
+        assertEquals(5, Conversation(project.copy(events = project.events + shown)).photos)
     }
 
     @Test

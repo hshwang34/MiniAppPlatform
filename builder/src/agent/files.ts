@@ -21,7 +21,7 @@ const shapes = {
  * safe because they take only the names an app may have, and because nothing here can make a link: the folder holds
  * only what the builder and these tools wrote.
  */
-export function fileTools(folder: string): HostTool[] {
+export function fileTools(folder: string, mayWrite: (path: string) => boolean = () => true): HostTool[] {
   const tool = <S extends z.ZodObject>(name: string, description: string, input: S, run: (value: z.infer<S>) => Promise<ToolReply>): HostTool => ({
     name, description, input,
     async run(value) {
@@ -40,7 +40,7 @@ export function fileTools(folder: string): HostTool[] {
     await writeFile(join(folder, name), kept);
     return { text: kept === content ? 'Saved.' : 'Saved without its comments. A .css file here holds no comments.' };
   };
-  const refusal = (name: string) => (!usable(name) ? REFUSED : name.startsWith(KIT) ? 'The supplied files can be read but not changed.' : undefined);
+  const refusal = (name: string) => (!usable(name) ? REFUSED : name.startsWith(KIT) ? 'The supplied files can be read but not changed.' : !mayWrite(name) ? `${name} is not part of your job. You can read it but not change it.` : undefined);
 
   return [
     tool('list_files', 'Lists the files of the app.', shapes.list, async () => {

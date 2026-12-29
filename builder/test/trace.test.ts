@@ -133,10 +133,14 @@ test('a trace changes nothing about what the agent receives', async (t) => {
 });
 
 test("people's own apps are never traced", async () => {
-  // Only the two paid trials may start a trace. Everything else has an AI that ignores what it is shown.
+  // Only the two paid trials may start a trace, and `again` when the owner of the project asks for it. Everything else has an AI that ignores what it is shown.
   const src = join(import.meta.dirname, '../src'), found: string[] = [];
   for (const [file, text] of await everything(src)) if (/startTrace|new Trace\(/.test(text.toString())) found.push(file.slice(src.length + 1));
-  assert.deepEqual(found.sort(), ['benchmark/bench.ts', 'evaluate/run.ts', 'trace/trace.ts']);
+  assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'trace/trace.ts']);
+  const again = await readFile(join(src, 'benchmark/again.ts'), 'utf8');
+  assert.match(again, /trace: \{ type: 'boolean', default: false \}/);
+  assert.equal(again.match(/startTrace\(/g)!.length, 1);
+  assert.match(again, /values\.trace \? await startTrace\(/);
 });
 
 test('no key and no setting of this computer is in any file, and only the owner can read them', async (t) => {
