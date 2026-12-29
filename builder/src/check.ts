@@ -498,8 +498,11 @@ class Trial {
     const sneaked = refused.flat()[0];
     if (sneaked) return [`Data type ${says(sneaked)} is marked as a copy, but it is saved while the person says no to the service. Then it is something of the app's own: leave "copyOf" out.`];
     const typed = this.list.flatMap((scenario) => scenario.steps.flatMap((step) => (step.do === 'type' && step.text.trim().length > 2 ? [step.text.trim()] : [])));
+    const quoted = (text: string) => JSON.stringify(text).slice(1, -1), heard = this.seen.flatMap((seen) => seen?.heard ?? []);
     const kept = [...first!, ...this.seen.flatMap((seen) => seen?.copied ?? [])];
-    const holds = kept.find((change) => typed.some((text) => JSON.stringify(change.after ?? {}).includes(JSON.stringify(text).slice(1, -1))));
+    const holds = kept.find((change) => typed.some((text) => JSON.stringify(change.after ?? {}).includes(quoted(text))
+      // A town that was searched for by its name comes back from the service with the same name.
+      && !heard.some((answer) => answer.includes(quoted(text)))));
     if (holds) return [`Data type ${says(holds)} is marked as a copy, but it holds words that were typed. Save those in a data type of their own, without "copyOf".`];
     const never = [...this.copies].find((name) => !kept.some((change) => change.type === name));
     return never ? [`Data type ${never} is marked as a copy, but nothing saves it when the service answers. Save it when the answer comes, or add a scenario with "data": "empty" that goes to the screen where that happens.`] : [];
@@ -509,7 +512,7 @@ class Trial {
    * What the scenarios did, as far as it can be seen from outside the app. `texts` starts with the screen before
    * the first step, then holds it after each step. `names` are the labels that only a screen reader says.
    */
-  private readonly seen: { wroteAt?: number; texts: string[]; names: string[]; at: Map<string, number>; copied: Change[] }[] = [];
+  private readonly seen: { wroteAt?: number; texts: string[]; names: string[]; at: Map<string, number>; copied: Change[]; heard: string[] }[] = [];
 
   /**
    * A change must not take away what the app could do. The scenarios of the version before run once more, with the
@@ -776,7 +779,7 @@ class Trial {
   private async runScenario(scenario: Scenario, look: Look, keep: boolean, note?: number, examples?: Saved) {
     const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : examples ?? this.examples;
     const gateway = this.gateway(saved, look, this.conditions(scenario));
-    const seen: Trial['seen'][number] = { texts: [], names: [], at: new Map(), copied: [] };
+    const seen: Trial['seen'][number] = { texts: [], names: [], at: new Map(), copied: [], heard: [] };
     const reach = (steps: number) => { for (const { what, answered } of gateway.outside.calls) if (answered && !seen.at.has(what)) seen.at.set(what, steps); };
     if (note !== undefined) this.seen[note] = seen;
     const record = async (page: AppPage) => {
@@ -799,6 +802,7 @@ class Trial {
           return wrong ? [`step ${i + 1} (${showStep(step)}): ${wrong}`] : [];
         }
       }
+      seen.heard.push(...page.session.gateway.outside.heard);
       seen.copied.push(...page.session.own.filter((change) => this.copies.has(change.type) && change.kind !== 'delete'));
       if (keep) await this.shoot(page, scenario.name);
       // An earlier scenario ends on a screen that the new ones reach too, or that is gone.

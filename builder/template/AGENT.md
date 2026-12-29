@@ -69,6 +69,7 @@ Most apps need no tools of their own. Leave `tools` empty unless a person would 
 
 - If your tool replaces a basic one, leave that one out: `"basicTools": ["find", "change", "delete"]` in the data type when you have your own way to add. The assistant should see only one way to do each thing.
 - Tool names use lowercase letters, numbers and `_`. A hyphen is not allowed.
+- `inputSchema` has no `pattern`. For a month, take text and say its form in the description, and check it in the tool.
 - Write each description so that someone who has never seen the app would pick the right one.
 - `readOnlyHint` is true only if the tool never saves.
 - A changing tool proposes its change. The person sees it and taps Confirm, so word the answer as a proposal.
@@ -261,7 +262,7 @@ export function Widget({ data, size, now }: WidgetProps<typeof load>) {
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`: `button`, `gridcell`, `listitem`, `row`, `checkbox` or `radio`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match.
+Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`: `button`, `gridcell`, `listitem`, `row`, `checkbox` or `radio`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. `expectText` looks for words that stand together in one element. It can't read what is typed in a field: to test a saved text, look for it where the app shows it.
 
 For an app that uses a block{{#own}}, an address{{/own}} or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
 

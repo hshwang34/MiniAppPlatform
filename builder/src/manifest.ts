@@ -167,7 +167,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   const outside = accessProblems(manifest);
   if (outside.length) return { problems: outside.map((p) => `app.json access: ${p}`) };
   if (!validateManifest(manifest)) {
-    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}`) };
+    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}${e.params.additionalProperty === undefined ? '' : `, and "${e.params.additionalProperty}" is one`}`) };
   }
 
   const problems: string[] = [];
