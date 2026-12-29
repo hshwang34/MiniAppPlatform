@@ -1,6 +1,6 @@
 # 019 — A QA agent that uses, reads and grades finished apps
 
-**Status:** approved. Built and tested without AI; the first paid try waits for the owner's yes · **Owner:** PM · **PR:** — · **Updated:** 2026-12-29 (a trace of a person's own app needs `--trace`, as everywhere else)
+**Status:** approved. Built. First paid try on 2026-12-29: 3 apps, $2.33. The measurement is not done yet · **Owner:** PM · **PR:** — · **Updated:** 2026-12-29 (a trace of a person's own app needs `--trace`, as everywhere else)
 
 ## Problem
 When the builder says that an app is finished, we can't say how good it is. Three things check apps today, and each
@@ -172,3 +172,24 @@ We ask for the first $3, and then again with real prices. The free parts need no
 - The agreed plan comes from the project's record in the Studio, or from `handed.json` in a benchmark run.
 - `LIMITS.reviewUsd` already holds back $0.50 of each build for a later review. That is where the money would come from if
   this ever runs in the Studio.
+
+## The first paid try (2026-12-29)
+
+Three real apps, $2.33 of the agreed $3, about 5 minutes each. The first session was cut off at $0.43 with nothing handed
+in, because each request sets aside its highest price. Since then walks are handed in by number, pictures come only on
+request, and the code is read in a second conversation. After that an app cost $0.62 to $0.65.
+
+| App | Verdict | Promises | Bugs | Own tests |
+|---|---|---|---|---|
+| Side Quest | works | 8 of 8 | none | not judged, the money ended |
+| Sound Diary | works | 8 of 8 | none | noticed 4 of 5 faults |
+| Life in Pixels | could not tell | 5 of 8, 3 could not tell | 1 small, confirmed | noticed 4 of 5 faults |
+
+What a person checked afterwards: the bug is real (a note ends at a limit without a word), and so are both missed faults
+(no test looks at the order of sounds, or at the number of each kind of day).
+
+Still open:
+- **Promises about looks.** No step can prove "every month has the same squares". One session called such a promise kept,
+  with steps that prove little, and another said it could not tell. They need a place of their own.
+- **Later versions.** The plans that were kept are of versions 1 and 2, and the apps are versions 3 and 4. The report says so now.
+- **Trust.** Three apps say nothing about how many faults the agent misses. That is what the measurement is for.

@@ -8,7 +8,7 @@ import { sayWalk } from './widget.ts';
 
 type Kept<T> = T extends Uint8Array ? string : T extends (infer U)[] ? Kept<U>[] : T extends object ? { [K in keyof T]: Kept<T[K]> } : T;
 /** What is kept of one app. Pictures are files beside it. */
-export type Result = Kept<Session> & { id: string; name: string; where: string; guessed: boolean; model?: string; at: string; verdict: Verdict; because: string };
+export type Result = Kept<Session> & { id: string; name: string; where: string; guessed: boolean; planOf?: number; model?: string; at: string; verdict: Verdict; because: string };
 
 const safe = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
@@ -28,7 +28,7 @@ async function withoutPictures(value: unknown, folder: string): Promise<unknown>
 export async function keepResult(folder: string, subject: Subject, session: Session, model?: string): Promise<Result> {
   await mkdir(folder, { recursive: true, mode: 0o700 });
   const result = {
-    id: subject.id, name: subject.name, where: subject.where, guessed: subject.guessed, ...(model ? { model } : {}), at: new Date().toISOString(),
+    id: subject.id, name: subject.name, where: subject.where, guessed: subject.guessed, ...(subject.planOf === undefined ? {} : { planOf: subject.planOf }), ...(model ? { model } : {}), at: new Date().toISOString(),
     ...verdict(session), ...await withoutPictures(session, folder) as Kept<Session>,
   } satisfies Result;
   await writeFile(join(folder, `${subject.id}.json.new`), JSON.stringify(result, null, 1), { mode: 0o600 });
@@ -70,7 +70,7 @@ export function page(r: Result): string {
   return `${HEAD(`${r.name}: ${r.verdict}`)}<h1>${safe(r.name)}: ${r.verdict}</h1><p>${safe(r.because)}</p>
 <p class="soft">${safe(r.where)}<br>${r.model ? safe(r.model) : 'Without an agent'}, ${numbers(r).usd}, ${Math.round(r.seconds / 60)} min, ${r.walks} walks.</p>
 <div class="row">${r.pictures.map((p) => `<figure><img alt="${safe(p.name)}" src="${safe(p.png)}"><figcaption>${safe(p.name)}</figcaption></figure>`).join('')}</div>
-<h2>Promises: ${numbers(r).promises}</h2>${r.guessed ? '<p class="soft">Nobody kept what was agreed. These are the names of the app\'s own tests.</p>' : ''}${list(r.promises.map((p) => `<td class="v">${p.says}</td><td>${safe(p.promise)}<br><span class="soft">${safe(p.why ?? '')}</span>${steps(p.walk, p.png)}</td>`), 'None are known.')}
+<h2>Promises: ${numbers(r).promises}</h2>${r.guessed ? '<p class="soft">Nobody kept what was agreed. These are the names of the app\'s own tests.</p>' : r.planOf === undefined ? '' : `<p class="soft">Agreed for version ${r.planOf}. This app is a later one, and what was wished for in between was not kept, so a difference may have been wanted.</p>`}${list(r.promises.map((p) => `<td class="v">${p.says}</td><td>${safe(p.promise)}<br><span class="soft">${safe(p.why ?? '')}</span>${steps(p.walk, p.png)}</td>`), 'None are known.')}
 <h2>Bugs: ${numbers(r).bugs}</h2>${list(confirmed.map(bugRow), 'None was confirmed.')}
 <h2>Widget: ${numbers(r).widget}</h2><p class="soft">Found by code. A number that differs is only a reason to look, because it can count something else.</p>${list(r.widget.map((w) => `<td class="v">${w.says}</td><td>${safe(w.state)}<br><span class="soft">${safe(w.why ?? '')}</span>${steps(undefined, w.png)}</td>`), 'This app has none.')}
 <h2>The app's own tests: ${numbers(r).tests}</h2>${list([...r.faults.map((f) => `<td class="v">${f.says}</td><td>${safe(f.promise)}<br><span class="soft">${safe(f.why)}</span></td>`), ...r.tests.map((t) => `<td>${t.test ? 'has a test' : 'no test'}</td><td>${safe(t.promise)}<br><span class="soft">${safe([t.test, t.why].filter(Boolean).join(': '))}</span></td>`)], r.unread ? safe(r.unread) : 'Not looked at.')}

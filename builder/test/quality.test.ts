@@ -72,7 +72,8 @@ test('the plan is the last one before the app was ready', () => {
   const ready = (version: number) => ({ id: 200 + version, type: 'ready', version });
   const events = [said(1, 'first'), chose(1, 'build'), said(2, 'turned down'), chose(2, 'not-yet'), ready(1), said(3, 'second'), chose(3, 'build'), ready(2), said(4, 'a later draft')];
   assert.deepEqual(agreedPlan({ events }, 1)?.statements, ['first']);
-  assert.deepEqual(agreedPlan({ events }, 2)?.statements, ['second']);
+  assert.deepEqual(agreedPlan({ events }, 2), { statements: ['second'], summary: '' });
+  assert.equal(agreedPlan({ events }, 7)?.olderThan, 2, 'and it says so');
   assert.deepEqual(agreedPlan({ events }, 7)?.statements, ['second'], 'a version that was made elsewhere has the last plan before it');
   assert.equal(agreedPlan({ events: [said(1, 'x'), chose(1, 'not-yet')] }), undefined, 'what nobody agreed to is no promise');
   assert.deepEqual(agreedPlan({ events: [], work: { plan: { statements: ['a'], summary: 's' } } }), { statements: ['a'], summary: 's' });

@@ -118,13 +118,13 @@ const CHECKED: Record<string, string> = {
   start: 'how it opens', data: 'what it does with saved items, such as none, many or very long ones', tools: 'its tools for the assistant', scenario: 'one of the things it should do', access: 'what it does when something from outside is refused or fails', layout: 'how it fits on the screen', widget: 'its widget',
 };
 /** What the agent is told of the app: what was agreed, and the names it needs. Nothing of how it was made. */
-export function requestFor({ name, summary, promises, guessed, manifest }: Subject, done: Judged): string {
+export function requestFor({ name, summary, promises, guessed, planOf, manifest }: Subject, done: Judged): string {
   // The names of the app's tests, and what its checks quote, stay out: the agent uses the app before it knows them.
   const doubts = done.widget.filter((w) => w.says === 'differs' || w.says === 'wrong').map((w) => `- ${w.state.startsWith('After ') ? 'After some use' : w.state}: ${w.why}`);
   const outside = manifest.access.filter(isOutside).map((a) => (a.capability === 'web' ? `the addresses ${a.addresses.join(', ')}` : `the block ${a.name} (${a.operations.join(', ')})`));
   return [
     `The app is called ${JSON.stringify(name)}. ${summary}`,
-    `${guessed ? 'Nobody kept what the person agreed to. These are the names of the app\'s own tests, so read them as promises, and doubt them' : 'The person was promised'}:\n${promises.map((p, i) => `${i + 1}. ${p}`).join('\n') || 'Nothing is known.'}`,
+    `${guessed ? 'Nobody kept what the person agreed to. These are the names of the app\'s own tests, so read them as promises, and doubt them' : 'The person was promised'}:\n${promises.map((p, i) => `${i + 1}. ${p}`).join('\n') || 'Nothing is known.'}${planOf === undefined ? '' : `\nThis was agreed for version ${planOf}, and you have version ${manifest.versionCode}. Later wishes were not kept, so something that clearly looks changed on purpose is could_not_tell and not broken.`}`,
     `The rules for every app:\n${Object.entries(RULES).map(([id, says]) => `- ${id}: ${says}`).join('\n')}`,
     `The questions about its looks:\n${Object.entries(LOOKS).map(([id, says]) => `- ${id}: ${says}`).join('\n')}`,
     `What it can save:\n${manifest.dataTypes.map((t) => `- ${t.name} (${t.title}): ${Object.entries(t.schema.properties ?? {}).map(([k, f]) => `${k} ${f.enum ? f.enum.map((v) => JSON.stringify(v)).join('/') : f.format ?? f.type}`).join(', ')}`).join('\n') || 'Nothing.'}`,

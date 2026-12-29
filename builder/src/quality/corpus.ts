@@ -13,6 +13,8 @@ export interface Subject {
   name: string; where: string; source: Source; manifest: Manifest; examples: Saved; web: Web;
   /** What the person agreed to. `guessed`: nobody kept it, so it was taken from the app's own words. */
   promises: string[]; guessed: boolean; summary: string;
+  /** The plan is of this version and the app is a later one, so what differs may have been wanted. */
+  planOf?: number;
 }
 
 const there = (path: string) => stat(path).then(() => true, () => false);
@@ -24,7 +26,7 @@ async function readWeb(folder: string): Promise<Web> {
   return web;
 }
 
-interface Agreed { statements: string[]; summary: string }
+interface Agreed { statements: string[]; summary: string; /** The version it was agreed for, when the app is a later one. */ olderThan?: number }
 const agreedIn = (value: unknown): Agreed | undefined => {
   const plan = value as Partial<Agreed> | undefined;
   return Array.isArray(plan?.statements) && plan.statements.length ? { statements: plan.statements, summary: plan.summary ?? '' } : undefined;
@@ -37,7 +39,9 @@ export function agreedPlan(project: unknown, version = Infinity): Agreed | undef
   const before = events.slice(0, ready < 0 ? undefined : ready);
   const yes = before.findLast((p) => p.type === 'proposal' && agreedIn(p) && before.some((e) => e.type === 'answered' && e.eventId === p.id && e.choice === 'build'));
   // Older projects have no proposals. Their last plan is the one that was built.
-  return agreedIn(yes) ?? (before.some((e) => e.type === 'proposal') ? undefined : agreedIn(before.findLast((e) => e.type === 'plan')) ?? agreedIn(work.plan));
+  const own = agreedIn(yes), made = ready < 0 ? version : Number(events[ready]!.version);
+  if (own && made < version && version < Infinity) return { ...own, olderThan: made };
+  return own ?? (before.some((e) => e.type === 'proposal') ? undefined : agreedIn(before.findLast((e) => e.type === 'plan')) ?? agreedIn(work.plan));
 }
 
 /** Looks for the project of an app near its versions: in the Studio's folder and in those of `npm run make`. */
@@ -95,6 +99,6 @@ export async function findApp(path: string, { plan, plans }: { plan?: string | u
   const id = `${manifest.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'}-${inside === 'source' ? `${manifest.id.slice(-5)}-${basename(where)}` : basename(inside === 'app' ? where : dirname(join(where, 'x')))}`;
   return {
     id, name: manifest.name, where, source, manifest, examples: app.examples ?? {}, web,
-    promises: agreed?.statements ?? names, guessed: !agreed, summary: agreed?.summary ?? manifest.about ?? app.about ?? '',
+    promises: agreed?.statements ?? names, guessed: !agreed, ...(agreed?.olderThan === undefined ? {} : { planOf: agreed.olderThan }), summary: agreed?.summary ?? manifest.about ?? app.about ?? '',
   };
 }
