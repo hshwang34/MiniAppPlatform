@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -168,8 +171,8 @@ private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = 
 /** A picture of the app says what it is before anything is read. Below it are only its name and a tagline. */
 @Composable
 private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("Try it", onOpen)) {
-    // The top of the first screen, down to the end of its large picture.
-    Picture(Modifier.aspectRatio(412f / 474f), art)
+    // As high as a small widget on Home.
+    Picture(Modifier.aspectRatio(170f / 136f), art)
     Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
         Text(app.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else app.tagline?.let { Support(it) }
@@ -188,24 +191,29 @@ fun AppPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize
 fun WidgetPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize(), Alignment.TopStart, ContentScale.Crop)
 
 /**
- * The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app.
+ * The app itself, before it is on the homepage. Everything above the buttons belongs to the app, and Android's Back leaves.
  *
  * @param isNewer true if the one on the homepage is older. Adding it is an update then, and asks as well.
+ * @param above the color the app's page starts in, for the place behind the clock.
  * @param checking true from the tap until the question is there.
  */
 @Composable
-fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, checking: Boolean = false, app: @Composable () -> Unit) = Frame(
-    name, onBack,
-    bottom = {
-        ProblemCard(problem, onDismiss)
-        val about = if (isNewer) "A new version to try. Updating keeps what you saved." else if (onHome) "A copy to try. What you saved is in yours." else "Nothing you do here is kept."
-        val act = @Composable { modifier: Modifier ->
-            if (checking) MainButton("Checking", {}, modifier, enabled = false) else if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to Home", onAdd, modifier, ready)
+fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, checking: Boolean = false, above: Color = Color.Unspecified, app: @Composable () -> Unit) = AppScreen(name, above) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { app() }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp)) {
+                ProblemCard(problem, onDismiss)
+                val about = if (isNewer) "A new version to try. Updating keeps what you saved." else if (onHome) "A copy to try. What you saved is in yours." else "Nothing you do here is kept."
+                val act = @Composable { modifier: Modifier ->
+                    if (checking) MainButton("Checking", {}, modifier, enabled = false) else if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to Home", onAdd, modifier, ready)
+                }
+                if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
+                else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
+            }
         }
-        if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
-        else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
-    },
-) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
+    }
+}
 
 /** @param access what the assistant may do with it now, in a word or two, such as "Reads and changes" or "Off". */
 data class MineApp(val id: String, val name: String, val access: String)
