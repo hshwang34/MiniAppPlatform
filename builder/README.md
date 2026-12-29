@@ -100,7 +100,7 @@ To build a real request from the Studio once more, exactly as the person agreed 
 npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --builder steps --most 3
 ```
 
-It changes nothing in the project. Everything is kept in `.evals/again/`, with a trace. `--continue <folder>` goes on from the steps that an earlier run saved.
+It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own. `--continue <folder>` goes on from the steps that an earlier run saved.
 
 ### Read what an agent did, step by step
 
@@ -112,7 +112,7 @@ Both trials keep a trace of each app or person in the run's folder, under `trace
 
 Each trace begins with what is needed to do it again: the commit, whether files were changed, the models, the instructions and the number of the format. In the builder's trace, a request is for the first version, a repair (after a failed check) or the last touches (after a passed one). In the designer's, it is for the designer, the person or the judge. An app that was stopped and made again has both tries in one file, and the summary counts the last. A request that failed without a known price is shown with the whole amount that was set aside for it, as the budget counts it.
 
-Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials and nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
+Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials, and for `npm run again` with `--trace`. It is on nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
 
 The code is small and our own (`src/trace/`), and needs no new package. Messages keep the form Pi gives them, and requests and tools are noted from Pi's own requests and events. Pi's session file belongs to its command line program, which we don't use, and has no place for our checks, budget or roles. OpenTelemetry's conventions for generative AI divide the work the same way (`chat` and `execute_tool`), so a trace could be exported later. But they are still marked as in development, and a span is written only when it ends, so a crash would lose the request that was open. Showing one would also need another program or service.
 

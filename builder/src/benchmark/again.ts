@@ -1,6 +1,7 @@
 /**
  * Builds a request from the Studio once more, exactly as the person agreed to it, to compare builders on a real one.
- * It changes nothing in the project. This costs money.
+ * It changes nothing in the project. This costs money. What people write to the Studio is private, so a trace is kept
+ * only with --trace, for a project of your own.
  *
  *   npm run again -- <folder of a project in .studio> --model <id> [--builder steps] [--most 3] [--label <words>]
  *   npm run again -- <folder> --model <id> --builder steps --continue <folder of a run>     goes on from its checkpoints
@@ -24,7 +25,7 @@ import { Versions, writeWeb } from '../versions.ts';
 import { counted, templateApp, type Call } from './bench.ts';
 
 const { values, positionals: [project] } = parseArgs({ allowPositionals: true, options: {
-  model: { type: 'string' }, builder: { type: 'string', default: 'one' }, most: { type: 'string', default: '3' }, label: { type: 'string', default: 'again' }, continue: { type: 'string' },
+  model: { type: 'string' }, builder: { type: 'string', default: 'one' }, most: { type: 'string', default: '3' }, label: { type: 'string', default: 'again' }, continue: { type: 'string' }, trace: { type: 'boolean', default: false },
 } });
 try {
   const mostUsd = Number(values.most);
@@ -39,14 +40,15 @@ try {
   const home = join(import.meta.dirname, '../../.evals/again', name), out = join(home, 'build');
   await mkdir(out, { recursive: true, mode: 0o700 });
   const text = await instructions('AGENT.md'), calls: Call[] = [];
-  const trace = await startTrace(home, 'build', { kind: 'benchmark', models: { builder: values.model }, instructions: { builder: text }, limitUsd: mostUsd }, console.log);
+  const trace = values.trace ? await startTrace(home, 'build', { kind: 'benchmark', models: { builder: values.model }, instructions: { builder: text }, limitUsd: mostUsd }, console.log) : undefined;
   const checker = await new Versions(join(home, 'versions')).checker('dev.miniapp.made.again', null, { css: work.design, ...(work.layout ? { html: work.layout.html } : {}) }, work.said.map((s) => s.text));
+  const heard = counted(ai, (call) => calls.push(call)), watched = trace ? trace.watch(heard, () => 'build') : heard;
   const options: RunOptions = {
-    request: requestText(asked, false), plan: work.plan, ...(work.uses ? { uses: work.uses } : {}), agent: new PiAgent(trace.watch(counted(ai, (call) => calls.push(call)), () => 'build')), model: values.model,
+    request: requestText(asked, false), plan: work.plan, ...(work.uses ? { uses: work.uses } : {}), agent: new PiAgent(watched), model: values.model,
     instructions: text, start: new Map([...await templateApp(), ...kept]), kept, checker, guard: null, ownWidget: true, limits: { costUsd: mostUsd, reviewUsd: 0 }, keepIn: out,
     ...(values.continue ? { earlier: [join(resolve(values.continue), 'build/steps')] } : {}),
     onProgress: (line) => console.log(`${new Date().toTimeString().slice(0, 8)} ${line}`),
-    onCheck: (check) => trace.check(check),
+    onCheck: (check) => void trace?.check(check),
     accept: async (app, _report, shots) => {
       await writeSource(app.source, join(out, 'app'));
       await writeWeb(app.web, join(out, 'web'));
@@ -55,8 +57,8 @@ try {
     },
   };
   const report = await (values.builder === 'steps' ? runSteps : runBuilder)(options);
-  trace.outcome({ outcome: report.outcome, message: report.message, usd: report.estimatedCostUsd });
-  await finishTrace(home, 'build');
+  trace?.outcome({ outcome: report.outcome, message: report.message, usd: report.estimatedCostUsd });
+  if (trace) await finishTrace(home, 'build');
   await writeFile(join(home, 'calls.json'), JSON.stringify(calls));
   console.log(`\n${report.outcome}: ${report.message}\n$${report.estimatedCostUsd.toFixed(2)}, ${report.seconds} s, ${report.checks.length} checks, ${report.checks.filter((c) => !c.passed).length} failed`);
   for (const step of report.steps ?? []) console.log(`  ${step.step}: ${step.from ?? `$${step.usd.toFixed(2)}, ${step.seconds} s`}`);

@@ -87,7 +87,7 @@ try {
         const given = values['same-briefs'];
         await makeApps({
           folder, run, briefs: BRIEFS, agent: (note, watch) => new PiAgent(watch(counted(ai!, note))), instructions: await instructions('AGENT.md'),
-          template: await templateApp(), ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
+          template: await templateApp(), ownWidget: true, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }
       if (!values.report) await gradeApps(folder, run, BRIEFS, await graderHash(), { again: !!values.grade, signal: stop.signal, say: console.log });
