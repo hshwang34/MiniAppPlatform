@@ -297,6 +297,20 @@ test('an agent that is cut off in the middle of a last touch loses only that tou
   assert.equal(text(accepted[0], 'src/App.tsx'), APP['src/App.tsx']);
 });
 
+test('what passed before the money ran out is handed over: the widget, and the tests', async () => {
+  const cut = (at: Who) => go({
+    finisher: async (h) => { await h.write(WIDGET); await h.call('check_app'); if (at === 'finisher') await h.write({ 'src/Widget.tsx': 'half a wid' }); },
+    verifier: async (h) => { await h.write(TESTS); await h.call('run_tests'); if (at === 'verifier') await h.write(testsFor('Half a test')); },
+    builder: (h) => h.write(breaks('Half a test')),
+  }, {}, (name) => (name === at ? { reason: 'cost', costUsd: 0.4 } : {}));
+  const widget = await cut('finisher');
+  assert.deepEqual([widget.report.outcome, widget.report.withoutWidget, widget.report.unlisted], ['ready', undefined, undefined], widget.report.message);
+  assert.equal(text(widget.accepted[0], 'src/Widget.tsx'), WIDGET['src/Widget.tsx']);
+  const tests = await cut('verifier');
+  assert.equal(tests.report.outcome, 'ready', tests.report.message);
+  assert.equal(text(tests.accepted[0], 'scenario.json'), TESTS['scenario.json']);
+});
+
 test('a widget or listing that never passes does not cost the app', async () => {
   const ugly = await go({ finisher: (h) => h.write({ ...WIDGET, 'src/Widget.tsx': `${WIDGET['src/Widget.tsx']} // ugly` }) });
   assert.equal(ugly.report.outcome, 'ready');

@@ -234,7 +234,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
     if (plan && plan.decision !== 'build') {
       throw new Stop(plan.decision === 'decline' ? 'declined' : 'not-possible', plan.decision === 'decline' ? plan.reason! : `${plan.reason} ${plan.summary} Shall I make that instead?`);
     }
-    if (budget.refused || report.estimatedCostUsd >= limits.costUsd) throw overLimit();
+    // Checks cost nothing, so what is there is still checked, and handed on when it passes.
+    if (budget.refused || report.estimatedCostUsd >= limits.costUsd) return 'share';
     if (ended === 'error' || ended === 'stopped') throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
     if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
     return ended === 'cost' ? 'share' : 'done';
@@ -373,16 +374,22 @@ export async function runSteps(options: RunOptions): Promise<Report> {
     const tests = () => (begun ? '\n\nscenario.json holds tests that were begun in a try before this one. Run them first, and go on from there.' : options.hasEarlier ? '\n\nscenario.json holds the tests of the version before. Keep those that still hold, and add what the change needs.' : '\n\nscenario.json only holds an example. Write it anew.');
     /** After a repair, somebody else tests it, who has read nothing yet. */
     const anew = () => (at.session ? '' : `${job()}\n\nYour folder holds the app and its tests.\n\n`);
+    const passes = (files: Source) => {
+      const result = known.get(`proof ${own(new Map([...files].filter(([path]) => path !== WIDGET)))}`)!;
+      working = { result: { ...result, app: result.app! }, lacks: [{ group: 'listing', message: 'It was not made.' }], noWidget: ['It was not made.'] };
+      return files;
+    };
     let ended = await ask(at, `${job()}${tests()}\n\nWrite the tests, run them, and report what the app does wrong.`, tools());
     for (let round = 0; ; round++) {
       const { result, whole } = await check(at, 'proof', true);
       if (ran(result)) halfway = whole;
       interrupted();
+      const passed = good.get('proof');
+      if (!result.passed && ended === 'share' && passed) return passes(passed);
       if (result.passed && result.app) {
         const missing = untested(namesOf(whole), statements);
         if (!missing.length || reminded || ended === 'share') {
-          working = { result: { ...result, app: result.app }, lacks: [{ group: 'listing', message: 'It was not made.' }], noWidget: ['It was not made.'] };
-          return whole;
+          return passes(whole);
         }
         reminded = true;
         ended = await ask(at, `${anew()}No test is named after these statements of the agreed plan. Add one for each that can be tried:\n${missing.map((s) => `- ${s}`).join('\n')}`, tools());
@@ -445,6 +452,11 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       if (result.app && (result.passed || result.problems.every((p) => p.group === 'listing'))) {
         working = { result: { ...result, app: result.app }, ...(result.passed ? {} : { lacks: result.problems }) };
         if (result.passed) return whole;
+      }
+      const passed = good.get('all'), before = passed && known.get(`all ${own(passed)}`);
+      if (ended === 'share' && before?.app) {
+        working = { result: { ...before, app: before.app } };
+        return passed;
       }
       if (working!.noWidget) working!.noWidget = result.problems.map(line);
       if (round >= limits.repairs || ended === 'share') {
