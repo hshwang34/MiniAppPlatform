@@ -63,7 +63,7 @@ What it can use is listed under "What an app can use" and nowhere else. If somet
 
 ## Tools
 
-The platform already gives the assistant tools to find, add, change and delete items of every data type, even while your app is closed. They search by text, number, yes or no and date. Titles of data types and fields are what the assistant and the person see, so make them clear.
+The platform already gives the assistant tools to find, add, change and delete items of every data type, even while your app is closed. They search by text, number, yes or no and date. Titles of data types and fields are what the assistant and the person see, so make them clear. A title has at most 40 characters: letters, numbers, spaces and `& ' . _ -`. So write `Warmest in Celsius`, not `Warmest (°C)`.
 
 Most apps need no tools of their own. Leave `tools` empty unless a person would ask for something the basic tools can't do, such as a total, an average, a pick from several items, or a change that follows a rule of your app.
 
@@ -261,7 +261,7 @@ export function Widget({ data, size, now }: WidgetProps<typeof load>) {
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match.
+Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`: `button`, `gridcell`, `listitem`, `row`, `checkbox` or `radio`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match.
 
 For an app that uses a block{{#own}}, an address{{/own}} or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
 

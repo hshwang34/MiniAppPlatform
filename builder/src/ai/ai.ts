@@ -86,6 +86,8 @@ export class Ai {
    */
   sender(budget: Budget, { maxReply = MAX_REPLY, onStatus }: { maxReply?: number; onStatus?: (status: number) => void } = {}): StreamFn {
     return (model, context, options) => {
+      // Nothing is sent for a job that has ended, so nothing is set aside or paid for it.
+      if (options?.signal?.aborted) return failed(model, 'The work was stopped.');
       const tokens = mostTokens(model, context.messages);
       const reply = replyFor(model, tokens, budget.leftUsd, maxReply);
       const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, tokens, reply)) : undefined;

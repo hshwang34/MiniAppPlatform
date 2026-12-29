@@ -32,6 +32,8 @@ Keep it short, and stay with what must hold. Don't say how to write the code: a 
 - `edges`: at most ten cases that are easily missed and matter here. For each, what the app does then.
 - `proofs`: for every statement, by its number, how someone who uses the app can see that it is true.
 
+**Before you say that something is not possible,** ask whether the person would feel cheated. A service that answers a little less finely than the words still keeps the promise when the app says what it goes by: a forecast for today, where the plan says now. Then make that an edge. `not_possible` is for a promise that would be broken, such as an alarm that rings.
+
 When findings from the tests come with the request, the last plan did not work. Read them and the app. Ask what in the plan led there, and write a plan that takes another way at that place. Keep what works.
 
 ## Builder
