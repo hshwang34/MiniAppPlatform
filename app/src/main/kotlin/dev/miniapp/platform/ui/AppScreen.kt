@@ -420,7 +420,7 @@ fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Mod
 
 /** Dark signs in Android's status bar on a light color and light ones on a dark color. Afterwards they are as they were. */
 @Composable
-private fun ClockOn(color: Color) {
+internal fun ClockOn(color: Color) {
     val window = LocalActivity.current?.window ?: return
     val light = color.luminance() > 0.4f
     DisposableEffect(window, light) {

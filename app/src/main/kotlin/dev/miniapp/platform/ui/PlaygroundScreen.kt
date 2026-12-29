@@ -3,6 +3,9 @@ package dev.miniapp.platform.ui
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import dev.miniapp.design.LocalPlatformColors
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -111,8 +114,10 @@ fun TryAppScreen(packageId: String, navigation: NavController, add: AddViewModel
     val isNewer by model.isNewer.collectAsStateWithLifecycle()
     val problem by add.problem.collectAsStateWithLifecycle()
     val checking by add.checking.collectAsStateWithLifecycle()
+    var top by remember { mutableStateOf<Color?>(null) }
+    top?.let { ClockOn(it) }
     TryScreen(
-        name, onHome = installed != null, isNewer, onBack = navigation::back, onAdd = { add.fromPlayground(packageId) },
-        onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking,
-    ) { Page(model, packageId) }
+        name, onHome = installed != null, isNewer, onAdd = { add.fromPlayground(packageId) },
+        onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking, above = top ?: LocalPlatformColors.current.sheetInset,
+    ) { Page(model, packageId, { start, _ -> top = start }) }
 }

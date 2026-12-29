@@ -1283,3 +1283,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** That widgets get buttons is the owner's decision. How they work was decided by the lead. A button is part of the picture, and the platform puts an invisible Android button exactly over it. Only a tap by the person starts a press. It reaches only its own app's saved data, and no block, address or notification. Everything it changes counts at once or not at all, runs at most once and is never repeated by itself. It is kept in Activity as the person's change, with Undo. The build presses every button and refuses one that is smaller than 48 by 48, saves nothing, fails, or changes nothing that can be seen. In the emulator, presses were counted right on Home and on the phone's home screen, also with MiniApps closed, and undo reached the widget. It has not run on a phone, and no screen reader was used.
 
 **Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)
+
+## D-103: An open app has the whole screen, without a bar of the platform
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** A bar with Back, the app's name and its access stood above every open app. Apps have a title of their own, and a Back button on inner screens, so both were there twice.
+
+- **No bar: Android's Back leaves, and holding the tile on Home leads to access** (chosen): The app looks whole, up to the clock. Nothing on an app's first screen shows the way out
+- A small line at the top that opens a menu: Everything one tap away, but easy to miss and one more thing on every app
+- Only the two buttons, on the app's own color: The smallest change, but it takes the same space and inner screens still show two Back buttons
+
+**Why:** Chosen by the owner from three pictures. Back also presses an app's own Back button if the app told the phone of no inner screen, as apps from before 2026-12-24 do, and still always leaves after eight presses.

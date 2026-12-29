@@ -7,3 +7,5 @@ Every signed `.miniapp` file in this folder goes into debug builds of the platfo
 `words.json` has the sentence that an app was made from, by package ID. The Playground's search looks in it and the first launch shows it, but a card never does. Leave an app out if it wasn't made from a sentence.
 
 `<package ID>.png` and `<package ID>-dark.png` show an app's first screen, for light and for dark. They may hold example data, because the Playground shows what an app is like and not what someone saved. An app without them shows only its name. They are not in the repository either.
+
+`<package ID>-widget.png` shows its small widget with example data, five wide and four high. A card in the Playground shows it instead of the first screen, because that has the app's name in it and the card says the name below. An app without a widget can have a piece of its first screen here.

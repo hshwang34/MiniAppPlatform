@@ -90,6 +90,14 @@ class PlaygroundTest {
     }
 
     @Test
+    fun aCardShowsTheWidgetBeforeTheFirstScreen() = runTest {
+        val files = mapOf("a.miniapp" to pack("test.a"), "test.a.png" to "screen".encodeToByteArray())
+        suspend fun cover(files: Map<String, ByteArray>) = ready(files).all().single().cover(dark = false)?.use { it.readBytes().decodeToString() }
+        assertEquals("screen", cover(files))
+        assertEquals("widget", cover(files + ("test.a-widget.png" to "widget".encodeToByteArray())))
+    }
+
+    @Test
     fun ideasAreFoundByWhatTheyAreAbout() {
         fun find(query: String) = IDEAS.map { it.idea }.about(query) { "${it.name} ${it.words}" }.map(Idea::name)
         assertEquals("Thirsty Plants", find("water my plants").first())

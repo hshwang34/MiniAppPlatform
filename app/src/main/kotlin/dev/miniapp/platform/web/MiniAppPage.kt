@@ -46,6 +46,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 
 /**
@@ -92,6 +94,7 @@ class MiniAppPage private constructor(
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
     private val history = PageHistory()
+    private var looking: Job? = null
     private var closed = false
 
     /** True while nobody can see this app's page. It stays open, and a widget may be drawn meanwhile. */
@@ -142,6 +145,7 @@ class MiniAppPage private constructor(
         if (MUST_BE_OFFLINE) OfflineCheck.ofThisProcess.requireOffline()
         WebViewSupport.requireSupported(context)
         view = PersonsWebView(context, history)
+        if (widgetSize == null) history.onUsed = ::lookForBack
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
@@ -189,8 +193,20 @@ class MiniAppPage private constructor(
     /** Goes to the app's screen before this one. */
     fun goBack() {
         if (closed) return
-        history.back()
-        view.goBack()
+        if (!history.back()) return view.goBack()
+        view.evaluateJavascript("$BACK_BUTTON?.click()", null)
+        lookForBack()
+    }
+
+    /** Whether the page shows a Back button now. Looked at more than once, because a page may first save something. */
+    private fun lookForBack() {
+        looking?.cancel()
+        looking = scope.launch {
+            for (wait in LOOKS_MILLIS) {
+                delay(wait)
+                view.evaluateJavascript("!!$BACK_BUTTON") { if (!closed) history.buttonSeen(it == "true") }
+            }
+        }
     }
 
     /**
@@ -385,6 +401,16 @@ class MiniAppPage private constructor(
     }
 
     companion object {
+        /**
+         * The page's own Back button: labelled so for a screen reader, in view and near the top. Its text doesn't
+         * count, because an app about training may well have a button that says "Back".
+         */
+        private const val BACK_BUTTON = """[...document.querySelectorAll('button[aria-label],a[aria-label]')].find((b) => {
+            const at = b.getBoundingClientRect();
+            return /^(go )?back( to .+)?$/i.test(b.ariaLabel) && !b.disabled && at.width > 0 && at.bottom > 0 && at.top < 160;
+        })"""
+        private val LOOKS_MILLIS = longArrayOf(100, 300, 800)
+
         const val BRIDGE_NAME = "miniappHost"
         private const val INDEX_PATH = "/index.html"
         private const val WIDGET_PATH = "/widget.html"

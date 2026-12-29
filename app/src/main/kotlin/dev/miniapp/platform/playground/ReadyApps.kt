@@ -17,16 +17,20 @@ import kotlinx.serialization.json.Json
  * @param words the sentence it was made from, or null if it isn't known. The Playground never shows it.
  * @param tagline what kind of app it is, in two or three words, or null if nobody wrote one.
  * @param pictures its first screen, for light and for dark. The one can stand in for the other.
+ * @param widget its small widget with example data, as Home would show it.
  */
 class Ready(
     val pkg: VerifiedPackage, val words: String?, val tagline: String?,
-    private val pictures: Pair<String?, String?>, private val files: ReadyApps.Files, val open: () -> InputStream,
+    private val pictures: Pair<String?, String?>, private val widget: String?, private val files: ReadyApps.Files, val open: () -> InputStream,
 ) {
     /** What a search looks in. It includes [words], although no card shows them. */
     val searched get() = listOfNotNull(pkg.manifest.name, tagline, words, pkg.manifest.about).joinToString(" ")
 
     /** A PNG file, or null if there is none. */
     fun picture(dark: Boolean): InputStream? = (if (dark) pictures.second ?: pictures.first else pictures.first ?: pictures.second)?.let(files::open)
+
+    /** A PNG file for its card, which says the name below. A first screen has the name in it too, so it comes second. */
+    fun cover(dark: Boolean): InputStream? = widget?.let(files::open) ?: picture(dark)
 }
 
 /**
@@ -63,7 +67,7 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
                 val pkg = files.open(name).use(reader::read)
                 val id = pkg.manifest.id
                 fun picture(end: String) = "$id$end".takeIf { it in names }
-                Ready(pkg, words[id]?.takeIf(String::isNotBlank), taglines[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), files) { files.open(name) }
+                Ready(pkg, words[id]?.takeIf(String::isNotBlank), taglines[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), picture("-widget.png"), files) { files.open(name) }
             } catch (_: Refusal) {
                 null
             } catch (_: IOException) {

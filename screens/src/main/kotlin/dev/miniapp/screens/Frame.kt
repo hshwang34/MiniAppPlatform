@@ -94,7 +94,6 @@ private val LocalUnderBar = compositionLocalOf { 0.dp }
  * @param title empty where the screen starts with a sentence of its own.
  * @param bar true if the bar with the four places floats over this screen.
  * @param onBack null on the first screen, whose title is larger.
- * @param below what is painted under the phone's gesture area, where the content ends in a color of its own.
  */
 @Composable
 fun Frame(
