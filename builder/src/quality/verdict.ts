@@ -38,7 +38,7 @@ export interface Judged {
   checks: { passed: boolean; group?: string; problems: string[] };
   promises: PromiseResult[]; bugs: Bug[]; widget: Compared[];
   faults: (FaultResult & { promise: string })[];
-  /** Nobody tried the promises: there was no agent, or it stopped early. */
+  /** Not everything was tried: there was no agent, or it stopped early. */
   unfinished?: string;
 }
 export type Verdict = 'works' | 'works with problems' | 'broken' | 'could not tell';

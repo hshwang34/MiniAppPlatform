@@ -17,7 +17,7 @@ const more = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('expectWidget'), text: words, size }),
   z.strictObject({ do: z.literal('expectNoWidget'), text: words, size }),
   z.strictObject({ do: z.literal('pressWidget'), name: words.describe('What the button says or is called.'), size }),
-  z.strictObject({ do: z.literal('moveClock'), hours: z.number().int().min(1).max(24 * 40) }),
+  z.strictObject({ do: z.literal('moveClock'), hours: z.number().int().min(1).max(24 * 40) }).describe('The person closes the app and opens it again that much later.'),
   z.strictObject({ do: z.literal('expectSaved'), type: words.describe('A data type of the app.'), count: z.number().int().min(0).max(1000) }),
 ]);
 export const MOST_STEPS = 25;
@@ -43,6 +43,8 @@ export interface Walked {
   widget?: WidgetSeen;
   /** What the last press on the widget changed. */
   pressed?: Change[];
+  /** Everything that is saved at the end. */
+  saved?: { type: string; data: JsonObject }[];
 }
 export interface WidgetSeen { text: string; label: string; buttons: { name: string; label: string }[]; png?: Uint8Array }
 
@@ -52,6 +54,8 @@ const WALK_MS = 60_000;
 const OWN = new Set(more.options.map((o) => o.shape.do.value as string));
 const isOwn = (step: WalkStep): step is OwnStep => OWN.has(step.do);
 const isExpecting = (step: WalkStep) => step.do.startsWith('expect') || (step.do === 'callTool' && (step.expectText !== undefined || step.expectChanges !== undefined));
+/** Whether the walk ends by looking whether something is true. Without that, it shows nothing about what was done before. */
+export const proves = (walk: Walk) => { const last = walk.steps.at(-1); return !!last && isExpecting(last); };
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
 export const sayStep = (step: WalkStep) => (isOwn(step) ? [step.do, ...Object.entries(step).filter(([k]) => k !== 'do').map(([, v]) => JSON.stringify(v))].join(' ') : showStep(step));
 
@@ -73,10 +77,12 @@ export class Stage {
   readonly web: Web;
   readonly manifest: Manifest;
   readonly examples: Saved;
+  /** Made-up answers of the app's own addresses, for walks that give none. */
+  readonly answers: NonNullable<Walk['web']>;
   private browser: AppBrowser | undefined;
 
-  constructor(web: Web, manifest: Manifest, examples: Saved) {
-    [this.web, this.manifest, this.examples] = [web, manifest, examples];
+  constructor(web: Web, manifest: Manifest, examples: Saved, answers: NonNullable<Walk['web']> = {}) {
+    [this.web, this.manifest, this.examples, this.answers] = [web, manifest, examples, answers];
   }
 
   get hasWidget() { return this.web.has(WIDGET_PAGE); }
@@ -106,6 +112,8 @@ export class Stage {
         throw error;
       }
       if (this.browser === browser) stop();
+      // A long walk on a slow computer is nobody's fault. Only a page that doesn't answer one question is stuck.
+      if (late) return { steps: [], shows: '', stopped: { step: 0, kind: 'do', why: 'The whole walk took too long. Make it shorter.' } };
       return { steps: [], shows: '', stopped: { step: 0, kind: 'app', why: 'The page stopped answering. It may be in an endless loop.' } };
     } finally {
       clearTimeout(timer);
@@ -133,7 +141,7 @@ class Visit {
 
   constructor(browser: AppBrowser, stage: Stage, plan: Walk, place: Look) {
     [this.browser, this.stage, this.plan, this.place, this.clock] = [browser, stage, plan, place, { ms: toUtc(place) }];
-    const own = conditionsOf(asScenario(plan), stage.manifest);
+    const own = conditionsOf(asScenario({ ...plan, web: { ...stage.answers, ...plan.web } }), stage.manifest);
     // All is allowed and works, unless the walk says otherwise.
     const grants = Object.fromEntries(stage.manifest.access.filter(isOutside).map((a) => [a.capability === 'web' ? 'web' : a.name, 'allowed' as const]));
     this.gateway = new FakeGateway(stage.manifest, { now: () => this.clock.ms, zone: place.zone, conditions: { ...own, grants: plan.access ? own.grants ?? {} : { ...grants, ...own.grants } } });
@@ -156,16 +164,25 @@ class Visit {
         if (stopped) break;
         const done = await this.take(app, step), broken = fault();
         if (app.page.isClosed()) throw new Error('The browser closed.');
+        const silent = typeof done === 'string' && isExpecting(step) ? this.unanswered() : undefined;
         const wrong = broken ?? (typeof done === 'string' ? done : done?.why);
         steps.push({ says: sayStep(step), ...(wrong ? { wrong } : {}) });
-        if (wrong) stopped = { step: i + 1, kind: broken ? 'app' : typeof done === 'object' ? done.kind : isExpecting(step) ? 'expect' : 'do', why: wrong };
+        if (wrong) stopped = { step: i + 1, kind: broken ? 'app' : typeof done === 'object' ? done.kind : isExpecting(step) && !silent ? 'expect' : 'do', why: silent ? `${wrong} ${silent}` : wrong };
       }
       const shows = await this.words(app);
       const png = await app.page.screenshot({ timeout: 5000 }).catch(() => undefined);
-      return { steps, shows, ...(stopped ? { stopped } : {}), ...(png ? { png } : {}), ...(this.widget ? { widget: this.widget } : {}), ...(this.pressed ? { pressed: this.pressed } : {}) };
+      return { steps, shows, ...(stopped ? { stopped } : {}), ...(png ? { png } : {}), ...(this.widget ? { widget: this.widget } : {}), ...(this.pressed ? { pressed: this.pressed } : {}), saved: this.gateway.all().map(({ type, data }) => ({ type, data })) };
     } finally {
       await app.close();
     }
+  }
+
+  /** An address that nobody made up an answer for. What the app shows then is not its fault. */
+  private unanswered(): string | undefined {
+    const known = { ...this.stage.answers, ...this.plan.web };
+    const url = this.gateway.outside.calls.filter((c) => c.what === 'web' && c.refused === 'SERVICE_FAILED')
+      .map((c) => (JSON.parse(c.asked) as [string, { url: string }])[1].url).find((u) => !known[u]);
+    return url && `The app asked for ${url}, and there is no made-up answer for it, so this proves nothing. Give one in "web".`;
   }
 
   private async words({ page }: AppPage) {
@@ -182,6 +199,7 @@ class Visit {
         this.gateway.outside.wait(ms / 1000);
         await app.page.clock.fastForward(ms);
         await app.settle();
+        await app.load(); // Whether an app that stays open notices the new day is looked at by the checks.
         return undefined;
       }
       case 'expectSaved': {

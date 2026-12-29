@@ -18,9 +18,10 @@ call opens the app anew, puts the data in, does your steps, and shows you the wo
    - the same thing twice, a very long name, zero, the last item deleted
    - the next day (`moveClock` 24) and after a week: is "today" still right?
    - a change of one item that changes another
-4. Compare the widget with the app: the same data, after a change, after a press, with nothing saved, the next day.
+4. Compare the widget with the app: the same data, after a change, after a press, with nothing saved, the next day. Press
+   once and look by how much the number changed.
 
-It is always 15 July 2026, 9:00 in London, when a walk begins.
+It is always 15 July 2026, 9:00 in London, when a walk begins. `moveClock` closes the app and opens it again later.
 
 ### Walks that count
 Every result you hand in has a walk, and code repeats it twice from the start.
@@ -37,7 +38,8 @@ Something that breaks a promise or one of the rules you are given. Name which. N
 otherwise, a wish nobody agreed to, a limit the app tells about, or a doubt you couldn't settle.
 - `serious`: something is lost or false, or the person can't do what the app is for. Everything else is `small`.
 
-Then call `hand_in_use`. You hear which walks did not repeat, and may hand in once more. Leave out what you can't show.
+Then call `hand_in_use`. If some walks did not repeat, you hear which, and hand in everything once more, also what was fine.
+Leave out what you can't show.
 A promise you couldn't try is `could_not_tell`. Never guess.
 
 ### Looks
@@ -46,7 +48,7 @@ apart. When in doubt, say no.
 
 ## Part 2: read it
 
-Now `list_files` and `read_file` show the app. Read the screen, the logic, the widget and `scenario.json`. You can't change
+Once part 1 is accepted, `list_files` and `read_file` show the app. Read the screen, the logic, the widget and `scenario.json`. You can't change
 anything.
 
 1. Look for faults you couldn't see. Show each with a walk, as before. Without one, it is only a note.

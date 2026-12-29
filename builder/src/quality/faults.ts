@@ -38,7 +38,7 @@ export async function build(source: Source, manifest: Manifest, signal?: AbortSi
 
 export interface FaultOptions {
   source: Source;
-  /** The app as it is. */
+  /** The app as it is, built today like the copy, so that the fault is all that differs. */
   stage: Stage;
   fault: Fault;
   /** Steps that hold on the app and show the promise. */
@@ -54,8 +54,10 @@ export async function tryFault({ source, stage: app, fault, proof, scenarios, si
   if (typeof broken === 'string') return { says: 'not real', why: broken };
   const web = await build(broken, app.manifest, signal);
   if (typeof web === 'string') return { says: 'not real', why: `The app with the fault can't be built: ${web}` };
-  const copy = new Stage(web, app.manifest, app.examples);
+  const copy = new Stage(web, app.manifest, app.examples, app.answers);
   try {
+    const before = await replay(app, proof, signal);
+    if (before.says !== 'holds') return { says: 'unclear', why: 'The steps for this promise don\'t work on the app as it is built today.' };
     const seen = await replay(copy, proof, signal);
     if (seen.says === 'holds') return { says: 'not real', why: 'The promise is still kept with it, so nobody would notice.' };
     if (seen.says === 'unclear') return { says: 'unclear', why: seen.why! };

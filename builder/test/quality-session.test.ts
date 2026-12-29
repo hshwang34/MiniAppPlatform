@@ -5,13 +5,11 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
 import type { Subject } from '../src/quality/corpus.ts';
-import { tryFault } from '../src/quality/faults.ts';
 import { ALL, subjectOf } from '../src/quality/planted.ts';
 import { keepResult, readResults, writeOverview } from '../src/quality/report.ts';
 import { requestFor, tryApp } from '../src/quality/session.ts';
 import { verdict } from '../src/quality/verdict.ts';
-import { Stage, type Walk } from '../src/quality/walk.ts';
-import { readScenarios } from '../src/browser/scenario.ts';
+import type { Walk } from '../src/quality/walk.ts';
 import { tempFolder } from './helpers.ts';
 
 let water: Subject;
@@ -20,12 +18,18 @@ const drink = { do: 'tap', role: 'button', name: 'Drink a glass' } as const;
 const sees = (text: string) => ({ do: 'expectText', text }) as const;
 const walk = (...steps: Walk['steps']): Walk => ({ data: 'examples', steps });
 const PROOFS: Walk[] = [
-  walk(drink, sees('6 glasses today')), walk(sees('5 glasses today')), walk({ do: 'moveClock', hours: 24 }, { do: 'reload' }, sees('0 glasses today')),
+  walk(drink, sees('6 glasses today')), walk(sees('5 glasses today')), walk({ do: 'moveClock', hours: 24 }, sees('0 glasses today')),
   walk(sees('2026-07-14: 3')), walk({ do: 'pressWidget', name: 'Drink a glass' }, { do: 'expectWidget', text: '6 glasses today' }),
 ];
 const kept = PROOFS.map((w, i) => ({ number: i + 1, says: 'kept', why: 'Seen', walk: w }));
-const run = (act: (h: Hands) => Promise<void>, more: { reason?: 'cost'; costUsd?: number } = {}) =>
-  tryApp({ subject: water, quick: true, agent: { agent: new ScriptedAgent([{ act, ...more }]), model: 'none', instructions: 'x' } });
+/** A session keeps what it has when its agent fails, so what fails in here is thrown again. */
+async function run(act: (h: Hands) => Promise<void>, more: { reason?: 'cost'; costUsd?: number; signal?: AbortSignal } = {}) {
+  let failed: unknown;
+  const { signal, ...round } = more;
+  const session = await tryApp({ subject: water, quick: true, ...(signal ? { signal } : {}), agent: { agent: new ScriptedAgent([{ act: (h) => act(h).catch((e) => { failed = e; }), ...round }]), model: 'none', instructions: 'x' } });
+  if (failed) throw failed;
+  return session;
+}
 
 test('the code stays closed until the first part is handed in, and nothing can be changed', async () => {
   const session = await run(async (h) => {
@@ -64,10 +68,23 @@ test('what does not repeat is a note, and what names no reason is one too', asyn
       { ...bug, title: 'The walk is wrong', rule: 'works', walk: walk({ do: 'tap', role: 'button', name: 'Nothing' }, sees('x')) },
       { ...bug, title: 'It really fails', rule: 'works', walk: walk(sees('77 glasses')) },
     ] });
-    assert.match(text, /You may call hand_in_use once more/);
+    assert.match(text, /files are still closed/);
+    assert.deepEqual(await readdir(h.job.folder), [], 'nobody changes part 1 after reading the code');
+    assert.equal((await h.call('report', { bugs: [], tests: [], faults: [] })).isError, true);
   });
   assert.deepEqual(session.promises.map((p) => p.says), Array(5).fill('could not tell'));
   assert.deepEqual(session.bugs.map((b) => b.says), ['note', 'note', 'note', 'confirmed']);
+});
+
+test('a stop in the middle of repeating keeps what was repeated', async () => {
+  const stop = new AbortController();
+  const session = await run(async (h) => {
+    const slow = h.call('hand_in_use', { promises: kept, bugs: [], looks: [] });
+    setTimeout(() => stop.abort(), 5000);
+    await slow;
+  }, { signal: stop.signal });
+  assert.ok(session.unfinished);
+  assert.equal(verdict(session).verdict, 'could not tell');
 });
 
 test('a session that ends early still gives a report', async (t) => {
@@ -88,19 +105,10 @@ test('without an agent nobody knows whether the promises are kept', async () => 
   assert.equal(session.usd, 0);
 });
 
-test('the app\'s own tests notice a fault that they look at', async () => {
-  const stage = new Stage(water.web, water.manifest, water.examples);
-  try {
-    const { source } = water, { scenarios } = readScenarios(source.get('scenario.json')!.toString(), water.manifest);
-    const fault = { path: 'src/water.ts', old: 'glasses: 1 }', new: 'glasses: 2 }' };
-    const proof: Walk = { data: 'empty', steps: [drink, sees('1 glasses today')] };
-    const says = async (more = {}) => (await tryFault({ source, stage, fault, proof, scenarios, ...more })).says;
-    assert.equal(await says(), 'noticed');
-    assert.equal(await says({ fault: { ...fault, new: 'glasses: }' } }), 'not real', 'it does not compile');
-    assert.equal(await says({ scenarios: [{ ...scenarios[0]!, steps: [sees('Never there')] }] }), 'unclear', 'a test that fails anyway notices nothing');
-    assert.equal(await says({ scenarios: [] }), 'unclear');
-  } finally {
-    await stage.close();
-  }
-  assert.match(requestFor(water, { checks: { passed: true, problems: [] }, promises: [], bugs: [], widget: [], faults: [] }), /1\. One tap adds a glass to today/);
+test('the agent is told nothing of the tests and the code before it has used the app', () => {
+  const request = requestFor(water, { checks: { passed: false, group: 'scenario', problems: ['"You can count a glass": step 3'] }, promises: [], bugs: [], faults: [],
+    widget: [{ state: 'After "You can count a glass"', says: 'differs', why: '5, 6' }, { state: 'After "You can count a glass"', says: 'unclear', why: 'Step 2' }] });
+  assert.match(request, /1\. One tap adds a glass to today/);
+  assert.match(request, /After some use: 5, 6/);
+  assert.doesNotMatch(request, /You can count|step \d/i);
 });

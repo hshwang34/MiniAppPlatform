@@ -104,6 +104,31 @@ It changes nothing in the project. Everything is kept in `.evals/again/`. What p
 
 ### Break a build on purpose
 
+### Find out how good a finished app is
+
+The benchmark above measures the builder with prepared briefs. `npm run qa` looks at any finished app: a kept version, the newest one of an app, an app of a benchmark run, or plain files. Without `--model` it is free. It runs today's checks and compares the widget with the app in several states:
+
+```bash
+npm run qa -- .apps/<app id>
+```
+
+With `--model`, an agent first uses the app and its widget without seeing any code, and tries every promise the person agreed to. Then it reads the code and the tests, and plants a few small faults in copies to see whether the app's own tests notice. **This costs money:** at most `--most` ($1) for one app and `--limit` ($3) in all. What one app may cost is set aside before it starts.
+
+```bash
+npm run qa -- .apps/<app id> .apps/<another> --model anthropic/claude-opus-5-6 --limit 3
+```
+
+- The agent only proposes. Code repeats each finding twice from the start, and what doesn't fail both times is a note. Code also decides the verdict: works, works with problems, broken, or could not tell.
+- An older app that misses a rule of today is still tried, from the files that were built then.
+- The agreed plan is read from the Studio's projects beside the app. `--plans <builder folder>` looks in another copy of this repository, and `--plan <file>` names one. Without a plan, the names of the app's own tests stand in for it, and the report says so.
+- Everything is kept in `.evals/quality/`, with `report.html`, a page for each app and a trace. The apps themselves are never changed.
+
+To find out how far the agent can be trusted, let it look for faults we know. `practice` is for trying changes, and `full` (12 broken and 4 good apps) is the measurement. **Both cost money.** A fault is found only when the agent's steps fail on the broken app and work on the good one.
+
+```bash
+npm run qa -- --measure practice --model anthropic/claude-opus-5-6 --limit 5
+```
+
 **Learning from builds.** `npm run lessons` reads the reports of all builds that were kept in `.evals`, or in the folders you name, and counts what our own checks refused, with the most common first. It uses no AI and costs nothing. The file it writes begins with a task for a reviewer who did not write the rules: a fresh agent or a person, who says for each problem whether the app, the instructions, the check or the message was at fault. Nothing is changed by itself. The file quotes apps and tests, so it stays on this computer.
 
 To see what a crash costs with real AI (at most about `--most` dollars), with one of our own briefs that a benchmark run has handed over:

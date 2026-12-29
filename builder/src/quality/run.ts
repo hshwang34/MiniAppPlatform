@@ -3,6 +3,7 @@
  *
  *   npm run qa -- <app folder> ...                                       the free part: today's checks, and the widget beside its app
  *   npm run qa -- <app folder> ... --model <id> [--limit 3] [--most 1]   an agent uses and reads each app. This costs money
+ *   npm run qa -- .evals/builder/<run>                                   every app of a benchmark run that was finished
  *   npm run qa -- --measure practice|full --model <id> --limit <usd>     how many known faults the agent finds. This costs money
  *   npm run qa -- --report <run>                                         only writes the table again
  */
@@ -17,7 +18,7 @@ import { Ledger } from '../evaluate/ledger.ts';
 import { closeSandbox } from '../sandbox.ts';
 import { finishTrace } from '../trace/read.ts';
 import { startTrace } from '../trace/trace.ts';
-import { findApp, type Subject } from './corpus.ts';
+import { appsIn, findApp, type Subject } from './corpus.ts';
 import { mark, measure, type Measured } from './measure.ts';
 import { ALL, MEASURED, PRACTICE, subjectOf } from './planted.ts';
 import { keepResult, numbers, readResults, writeOverview } from './report.ts';
@@ -29,6 +30,8 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   limit: { type: 'string', default: '3' }, most: { type: 'string', default: String(LIMITS.usd) },
   /** Where the agreed plan of a single app is, when it is not beside it. */
   plan: { type: 'string' },
+  /** Another `builder` folder, whose projects hold the agreed plans of apps that were copied from there. */
+  plans: { type: 'string' },
 } });
 const money = (text: string, name: string, highest: number) => {
   const usd = Number(text);
@@ -57,7 +60,7 @@ try {
     const folder = values.into ?? join(import.meta.dirname, '../../.evals/quality', `${new Date().toISOString().slice(0, 16).replaceAll(':', '-')}-${(ids ? `measure-${values.measure}` : values.label).replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}`);
     const work: { name: string; get: () => Promise<Subject>; planted?: (typeof ALL)[number] }[] = ids
       ? ids.map((id) => { const planted = ALL.find((p) => p.id === id)!; return { name: id, planted, get: async () => subjectOf(planted, await planted.make()) }; })
-      : positionals.map((path) => ({ name: path, get: () => findApp(path, values.plan) }));
+      : (await Promise.all(positionals.map(appsIn))).flat().map((path) => ({ name: path, get: () => findApp(path, { plan: values.plan, plans: values.plans }) }));
     await locked(folder, async () => {
       const ledger = await Ledger.open(join(folder, 'spent.json'), limitUsd);
       const before = values.into ? new Set((await readResults(folder)).map((r) => r.id)) : new Set<string>();
@@ -91,7 +94,7 @@ try {
           if (trace) await finishTrace(folder, subject.id);
           const n = numbers(result);
           console.log(`  ${result.verdict.toUpperCase()}: ${result.because}\n  Promises ${n.promises}. Bugs ${n.bugs}. Widget ${n.widget}. Own tests ${n.tests}. Looks ${n.looks}. ${n.usd}, ${session.seconds} s.`);
-          if (planted) {
+          if (planted && !stop.signal.aborted) {
             const m = await measure(planted, session, stop.signal);
             measured.push(m);
             await writeFile(measuredFile, JSON.stringify(measured, null, 1), { mode: 0o600 });

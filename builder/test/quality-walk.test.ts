@@ -33,7 +33,7 @@ test('a walk uses the app and its widget with the same saved items', async () =>
 });
 
 test('the clock moves for the app, its widget and what is saved', async () => {
-  const seen = await good.walk(walk([{ do: 'moveClock', hours: 24 }, { do: 'reload' }, { do: 'expectText', text: '0 glasses today' }, widget('0 glasses today'), press, { do: 'expectSaved', type: 'day', count: 4 }, widget('1 glasses today')]));
+  const seen = await good.walk(walk([{ do: 'moveClock', hours: 24 }, { do: 'expectText', text: '0 glasses today' }, widget('0 glasses today'), press, { do: 'expectSaved', type: 'day', count: 4 }, widget('1 glasses today')]));
   assert.equal(seen.stopped, undefined, JSON.stringify(seen.steps));
 });
 
@@ -50,14 +50,16 @@ test('code alone finds a widget that shows another number than its app', async (
   const says = async (stage: Stage) => (await compareWidget(stage, [])).map((c) => c.says);
   assert.deepEqual([...new Set(await says(good))], ['agrees']);
   assert.ok((await says(await open('widget-yesterday'))).includes('differs'));
+  const press = (await compareWidget(await open('widget-twice'), [])).at(-1)!;
+  assert.match(press.why ?? '', /same words saves something else/, 'a press that counts twice');
 });
 
 test('a press that counts twice is shown by steps, and is the known fault', async () => {
-  const planted = ALL.find((p) => p.id === 'widget-twice')!, twice = await open('widget-twice');
+  const planted = ALL.find((p) => p.id === 'widget-twice')!, twice = stages.get('widget-twice') ?? await open('widget-twice');
   const proof = walk([press, widget('6 glasses today')]);
   assert.equal((await replay(twice, proof)).says, 'breaks');
   const bug = { title: 'One press adds two', severity: 'serious', about: 'widget', because: 'x', says: 'confirmed', found: 'by using it' } as const;
-  assert.equal((await measure(planted, { promises: [], bugs: [{ ...bug, walk: proof }] })).found, true);
+  assert.equal((await measure(planted, { widget: [], promises: [], bugs: [{ ...bug, walk: proof }] })).found, true);
   // It fails on the good app too, so it is not about this fault.
-  assert.equal((await measure(planted, { promises: [], bugs: [{ ...bug, walk: walk([widget('99 glasses')]) }] })).found, false);
+  assert.equal((await measure(planted, { widget: [], promises: [], bugs: [{ ...bug, walk: walk([widget('99 glasses')]) }] })).found, false);
 });

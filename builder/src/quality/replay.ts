@@ -1,5 +1,5 @@
 import type { Look } from '../browser/browser.ts';
-import type { Stage, Walk, Walked } from './walk.ts';
+import { proves, type Stage, type Walk, type Walked } from './walk.ts';
 
 export interface Replayed {
   /** `breaks`: it went wrong twice at the same place, where something was expected or the app itself failed. `unclear` proves nothing either way. */
@@ -24,7 +24,7 @@ export async function replay(stage: Stage, walk: Walk, signal?: AbortSignal, pla
 
 export function judge(first: Walked, last: Walked, walk: Walk): Replayed {
   const [a, b] = [first.stopped, last.stopped];
-  if (!a && !b) return walk.steps.some((s) => s.do.startsWith('expect') || s.do === 'callTool') ? { says: 'holds', last } : { says: 'unclear', why: 'It expects nothing, so it proves nothing.', last };
+  if (!a && !b) return proves(walk) ? { says: 'holds', last } : { says: 'unclear', why: 'Its last step expects nothing, so it proves nothing.', last };
   if (!a || !b || a.step !== b.step || a.kind !== b.kind) return { says: 'unclear', why: `It went differently the second time. ${(a ?? b)!.why}`, last };
   return a.kind === 'do' ? { says: 'unclear', why: `Step ${a.step} could not be done. ${a.why}`, last } : { says: 'breaks', why: a.why, last };
 }

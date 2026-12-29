@@ -29,32 +29,42 @@ const agreedIn = (value: unknown): Agreed | undefined => {
   const plan = value as Partial<Agreed> | undefined;
   return Array.isArray(plan?.statements) && plan.statements.length ? { statements: plan.statements, summary: plan.summary ?? '' } : undefined;
 };
-/** The last plan the person said yes to: a later one may be a draft that was never built. */
-export function agreedPlan(project: unknown): Agreed | undefined {
-  const { events = [], work = {} } = project as { events?: { type: string; id: number; eventId?: number; choice?: string }[]; work?: { plan?: unknown } };
-  const ready = events.findLastIndex((e) => e.type === 'ready');
-  const before = events.slice(0, ready < 0 ? undefined : ready).filter((e) => agreedIn(e));
-  return agreedIn(before.at(-1)) ?? agreedIn(work.plan);
+type Said = { type: string; id: number; eventId?: number; choice?: string | null; appId?: string; version?: number | string };
+/** The last plan the person said yes to before this version was ready. What came later, or was turned down, was never promised. */
+export function agreedPlan(project: unknown, version = Infinity): Agreed | undefined {
+  const { events = [], work = {} } = project as { events?: Said[]; work?: { plan?: unknown } };
+  const ready = events.findLastIndex((e) => e.type === 'ready' && Number(e.version) <= version);
+  const before = events.slice(0, ready < 0 ? undefined : ready);
+  const yes = before.findLast((p) => p.type === 'proposal' && agreedIn(p) && before.some((e) => e.type === 'answered' && e.eventId === p.id && e.choice === 'build'));
+  // Older projects have no proposals. Their last plan is the one that was built.
+  return agreedIn(yes) ?? (before.some((e) => e.type === 'proposal') ? undefined : agreedIn(before.findLast((e) => e.type === 'plan')) ?? agreedIn(work.plan));
 }
 
 /** Looks for the project of an app near its versions: in the Studio's folder and in those of `npm run make`. */
-async function planOf(appId: string, builder: string): Promise<Agreed | undefined> {
+async function planOf(appId: string, version: number, builder: string): Promise<Agreed | undefined> {
   for (const pattern of ['.studio/projects/*/project.json', '.made/*/studio/projects/*/project.json']) {
     for await (const file of glob(pattern, { cwd: builder })) {
       const text = await readFile(join(builder, file), 'utf8').catch(() => '');
       if (!text.includes(appId)) continue;
       const project = JSON.parse(text) as { project?: { appId?: string } };
-      if (project.project?.appId === appId) return agreedPlan(project);
+      if (project.project?.appId === appId) return agreedPlan(project, version);
     }
   }
   return undefined;
 }
 
+/** A whole benchmark run stands for each app in it that was finished. */
+export async function appsIn(path: string): Promise<string[]> {
+  const names = await readdir(path).catch(() => []);
+  const done = await Promise.all(names.map(async (n) => ((await there(join(path, n, 'handed.json'))) && (await there(join(path, n, 'app', 'app.json'))) ? join(path, n) : '')));
+  return done.some(Boolean) ? done.filter(Boolean).sort() : [path];
+}
+
 /**
  * Finds an app by its folder: a kept version, the app above it (then its newest version), an app of a benchmark run, or
- * plain files. `plan` names a project.json or handed.json when it is somewhere else.
+ * plain files. `plan` names a project.json or handed.json when it is somewhere else, and `plans` another `builder` folder to look in.
  */
-export async function findApp(path: string, plan?: string): Promise<Subject> {
+export async function findApp(path: string, { plan, plans }: { plan?: string | undefined; plans?: string | undefined } = {}): Promise<Subject> {
   let where = resolve(path);
   if (!await there(join(where, 'app.json')) && !await there(join(where, 'source')) && !await there(join(where, 'app'))) {
     const newest = (await readdir(where).catch(() => [])).filter((n) => /^[1-9]\d*$/.test(n)).map(Number).sort((a, b) => b - a)[0];
@@ -75,9 +85,10 @@ export async function findApp(path: string, plan?: string): Promise<Subject> {
   let web: Web | string = await there(join(where, 'web', 'index.html')) ? await readWeb(join(where, 'web')) : await build(source, manifest);
   if (typeof web === 'string') throw new Error(`${path} can't be built: ${web}`);
 
-  const near = plan ?? ((await there(join(where, 'handed.json'))) ? join(where, 'handed.json') : undefined);
+  // A version inside a benchmark run has the plan three folders above.
+  const run = [where, resolve(where, '../../..')], near = plan ?? (await Promise.all(run.map(async (f) => ((await there(join(f, 'handed.json'))) ? join(f, 'handed.json') : '')))).find(Boolean);
   const read = near ? JSON.parse(await readFile(near, 'utf8')) as { plan?: unknown } : undefined;
-  const agreed = read ? agreedIn(read.plan) ?? agreedPlan(read) : inside === 'source' ? await planOf(manifest.id, resolve(where, '../../..')) : undefined;
+  const agreed = read ? agreedIn(read.plan) ?? agreedPlan(read, manifest.versionCode) : inside === 'source' ? await planOf(manifest.id, manifest.versionCode, resolve(where, '../../..')) ?? (plans ? await planOf(manifest.id, manifest.versionCode, resolve(plans)) : undefined) : undefined;
   if (near && !agreed) throw new Error(`${near} holds no plan with statements.`);
   // The names of the builder's own tests say what it believed it promised. That is the best there is without a plan.
   const names = agreed ? [] : ((JSON.parse(source.get('scenario.json')?.toString() ?? '{}') as { scenarios?: { name: string }[] }).scenarios ?? []).map((s) => s.name).slice(0, 8);

@@ -4,14 +4,16 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool, ToolReply } from '../agent/types.ts';
 import { Budget } from '../budget.ts';
-import { AppChecker } from '../check.ts';
+import { firstLine } from '../browser/browser.ts';
 import { readScenarios } from '../browser/scenario.ts';
+import { isOutside } from '../catalog.ts';
+import { AppChecker } from '../check.ts';
 import { writeSource } from '../source.ts';
 import type { Subject } from './corpus.ts';
-import { tryFault } from './faults.ts';
-import { replay } from './replay.ts';
-import { LOOKS, RULES, type Bug, type Judged, type Look, type PromiseResult, type Rule } from './verdict.ts';
-import { Stage, walkProblems, walkShape, type Walked } from './walk.ts';
+import { build, tryFault } from './faults.ts';
+import { replay, type Replayed } from './replay.ts';
+import { failsInUse, LOOKS, RULES, type Bug, type Judged, type Look, type PromiseResult, type Rule } from './verdict.ts';
+import { proves, Stage, walkProblems, walkShape, type Walk, type Walked } from './walk.ts';
 import { compareWidget } from './widget.ts';
 
 /** What one app may take. */
@@ -59,7 +61,10 @@ export interface TryOptions {
 export async function tryApp({ subject, agent, signal = new AbortController().signal, say = () => {}, quick }: TryOptions): Promise<Session> {
   const started = Date.now();
   const { source, manifest, examples, web, promises } = subject;
-  const stage = new Stage(web, manifest, examples);
+  const { scenarios } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
+  // Nobody can guess how an address answers, so the answers that the builder made up are used for every walk.
+  const answers: NonNullable<Walk['web']> = Object.fromEntries(scenarios.flatMap((s) => Object.entries(s.web ?? {}).filter(([, a]) => 'data' in a)));
+  const stage = new Stage(web, manifest, examples, answers);
   const done: Session = {
     checks: { passed: true, problems: [] }, promises: promises.map((promise) => ({ promise, says: 'could not tell' })), bugs: [], widget: [], faults: [], looks: [], tests: [],
     usd: 0, walks: 0, seconds: 0, pictures: [],
@@ -80,7 +85,7 @@ export async function tryApp({ subject, agent, signal = new AbortController().si
       if (seen?.widget?.png) done.pictures.push({ name: `Widget, ${name.toLowerCase()}`, png: seen.widget.png });
     }
     say('The widget beside its app');
-    done.widget = await compareWidget(stage, readScenarios(source.get('scenario.json')?.toString() ?? '', manifest).scenarios, signal);
+    done.widget = await compareWidget(stage, scenarios, signal);
     if (!agent) done.unfinished = 'No agent tried the promises.';
     else await withAgent(done, stage, subject, agent, signal, say);
   } finally {
@@ -99,9 +104,14 @@ const sayWalked = ({ steps, stopped, shows, widget }: Walked, asked: number) => 
   ...(widget ? [`The widget, as last drawn, says: ${JSON.stringify(widget.text)}. Read aloud: ${JSON.stringify(widget.label)}. Buttons: ${widget.buttons.map((b) => JSON.stringify(b.label)).join(', ') || 'none'}.`] : []),
 ].join('\n');
 
+const CHECKED: Record<string, string> = {
+  start: 'how it opens', data: 'what it does with saved items, such as none, many or very long ones', tools: 'its tools for the assistant', scenario: 'one of the things it should do', access: 'what it does when something from outside is refused or fails', layout: 'how it fits on the screen', widget: 'its widget',
+};
 /** What the agent is told of the app: what was agreed, and the names it needs. Nothing of how it was made. */
 export function requestFor({ name, summary, promises, guessed, manifest }: Subject, done: Judged): string {
-  const doubts = done.widget.filter((w) => w.says !== 'agrees').map((w) => `- ${w.state}: ${w.why}`);
+  // The names of the app's tests, and what its checks quote, stay out: the agent uses the app before it knows them.
+  const doubts = done.widget.filter((w) => w.says === 'differs' || w.says === 'wrong').map((w) => `- ${w.state.startsWith('After ') ? 'After some use' : w.state}: ${w.why}`);
+  const outside = manifest.access.filter(isOutside).map((a) => (a.capability === 'web' ? `the addresses ${a.addresses.join(', ')}` : `the block ${a.name} (${a.operations.join(', ')})`));
   return [
     `The app is called ${JSON.stringify(name)}. ${summary}`,
     `${guessed ? 'Nobody kept what the person agreed to. These are the names of the app\'s own tests, so read them as promises, and doubt them' : 'The person was promised'}:\n${promises.map((p, i) => `${i + 1}. ${p}`).join('\n') || 'Nothing is known.'}`,
@@ -109,7 +119,8 @@ export function requestFor({ name, summary, promises, guessed, manifest }: Subje
     `The questions about its looks:\n${Object.entries(LOOKS).map(([id, says]) => `- ${id}: ${says}`).join('\n')}`,
     `What it can save:\n${manifest.dataTypes.map((t) => `- ${t.name} (${t.title}): ${Object.entries(t.schema.properties ?? {}).map(([k, f]) => `${k} ${f.enum ? f.enum.map((v) => JSON.stringify(v)).join('/') : f.format ?? f.type}`).join(', ')}`).join('\n') || 'Nothing.'}`,
     `Its tools for the assistant:\n${manifest.tools.map((t) => `- ${t.name}: ${t.description} Input: ${JSON.stringify(t.inputSchema.properties ?? {})}`).join('\n') || 'None of its own.'}`,
-    ...(done.checks.passed ? [] : [`Today's checks stopped at: ${done.checks.problems.slice(0, 3).join(' ')}`]),
+    ...(outside.length ? [`From outside it uses ${outside.join(', ')}. All of that is allowed and answers with made-up data, unless your walk says otherwise. When an address has no answer, use_app tells you.`] : []),
+    ...(failsInUse(done.checks) ? [`Code found something wrong with ${CHECKED[done.checks.group!] ?? 'it'}. Look there closely.`] : []),
     ...(doubts.length ? [`Code compared the widget with the first screen and is not sure about these. Find out whether they are wrong:\n${doubts.join('\n')}`] : []),
   ].join('\n\n');
 }
@@ -119,8 +130,16 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
   const home = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-quality-')), folder = join(home, 'app');
   await mkdir(folder); // Empty until the first part is handed in, so there is nothing to read, whichever tool asks.
   const time = AbortSignal.timeout(LIMITS.ms), either = AbortSignal.any([signal, time]);
-  let handed = 0, open = false, reported = false;
-  const problemsOf = (walk: z.infer<typeof walkShape>) => walkProblems(walk, manifest, stage.hasWidget);
+  let handed = 0, open = false, reported = false, repeating = false;
+  let base: Stage | undefined;
+  const problemsOf = (walk: Walk) => [...walkProblems(walk, manifest, stage.hasWidget), ...(proves(walk) ? [] : ['The last step has to expect something. Otherwise the walk proves nothing.'])];
+  const before = new Map<string, Replayed>();
+  /** What was repeated once needn't be again when it is handed in a second time. */
+  const repeat = async (walk: Walk) => {
+    const key = JSON.stringify(walk), seen = before.get(key) ?? await replay(stage, walk, either);
+    if (seen.says !== 'unclear') before.set(key, seen);
+    return seen;
+  };
   /** Repeats what is said to be wrong. Whatever doesn't repeat stays as a note. */
   const settle = async (b: z.infer<typeof bug>, found: Bug['found']): Promise<Bug> => {
     const because = b.promise !== undefined && promises[b.promise - 1] ? `Promise: ${promises[b.promise - 1]}` : b.rule ? `Rule: ${RULES[b.rule]}` : '';
@@ -128,7 +147,7 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
     if (!because) return { ...base, says: 'note', why: 'It names no promise and no rule.' };
     const bad = problemsOf(b.walk);
     if (bad.length) return { ...base, says: 'note', why: bad[0]! };
-    const seen = await replay(stage, b.walk, either);
+    const seen = await repeat(b.walk);
     return { ...base, says: seen.says === 'breaks' ? 'confirmed' : 'note', why: seen.says === 'holds' ? 'Everything it expects is true.' : seen.why!, ...(seen.last?.png ? { png: seen.last.png } : {}) };
   };
   const promised = async (number: number, p: z.infer<typeof useShape>['promises'][number] | undefined): Promise<PromiseResult> => {
@@ -137,7 +156,7 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
     if (!p.walk) return { promise, says: 'could not tell', why: 'No steps were given.' };
     const bad = problemsOf(p.walk);
     if (bad.length) return { promise, says: 'could not tell', why: bad[0]!, walk: p.walk };
-    const seen = await replay(stage, p.walk, either), png = seen.last?.png;
+    const seen = await repeat(p.walk), png = seen.last?.png;
     const fits = p.says === 'kept' ? seen.says === 'holds' : seen.says === 'breaks';
     return { promise, says: fits ? p.says : 'could not tell', why: fits ? p.why : `It was said to be ${p.says}, but the walk ${seen.says === 'holds' ? 'succeeds' : seen.says === 'breaks' ? `fails: ${seen.why}` : `proves nothing: ${seen.why}`}`, walk: p.walk, ...(png ? { png } : {}) };
   };
@@ -157,7 +176,7 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
   const tools = [
     tool('use_app', `Opens the app with fresh data, does the steps, and shows what came of it. At most ${LIMITS.walks} times.`, walkShape, async (walk) => {
       if (reported) return wrong('The report is in. Stop here.');
-      const bad = problemsOf(walk);
+      const bad = walkProblems(walk, manifest, stage.hasWidget);
       if (bad.length) return wrong(bad.join('\n'));
       if (done.walks >= LIMITS.walks) return wrong('No walks are left. Hand in what you have.');
       done.walks++;
@@ -166,31 +185,36 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
       return { text: sayWalked(seen, walk.steps.length), images: [seen.png, seen.widget?.png].filter((p) => p !== undefined) };
     }),
     tool('hand_in_use', 'Hands in part 1. Code repeats every walk. You may hand in twice, and the last one counts.', useShape, async (value) => {
-      if (handed >= 2) return wrong('Part 1 is closed. Go on with part 2.');
+      if (open) return wrong('Part 1 is closed. Go on with part 2.');
       if (new Set(value.promises.map((p) => p.number)).size !== value.promises.length || value.promises.some((p) => p.number > promises.length)) return wrong(`Give each promise once, by its number from 1 to ${promises.length}.`);
       handed++;
       say('Repeating what it found');
-      const results: PromiseResult[] = [], bugs: Bug[] = [];
-      for (const i of promises.keys()) results.push(await promised(i, value.promises.find((p) => p.number === i + 1)));
-      for (const b of value.bugs) bugs.push(await settle(b, 'by using it'));
-      [done.promises, done.bugs, done.looks] = [results, bugs, value.looks];
-      if (!open) await writeSource(source, folder);
+      // Kept one by one, so that a limit in the middle loses nothing that was already repeated.
+      repeating = true;
+      [done.bugs, done.looks] = [[], value.looks];
+      for (const i of promises.keys()) done.promises[i] = await promised(i, value.promises.find((p) => p.number === i + 1));
+      for (const b of value.bugs) done.bugs.push(await settle(b, 'by using it'));
+      repeating = false;
+      const weak = [...done.promises.flatMap((r, i) => (r.says === 'could not tell' ? [`Promise ${i + 1}: ${r.why}`] : [])), ...done.bugs.flatMap((b) => (b.says === 'note' ? [`"${b.title}": ${b.why}`] : []))];
+      // The files stay closed until nothing of this part can change any more, so that using it always comes before reading it.
+      if (weak.length && handed < 2) return { text: `These don't count as they are:\n${weak.join('\n')}\nThe files are still closed. Try what you can, and then call hand_in_use once more with everything in it, also what is fine already. That one is final.` };
+      await writeSource(source, folder);
       open = true;
-      const weak = [...results.flatMap((r, i) => (r.says === 'could not tell' ? [`Promise ${i + 1}: ${r.why}`] : [])), ...bugs.flatMap((b) => (b.says === 'note' ? [`"${b.title}": ${b.why}`] : []))];
-      return { text: `${weak.length ? `These don't count as they are:\n${weak.join('\n')}\n${handed < 2 ? 'You may call hand_in_use once more, with everything in it, or leave it so.' : 'They stay as notes.'}` : 'Every walk repeated.'}\nThe files of the app are open now. Go on with part 2.` };
+      return { text: `${weak.length ? `These stay as they are:\n${weak.join('\n')}` : 'Every walk repeated.'}\nThe files of the app are open now. Go on with part 2.` };
     }),
     tool('report', 'Hands in part 2, once. Code repeats the walks and tries the faults on copies.', reportShape, async (value) => {
       if (!open) return wrong('Hand in part 1 with hand_in_use first.');
       if (reported) return wrong('The report is in already.');
       reported = true;
-      handed = 2;
       for (const b of value.bugs) done.bugs.push(await settle(b, 'by reading it'));
       done.tests = value.tests.flatMap(({ promise, test, why }) => (promises[promise - 1] ? [{ promise: promises[promise - 1]!, ...(test ? { test } : {}), why }] : []));
+      const today = value.faults.length ? await build(source, manifest, either) : '';
+      base = typeof today === 'string' ? undefined : new Stage(today, manifest, subject.examples, stage.answers);
       for (const { promise: number, path, old, new: now, what } of value.faults) {
         const proof = done.promises[number - 1];
         if (!proof) continue;
         say('Trying the app\'s own tests on a planted fault');
-        const result = proof.says === 'kept' && proof.walk ? await tryFault({ source, stage, fault: { path, old, new: now }, proof: proof.walk, scenarios, signal: either })
+        const result = !base ? { says: 'unclear' as const, why: 'This app was made before today\'s parts, so no copy of it can be built.' } : proof.says === 'kept' && proof.walk ? await tryFault({ source, stage: base, fault: { path, old, new: now }, proof: proof.walk, scenarios, signal: either })
           : { says: 'not real' as const, why: 'The promise was not shown to be kept, so nothing can show the fault.' };
         done.faults.push({ ...result, why: `${what} ${result.why}`, promise: proof.promise });
       }
@@ -205,11 +229,15 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
     }, either)) {
       if (event.type === 'finished') [ended, detail] = [event.reason, event.detail ?? ''];
     }
-    signal.throwIfAborted();
-    const why = time.aborted ? 'the time was over' : ended === 'cost' ? 'the money was used up' : ended === 'turns' ? 'it took too many steps' : ended === 'error' ? (detail || 'the AI service failed') : 'it stopped by itself';
+    const why = signal.aborted ? 'it was stopped' : time.aborted ? 'the time was over' : ended === 'cost' ? 'the money was used up' : ended === 'turns' ? 'it took too many steps' : ended === 'error' ? (detail || 'the AI service failed') : 'it stopped by itself';
     if (!handed) done.unfinished = `The agent handed in nothing: ${why}.`;
+    else if (repeating) done.unfinished = `Not everything it handed in could be repeated: ${why}.`;
     else if (!reported) say(`Part 2 is missing: ${why}.`);
+  } catch (error) {
+    // What was paid for and found so far is kept, whatever happened.
+    done.unfinished = `The agent stopped: ${signal.aborted ? 'it was stopped' : firstLine(error)}.`;
   } finally {
+    await base?.close();
     done.usd = budget.spentUsd;
     await rm(home, { recursive: true, force: true });
   }

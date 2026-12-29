@@ -24,7 +24,9 @@ test('only what fails twice at the same expectation breaks', () => {
   assert.equal(judge(at(1, 'expect'), went(), WALK).says, 'unclear');
   assert.equal(judge(at(1, 'expect'), at(2, 'expect'), WALK).says, 'unclear');
   assert.equal(judge(at(1, 'do'), at(1, 'do'), WALK).says, 'unclear', 'a button that is not there is a mistake in the walk');
-  assert.equal(judge(went(), went(), { data: 'empty', steps: [{ do: 'reload' }] }).says, 'unclear', 'a walk that expects nothing proves nothing');
+  for (const steps of [[], [{ do: 'reload' }], [{ do: 'expectText', text: 'Water' }, { do: 'tap', role: 'button', name: 'Add' }], [{ do: 'callTool', tool: 'add', input: {} }]] as Walk['steps'][]) {
+    assert.equal(judge(went(), went(), { data: 'empty', steps }).says, 'unclear', 'a walk that expects nothing at its end proves nothing');
+  }
 });
 
 test('the verdict comes only from what was repeated', () => {
@@ -66,7 +68,13 @@ test('a fault is one exact change in a file of the app, in a copy', () => {
 
 test('the plan is the last one before the app was ready', () => {
   const said = (id: number, s: string) => ({ id, type: 'proposal', statements: [s] });
-  assert.deepEqual(agreedPlan({ events: [said(1, 'old'), said(2, 'agreed'), { id: 3, type: 'ready' }, said(4, 'a later draft')] })?.statements, ['agreed']);
+  const chose = (eventId: number, choice: string) => ({ id: eventId + 100, type: 'answered', eventId, choice });
+  const ready = (version: number) => ({ id: 200 + version, type: 'ready', version });
+  const events = [said(1, 'first'), chose(1, 'build'), said(2, 'turned down'), chose(2, 'not-yet'), ready(1), said(3, 'second'), chose(3, 'build'), ready(2), said(4, 'a later draft')];
+  assert.deepEqual(agreedPlan({ events }, 1)?.statements, ['first']);
+  assert.deepEqual(agreedPlan({ events }, 2)?.statements, ['second']);
+  assert.deepEqual(agreedPlan({ events }, 7)?.statements, ['second'], 'a version that was made elsewhere has the last plan before it');
+  assert.equal(agreedPlan({ events: [said(1, 'x'), chose(1, 'not-yet')] }), undefined, 'what nobody agreed to is no promise');
   assert.deepEqual(agreedPlan({ events: [], work: { plan: { statements: ['a'], summary: 's' } } }), { statements: ['a'], summary: 's' });
   assert.equal(agreedPlan({ events: [] }), undefined);
 });
@@ -77,6 +85,7 @@ test('the mark needs 10 of 12 faults and at most one false bug', () => {
   assert.equal(mark([...broken(10), ...good(1)]).reached, true);
   assert.equal(mark([...broken(9), ...good(0)]).reached, false);
   assert.equal(mark([...broken(12), ...good(2)]).reached, false);
+  assert.equal(mark([...broken(12), ...good(0).map((g) => ({ ...g, unfinished: 'no money' }))]).reached, false, 'a good app that was not tried is no proof');
   assert.equal(mark(broken(12)).reached, false, 'without good apps nothing is known of false alarms');
   const about = (ids: string[]) => ids.map((id) => ALL.find((p) => p.id === id)!);
   assert.equal(about(MEASURED).filter((p) => p.fault).length, 12);

@@ -47,12 +47,12 @@ const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? 
 export function numbers(r: Result) {
   const kept = r.promises.filter((p) => p.says === 'kept').length, open = r.promises.filter((p) => p.says === 'could not tell').length;
   const bugs = r.bugs.filter((b) => b.says === 'confirmed'), real = r.faults.filter((f) => f.says === 'noticed' || f.says === 'missed');
-  const wrong = r.widget.filter((w) => w.says === 'wrong').length, doubts = r.widget.filter((w) => w.says === 'differs').length;
+  const wrong = r.widget.filter((w) => w.says === 'wrong').length, compared = r.widget.filter((w) => w.says === 'agrees' || w.says === 'differs').length, doubts = r.widget.filter((w) => w.says === 'differs').length;
   const looks = r.looks.filter((l) => l.answer !== 'does_not_apply');
   return {
     promises: `${kept} of ${r.promises.length} kept${open ? `, ${open} could not tell` : ''}`,
     bugs: bugs.length ? `${bugs.filter((b) => b.severity === 'serious').length} serious, ${bugs.filter((b) => b.severity === 'small').length} small` : r.unfinished ? '–' : 'none',
-    widget: !r.widget.length ? 'no widget' : wrong ? `${counted(wrong, 'case')} wrong` : `nothing wrong in ${counted(r.widget.length, 'case')}${doubts ? `, ${doubts} to look at` : ''}`,
+    widget: !r.widget.length ? 'no widget' : wrong ? `${counted(wrong, 'case')} wrong` : `${compared ? `agrees in ${compared - doubts} of ${counted(compared, 'case')}` : 'nothing to compare'}${doubts ? `, ${doubts} to look at` : ''}`,
     tests: real.length ? `noticed ${real.filter((f) => f.says === 'noticed').length} of ${counted(real.length, 'fault')}` : '–',
     looks: looks.length ? `${looks.filter((l) => l.answer === 'yes').length} of ${looks.length}` : '–',
     usd: r.usd ? `$${r.usd.toFixed(2)}` : 'free',
