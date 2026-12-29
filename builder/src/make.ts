@@ -190,7 +190,7 @@ try {
       `\n    ${s.title}: ${await keep(s.picture.fileId, `pictures/${e.version}-${s.id}.png`)}`))).join('')}${e.ideas.length ? `\n    You could say: ${e.ideas.join(' | ')}` : ''}`,
     proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
-    question: (e: Extract<EventBody, { type: 'question' }>) => `A check failed: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
+    question: (e: Extract<EventBody, { type: 'question' }>) => `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
     preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
