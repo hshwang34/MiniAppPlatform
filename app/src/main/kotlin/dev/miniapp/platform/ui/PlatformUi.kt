@@ -185,6 +185,11 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         context.openStudio(change = AppToChange(appId, name))
         opening = true
     }
+    fun goOn(draft: String) {
+        if (opening) return
+        context.openStudio(goOn = draft)
+        opening = true
+    }
     if (opening) {
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
             val wasFirst = navigation.isInFirstLaunch()
@@ -225,7 +230,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                         if (it.id == direct) Asked(shown) { direct = null }
                         Coming(Place.HOME) { coming = it }
                         LibraryScreen(
-                            navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) }, ::change,
+                            navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) }, ::change, ::goOn,
                             // No tile grows into a screen that a request opens.
                             tileMotion = { if (still || direct != null && navigation.currentBackStackEntry?.id == direct) Modifier else shared.appBounds(it, visible) },
                         )

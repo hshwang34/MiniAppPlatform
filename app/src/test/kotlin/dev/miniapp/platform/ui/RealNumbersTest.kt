@@ -2,13 +2,11 @@ package dev.miniapp.platform.ui
 
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
-import dev.miniapp.core.BoardApp
 import dev.miniapp.core.ChangeKind
 import dev.miniapp.core.ChangeLabel
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.core.TileSize
 import dev.miniapp.screens.weekByWhom
 import dev.miniapp.screens.weekInWords
 import java.time.LocalDate
@@ -56,20 +54,6 @@ class RealNumbersTest {
         assertEquals("21 by you, 3 by the assistant.", weekByWhom(21, 3))
         assertEquals("All by the assistant.", weekByWhom(0, 2))
         assertEquals("*200+ changes* this week", weekInWords(150, 50, orMore = true))
-    }
-
-    @Test
-    fun homeSaysOnlyWhatIsCounted() {
-        fun board(vararg items: Int) = items.map { BoardApp(InstalledApp("a", "p", "App", "1", 1, "r", "s", "{}", 0), TileSize.SMALL, it) }
-        assertEquals("", lead(board()))
-        // Each tile already says that nothing is saved.
-        assertEquals("", lead(board(0, 0)))
-        // One tile says it all.
-        assertEquals("", lead(board(1)))
-        assertEquals("", lead(board(12)))
-        assertEquals("*1 saved item* in one app", lead(board(1, 0)))
-        assertEquals("*5 saved items* in one app", lead(board(5, 0)))
-        assertEquals("*7 saved items* in 2 apps", lead(board(5, 2, 0)))
     }
 
     @Test

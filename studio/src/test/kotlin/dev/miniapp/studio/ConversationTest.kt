@@ -271,6 +271,16 @@ class ConversationTest {
     }
 
     @Test
+    fun `home shows the newest app that was never finished`() {
+        val making = project(said).copy(key = "making", firstWords = "Plant check")
+        val ready = project(said, file(1)).copy(key = "ready", firstWords = "Removed from home later")
+        val installed = making.copy(key = "installed", installed = InstalledApp("a.b", "Shelf", 1))
+        assertEquals(Unfinished("making", "Plant check"), listOf(installed, ready, making, making.copy(key = "older")).unfinished())
+        assertEquals(null, listOf(installed, ready).unfinished())
+        assertEquals(null, emptyList<Project>().unfinished())
+    }
+
+    @Test
     fun `asking for Make again leaves a chat that is under way, and no other`() {
         assertTrue("nothing sent yet", Project("key").isUnderWay)
         assertTrue("being made", project(said).isUnderWay)

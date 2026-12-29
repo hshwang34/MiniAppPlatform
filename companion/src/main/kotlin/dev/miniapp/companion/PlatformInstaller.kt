@@ -1,6 +1,8 @@
 package dev.miniapp.companion
 
 import dev.miniapp.studio.AppInstaller
+import dev.miniapp.studio.Unfinished
+import dev.miniapp.studio.door.UnfinishedApp
 import dev.miniapp.studio.FinishedApp
 import dev.miniapp.studio.InstallOutcome
 import dev.miniapp.studio.InstalledApp
@@ -24,6 +26,8 @@ class PlatformInstaller(private val platform: PlatformLink) : AppInstaller {
     }
 
     override suspend fun open(packageId: String): Boolean = platform.open(packageId)
+
+    override suspend fun unfinished(app: Unfinished?) = platform.unfinished(app?.let { UnfinishedApp(it.key, it.name) })
 
     private fun KnownApp.forStudio() = InstalledApp(packageId, name, version)
 }

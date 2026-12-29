@@ -35,6 +35,14 @@ object StudioDoor {
 @Serializable
 data class KnownApp(val packageId: String, val name: String, val version: Int)
 
+/**
+ * An app that is still being made. Its words, drawings and answers stay with Studio.
+ *
+ * @property key names its chat, and means something to Studio only.
+ */
+@Serializable
+data class UnfinishedApp(val key: String, val name: String)
+
 @Serializable
 enum class InstallResult {
     @SerialName("installed") INSTALLED,

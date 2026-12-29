@@ -234,7 +234,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
     )
     when (screen) {
         Screen.Home -> HomeScreen(
-            demo.home.copy(lead = demo.lead()),
+            demo.home,
             HomeActions(
                 open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) }, make = { demo.make() },
                 discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) }, arrange = demo::arrange, select = demo::select,
