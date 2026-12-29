@@ -95,7 +95,7 @@ fun IdeaSheet(idea: Idea, onMake: () -> Unit, onClose: () -> Unit, art: @Composa
 
 /** What scrolls away fades out at the top instead of being cut in a line. Nothing is covered before it has scrolled. */
 @Composable
-private fun Modifier.softTop(scroll: ScrollState): Modifier {
+internal fun Modifier.softTop(scroll: ScrollState): Modifier {
     val ground = MaterialTheme.colorScheme.background
     return drawWithContent {
         drawContent()

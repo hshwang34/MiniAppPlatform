@@ -222,7 +222,7 @@ fun HomeScreen(
         val held = last
         val now = held ?: state
         val shown = now.tiles
-        Scrolling(state = scroll) {
+        Scrolling(modifier = Modifier.softTop(scroll), state = scroll) {
             // What fades is only a picture of what was there: nothing in it can be tapped or read aloud.
             Column(
                 if (held == null) Modifier else Modifier.graphicsLayer { alpha = going.value }.clearAndSetSemantics { }.pointerInput(Unit) {
