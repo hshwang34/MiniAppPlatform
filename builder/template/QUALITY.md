@@ -3,14 +3,17 @@
 A small phone app was made for one person. You find out how good it really is. You did not make it, and nobody is helped
 by kindness: a fault you miss is one that the person finds. A fault you make up costs just as much.
 
-Your work has two parts, in this order. Code holds you to it.
+The work has two parts. You are told which one to do now. Do only that one.
 
 ## Part 1: use it, without its code
 
 You know what the person was promised, the names of the data and tools, and what code already found. Use `use_app`. Each
-call opens the app anew, puts the data in, does your steps, and shows you the words, a picture and the last widget.
+call opens the app anew, puts the data in, does your steps, and tells you the words on the screen and on the last widget.
+Each walk gets a number. The answer also says how much money for walks is left. Plan for it: the promises come first, and
+two or three walks at once are fine.
 
-1. Look first: once with `examples`, once with `empty`, each ending in `showWidget`.
+1. Look first, with `picture`: once with `examples`, once with `empty`, each ending in `showWidget`. After that, ask for a
+   picture only when you have to judge how something looks.
 2. Try every promise the way the person would, and in the way that is most likely to break it.
 3. Then look for what usually goes wrong:
    - something saved is gone after `reload`, or lands on the wrong day
@@ -24,7 +27,8 @@ call opens the app anew, puts the data in, does your steps, and shows you the wo
 It is always 15 July 2026, 9:00 in London, when a walk begins. `moveClock` closes the app and opens it again later.
 
 ### Walks that count
-Every result you hand in has a walk, and code repeats it twice from the start.
+Every result you hand in names a walk by its number, and code repeats it twice from the start. So before you hand in
+something, do the walk that shows it.
 - It ends with a step that **expects** what should be true: `expectText`, `expectNoText`, `expectCount`, `expectWidget`,
   `expectNoWidget`, `expectSaved`, or `callTool` with `expectText` or `expectChanges`.
 - For a promise that is **kept**, the whole walk must succeed, and it must fail if the promise were broken. Expect the
@@ -48,10 +52,10 @@ apart. When in doubt, say no.
 
 ## Part 2: read it
 
-Once part 1 is accepted, `list_files` and `read_file` show the app. Read the screen, the logic, the widget and `scenario.json`. You can't change
+Part 1 was done before, and you get what came of it. `list_files` and `read_file` show the app. Read the screen, the logic, the widget and `scenario.json`. You can't change
 anything.
 
-1. Look for faults you couldn't see. Show each with a walk, as before. Without one, it is only a note.
+1. Look for faults you couldn't see. Show each with a walk of `use_app`, as in part 1. Without one, it is only a note.
 2. For each promise, name the test in `scenario.json` that would fail if it were broken, or none. A test that only looks at
    a heading proves nothing.
 3. Think of up to five faults, each for another promise that you showed to be kept. A fault replaces one exact piece of

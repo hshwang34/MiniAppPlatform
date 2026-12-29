@@ -17,19 +17,25 @@ import { proves, Stage, walkProblems, walkShape, type Walk, type Walked } from '
 import { compareWidget } from './widget.ts';
 
 /** What one app may take. */
-export const LIMITS = { usd: 1, walks: 40, turns: 60, ms: 20 * 60_000, bugs: 8, faults: 5, reply: 12_000 };
+export const LIMITS = { usd: 1, walks: 40, turns: 60, ms: 20 * 60_000, bugs: 8, faults: 5, reply: 8000 };
+/**
+ * How much of the money may be spent when a last walk begins. Before each request the whole price of the conversation is
+ * set aside, so an agent that goes on for longer is cut off with nothing handed in. That happened in the first real try.
+ */
+const WALKS_UNTIL = { first: 0.45, again: 0.55, reading: 0.7 };
 const MOST_WORDS = 1500;
 
 const words = z.string().min(1).max(400);
+const shown = z.number().int().min(1).describe('The number that use_app gave the walk that shows it.');
 const bug = z.strictObject({
   title: z.string().min(5).max(160).describe('What is wrong, as the person would say it.'),
   severity: z.enum(['serious', 'small']), about: z.enum(['app', 'widget']),
   promise: z.number().int().min(1).optional().describe('The number of the promise it breaks.'),
   rule: z.enum(Object.keys(RULES) as [Rule, ...Rule[]]).optional().describe('Or the rule it breaks.'),
-  walk: walkShape,
+  walk: shown,
 });
 const useShape = z.strictObject({
-  promises: z.array(z.strictObject({ number: z.number().int().min(1), says: z.enum(['kept', 'broken', 'could_not_tell']), why: words, walk: walkShape.optional() })).max(20),
+  promises: z.array(z.strictObject({ number: z.number().int().min(1), says: z.enum(['kept', 'broken', 'could_not_tell']), why: words, walk: shown.optional() })).max(20),
   bugs: z.array(bug).max(LIMITS.bugs),
   looks: z.array(z.strictObject({ question: z.enum(Object.keys(LOOKS) as [Look, ...Look[]]), answer: z.enum(['yes', 'no', 'does_not_apply']), shows: words })).max(Object.keys(LOOKS).length),
 });
@@ -132,6 +138,7 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
   const time = AbortSignal.timeout(LIMITS.ms), either = AbortSignal.any([signal, time]);
   let handed = 0, open = false, reported = false, repeating = false;
   let base: Stage | undefined;
+  const walks: Walk[] = [];
   const problemsOf = (walk: Walk) => [...walkProblems(walk, manifest, stage.hasWidget), ...(proves(walk) ? [] : ['The last step has to expect something. Otherwise the walk proves nothing.'])];
   const before = new Map<string, Replayed>();
   /** What was repeated once needn't be again when it is handed in a second time. */
@@ -143,22 +150,24 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
   /** Repeats what is said to be wrong. Whatever doesn't repeat stays as a note. */
   const settle = async (b: z.infer<typeof bug>, found: Bug['found']): Promise<Bug> => {
     const because = b.promise !== undefined && promises[b.promise - 1] ? `Promise: ${promises[b.promise - 1]}` : b.rule ? `Rule: ${RULES[b.rule]}` : '';
-    const base = { title: b.title, severity: b.severity, about: b.about, because, found, walk: b.walk };
+    const walk = walks[b.walk - 1], base = { title: b.title, severity: b.severity, about: b.about, because, found, ...(walk ? { walk } : {}) };
     if (!because) return { ...base, says: 'note', why: 'It names no promise and no rule.' };
-    const bad = problemsOf(b.walk);
+    if (!walk) return { ...base, says: 'note', why: `There is no walk ${b.walk}.` };
+    const bad = problemsOf(walk);
     if (bad.length) return { ...base, says: 'note', why: bad[0]! };
-    const seen = await repeat(b.walk);
+    const seen = await repeat(walk);
     return { ...base, says: seen.says === 'breaks' ? 'confirmed' : 'note', why: seen.says === 'holds' ? 'Everything it expects is true.' : seen.why!, ...(seen.last?.png ? { png: seen.last.png } : {}) };
   };
   const promised = async (number: number, p: z.infer<typeof useShape>['promises'][number] | undefined): Promise<PromiseResult> => {
     const promise = promises[number]!;
     if (!p || p.says === 'could_not_tell') return { promise, says: 'could not tell', why: p?.why ?? 'It was left out.' };
-    if (!p.walk) return { promise, says: 'could not tell', why: 'No steps were given.' };
-    const bad = problemsOf(p.walk);
-    if (bad.length) return { promise, says: 'could not tell', why: bad[0]!, walk: p.walk };
-    const seen = await repeat(p.walk), png = seen.last?.png;
+    const walk = walks[(p.walk ?? 0) - 1];
+    if (!walk) return { promise, says: 'could not tell', why: p.walk ? `There is no walk ${p.walk}.` : 'No walk was named.' };
+    const bad = problemsOf(walk);
+    if (bad.length) return { promise, says: 'could not tell', why: bad[0]!, walk };
+    const seen = await repeat(walk), png = seen.last?.png;
     const fits = p.says === 'kept' ? seen.says === 'holds' : seen.says === 'breaks';
-    return { promise, says: fits ? p.says : 'could not tell', why: fits ? p.why : `It was said to be ${p.says}, but the walk ${seen.says === 'holds' ? 'succeeds' : seen.says === 'breaks' ? `fails: ${seen.why}` : `proves nothing: ${seen.why}`}`, walk: p.walk, ...(png ? { png } : {}) };
+    return { promise, says: fits ? p.says : 'could not tell', why: fits ? p.why : `It was said to be ${p.says}, but the walk ${seen.says === 'holds' ? 'succeeds' : seen.says === 'breaks' ? `fails: ${seen.why}` : `proves nothing: ${seen.why}`}`, walk, ...(png ? { png } : {}) };
   };
   const tool = <S extends z.ZodObject>(name: string, description: string, input: S, run: (value: z.infer<S>) => Promise<ToolReply>): HostTool => ({
     name, description, input,
@@ -173,19 +182,24 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
       }
     },
   });
-  const tools = [
-    tool('use_app', `Opens the app with fresh data, does the steps, and shows what came of it. At most ${LIMITS.walks} times.`, walkShape, async (walk) => {
+  const useApp = tool('use_app', `Opens the app with fresh data, does the steps, and says what came of it. Each walk gets a number, which you hand in later. At most ${LIMITS.walks} walks.`, walkShape.extend({ picture: z.boolean().optional().describe('Pictures cost much more than words. Ask for them only to judge how something looks.') }), async ({ picture, ...walk }) => {
       if (reported) return wrong('The report is in. Stop here.');
       const bad = walkProblems(walk, manifest, stage.hasWidget);
       if (bad.length) return wrong(bad.join('\n'));
       if (done.walks >= LIMITS.walks) return wrong('No walks are left. Hand in what you have.');
+      const until = budget.limitUsd * WALKS_UNTIL[open ? 'reading' : handed ? 'again' : 'first'];
+      if (budget.spentUsd >= until) return wrong(`There is no money for more walks. Call ${open ? 'report' : 'hand_in_use'} now with what you have.`);
       done.walks++;
+      walks.push(walk);
       say(`Trying it, ${done.walks}`);
       const seen = await stage.walk(walk, either);
-      return { text: sayWalked(seen, walk.steps.length), images: [seen.png, seen.widget?.png].filter((p) => p !== undefined) };
-    }),
-    tool('hand_in_use', 'Hands in part 1. Code repeats every walk. You may hand in twice, and the last one counts.', useShape, async (value) => {
-      if (open) return wrong('Part 1 is closed. Go on with part 2.');
+      return {
+        text: `Walk ${walks.length}. ${Math.max(0, Math.round((1 - budget.spentUsd / until) * 100))}% of the money for walks is left.\n${sayWalked(seen, walk.steps.length)}`,
+        ...(picture ? { images: [seen.png, seen.widget?.png].filter((p) => p !== undefined) } : {}),
+      };
+  });
+  const handIn = tool('hand_in_use', 'Hands in part 1. Code repeats every walk you name.', useShape, async (value) => {
+      if (open) return wrong('Part 1 is closed. Stop here.');
       if (new Set(value.promises.map((p) => p.number)).size !== value.promises.length || value.promises.some((p) => p.number > promises.length)) return wrong(`Give each promise once, by its number from 1 to ${promises.length}.`);
       handed++;
       say('Repeating what it found');
@@ -197,13 +211,11 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
       repeating = false;
       const weak = [...done.promises.flatMap((r, i) => (r.says === 'could not tell' ? [`Promise ${i + 1}: ${r.why}`] : [])), ...done.bugs.flatMap((b) => (b.says === 'note' ? [`"${b.title}": ${b.why}`] : []))];
       // The files stay closed until nothing of this part can change any more, so that using it always comes before reading it.
-      if (weak.length && handed < 2) return { text: `These don't count as they are:\n${weak.join('\n')}\nThe files are still closed. Try what you can, and then call hand_in_use once more with everything in it, also what is fine already. That one is final.` };
-      await writeSource(source, folder);
+      if (weak.length && handed < 2) return { text: `These don't count as they are:\n${weak.join('\n')}\nTry what you can, and then call hand_in_use once more with everything in it, also what is fine already. That one is final.` };
       open = true;
-      return { text: `${weak.length ? `These stay as they are:\n${weak.join('\n')}` : 'Every walk repeated.'}\nThe files of the app are open now. Go on with part 2.` };
-    }),
-    tool('report', 'Hands in part 2, once. Code repeats the walks and tries the faults on copies.', reportShape, async (value) => {
-      if (!open) return wrong('Hand in part 1 with hand_in_use first.');
+      return { text: `${weak.length ? `These stay as they are:\n${weak.join('\n')}` : 'Every walk repeated.'}\nPart 1 is done. Stop here.` };
+  });
+  const report = tool('report', 'Hands in part 2, once. Code repeats the walks and tries the faults on copies.', reportShape, async (value) => {
       if (reported) return wrong('The report is in already.');
       reported = true;
       for (const b of value.bugs) done.bugs.push(await settle(b, 'by reading it'));
@@ -219,20 +231,34 @@ async function withAgent(done: Session, stage: Stage, subject: Subject, { agent,
         done.faults.push({ ...result, why: `${what} ${result.why}`, promise: proof.promise });
       }
       return { text: 'Thank you. Stop here.' };
-    }),
-  ];
-  try {
+  });
+  /** One conversation, and why it ended. */
+  const talk = async (request: string, tools: HostTool[]) => {
     let ended = 'done', detail = '';
     for await (const event of agent.run({
-      folder, instructions, request: requestFor(subject, done), photos: [], tools, model, limits: { turns: LIMITS.turns, costUsd: budget.limitUsd }, budget, maxReply: LIMITS.reply,
+      folder, instructions, request, photos: [], tools, model, limits: { turns: LIMITS.turns, costUsd: budget.limitUsd }, budget, maxReply: LIMITS.reply,
       mayWrite: () => 'Nothing here can be changed. You only read.',
     }, either)) {
       if (event.type === 'finished') [ended, detail] = [event.reason, event.detail ?? ''];
     }
-    const why = signal.aborted ? 'it was stopped' : time.aborted ? 'the time was over' : ended === 'cost' ? 'the money was used up' : ended === 'turns' ? 'it took too many steps' : ended === 'error' ? (detail || 'the AI service failed') : 'it stopped by itself';
+    return signal.aborted ? 'it was stopped' : time.aborted ? 'the time was over' : ended === 'cost' ? 'the money was used up' : ended === 'turns' ? 'it took too many steps' : ended === 'error' ? (detail || 'the AI service failed') : 'it stopped by itself';
+  };
+  try {
+    const about = requestFor(subject, done);
+    let why = await talk(`Do part 1 now.\n\n${about}`, [useApp, handIn]);
     if (!handed) done.unfinished = `The agent handed in nothing: ${why}.`;
     else if (repeating) done.unfinished = `Not everything it handed in could be repeated: ${why}.`;
-    else if (!reported) say(`Part 2 is missing: ${why}.`);
+    else if (!either.aborted) {
+      // Another conversation, so that reading begins only when nothing of part 1 can change, and doesn't pay for all that was tried.
+      open = true;
+      await writeSource(source, folder);
+      const found = [
+        ...done.promises.map((p, i) => `- Promise ${i + 1} is ${p.says}.${p.walk ? ` Walk ${walks.indexOf(p.walk) + 1}: ${JSON.stringify(p.walk)}` : ''}`),
+        ...done.bugs.map((b) => `- ${b.says === 'confirmed' ? 'Bug' : 'Not confirmed'}: ${b.title}`),
+      ];
+      why = await talk(`Do part 2 now. Part 1 is done, and this came of it:\n${found.join('\n')}\n\n${about}`, [useApp, report]);
+      if (!reported) say(`Part 2 is missing: ${why}.`);
+    }
   } catch (error) {
     // What was paid for and found so far is kept, whatever happened.
     done.unfinished = `The agent stopped: ${signal.aborted ? 'it was stopped' : firstLine(error)}.`;
