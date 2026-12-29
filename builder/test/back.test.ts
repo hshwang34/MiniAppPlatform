@@ -6,7 +6,7 @@ import { AppChecker } from '../src/check.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const identity = { id: 'dev.miniapp.made.back', versionCode: 1 };
 const LISTING = JSON.stringify({
   tagline: 'Two screens',

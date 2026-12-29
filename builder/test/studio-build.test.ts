@@ -20,7 +20,7 @@ import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
 import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 type Act = (hands: Hands) => Promise<void>;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const DARK = Buffer.concat([PNG, Buffer.from([0])]);

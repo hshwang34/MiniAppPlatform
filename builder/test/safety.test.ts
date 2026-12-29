@@ -28,7 +28,7 @@ import type { Source } from '../src/source.ts';
 import { Versions } from '../src/versions.ts';
 import { forWidget, ownWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const textOf = (parts: unknown[]) => parts.filter((p) => typeof p === 'string').join('\n');
 
 /** A stand-in that says no to what `no` finds, and remembers what it was shown. */

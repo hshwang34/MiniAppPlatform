@@ -25,6 +25,7 @@ import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
+import { DESIGN_TRACE, type Traces } from './traces.ts';
 
 export interface StudioOptions {
   store: Store;
@@ -48,6 +49,8 @@ export interface StudioOptions {
   ownWidget?: boolean;
   /** A new app begins with a technical plan by the builder. */
   plansFirst?: boolean;
+  /** Notes every step of the designer, the builder and the safety check. Without it, nothing of that is kept, because what people write is private. */
+  traces?: Traces;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -95,6 +98,7 @@ export class Studio {
   async resume() {
     for (const { project, work } of this.store.all()) {
       if (!project.running) continue;
+      await this.options.traces?.mend(this.store.home(project.id));
       if (work.next === 'sign') this.enqueue(project.id);
       else {
         const { building } = work;
@@ -395,6 +399,25 @@ export class Studio {
   }
 
   private async turn(id: string, signal: AbortSignal): Promise<void> {
+    const { events: { length: before }, work: { totalUsd: paid = 0 } } = this.store.get(id);
+    await this.work(id, signal);
+    const { events, work } = this.store.get(id);
+    const last = events.slice(before).findLast((e) => e.type !== 'progress' && !(e.type === 'said' && e.from === 'person'));
+    await this.options.traces?.end({
+      outcome: this.closing && last?.type !== 'preview' ? 'interrupted' : last?.type === 'stopped' ? last.reason : last?.type ?? 'nothing',
+      message: last?.type === 'stopped' || last?.type === 'said' ? last.text : last?.type === 'question' ? last.problem : last?.type === 'ask' ? last.question : '',
+      usd: (work.totalUsd ?? 0) - paid,
+    });
+  }
+
+  /** Each build has a trace of its own. Everything before it is one conversation. */
+  private async trace(id: string) {
+    const entry = this.store.get(id), { next, runs, finished, attempt } = entry.work;
+    const begins = finished || attempt !== undefined ? 'going on' : hasBase(entry) ? 'change' : 'first version';
+    await this.options.traces?.begin(this.store.home(id), next === 'build' ? `build-${runs + 1}` : DESIGN_TRACE, next === 'build' ? begins : '');
+  }
+
+  private async work(id: string, signal: AbortSignal): Promise<void> {
     try {
       const { next, finished, totalUsd = 0 } = this.store.get(id).work;
       const most = this.options.mostUsd;
@@ -406,6 +429,7 @@ export class Studio {
         await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
+      if (next !== 'sign') await this.trace(id);
       // Each saves its result last. From then on the person may already have started something else.
       if (await (next === 'talk' ? this.talk(id, signal) : next === 'design' ? this.design(id, signal) : next === 'build' ? this.build(id, signal) : this.sign(id))) return;
     } catch (error) {
@@ -696,6 +720,7 @@ export class Studio {
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
+      onCheck: (check) => this.options.traces?.check(check),
       accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started), !!made.withoutWidget); },
     });
     await this.paid(id, report.estimatedCostUsd);

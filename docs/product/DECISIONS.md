@@ -1384,3 +1384,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** With the plan, a weather app cost $1.14 in 5 minutes, after $1.43 and $1.55 in 9 and 10 minutes without it. A sleep diary and a calendar cost the same as before, $0.75 on average, and passed 16 of 16 independent checks each. That is one build of each, so it shows a direction and no proof. Code refuses every file until the plan covers each agreed statement. It is saved with the build. A new plan is taken only after a failed check. Changes to an app do without it.
 
 **Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
+
+## D-111: The Studio's own work is traced when its owner asks for it
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Only the paid trials kept a trace. When a real build in the Studio went wrong, the report said which check failed, but not what the agent had tried. The owner asked for proper tracing of normal builds.
+
+- **A switch, --trace, that is off unless it is given. Traces are kept in the project's private folder** (chosen): A whole trace of the design talk and of each build. What went wrong before the switch was on is not there
+- Always on: Nothing is ever missing, but private words are kept a second time without anyone asking for it
+- Send traces to a service such as Langfuse: Charts over many builds, but private words leave the computer, or another server has to be run
+
+**Why:** It uses the trace that the trials have, so there is one format and one page. A trace holds everything a person wrote, also what they took back, so keeping it must be a choice. It stays on the computer and is deleted with its project. Tracing only listens, and a trace that can't be written never stops the work. Not included: charts over many builds, the older Claude SDK agent, and the assistant on the phone.

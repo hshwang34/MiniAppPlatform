@@ -7,7 +7,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const APP = books.get('src/App.tsx')!.toString();
 const withAbout = (dialog: string) => {

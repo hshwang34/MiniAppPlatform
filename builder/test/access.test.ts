@@ -10,7 +10,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: walks } = await collect(join(import.meta.dirname, 'apps/walks'));
 const text = (path: string) => walks.get(path)!.toString();
 const APP = 'src/App.tsx';

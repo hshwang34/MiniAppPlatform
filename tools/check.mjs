@@ -14,8 +14,9 @@ const voice = ['uv', 'run', '--locked', '--extra', 'typed'];
 
 // GitHub splits these over several machines, for example PART=2/4. Each test may start its own Chrome,
 // and those machines have four processors, so two run at a time there.
+// A file whose tests are all done ends there, also when the sandbox of Linux left a connection open.
 const builderTests = ['builder', ...process.env.PART
-  ? ['node', '--test', '--test-reporter=spec', '--test-concurrency=2', `--test-shard=${process.env.PART}`, 'test/*.test.ts']
+  ? ['node', '--test', '--test-reporter=spec', '--test-concurrency=2', '--test-force-exit', `--test-shard=${process.env.PART}`, 'test/*.test.ts']
   : ['npm', 'test']];
 
 const parts = {

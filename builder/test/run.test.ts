@@ -14,7 +14,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { tempFolder, template, withFiles, ownWidget } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: ['One list'], statements: ['a', 'b', 'c'] };
 const pass = (source: Source): Checked => ({
   passed: true, problems: [], ran: ['rules'], shots: [{ name: 'home', png: new Uint8Array([1]) }],

@@ -10,7 +10,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: walks } = await collect(join(import.meta.dirname, 'apps/walks'));
 const bare = new Map([...walks].filter(([path]) => path !== 'src/Widget.tsx'));
 const identity = { id: 'dev.miniapp.made.sky', versionCode: 1 };

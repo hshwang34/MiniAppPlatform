@@ -19,7 +19,7 @@ import { runBuilder } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const PHOTO = Buffer.from('a stand-in photo');
 const DONE = fauxAssistantMessage('All done.');
 const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });

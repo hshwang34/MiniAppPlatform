@@ -27,7 +27,7 @@ import { Studio } from '../src/service/studio.ts';
 import { Versions, type Version } from '../src/versions.ts';
 import { forWidget, signingTools, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 const pairing = await newPairing();
 const TOKEN = pairing.token;

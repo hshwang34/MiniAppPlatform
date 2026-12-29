@@ -12,7 +12,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect, WIDGET, writeSource } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const { source: rain } = await collect(join(import.meta.dirname, 'apps/rain'));
 const text = (path: string) => books.get(path)!.toString();

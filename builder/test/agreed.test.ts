@@ -9,7 +9,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const version = (...screens: [string, string][]): Version => ({
   id: 'v1', name: 'One', description: 'Plain.', look: OWN, screens: screens.map(([title, html], i) => ({ id: `s${i}`, title, html })),

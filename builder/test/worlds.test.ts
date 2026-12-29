@@ -11,7 +11,7 @@ import { Versions } from '../src/versions.ts';
 import { sameWorld, worldOf, WORLDS, worlds, worldTools, worldList } from '../src/worlds.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const examples = worlds().flatMap((world) => (world.example ? [world.example] : []));
 
 test('every world says what it suits and how it is made, and names are never twice the same', async () => {

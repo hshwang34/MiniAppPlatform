@@ -19,7 +19,7 @@ import { Circles, runSteps } from '../src/steps.ts';
 import { fileTools } from '../src/agent/files.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const PLAN = { decision: 'build' as const, summary: 'A list of books.', assumptions: ['One list'], statements: ['You can add a book', 'A book stays after a restart', 'You can take a book away'] };
 const TECHNICAL = { saves: 'Books with a title.', drawing: 'The shelf.', edges: ['Two books with one title both stay.'], proofs: [1, 2, 3].map((statement) => ({ statement, how: 'Do it and look.' })) };
 const APP = { 'src/App.tsx': "import { Shelf } from './Drawing';\nexport const App = () => <Shelf books={3} />;", 'src/Drawing.tsx': 'export const Shelf = ({ books }: { books: number }) => <p style={{ color: "#123456" }}>{books}</p>;' };

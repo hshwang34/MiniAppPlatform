@@ -14,7 +14,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 const screen = (html: string) => [{ id: 'home', title: 'Home', html }];
 
