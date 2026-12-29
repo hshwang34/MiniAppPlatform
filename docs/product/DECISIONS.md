@@ -1396,3 +1396,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Send traces to a service such as Langfuse: Charts over many builds, but private words leave the computer, or another server has to be run
 
 **Why:** It uses the trace that the trials have, so there is one format and one page. A trace holds everything a person wrote, also what they took back, so keeping it must be a choice. It stays on the computer and is deleted with its project. Tracing only listens, and a trace that can't be written never stops the work. Not included: charts over many builds, the older Claude SDK agent, and the assistant on the phone.
+
+## D-112: The builder can try a few steps in its unfinished app
+
+**Status:** Proposed · **Date:** 2026-12-29
+
+**Context:** The only way for the builder to see its app was the full check, which first needs every file, the scenarios and the listing. The owner asked how the builder's harness can be improved, and chose this as the first step.
+
+- **A tool that opens the app and does up to 15 steps** (recommended): It returns what each step did, what the screen says and one picture. At most 12 times in a build
+- Only the full check: Nothing new to learn for the builder, and it finds a mistake later
+- Let the builder drive a browser freely: More can be tried, but every tap is another paid reply
+
+**Why:** It uses the same build, sandbox and closed browser as the check, and the steps that scenarios already have, so there is nothing new to keep safe. It never passes an app: only the full check does. Whether it saves money or repairs is not known yet. So it is off in the Studio, and --try turns it on for a paid comparison.

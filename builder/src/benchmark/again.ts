@@ -25,7 +25,7 @@ import { Versions, writeWeb } from '../versions.ts';
 import { counted, templateApp, type Call } from './bench.ts';
 
 const { values, positionals: [project] } = parseArgs({ allowPositionals: true, options: {
-  model: { type: 'string' }, builder: { type: 'string', default: 'one' }, most: { type: 'string', default: '3' }, label: { type: 'string', default: 'again' }, continue: { type: 'string' }, trace: { type: 'boolean', default: false }, plan: { type: 'boolean', default: false },
+  model: { type: 'string' }, builder: { type: 'string', default: 'one' }, most: { type: 'string', default: '3' }, label: { type: 'string', default: 'again' }, continue: { type: 'string' }, trace: { type: 'boolean', default: false }, plan: { type: 'boolean', default: false }, try: { type: 'boolean', default: false },
 } });
 try {
   const mostUsd = Number(values.most);
@@ -45,7 +45,7 @@ try {
   const heard = counted(ai, (call) => calls.push(call)), watched = trace ? trace.watch(heard, () => 'build') : heard;
   const options: RunOptions = {
     request: requestText(asked, false), plan: work.plan, ...(work.uses ? { uses: work.uses } : {}), agent: new PiAgent(watched), model: values.model,
-    instructions: text, start: new Map([...await templateApp(), ...kept]), kept, checker, guard: null, ownWidget: true, plansFirst: values.plan, limits: { costUsd: mostUsd, reviewUsd: 0 }, keepIn: out,
+    instructions: text, start: new Map([...await templateApp(), ...kept]), kept, checker, guard: null, ownWidget: true, plansFirst: values.plan, tryOut: values.try, limits: { costUsd: mostUsd, reviewUsd: 0 }, keepIn: out,
     ...(values.continue ? { earlier: [join(resolve(values.continue), 'build/steps')] } : {}),
     onProgress: (line) => console.log(`${new Date().toTimeString().slice(0, 8)} ${line}`),
     onCheck: (check) => void trace?.check(check),

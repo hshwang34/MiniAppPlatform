@@ -110,3 +110,18 @@ Before you write any file of a new app, think it through and hand in a technical
 - `proofs`: for every statement of the agreed plan, by its number, what a scenario does and then sees.
 
 Keep each part short: words, no code. Add no features. The smallest app that keeps every statement is the best one. Then write the files as planned. If a check shows that the plan itself was wrong, and not only a line of code, hand in a new one before you change the app.
+
+## Trying one thing
+
+`try_app` opens the app as it is now, does up to 15 steps and answers in seconds: what each step did, what the screen says then, and one picture. It needs `app.json` and code that builds, and no `scenario.json` or `listing.json`.
+
+```json
+{ "data": "empty", "steps": [{ "do": "tap", "role": "button", "name": "Add" }, { "do": "type", "label": "Name", "text": "Fern" }, { "do": "tap", "role": "button", "name": "Save" }] }
+```
+
+The steps and `data` are those of `scenario.json`, and `"dark": true` shows it at night. Use it at two moments:
+
+- When the screen first works, before you write the scenarios: go the main way through the app once, look at the picture, and take the names of buttons and fields for your scenarios from what you see.
+- When `check_app` names a problem and you can't tell why from its words: do the steps that lead there, and look.
+
+Don't use it for what `check_app` tells you anyway, and not after every change. It proves nothing by itself: only `check_app` passes an app.

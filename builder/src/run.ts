@@ -18,7 +18,8 @@ import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
 import type { StepName } from './step-saves.ts';
 import { technicalText, technicalTool, type Technical } from './technical.ts';
-import { DRAWING, planningRules, withOwnWidget } from './jobs.ts';
+import { DRAWING, planningRules, tryingRules, withOwnWidget } from './jobs.ts';
+import { tryTool } from './tryout.ts';
 import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
 import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
@@ -70,6 +71,8 @@ export interface Report {
   /** The technical plan, and how often it had to be written anew. */
   technical?: Technical;
   rewrites?: number;
+  /** How often the builder tried a few steps in its unfinished app. */
+  tries?: number;
   /** Found by the verifier, and true, but no statement is broken by it. */
   notes?: string[];
   /** The build ended before its app was proven, and there is an app that opens. */
@@ -120,6 +123,8 @@ export interface RunOptions {
   worlds?: string[];
   /** A new app begins with a technical plan by the builder itself: no file is written before it. Without this, it writes at once. */
   plansFirst?: boolean;
+  /** The builder may open its unfinished app and do a few steps in it, before it is checked as a whole. */
+  tryOut?: boolean;
   /** The technical plan of an earlier try for the same request. That try may have broken off before it wrote a file. */
   technical?: Technical;
   limits?: Partial<Limits>;
@@ -216,7 +221,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const kit = await readKit();
   const ownWidget = !!options.ownWidget && (options.start.has(DRAWING) || !worldOf(options.start));
   const plansFirst = !!options.plansFirst && !options.hasEarlier && !!options.plan;
-  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
+  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : ''}${options.tryOut ? `\n\n${await tryingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
@@ -398,7 +403,23 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }, ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
+  }, ...(options.tryOut ? tryTool({
+    checker: options.checker, signal,
+    notNow: () => (report.plan?.decision !== 'build' ? 'Call submit_plan first.' : plansFirst && !report.technical ? PLAN_FIRST : undefined),
+    async collect() {
+      const { source, problems } = await collectLive(work, signal, false);
+      if (problems.length) return problems.map(line).join('\n');
+      for (const [path, bytes] of options.kept ?? []) source.set(path, bytes);
+      return without(source);
+    },
+    alone(tried) {
+      if (checking) return undefined;
+      checking = true;
+      say('Trying it out');
+      return tried().finally(() => { checking = false; });
+    },
+    onTry: (count) => { report.tries = count; },
+  }) : []), ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';

@@ -57,6 +57,9 @@ export async function withOwnWidget(all: string): Promise<string> {
 /** What an agent reads that writes a technical plan before it writes an app. */
 export const planningRules = async () => `## Your technical plan\n\n${(await jobs()).find((part) => part.title === 'Planning before writing')!.text}`;
 
+/** What an agent reads that may try its unfinished app. */
+export const tryingRules = async () => `## Trying one thing\n\n${(await jobs()).find((part) => part.title === 'Trying one thing')!.text}`;
+
 /** What an agent reads: its job, then what it needs of `all`, the instructions for making a whole app. */
 export async function jobInstructions(role: Role, all: string, kit: Source): Promise<string> {
   const steps = await jobs();

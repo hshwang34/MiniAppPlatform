@@ -112,7 +112,7 @@ npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/clau
 
 `--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
 
-`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added.
+`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
 
 ### Read what an agent did, step by step
 
