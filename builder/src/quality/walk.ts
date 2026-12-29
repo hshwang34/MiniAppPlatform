@@ -229,7 +229,7 @@ class Visit {
       if (wrong) return { kind: 'app', why: `The widget: ${wrong}` };
       if (press !== undefined && session.pressed !== 'saved') return { kind: 'app', why: 'The widget: the press saved nothing.' };
       if (press !== undefined) this.pressed = [...session.staged];
-      const read = await (await Inspector.open(page.page)).widget(false);
+      const read = await (await Inspector.open(page.page)).widget();
       const png = await page.page.screenshot({ timeout: 5000 }).catch(() => undefined);
       this.widget = { text: read.texts.join(' '), label: read.label ?? '', buttons: drawn!.buttons.map(({ name, label }) => ({ name, label })), ...(png ? { png } : {}) };
       return undefined;

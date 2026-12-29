@@ -1,4 +1,4 @@
-// What an app meets on a real phone and its own scenarios may never try: nothing saved, a lot saved, long words,
+// What an app meets on a real phone and its own scenarios may never try: nothing saved, a lot saved,
 // a small phone on every screen, the end of a year, and a night that passes while the app is open.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -28,8 +28,11 @@ test('a scenario is called tried only when something it did changed what it then
 });
 
 describe('conditions', { concurrency: 2 }, () => {
-  test('a long word that is not allowed to wrap is found, though no example has one', async () => {
-    assert.match(await check({ 'src/App.tsx': swap('<strong>{b.data.title}</strong>', '<strong style={{ whiteSpace: "nowrap" }}>{b.data.title}</strong>') }, 'layout'), /\[layout\] First screen, with long words: .*wider than the screen/);
+  test('what only looks imperfect stops no app', async () => {
+    const parts = '      <p style={{ height: 30, overflow: "hidden" }}>Fits only when small</p>\n      <p style={{ color: "#777" }}>A little pale</p>\n      <button style={{ height: 44, width: 44 }}>Go</button>\n      <p style={{ whiteSpace: "nowrap" }}>Never wraps</p>\n      <Card>';
+    const screen = swap('<TextField label="Title"', '<TextField style={{ borderColor: "transparent" }} label="Title"', swap('      <Card>', parts, swap('import { Button,', "import './look.css';\nimport { Button,")));
+    const css = '@keyframes sway { to { opacity: 0.9; } } h1 { animation: sway 0.5s infinite alternate; } :root { --board: #fff !important; --sheet: #fff !important; --ink: #000 !important; --ink-soft: #333 !important; }';
+    assert.equal(await check({ 'src/App.tsx': screen, 'src/look.css': css }, 'layout'), '');
   });
 
   test('an app that only works from January to November is found', async () => {
@@ -38,9 +41,9 @@ describe('conditions', { concurrency: 2 }, () => {
   });
 
   test('the screen of someone who has saved nothing yet is looked at too', async () => {
-    const bare = '<><p style={{ width: 700 }}>No books yet.</p><button aria-label="Help">?</button></>';
+    const bare = '<><p style={{ width: 700 }}>No books yet.</p></>';
     const found = await check({ 'src/App.tsx': swap('<Empty>No books yet.</Empty>', bare) }, 'layout');
-    assert.match(found, /\[layout\] First screen, with nothing saved: .*(wider than the screen|48 by 48)/);
+    assert.match(found, /\[layout\] First screen, with nothing saved: .*wider than the screen/);
   });
 
   test('a button that is smaller only while a finger is on it is large enough', async () => {

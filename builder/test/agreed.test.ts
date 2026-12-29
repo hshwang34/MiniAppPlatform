@@ -54,11 +54,6 @@ const refused = async (files: Record<string, string>, problem: RegExp, options?:
 test('an app built as drawn passes, also when the agreed design has one look by day and by night', async () => {
   const r = await check({});
   assert.ok(r.passed, r.text);
-  await refused({}, /dark mode/, {});
-});
-
-test('an agreed design that does change at night must still get darker', async () => {
-  await refused({ 'src/own.css': '@media (prefers-color-scheme: dark) { .page { background: #fff; color: #111; } }\n@media (prefers-color-scheme: light) { .page { background: #ddd; color: #111; } }', 'src/App.tsx': app().replace("import './design.css';", "import './design.css';\nimport './own.css';") }, /dark mode/);
 });
 
 test('the file of the agreed design can\'t be another one', async () => {
@@ -109,7 +104,7 @@ async function partProblems(t: TestContext): Promise<string[]> {
       // Shown alone, the parts that float over a screen stand in the page, as in the gallery.
       await tab.setContent(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Part</title><style>@layer theme, base, components, utilities;@layer theme{${theme}}@layer base{*{box-sizing:border-box}body{margin:0}}</style><style>${design.replace(/@import [^;]+;\n/g, '')}.scrim,.nav,.toast{position:static}</style></head><body><div id="root"><main class="page">${html}</main></div></body></html>`);
       const inspector = await Inspector.open(tab);
-      for (const problem of [...await inspector.measure(), ...await inspector.accessibility()]) found.push(`${name}, ${dark ? 'dark' : 'light'}: ${problem}`);
+      for (const problem of [...await inspector.measure(true), ...await inspector.accessibility()]) found.push(`${name}, ${dark ? 'dark' : 'light'}: ${problem}`);
     }
     await context.close();
   }
@@ -144,7 +139,7 @@ test('every field has an edge that can be seen in the design.css a builder is gi
     const tab = await context.newPage();
     for (const [name, css, screens] of designs) for (const html of screens) {
       await tab.setContent(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Screen</title><style>@layer theme, base, components, utilities;@layer theme{${theme}}@layer base{*{box-sizing:border-box}body{margin:0}}</style><style>${css.replace(/@import [^;]+;\n/g, '')}</style></head><body><div id="root">${html}</div></body></html>`);
-      for (const problem of await (await Inspector.open(tab)).measure()) if (/too pale/.test(problem)) pale.push(`${name}, ${colorScheme}: ${problem}`);
+      for (const problem of await (await Inspector.open(tab)).measure(true)) if (/too pale/.test(problem)) pale.push(`${name}, ${colorScheme}: ${problem}`);
     }
     await context.close();
   }

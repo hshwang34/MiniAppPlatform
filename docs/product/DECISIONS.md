@@ -1432,3 +1432,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - An agent that gives a score: Nobody can check a score, and it changes from one time to the next
 
 **Why:** The owner chose the first after reading brief 019. A bug needs steps that fail twice, and a promise or a rule it breaks. The builder's tests are judged by whether they notice small faults that were planted in a copy. How far the agent can be trusted is not known yet: it will be measured with 12 broken and 4 good apps before its results are used.
+
+## D-115: A check stops an app only for what would hurt a person
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** In 50 kept builds, 174 of 331 checks refused the app. Many refusals were about polish, such as a word that is cut off at twice the text size, and each one cost a paid rewrite. The owner asked to drop the large text check and every check that is too rigid.
+
+- **Drop the checks of looks and polish, and keep those for what breaks, is lost, untrue, unsafe or not as agreed** (chosen): Fewer rewrites. An app can now have a flaw in its looks that nothing reports
+- Keep them as notes that don't stop the build: Nobody would read the notes, and the checks still take time
+- Keep them all and only correct the wrong ones: Each correction so far uncovered another rule that refused a good app
+
+**Why:** The builder is still told how a good app looks. Dropped are: text at 200%, reduced motion, a darker background at night, edges of fields, full contrast, names for screen readers, very long words, a button to try again, the age of an old answer, exact times of notifications, access to only a part, and rules about the style of a widget. Softened are: the size of buttons (40 instead of 48), the number of examples, and what a scenario may count. In the kept builds, 58 of the 174 refusals had no other reason. How much this saves in new builds is not measured yet.
+
+**Evidence:** [How the kept builds were counted](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/src/benchmark/lessons.ts)

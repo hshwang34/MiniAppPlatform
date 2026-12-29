@@ -2,7 +2,7 @@
 
 Makes a mini-app from a request. A coding agent writes the app in a sandbox, and the builder type checks it, builds it and tries it in a locked-down browser. Only an app that passes every check is accepted.
 
-By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on. On 2026-12-22 it made its first whole app, a mood calendar, for $1.45. The AI review of finished apps is not here yet.
+By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on. On 2026-12-22 it made its first whole app, a mood calendar, for $1.45. A separate AI checks every finished app for harm. [A quality agent](#find-out-how-good-a-finished-app-is) can judge finished apps, but is no part of a build.
 
 ## Try it
 
@@ -328,7 +328,7 @@ Run one step at a time for one name.
 
 **A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
 
-**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then every file is refused (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
+**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then the checks refuse the app, and with Pi every file is refused too (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
 
 The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
@@ -381,19 +381,18 @@ This is an experiment. One agent finished the same apps for less, so it stays th
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
 
-## Accessibility rules
+## What stops an app, and what doesn't
 
-Every app must pass these, on its first screen and wherever its scenarios end. An app's code can't change them.
+A check may stop an app only for what would hurt a person: it breaks, loses something, shows something untrue, is unsafe, or isn't what was agreed. Looks and polish are advice in the instructions (D-115). An app's code can't change the checks.
 
-| Checked automatically | Not checked automatically |
+| Stops an app | Only advice |
 |---|---|
-| Text contrast, and the edges of text fields | Edges of icons and custom controls, and text over pictures |
-| Targets of 48 by 48, and nothing covering them | A plain `div` that reacts to taps |
-| 200% text without cut off text or sideways scrolling | Whether the enlarged screen is still pleasant to use |
-| A darker background in dark mode | Whether the dark colors look right |
-| No CSS or web animation with reduced motion | Movement drawn by a script, such as on a canvas |
-| Names for screen readers | Whether those names make sense, or TalkBack itself |
-| | Whether color alone carries meaning |
+| It crashes, hangs, or writes an error, also with nothing saved, with 400 items and at the end of a year | Very large text |
+| Something saved is lost, saved under the wrong day, or not shown | Motion, and a darker background in dark mode |
+| What was agreed is missing, or a tool does something other than it says | Contrast between 3 and 4.5 to 1, and the edges of fields |
+| The screen is too wide, words are cut off, or text can hardly be read (less than 3 to 1) | Names for screen readers |
+| A button is covered, or smaller than 40 by 40 | Buttons between 40 and 48 |
+| A refusal, no internet or a failed service leaves the screen empty or silent, or the app asks in a loop | A button to try again, the age of an old answer, and access to only a part |
 
 A whole year can't be 366 buttons of that size. The year is a picture, each month is one button, and days are picked in the open month. The checks judge the month buttons and the open month, not the drawn days. `test/apps/rain` shows this.
 
@@ -405,12 +404,12 @@ With real AI, a new app's widget is made from the app's own drawing in `src/Draw
 
 - The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.
 - The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
-- A crash before the first check loses what the agent wrote until then. What a build cost since it was last saved is not counted after a crash.
+- A crash loses the reply that was being written. What a build cost since it was last saved is not counted after a crash.
 - Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
 - `contract/bridge-examples.json` runs against both gateways. After changing it, run `npm test` here and `./gradlew :core:test`.
 - Both gateways also enforce `unique` in a data type, which allows only one item for each value, such as one for each day.
 - The platform's basic data tools are not in the fake gateway, so a scenario can't call them. Instead, the checks open every app with the kind of items those tools can save, and make sure the screen loads again after a change.
 - The checks use Chrome on a computer, not Android WebView. An app still needs a try on a phone.
-- The 200% text check doubles each text size on the page. That should match the phone's setting closely, but has not been compared on a phone.
+- Nothing checks an app with the phone's largest text, or with TalkBack.
 - After going back, an old screen that edits a newer item may drop fields it doesn't know.

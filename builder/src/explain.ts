@@ -13,14 +13,12 @@ export interface Decision {
 }
 
 const LAYOUT: [RegExp, string][] = [
-  [/200% text/, "Some of it doesn't fit when text is large."],
   [/48 by 48/, 'Some buttons are too small to tap.'],
-  [/contrast/i, 'Some of it is too pale to read.'],
-  [/dark mode/, "It doesn't follow dark mode."],
-  [/no motion/, 'It keeps moving although your phone asks for no motion.'],
+  [/hardly be read/, 'Some of it is too pale to read.'],
   [/can't be tapped/, 'Something covers a button.'],
   [/wider than/, "It doesn't fit the width of the screen."],
-  [/./, 'Some of it is hard to use with a screen reader.'],
+  [/agreed design/, "It doesn't look like the design you picked yet."],
+  [/./, "Some of it can't be seen yet."],
 ];
 
 /** The one fix that asks for the same app once more. Every other one asks for less, or for something else. */

@@ -13,7 +13,7 @@ export const step = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('choose'), label: text, option: text, index }),
   z.strictObject({ do: z.literal('expectText'), text }),
   z.strictObject({ do: z.literal('expectNoText'), text }),
-  z.strictObject({ do: z.literal('expectCount'), role: z.enum(['button', 'gridcell', 'listitem', 'row', 'checkbox', 'radio']), name: text.optional(), count: z.number().int().min(0).max(1000) }),
+  z.strictObject({ do: z.literal('expectCount'), role: z.enum(['button', 'link', 'checkbox', 'radio', 'tab', 'switch', 'gridcell', 'option', 'menuitem', 'listitem', 'row', 'heading', 'img']), name: text.optional(), count: z.number().int().min(0).max(1000) }),
   z.strictObject({ do: z.literal('reload') }),
   z.strictObject({ do: z.literal('back') }),
   z.strictObject({

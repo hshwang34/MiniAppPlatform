@@ -177,7 +177,6 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   if (looksTwice(app.tools.map(toolLabel))) problems.push('Two tools have titles that look the same.');
   if (looksTwice(app.dataTypes.map((t) => t.title))) problems.push('Two data types have titles that look the same.');
   problems.push(...copyProblems(app));
-  const copies = copiesIn(app);
   for (const type of app.dataTypes) {
     problems.push(...schemaProblems(type.schema, `Data type ${type.name}`), ...sizeProblems(type.schema, `Data type ${type.name}`));
     const examples = app.examples[type.name] ?? [];
@@ -188,10 +187,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
       }
     }
     if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
-    // There is often only one last answer. A setting of its own kind, or one item for each of a few fixed words, can't have more.
-    const kinds = type.unique?.map((name) => type.schema.properties?.[name]?.enum?.length ?? Infinity) ?? [];
-    const least = copies.has(type.name) ? 1 : Math.max(1, Math.min(3, kinds.length ? kinds.reduce((all, n) => all * n, 1) : 3));
-    if (examples.length < least) problems.push(`examples.${type.name} needs at least ${least} realistic item${least > 1 ? 's' : ''}.`);
+    if (!examples.length) problems.push(`examples.${type.name} needs a realistic item. Three or more, if there can be so many.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
       if (problem) problems.push(`examples.${type.name}[${i}] does not fit its data type. ${problem}`);
