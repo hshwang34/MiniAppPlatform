@@ -135,6 +135,27 @@ $22.08.
 
 Four pairs show a direction, not a proof.
 
+### After that: one agent, broken off on purpose, with a technical plan first
+
+On 2026-12-29 the owner asked for real tests of the one-agent builder with its saved builds (D-108), and for a technical
+plan before the code (D-110). All of it cost $5.89 more.
+
+| Build | What happened to it | Cost | Result |
+|---|---|---|---|
+| Calendar | Crash after the first version, and again in the middle of the widget | $1.15 | Finished |
+| Sleep diary | Crash while the first files were written | $0.17 | The plan was saved, but nothing offered to go on. Repaired |
+| Sleep diary | The same crash, and then an AI service that stopped answering | $1.10 | Finished. The plan was written again each time, for nothing. Repaired |
+| Sleep diary | The same crash, after the repairs | $0.84 | Finished. No check failed |
+| Sleep diary, calendar | Nothing. With the plan and without it | $0.82 and $0.67, after $0.74 and $0.72 | 16 of 16 checks each, as before |
+| Weather as anime scenes | Nothing. With the plan | $1.14 in 312 s, after $1.55 in 596 s | Finished, with 2 failed checks |
+
+What else sent builds back was ours, and is repaired: the instructions never showed how a step of a scenario is written,
+a choice that is drawn by its label could not be tapped by a scenario, days of a month came out 1 too small to tap, and a
+busy AI service was given only a few seconds.
+
+What stays: a reply that is cut off in the middle is lost with its cost, about a minute of work. That cost is not in the
+numbers above. One build of each app shows a direction, not a proof.
+
 ## Out of scope
 - More services, and reading any web address.
 - Several agents that write at the same time.

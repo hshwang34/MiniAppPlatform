@@ -16,7 +16,7 @@ import { runBuilder } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 /** The program reaches the relay through a local port, which the sandbox can open only on macOS. */
 const sandboxed = { skip: process.platform !== 'darwin' && 'the sandbox opens a local port only on macOS' };

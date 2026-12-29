@@ -148,7 +148,10 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     switch (step.do) {
       case 'tap': {
         const target = await pick(page.getByRole(step.role, { name: step.name, exact: true }), page.getByRole(step.role, { name: step.name }), `${step.role} named "${step.name}"`, step.index);
-        await target.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
+        // A choice is often drawn by its label, and the real one under it takes no taps. A finger lands on the label too.
+        const drawn = await target.evaluate((e) => e instanceof HTMLInputElement && !e.disabled && !!e.labels?.length && [getComputedStyle(e)].some((s) => s.pointerEvents === 'none' || s.opacity === '0'));
+        const under = drawn ? target.locator('xpath=ancestor::label[1]').or(page.locator(`label[for=${JSON.stringify(await target.getAttribute('id') ?? '')}]`)).first() : target;
+        await under.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
         break;
       }
       case 'type': await (await byLabel(step.label, TYPED, step.index)).fill(step.text, { timeout: WAIT }); break;

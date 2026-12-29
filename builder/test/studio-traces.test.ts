@@ -23,7 +23,7 @@ import type { AnswerStep, RequestStep, Step } from '../src/trace/trace.ts';
 import { Versions } from '../src/versions.ts';
 import { OWN_WIDGET, OWN_WORLD, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const KEY = 'made-up-key-1234567890';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const call = (...list: [string, object][]) => fauxAssistantMessage(list.map(([name, input]) => fauxToolCall(name, input as never)), { stopReason: 'toolUse' });

@@ -8,7 +8,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const text = (path: string) => books.get(path)!.toString();
 const swap = (from: string, to: string, whole = text('src/App.tsx')) => { assert.ok(whole.includes(from), from); return whole.replace(from, () => to); };

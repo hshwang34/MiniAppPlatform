@@ -12,7 +12,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect, WIDGET, writeSource } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const { source: rain } = await collect(join(import.meta.dirname, 'apps/rain'));
 const text = (path: string) => books.get(path)!.toString();
@@ -122,6 +122,15 @@ describe('checks', { concurrency: 3 }, () => {
       if (/pale|large text/.test(name)) assert.match(explain(result.problems).problem, /pale|large/);
     });
   }
+
+  test('a choice that is drawn by its label is tapped where a finger lands, and one that is turned off is not', async () => {
+    const pick = (more = '') => ({
+      ...change('src/App.tsx', '      <Card>', `      <label className="block p-4"><input type="radio" name="how"${more} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />Good night</label>\n      <Card>`),
+      ...change('scenario.json', '"steps": [', '"steps": [{ "do": "tap", "role": "radio", "name": "Good night" }, '),
+    });
+    assert.doesNotMatch((await check(pick())).text, /Good night"\): /);
+    assert.match((await check(pick(' disabled'))).text, /Good night"\): It can't be tapped/);
+  });
 
   // The widget is a page of its own, so each of these apps is otherwise the full app that passes.
   const widget = (...swaps: [from: string, to: string][]) => ({

@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { isAppFile, KIT, type Source } from './source.ts';
+import { buildShape, type Technical } from './technical.ts';
 
 /** A build as it was the last time it was saved, so that the next one goes on from there. */
 export interface Checkpoint {
@@ -9,7 +10,9 @@ export interface Checkpoint {
   files?: Source;
   /** How far these files were. `app`: the app passed its final check and only its widget was left. `whole`: both passed. */
   done?: 'app' | 'whole';
-  /** What the last check of these files found. */
+  /** The builder's technical plan. */
+  technical?: Technical;
+  /** What the last check found. Files are also saved while they are written, so some of it may be mended already. */
   problems: string[];
   /** What the build had cost by then. */
   spentUsd: number;
@@ -23,6 +26,7 @@ export const usable = (files: Source) => NEEDED.every((path) => files.has(path))
 const shape = z.strictObject({
   files: z.record(z.string().refine((path) => isAppFile(path) && !path.startsWith(KIT)), z.base64()).optional(),
   done: z.enum(['app', 'whole']).optional(),
+  technical: buildShape.optional(),
   problems: z.array(z.string()),
   spentUsd: z.number().min(0),
 });
@@ -63,9 +67,9 @@ export class Checkpoints {
 /** What was saved of the build in `folder`, or nothing when there is none or it can't be trusted. */
 export async function readCheckpoint(folder: string): Promise<Checkpoint | undefined> {
   try {
-    const { files, done, ...rest } = shape.parse(JSON.parse(await readFile(join(folder, FILE), 'utf8')));
+    const { files, done, technical, ...rest } = shape.parse(JSON.parse(await readFile(join(folder, FILE), 'utf8')));
     const source: Source | undefined = files && new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text, 'base64')]));
-    return { ...rest, ...(source && usable(source) ? { files: source, ...(done ? { done } : {}) } : {}) };
+    return { ...rest, ...(technical ? { technical } : {}), ...(source && usable(source) ? { files: source, ...(done ? { done } : {}) } : {}) };
   } catch {
     return undefined;
   }

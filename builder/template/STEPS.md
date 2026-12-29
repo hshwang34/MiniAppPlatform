@@ -98,3 +98,15 @@ When the app had a widget before and it is still right, leave it as it is.
 **It is not the screen made small.** Nothing scrolls, and a tile is seen at a glance. Show the one answer the app is opened for, as the drawing shows it, with at most a few words. Small shows the drawing in its state now. Wide shows more of the same, such as the week around today, and not the small one stretched.
 
 Below are the rules that every widget is held to. Where they speak of the world of a widget, that is this app's own drawing with what is around it. Where the example names a world of its own, yours has none: don't export `world`.
+
+## Planning before writing
+
+Before you write any file of a new app, think it through and hand in a technical plan with `submit_technical_plan`. No file can be written before that. It is kept with your files: if the work breaks off, someone else goes on from both.
+
+- `saves`: each kind of item with its fields. Say what there can be only one of, such as one for each day. If an item only keeps what a service answered last, call it a copy of that service.
+- `drawing`: the one drawing that the app is recognized by, and what it needs to be drawn. It goes into `src/Drawing.tsx` from the start, as a component that only draws and gets everything as props. The screen uses it now, and the widget later.
+- `files`: every file but the widget, in the order you write them: first what is saved and worked out, then the drawing, then the screen, then the scenarios and the listing. For each, its parts with their names and what each does. Name the elements of the agreed layout that a screen takes over.
+- `edges`: at most ten cases that are easily missed and matter here: the first day with nothing saved, a second item for one day, a skipped day, midnight, a very long word, a save that fails, a service that is refused or late, a change by the assistant. For each, what the app does then.
+- `proofs`: for every statement of the agreed plan, by its number, what a scenario does and then sees.
+
+Keep each part short: words, no code. Add no features. The smallest app that keeps every statement is the best one. Then write the files as planned. If a check shows that the plan itself was wrong, and not only a line of code, hand in a new one before you change the app.

@@ -24,7 +24,7 @@ import { readSteps, shares, summarize } from '../src/trace/read.ts';
 import { startTrace, Trace, type AnswerStep, type CheckStep, type RequestStep, type Setup, type Step, type ToolStep } from '../src/trace/trace.ts';
 import { OWN_WIDGET, OWN_WORLD, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const KEY = 'made-up-key-"1234567890';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const HOSTILE = '</pre><script>document.title = "taken"</script><img src=x onerror="document.title = \'taken\'">';

@@ -1345,17 +1345,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The owner wants the design conversation to be about design only, and nothing whole to be written twice. Whatever was drawn is now kept before it is checked. After a mistake, a failure of the browser or the AI service, an answer that is cut off, or a restart, the designer goes on from what is kept and sends only what is wrong or missing. Only a cancel throws it away. Decided by the lead: a setting that means nothing is left out without asking the AI. The designer still knows what an app can't do, so it says so while designing. When the designer can't be reached at Finish, the person gets a short list made without it, which says that nothing from outside is included.
 
-## D-108: A build is saved at every check, and goes on from there after a failure or a crash
+## D-108: A build is saved while it is made, and goes on from there after a failure or a crash
 
-**Status:** Proposed · **Date:** 2026-12-28
+**Status:** Accepted · **Date:** 2026-12-28
 
 **Context:** Work went on from unfinished files only after a limit or failed repairs. When the AI service failed or the computer stopped, the next build started again, although most of it was made and paid for. What a crashed build had cost was not counted either.
 
-- **Save the files, the stage, the problems and the cost at every check, and ask before going on** (recommended): At most the work since the last check is lost in a crash. The agent reads its files again, which costs a little
+- **Save the files, the stage, the problems and the cost while it is made, and ask before going on** (chosen): At most the reply that was being written is lost in a crash. The agent reads its files again, which costs a little
 - Also save the talk with the agent: Nothing is read again, but a talk that went wrong is kept too, and each service keeps its talk in another form
 - Go on without asking: One tap less, but it spends money while nobody is there
 
-**Why:** The code is what counts, and the checks can prove it again. One file for each build is replaced as a whole, so a crash never leaves half of one. A saved app is never believed: it passes every check and the safety check again. If the app was done and only its widget was missing, only the widget is made. A cancelled build and one that was turned away are not gone on with. A crash before the first check still loses what was written.
+**Why:** The code is what counts, and the checks can prove it again. One file for each build is replaced as a whole, so a crash never leaves half of one. A saved app is never believed: it passes every check and the safety check again. If the app was done and only its widget was missing, only the widget is made. A cancelled build and one that was turned away are not gone on with. Files are saved after every reply of the agent, not only at a check, and its technical plan with them. A crash in the first minute offers another try. A reply that is cut off in the middle is still lost, with what it cost: about a minute of work, and that cost is not in our count. Tried with real AI: four builds were broken off six times. Three were finished. The fourth showed that nothing offered to go on when only the plan was saved, which is repaired.
 
 ## D-109: One agent builds an app, and the widget is the app's own picture
 
@@ -1368,6 +1368,20 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - The steps only for apps that use outside information: The two weather apps were not finished more often, and cost more
 
 **Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
+
+**Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
+
+## D-110: The builder writes a technical plan before it writes a new app
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** The one agent went from the agreed plan straight to the code. The owner asked for a technical implementation plan first. A build that broke off also left nothing that said what was meant.
+
+- **The builder writes the plan itself, and no file can be written before it** (chosen): What is saved, the drawing, the files, easily missed cases, and how each statement is shown to be true. It takes about a minute and 15 cents
+- A planner of its own writes it: Part of the builder in steps, which cost more and was not better (D-109)
+- No plan: Starts sooner, and leaves nothing to go on from when the first files are lost
+
+**Why:** With the plan, a weather app cost $1.14 in 5 minutes, after $1.43 and $1.55 in 9 and 10 minutes without it. A sleep diary and a calendar cost the same as before, $0.75 on average, and passed 16 of 16 independent checks each. That is one build of each, so it shows a direction and no proof. Code refuses every file until the plan covers each agreed statement. It is saved with the build. A new plan is taken only after a failed check. Changes to an app do without it.
 
 **Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
 

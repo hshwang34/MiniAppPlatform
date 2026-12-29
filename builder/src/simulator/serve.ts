@@ -25,7 +25,7 @@ try {
     process.on(signal, () => {
       if (closing) return;
       closing = true;
-      void simulator.close().then(closeSandbox).then(() => process.exit(0));
+      void simulator.close().then(() => closeSandbox()).then(() => process.exit(0));
     });
   }
 } catch (error) {

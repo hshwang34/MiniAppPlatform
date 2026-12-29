@@ -2,7 +2,7 @@
  * Builds the same apps again and again, and tries them the way a person would, to find out whether a change made the app
  * builder better, cheaper or faster.
  *
- *   npm run benchmark -- --model <id> [--builder steps] [--label <words>] [--briefs open] [--rounds 1] [--limit 15] [--most 3] [--compare <run>]
+ *   npm run benchmark -- --model <id> [--builder steps] [--label <words>] [--briefs open] [--plan] [--rounds 1] [--limit 15] [--most 3] [--compare <run>]
  *   npm run benchmark -- --continue <run> [--limit <usd>]     builds what is missing
  *   npm run benchmark -- --grade <run> [--compare <run>]      tries the finished apps again, for free
  *   npm run benchmark -- --report <run> [--compare <run>]     only writes the report again
@@ -28,7 +28,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   model: { type: 'string' }, builder: { type: 'string', default: 'one' }, label: { type: 'string', default: 'run' }, briefs: { type: 'string', default: 'open' }, rounds: { type: 'string', default: '1' },
   /** US dollars for the whole run, and for one app. */
   limit: { type: 'string' }, most: { type: 'string', default: '3' },
-  compare: { type: 'string' }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
+  compare: { type: 'string' }, plan: { type: 'boolean', default: false }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
 } });
 
 /** The files that decide what a check means. */
@@ -87,7 +87,7 @@ try {
         const given = values['same-briefs'];
         await makeApps({
           folder, run, briefs: BRIEFS, agent: (note, watch) => new PiAgent(watch(counted(ai!, note))), instructions: await instructions('AGENT.md'),
-          template: await templateApp(), ownWidget: true, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
+          template: await templateApp(), ownWidget: true, plansFirst: values.plan, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }
       if (!values.report) await gradeApps(folder, run, BRIEFS, await graderHash(), { again: !!values.grade, signal: stop.signal, say: console.log });

@@ -9,7 +9,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: walks } = await collect(join(import.meta.dirname, 'apps/walks'));
 const app = walks.get('src/App.tsx')!.toString();
 const check = async (App: string, step: Step) => (await new AppChecker({ identity: { id: 'dev.miniapp.made.walks', versionCode: 1 } }).check(withFiles(walks, { 'src/App.tsx': App }), undefined, step)).problems.map((p) => `[${p.group}] ${p.message}`);

@@ -102,6 +102,18 @@ npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --
 
 It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own. `--continue <folder>` goes on from the steps that an earlier run saved.
 
+### Break a build on purpose
+
+To see what a crash costs with real AI (at most about `--most` dollars), with one of our own briefs that a benchmark run has handed over:
+
+```bash
+npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/claude-opus-5-6 --at "Working on the screen" --fail 2
+```
+
+`--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
+
+`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added.
+
 ### Read what an agent did, step by step
 
 Both trials keep a trace of each app or person in the run's folder, under `traces/`:
@@ -287,7 +299,9 @@ Run one step at a time for one name.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
-**A build that breaks off can go on.** With each check, the run saves its files, what the check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again.
+**A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
+
+**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then every file is refused (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
 
 The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 

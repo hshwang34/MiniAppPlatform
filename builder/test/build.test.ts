@@ -12,7 +12,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect, collectLive } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const SECRET = 'STAND-IN-SECRET-51c2';
 const { manifest } = describeApp((await template()).get('app.json')!.toString(), { id: 'dev.miniapp.made.test', versionCode: 1 });
 

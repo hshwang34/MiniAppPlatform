@@ -107,7 +107,7 @@ const studio = new Studio({
   instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message), ...(traces ? { traces } : {}),
   // As in the service: the widget is made from the app's own drawing (D-109).
-  ownWidget: guard !== null,
+  ownWidget: guard !== null, plansFirst: guard !== null,
 });
 
 let code = 0;

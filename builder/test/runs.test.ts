@@ -7,7 +7,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: runs } = await collect(join(import.meta.dirname, 'apps/runs'));
 const text = (path: string) => runs.get(path)!.toString();
 async function check(files: Record<string, string> = {}) {

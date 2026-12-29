@@ -13,7 +13,7 @@ import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const description = JSON.parse(books.get('app.json')!.toString()) as AppDescription;
 
