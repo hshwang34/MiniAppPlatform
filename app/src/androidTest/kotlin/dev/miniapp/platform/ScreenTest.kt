@@ -41,6 +41,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -139,9 +140,10 @@ class ScreenTest {
         waitFor("Make another")
         // The examples of a test build.
         waitFor("Ana")
-        click("Follow Ana")
+        // Far down, and the bar floats over the end of the page.
+        compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitForButton("Stop following Ana")
-        click("Add your name")
+        compose.onNode(hasText("Add your name") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
         compose.onNode(hasSetTextAction()).performTextInput("  Robin ")
         click("Save")
@@ -150,7 +152,7 @@ class ScreenTest {
         launch()
         click("You")
         waitFor("Robin")
-        compose.onNode(hasText("Quick Log") and hasClickAction() and hasText("“", substring = true).not() and hasText("starred", substring = true).not() and hasText("remixed", substring = true).not()).performScrollTo().performClick()
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitFor("Two weeks")
         click("Open")
         waitForPage { "Save" in pageText() }
