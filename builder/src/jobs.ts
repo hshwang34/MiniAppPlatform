@@ -46,14 +46,22 @@ function ownWidget(text: string): string {
   return [before.replace(/^- `world` says.*\n/m, '').trim(), ...kept.map((part) => `### ${part.title}\n\n${part.text.replace(/^10\. It says which world[\s\S]*$/m, '').trim()}`)].join('\n\n');
 }
 
+const jobs = async () => parts(await readFile(join(TEMPLATE, 'STEPS.md'), 'utf8'), '##');
+
+/** The instructions for making a whole app, for an agent that draws the widget from the app's own drawing. */
+export async function withOwnWidget(all: string): Promise<string> {
+  const rules = (await jobs()).find((part) => part.title === 'The widget of an app')!.text;
+  return all.replace(/^## The widget\n[\s\S]*?(?=^## |$(?![\s\S]))/m, (part) => `## The widget\n\n${rules}\n\n${ownWidget(part.replace(/^.*\n+/, ''))}\n\n`);
+}
+
 /** What an agent reads: its job, then what it needs of `all`, the instructions for making a whole app. */
 export async function jobInstructions(role: Role, all: string, kit: Source): Promise<string> {
-  const steps = parts(await readFile(join(TEMPLATE, 'STEPS.md'), 'utf8'), '##');
+  const steps = await jobs();
   const step = (title: string) => steps.find((part) => part.title === title)!.text;
   const known = parts(all, '##');
   const needed = NEEDS[role].parts.flatMap((title) => known.filter((part) => part.title === title));
   return [
-    `${step(TITLES[role])}\n\n## For everyone\n\n${step('Everyone')}`,
+    `${step(TITLES[role])}${role === 'finisher' ? `\n\n${step('The widget of an app')}` : ''}\n\n## For everyone\n\n${step('Everyone')}`,
     ...needed.map(({ title, text }) => `## ${title}\n\n${title === 'The widget' ? ownWidget(text) : text}`),
     ...(NEEDS[role].kit.length ? [`## The supplied files\n\n${showKit(kit, NEEDS[role].kit)}`] : []),
   ].join('\n\n') + '\n';

@@ -149,7 +149,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       let purpose = 'first version';
       const report = await (run.builder === 'steps' ? runSteps : runBuilder)({
         request: given.request, plan: given.plan, agent: agent((call) => calls.push(call), (ai) => trace.watch(ai, () => purpose)), model: run.model, instructions,
-        start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before,
+        start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before, ownWidget: true,
         checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),
         onCheck: (check) => {
           trace.check(check);

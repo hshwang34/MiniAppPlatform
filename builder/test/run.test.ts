@@ -340,6 +340,27 @@ test('the app is made first, and then its widget from a picture of it', async ()
   assert.ok(progress.includes('Making its widget'));
 });
 
+test('a widget of the app itself is made from its drawing, with nothing that the app does not have', async () => {
+  const { checker } = chained();
+  const drawing = { 'src/Drawing.tsx': 'export const Jar = () => <p style={{ color: "#123456" }} />;', 'src/App.tsx': "import { Jar } from './Drawing';\ngood <Jar />" };
+  const widget = (color = '#123456') => ({ [WIDGET]: `import { Jar } from './Drawing';\ngood <Jar color="${color}" />` });
+  const { report, accepted, agent } = await go([{ act: good }, { async act(h) {
+    assert.ok(!h.job.tools.some((tool) => tool.name === 'choose_world'), 'there is no world to choose');
+    await h.write({ [WIDGET]: 'good' });
+    assert.match((await h.call('check_app')).text, /src\/Drawing.tsx is missing/);
+    await h.write({ ...drawing, ...widget('#FF0000') });
+    assert.match((await h.call('check_app')).text, /colors that the app doesn't: #FF0000/);
+    await h.write(widget());
+  } }], { checker, widget: undefined, ownWidget: true });
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(report.withoutWidget, undefined);
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), widget()[WIDGET]);
+  assert.match(agent.jobs[1]!.request, /The drawing people know the app by belongs in src\/Drawing.tsx/);
+  const world = new Map([...await template(), [WIDGET, Buffer.from(GOOD)]]);
+  const change = await go([{ act: good }, { async act(h) { assert.ok(h.job.tools.some((tool) => tool.name === 'choose_world'), 'an app with a world of its own keeps it'); } }], { checker, widget: undefined, ownWidget: true, start: world, hasEarlier: true });
+  assert.equal(change.report.outcome, 'ready', change.report.message);
+});
+
 test('no widget is asked for before the app passes', async () => {
   const { checker } = chained();
   const { report, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); await h.write({ 'src/App.tsx': 'bad', [WIDGET]: 'good' }); } }], { checker, widget: undefined });

@@ -17,6 +17,8 @@ import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
 import type { StepName } from './step-saves.ts';
 import type { Technical } from './technical.ts';
+import { DRAWING, withOwnWidget } from './jobs.ts';
+import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
 import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
@@ -105,6 +107,8 @@ export interface RunOptions {
   hasEarlier?: boolean;
   /** False makes the app and stops there. Only tests about something else leave the widget out. */
   widget?: false;
+  /** The widget is made from the app's own drawing, and is no world of its own. An app that already has a widget of the other kind keeps it. */
+  ownWidget?: boolean;
   /** What the widgets of the person's other apps are, so that this one is something else. */
   worlds?: string[];
   limits?: Partial<Limits>;
@@ -199,7 +203,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const limits = { ...LIMITS, ...options.limits };
   const started = Date.now();
   const kit = await readKit();
-  const instructions = `${options.instructions}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
+  const ownWidget = !!options.ownWidget && (options.start.has(DRAWING) || !worldOf(options.start));
+  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
@@ -297,6 +302,10 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   /** A new widget is the world that was chosen for it from three. One that is left as it was is not asked, and one that is only brought up to date keeps its own. */
   const unnamed = (source: Source): Problem[] | undefined => {
     if (options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return undefined;
+    if (ownWidget) {
+      const wrong = [...drawingProblems(source), ...widgetOfApp(source, kit)];
+      return wrong.length ? wrong : undefined;
+    }
     const world = worldOf(source), chosen = report.world ?? worldOf(options.start);
     if (!world || !chosen) return [{ group: 'widget', message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';` }];
     return !sameWorld(world, chosen) ? [{ group: 'widget', message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.` }] : undefined;
@@ -349,7 +358,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }, ...(options.widget === false ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
+  }, ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -437,7 +446,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         before = undefined;
         const picture = firstScreens(result.shots).light;
         photos = picture ? [picture] : [];
-        request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0, options.worlds ?? []);
+        const has = options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting;
+        request = ownWidget ? ownWidgetRequest(has) : widgetRequest(has, photos.length > 0, options.worlds ?? []);
         say('Making its widget');
         continue;
       }
@@ -527,6 +537,13 @@ const widgetRequest = (has: boolean, picture: boolean, taken: string[]) => [
   "Open two or three of these with open_worlds, at least one with an example, to see how a good one is drawn. Then think of three ideas for this app, far apart from each other, and call choose_world. An idea of your own that could belong to no other app is better than one from the list.",
   "Then write the widget, call check_app, look at its three pictures as the guide says, fix what looks wrong, and stop. Leave the app as it is. You may only move its drawing into a file that the app and the widget share, and the app must look the same afterwards.",
 ].filter(Boolean).join('\n');
+
+/** The same for a widget that is the app's own picture. */
+const ownWidgetRequest = (has: boolean) => [
+  `The app is done and passed every check. Now ${has ? 'bring its widget up to date with it' : 'make its widget'}, in ${WIDGET}, as "The widget" in your instructions says.${has ? ' If the widget is still right, leave it as it is and stop.' : ''}`,
+  `The picture is the app's first screen as it is now. The drawing people know the app by belongs in ${DRAWING}: a component that only draws, and gets everything it shows as props. If it isn't there yet, move it there with its styles, and let the screen import it. The app must look the same afterwards. Change nothing else in the app.`,
+  'Then draw the widget from it, call check_app, look at its three pictures, fix what looks wrong, and stop.',
+].join('\n');
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 export const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;

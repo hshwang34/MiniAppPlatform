@@ -43,6 +43,8 @@ export interface StudioOptions {
   mostUsd?: number;
   /** `steps` builds in four steps with a separate verifier (brief 017). Without it, one agent makes the whole app. */
   builder?: 'one' | 'steps';
+  /** Widgets are made from the app's own drawing, and are no world of their own. */
+  ownWidget?: boolean;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -649,7 +651,7 @@ export class Studio {
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
-      worlds: await versions.worlds(appId),
+      ownWidget: this.options.ownWidget ?? false, worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);

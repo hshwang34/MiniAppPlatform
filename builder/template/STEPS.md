@@ -89,10 +89,12 @@ The app is done and passed its tests. You make its widget in `src/Widget.tsx`, a
 2. Write the widget from it, and the listing.
 3. Call `check_app`, look at the pictures of the widget, fix what looks wrong, and stop.
 
+When the app had a widget before and it is still right, leave it as it is.
+
+## The widget of an app
+
 **The widget belongs to its app.** Someone who knows the app recognizes it at once: the same drawing, colors and lettering. Import the drawing with `import { … } from './Drawing'` and use it. Take every color and font from the app: through its class names and variables, or the same values. Bring in none of your own. The check compares them.
 
 **It is not the screen made small.** Nothing scrolls, and a tile is seen at a glance. Show the one answer the app is opened for, as the drawing shows it, with at most a few words. Small shows the drawing in its state now. Wide shows more of the same, such as the week around today, and not the small one stretched.
 
 Below are the rules that every widget is held to. Where they speak of the world of a widget, that is this app's own drawing with what is around it. Where the example names a world of its own, yours has none: don't export `world`.
-
-When the app had a widget before and it is still right, leave it as it is.

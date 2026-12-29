@@ -43,7 +43,7 @@ try {
   const checker = await new Versions(join(home, 'versions')).checker('dev.miniapp.made.again', null, { css: work.design, ...(work.layout ? { html: work.layout.html } : {}) }, work.said.map((s) => s.text));
   const options: RunOptions = {
     request: requestText(asked, false), plan: work.plan, ...(work.uses ? { uses: work.uses } : {}), agent: new PiAgent(trace.watch(counted(ai, (call) => calls.push(call)), () => 'build')), model: values.model,
-    instructions: text, start: new Map([...await templateApp(), ...kept]), kept, checker, guard: null, limits: { costUsd: mostUsd, reviewUsd: 0 }, keepIn: out,
+    instructions: text, start: new Map([...await templateApp(), ...kept]), kept, checker, guard: null, ownWidget: true, limits: { costUsd: mostUsd, reviewUsd: 0 }, keepIn: out,
     ...(values.continue ? { earlier: [join(resolve(values.continue), 'build/steps')] } : {}),
     onProgress: (line) => console.log(`${new Date().toTimeString().slice(0, 8)} ${line}`),
     onCheck: (check) => trace.check(check),
