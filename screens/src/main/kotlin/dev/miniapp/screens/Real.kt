@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,10 +93,21 @@ fun IdeaSheet(idea: Idea, onMake: () -> Unit, onClose: () -> Unit, art: @Composa
     QuietButton("Keep looking", onClose, Modifier.padding(top = Space.S.dp))
 }
 
+/** What scrolls away fades out at the top instead of being cut in a line. Nothing is covered before it has scrolled. */
+@Composable
+private fun Modifier.softTop(scroll: ScrollState): Modifier {
+    val ground = MaterialTheme.colorScheme.background
+    return drawWithContent {
+        drawContent()
+        val high = minOf(Space.XXL.dp.toPx(), scroll.value.toFloat())
+        if (high > 0f) drawRect(Brush.verticalGradient(0f to ground, 1f to ground.copy(alpha = 0f), endY = high), size = size.copy(height = high))
+    }
+}
+
 /** The Playground while everything in it is on the phone. What a search finds comes directly under the box. */
 @Composable
 fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable () -> Unit = {}, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
-    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp))
+    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     val looking = state.query.isNotBlank()
     val scroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -103,7 +117,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
     // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
     LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     // The last result can come up over the keyboard.
-    Scrolling(modifier = Modifier.imePadding(), state = scroll) {
+    Scrolling(modifier = Modifier.imePadding().softTop(scroll), state = scroll) {
         top()
         if (state.ready.isNotEmpty()) {
             if (looking) Section("Ready to try", first = true)
