@@ -112,7 +112,7 @@ Both trials keep a trace of each app or person in the run's folder, under `trace
 
 Each trace begins with what is needed to do it again: the commit, whether files were changed, the models, the instructions and the number of the format. In the builder's trace, a request is for the first version, a repair (after a failed check) or the last touches (after a passed one). In the designer's, it is for the designer, the person or the judge. An app that was stopped and made again has both tries in one file, and the summary counts the last. A request that failed without a known price is shown with the whole amount that was set aside for it, as the budget counts it.
 
-Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials, and for `npm run again` with `--trace`. It is on nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
+Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials, and for `npm run again` with `--trace`. Real work in the Studio is traced only when you ask for it (see "Keep a trace of the Studio's work"), because what people write there is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
 
 The code is small and our own (`src/trace/`), and needs no new package. Messages keep the form Pi gives them, and requests and tools are noted from Pi's own requests and events. Pi's session file belongs to its command line program, which we don't use, and has no place for our checks, budget or roles. OpenTelemetry's conventions for generative AI divide the work the same way (`chat` and `execute_tool`), so a trace could be exported later. But they are still marked as in development, and a span is written only when it ends, so a crash would lose the request that was open. Showing one would also need another program or service.
 
@@ -207,6 +207,21 @@ To start with a plan and layouts instead, as before the design conversation exis
 ```bash
 npm run serve -- --flow plan
 ```
+
+### Keep a trace of the Studio's work
+
+To see what the agents did for each app, step by step, start the service with `--trace`. It works with `--agent pi`, and `npm run make -- <name> start` takes it too:
+
+```bash
+npm run serve:pi -- --model anthropic/claude-opus-5-6 --trace
+```
+
+Each project then has its own folder, `.studio/projects/<id>/traces/`, in the same form as the traces of the paid trials:
+
+- `design.html` holds the whole conversation, with a part for each round: the designer, its drawings and the safety check.
+- `build-1.html` holds the first build, `build-2.html` the second, and so on. A build that goes on after a crash is a new one. It shows the first version, repairs, last touches and the widget apart, with every check, its pictures, the time and the dollars.
+
+The service prints where each page is. **A trace holds everything the person wrote, their photos and what the AI answered**, also words that they took back or that the safety check turned away. It stays on this computer, only your own user account can read it, and it goes when the project is deleted. Without `--trace`, none of this is kept. API keys are taken out. After a crash, the page is written at the next start with `--trace`, up to the step that was open.
 
 Projects are kept until you delete them, with their photos. Stop the service first:
 

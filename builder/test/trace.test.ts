@@ -132,15 +132,23 @@ test('a trace changes nothing about what the agent receives', async (t) => {
   assert.ok(![...(await everything(folder)).keys()].some((f) => /traces|\.jsonl/.test(f)), 'without `watch` nothing is written');
 });
 
-test("people's own apps are never traced", async () => {
-  // Only the two paid trials may start a trace, and `again` when the owner of the project asks for it. Everything else has an AI that ignores what it is shown.
-  const src = join(import.meta.dirname, '../src'), found: string[] = [];
+test("people's own apps are traced only when the owner asks for it", async () => {
+  // Only the two paid trials may start a trace, and `again` and the Studio's own work when the owner asks for it. Everything else has an AI that ignores what it is shown.
+  const src = join(import.meta.dirname, '../src'), found: string[] = [], studio: string[] = [];
   for (const [file, text] of await everything(src)) if (/startTrace|new Trace\(/.test(text.toString())) found.push(file.slice(src.length + 1));
-  assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'trace/trace.ts']);
+  for (const [file, text] of await everything(src)) if (/Traces\.with\(|new Traces\(/.test(text.toString())) studio.push(file.slice(src.length + 1));
+  assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'service/traces.ts', 'trace/trace.ts']);
   const again = await readFile(join(src, 'benchmark/again.ts'), 'utf8');
   assert.match(again, /trace: \{ type: 'boolean', default: false \}/);
   assert.equal(again.match(/startTrace\(/g)!.length, 1);
   assert.match(again, /values\.trace \? await startTrace\(/);
+  assert.deepEqual(studio.sort(), ['make.ts', 'serve.ts', 'service/traces.ts']);
+  const [serve, make] = await Promise.all(['serve.ts', 'make.ts'].map((file) => readFile(join(src, file), 'utf8')));
+  assert.match(serve!, /trace: \{ type: 'boolean', default: false \}/);
+  for (const [text, asked] of [[serve!, /if \(trace\) traces = await Traces\.with\(/], [make!, /if \(settings\.trace\) traces = await Traces\.with\(/]] as const) {
+    assert.match(text, asked);
+    assert.equal(text.match(/Traces\.with\(|new Traces\(/g)!.length, 1);
+  }
 });
 
 test('no key and no setting of this computer is in any file, and only the owner can read them', async (t) => {

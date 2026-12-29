@@ -1370,3 +1370,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
 
 **Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
+
+## D-111: The Studio's own work is traced when its owner asks for it
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Only the paid trials kept a trace. When a real build in the Studio went wrong, the report said which check failed, but not what the agent had tried. The owner asked for proper tracing of normal builds.
+
+- **A switch, --trace, that is off unless it is given. Traces are kept in the project's private folder** (chosen): A whole trace of the design talk and of each build. What went wrong before the switch was on is not there
+- Always on: Nothing is ever missing, but private words are kept a second time without anyone asking for it
+- Send traces to a service such as Langfuse: Charts over many builds, but private words leave the computer, or another server has to be run
+
+**Why:** It uses the trace that the trials have, so there is one format and one page. A trace holds everything a person wrote, also what they took back, so keeping it must be a choice. It stays on the computer and is deleted with its project. Tracing only listens, and a trace that can't be written never stops the work. Not included: charts over many builds, the older Claude SDK agent, and the assistant on the phone.
