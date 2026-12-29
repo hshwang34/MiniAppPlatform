@@ -57,8 +57,8 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   let photos = 0;
   const designer = provider('one', [
     (context) => { photos = JSON.stringify(context.messages).split('image/jpeg').length - 1; return call('show_mockups', { say: 'Like your drawing.', mockups: [{ name: 'Receipt', design: 'A shelf.', css: '', theme: 'receipt', screens: [
-      { id: 'home', title: 'Home', html: '<h1 id="title">Groceries</h1><b class="big">18.40</b><button id="add" data-go="new">Add</button>' }, { id: 'new', title: 'New', html: '<h1 id="t">New purchase</h1><button id="b" data-go="home">Back</button>' }], description: 'Short.' }], app: APP }); },
-    call('propose_build', { say: 'Ready.', learned: ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' })) }),
+      { id: 'home', title: 'Home', html: '<h1 id="title">Groceries</h1><b class="big">18.40</b><button id="add" data-go="new">Add</button>' }, { id: 'new', title: 'New', html: '<h1 id="t">New purchase</h1><button id="b" data-go="home">Back</button>' }], description: 'Short.' }] }); },
+    call('propose_build', { say: 'Ready.', app: APP, learned: ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' })) }),
   ]);
   const seen: string[] = [];
   /** Reads what can be tapped the way a person would, and picks by name. */
