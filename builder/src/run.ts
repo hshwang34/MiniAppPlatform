@@ -251,6 +251,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   let part: 'app' | 'widget' | 'both' = options.widget === false ? 'both' : 'app';
   const without = (source: Source): Source => new Map([...source].filter(([path]) => path !== WIDGET));
   const starting = (await readFile(join(TEMPLATE, WIDGET))).toString();
+  const noApp = (await readFile(join(TEMPLATE, 'src/App.tsx'))).toString();
   const atStart = own(options.start), appAtStart = own(without(options.start));
   const saves = new Checkpoints(options.keepIn);
   let point: Checkpoint = { problems: [], spentUsd: 0 };
@@ -317,6 +318,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
       : files === (part === 'app' ? appAtStart : atStart) && part !== 'widget' && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      // A try that broke off before it reached the screen would pass too, with the screen that every app starts with.
+      : options.finished === 'part' && !options.hasEarlier && source.get('src/App.tsx')?.toString() === noApp ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : part === 'widget' && source.get(WIDGET)?.toString() === starting ? { passed: false, problems: [NO_WIDGET], ran: ['rules'], shots: [] }
       : part === 'widget' && unnamed(source) ? { passed: false, problems: unnamed(source)!, ran: ['rules'], shots: [] }
@@ -331,8 +334,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
 
   /** A new widget is the world that was chosen for it from three. One that is left as it was is not asked, and one that is only brought up to date keeps its own. */
   const unnamed = (source: Source): Problem[] | undefined => {
-    // The widget of a new app that broke off while it was made never passed, so it is not one to leave as it was.
-    const halfMade = ownWidget && options.finished === 'app' && !options.hasEarlier;
+    // A widget that broke off while it was made never passed, so it is not one to leave as it was.
+    const halfMade = ownWidget && options.finished === 'app' && (!options.hasEarlier || options.start.has(DRAWING));
     if (!halfMade && options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return undefined;
     if (ownWidget) {
       const wrong = [...drawingProblems(source), ...widgetOfApp(source, kit)];

@@ -643,7 +643,7 @@ export class Studio {
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
       // This agreement is the latest word. What was left out or agreed to in an earlier try no longer counts.
-      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses'] as const) delete work[key];
+      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses', 'technical'] as const) delete work[key];
     });
   }
 

@@ -497,6 +497,21 @@ test('a crash before any file was written keeps the technical plan, and one befo
   assert.match(s.agent.jobs.findLast((job) => /The technical plan/.test(job.request))!.request, /The drawing: The month of moods\./);
 });
 
+test('a technical plan is not used for a draft that is agreed to later', async (t) => {
+  const s = await built(t, true);
+  s.act = async (h) => {
+    const { statements } = s.store.all()[0]!.work.plan!;
+    await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The old drawing.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    await h.write(HALF);
+    throw new Error('The line is dead');
+  };
+  assert.equal((await s.pick('build')).work.technical!.drawing, 'The old drawing.');
+  await s.ready();
+  s.act = async (h) => { await h.write(WHOLE); };
+  await s.pick('build');
+  assert.doesNotMatch(s.agent.jobs[1]!.request, /The old drawing/);
+});
+
 test('a shutdown in the middle of a build counts its cost once, and it can be gone on with', async (t) => {
   const s = await built(t);
   const before = s.store.all()[0]!.work.totalUsd ?? 0;

@@ -532,6 +532,8 @@ test('an unfinished try that turns out to be whole is taken without another chan
   const start = withFiles(await template(), { 'src/App.tsx': 'good' });
   assert.equal((await go([{ async act() {} }], { plan: AGREED, start, finished: 'part' })).report.outcome, 'ready');
   assert.equal((await go([{ async act() {} }], { plan: AGREED, start })).report.outcome, 'checks-failed', 'control: an app that was not changed is no new app');
+  const barely = withFiles(await template(), { 'src/Drawing.tsx': 'good' });
+  assert.equal((await go([{ async act() {} }], { plan: AGREED, start: barely, finished: 'part' })).report.outcome, 'checks-failed', 'a try that never reached the screen is no app');
 });
 
 test('nothing is saved of an app that is turned away', async (t) => {
