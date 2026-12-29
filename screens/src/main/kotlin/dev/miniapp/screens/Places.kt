@@ -5,8 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,17 +21,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
@@ -80,99 +80,101 @@ enum class Place(val title: String) { HOME("Home"), DISCOVER("Playground"), MAKE
 @Composable
 fun barHeight(): Dp = if (LocalDensity.current.fontScale >= LARGE_TEXT) 80.dp else 72.dp
 
-/** The three places that are words, in the order they stand in. */
-private val WORDS = listOf(Place.HOME, Place.DISCOVER, Place.YOU)
+/** The places that are words, in the order they stand in, each with its share of the room. The longest name gets the most. */
+private val WORDS = listOf(Place.HOME to 1f, Place.DISCOVER to 1.45f, Place.YOU to 0.9f)
 
 /**
- * It floats over the screen. Three places are words, and making something has a round button of its own.
+ * One block of ink over the bottom of the screen, with the corners of a main button. Three places are words, and after
+ * a thin line comes the plus, which makes something new.
  *
  * @param waiting a place where something waits for the person.
- * @param opening true from a tap on the round button until the making chat, which is another task, covers this one.
- * The button stays pressed for that long, so the tap is answered at once.
+ * @param opening true from a tap on the plus until the making chat, which is another task, covers this one. The plus
+ * stays pressed for that long, so the tap is answered at once.
  */
 @Composable
 fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier, waiting: Place? = null, opening: Boolean = false) {
     val colors = LocalPlatformColors.current
     val haptics = rememberHaptics()
     val go = { to: Place -> if (to != place) haptics.tick(); onGo(to) }
-    // The ring keeps it apart from any picture that scrolls under it.
-    val ring = BorderStroke(3.dp, colors.board)
     val scale = LocalDensity.current.fontScale
-    val narrow = LocalConfiguration.current.screenWidthDp < 400
-    // The names stop growing at some point, because all three must fit. A narrow phone gives them less room around.
-    val name = minOf(15 * scale, if (narrow) 16f else 18f) / scale
-    val around = if (narrow && scale >= LARGE_TEXT) 10.dp else 17.dp
-    Row(
+    // The names stop growing at some point, because all three must fit.
+    val name = minOf(14 * scale, if (LocalConfiguration.current.screenWidthDp < 400) 16f else 18f) / scale
+    // One mark for all of them. It travels to the place that is open and takes its width on the way.
+    val spots = remember { mutableStateMapOf<Place, Pair<Float, Float>>() }
+    val left = remember { Animatable(0f) }
+    val wide = remember { Animatable(0f) }
+    var placed by remember { mutableStateOf(false) }
+    val spot = spots[place]
+    LaunchedEffect(spot) {
+        val (x, width) = spot ?: return@LaunchedEffect
+        // It starts where it belongs. Only a change of place is a journey.
+        if (!placed) { left.snapTo(x); wide.snapTo(width); placed = true; return@LaunchedEffect }
+        launch { left.animateTo(x, Motion.settle()) }
+        wide.animateTo(width, Motion.settle())
+    }
+    Box(
         // What scrolls fades out behind the bar, so no words show in the gap below it.
         modifier.fillMaxWidth().background(Brush.verticalGradient(0f to colors.board.copy(alpha = 0f), 0.6f to colors.board.copy(alpha = 0.92f), 1f to colors.board))
-            .windowInsetsPadding(WindowInsets.navigationBars).height(barHeight()).padding(bottom = Space.S.dp).padding(horizontal = Space.S.dp).selectableGroup(),
-        Arrangement.spacedBy(Space.XS.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+            .windowInsetsPadding(WindowInsets.navigationBars).height(barHeight()).padding(horizontal = Space.L.dp, vertical = Space.S.dp),
+        Alignment.Center,
     ) {
-        Surface(Modifier.fillMaxHeight().weight(1f, fill = false), shape = CircleShape, color = colors.ink, border = ring) {
-            // One mark for all three. It travels to the place that is open and takes its width on the way.
-            val spots = remember { mutableStateMapOf<Place, Pair<Float, Float>>() }
-            val left = remember { Animatable(0f) }
-            val wide = remember { Animatable(0f) }
-            var placed by remember { mutableStateOf(false) }
-            val spot = spots[place]
-            LaunchedEffect(spot) {
-                val (x, width) = spot ?: return@LaunchedEffect
-                // It starts where it belongs. Only a change of place is a journey.
-                if (!placed) { left.snapTo(x); wide.snapTo(width); placed = true; return@LaunchedEffect }
-                launch { left.animateTo(x, Motion.settle()) }
-                wide.animateTo(width, Motion.settle())
-            }
-            val there by animateFloatAsState(if (place in WORDS) 1f else 0f, Motion.move(), label = "mark")
+        // No wider than a hand reaches on a tablet or a phone on its side.
+        Surface(Modifier.widthIn(max = 480.dp).fillMaxSize(), shape = MaterialTheme.shapes.medium, color = colors.ink) {
             Row(
-                Modifier.padding(7.dp).drawBehind {
+                Modifier.padding(AROUND.dp).selectableGroup().drawBehind {
                     // In the very first frame it is drawn where the name was just placed, so the bar never shows without it.
                     val (x, width) = if (placed) left.value to wide.value else spots[place] ?: return@drawBehind
-                    if (there > 0f) drawRoundRect(colors.sheet, Offset(x, 0f), size.copy(width = width), CornerRadius(size.height / 2), alpha = there)
+                    drawRoundRect(colors.board, Offset(x, 0f), size.copy(width = width), CornerRadius(MARK.dp.toPx()))
                 },
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (item in WORDS) {
+                for ((item, share) in WORDS) {
                     val on = item == place
-                    val ink by animateColorAsState(if (on) colors.ink else colors.sheet, Motion.move(), label = "name")
+                    val ink by animateColorAsState(if (on) colors.ink else colors.board, Motion.move(), label = "name")
                     val touch = remember { MutableInteractionSource() }
                     val down by touch.collectIsPressedAsState()
                     val press by animateFloatAsState(if (down && !on) 1f else 0f, Motion.tap(), label = "press")
                     Box(
-                        Modifier.fillMaxHeight().onPlaced { spots[item] = it.positionInParent().x to it.size.width.toFloat() }
-                            .pressed(touch, enabled = !on).clip(CircleShape).selectable(on, touch, null, role = Role.Tab) { go(item) }
-                            .drawBehind { if (press > 0f) drawRect(colors.sheet, alpha = 0.16f * press) }
-                            .semantics { if (item == waiting) stateDescription = "Something needs you" }.padding(horizontal = around),
+                        Modifier.weight(share).fillMaxHeight().onPlaced { spots[item] = it.positionInParent().x to it.size.width.toFloat() }
+                            .pressed(touch, enabled = !on).clip(MARK_SHAPE).selectable(on, touch, null, role = Role.Tab) { go(item) }
+                            .drawBehind { if (press > 0f) drawRect(colors.board, alpha = 0.16f * press) }
+                            .semantics { if (item == waiting) stateDescription = "Something needs you" },
                         Alignment.Center,
                     ) {
                         Text(
                             item.title, color = ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall.copy(fontSize = name.sp, lineHeight = (name * 1.3f).sp),
                         )
-                        if (item == waiting && !on) Box(Modifier.align(Alignment.TopEnd).offset(9.dp, 11.dp).size(7.dp).background(ink, CircleShape))
+                        if (item == waiting && !on) Box(Modifier.align(Alignment.TopEnd).offset((-7).dp, 7.dp).size(7.dp).background(ink, CircleShape))
                     }
                 }
-            }
-        }
-        val making = place == Place.MAKE
-        val touch = remember { MutableInteractionSource() }
-        val ground by animateColorAsState(if (making) colors.sheet else colors.ink, Motion.move(), label = "make")
-        val plus by animateColorAsState(if (making) colors.ink else colors.sheet, Motion.move(), label = "plus")
-        val down by touch.collectIsPressedAsState()
-        // It is let go while the other task covers it, so on the way back there is nothing left to watch.
-        val was = remember { booleanArrayOf(false) }
-        val small by animateFloatAsState(if (down || opening) 0.92f else 1f, if (was[0] && !opening) snap() else Motion.tap(), label = "press")
-        SideEffect { was[0] = opening }
-        Surface(
-            Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = small; scaleY = small }.clip(CircleShape)
-                .selectable(making, touch, LocalIndication.current, role = Role.Tab) { go(Place.MAKE) }
-                .semantics { contentDescription = Place.MAKE.title },
-            shape = CircleShape, color = ground, contentColor = plus, border = ring,
-        ) {
-            Box(Modifier.drawBehind { if (opening) drawRect(colors.sheet, alpha = 0.28f) }, Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(Size.ICON.dp))
+                // It keeps the plus, which does something, apart from the places, which only show something.
+                Box(Modifier.padding(horizontal = AROUND.dp).width(1.dp).fillMaxHeight().background(colors.board.copy(alpha = 0.3f)))
+                val making = place == Place.MAKE
+                val touch = remember { MutableInteractionSource() }
+                val plus by animateColorAsState(if (making) colors.ink else colors.board, Motion.move(), label = "plus")
+                val down by touch.collectIsPressedAsState()
+                // It is let go while the other task covers it, so on the way back there is nothing left to watch.
+                val was = remember { booleanArrayOf(false) }
+                val held by animateFloatAsState(if (down || opening) 1f else 0f, if (was[0] && !opening) snap() else Motion.tap(), label = "press")
+                SideEffect { was[0] = opening }
+                Box(
+                    Modifier.width(Size.TOUCH.dp).fillMaxHeight().onPlaced { spots[Place.MAKE] = it.positionInParent().x to it.size.width.toFloat() }
+                        .graphicsLayer { scaleX = 1f - 0.08f * held; scaleY = scaleX }.clip(MARK_SHAPE)
+                        .selectable(making, touch, null, role = Role.Tab) { go(Place.MAKE) }
+                        .drawBehind { if (held > 0f && !making) drawRect(colors.board, alpha = 0.28f * held) }
+                        .semantics { contentDescription = Place.MAKE.title },
+                    Alignment.Center,
+                ) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(Size.ICON.dp), tint = plus) }
             }
         }
     }
 }
+
+/** The room around the mark, and its corners, which run beside those of the block. */
+private const val AROUND = 5
+private const val MARK = 11
+private val MARK_SHAPE = RoundedCornerShape(MARK.dp)
 
 /** Something to tap that gives way a little under the finger, and turns back at once if the finger leaves. */
 @Composable

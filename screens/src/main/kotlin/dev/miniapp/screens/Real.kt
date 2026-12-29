@@ -19,6 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.miniapp.design.IconAction
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,58 +114,59 @@ private fun Modifier.softTop(scroll: ScrollState): Modifier {
     }
 }
 
-/** The Playground while everything in it is on the phone. What a search finds comes directly under the box. */
+/**
+ * The Playground while everything in it is on the phone, on the same grid as Home. The box to find or describe an app
+ * opens from the magnifier, and what a search finds comes directly under it.
+ */
 @Composable
-fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable () -> Unit = {}, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
-    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
-    val looking = state.query.isNotBlank()
-    val scroll = rememberScrollState()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    // A tap on what was found ends the typing. The field lets go too, or the keyboard would be back with the screen.
-    fun done() { focus.clearFocus(); keyboard?.hide() }
-    // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
-    LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
-    // The last result can come up over the keyboard.
-    Scrolling(modifier = Modifier.imePadding().softTop(scroll), state = scroll) {
-        top()
-        if (state.ready.isNotEmpty()) {
-            if (looking) Section("Ready to try", first = true)
-            Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { done(); actions.open(app.id) }) { art(app.id) } }
+fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable () -> Unit = {}, art: @Composable (id: String) -> Unit) {
+    // The words outlive the screen, so the box is there again with them.
+    var open by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
+    val close = { open = false; actions.search("") }
+    BackHandler(open, close)
+    Frame(
+        if (isShort()) "" else "Playground", bar = true,
+        actions = { IconAction(R.drawable.ic_search, "Find or describe an app") { if (open) close() else open = true } },
+    ) {
+        val looking = state.query.isNotBlank()
+        val scroll = rememberScrollState()
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focus = LocalFocusManager.current
+        // A tap on what was found ends the typing. The field lets go too, or the keyboard would be back with the screen.
+        fun done() { focus.clearFocus(); keyboard?.hide() }
+        // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
+        LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
+        if (open) {
+            val field = remember { FocusRequester() }
+            // Only a tap on the magnifier brings the keyboard, not coming back to words from before.
+            LaunchedEffect(field) { if (state.query.isEmpty()) field.requestFocus() }
+            SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp).focusRequester(field))
         }
-        if (state.ideas.isNotEmpty()) {
-            Section("Ideas to make", first = state.ready.isEmpty())
-            Support("Nobody has made these. Pick one to make it.", Modifier.padding(bottom = Space.L.dp))
-            BoxWithConstraints {
-                val columns = columns(maxWidth)
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp)) {
-                    repeat(columns) { column ->
-                        Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
-                            state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
-                                Column(Modifier.tappable("See the idea") { done(); actions.pick(idea) }) {
-                                    Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
-                                    Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
-                                    Support(idea.tagline)
-                                }
-                            }
-                        }
-                    }
-                }
+        // The last result can come up over the keyboard.
+        Scrolling(modifier = Modifier.imePadding().softTop(scroll), state = scroll) {
+            top()
+            if (state.ready.isNotEmpty()) {
+                if (looking) Section("Ready to try", first = true)
+                Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { done(); actions.open(app.id) }) { art(app.id) } }
             }
-        }
-        if (looking) {
-            val found = state.ready.size + state.ideas.size
-            val words = state.query.trim()
-            TextAndAction(
-                Modifier.fillMaxWidth().padding(top = if (found == 0) 0.dp else Space.XL.dp),
-                action = { SmallButton("Make ${inQuotes(words)}", { done(); actions.make(words) }, "Make an app from “$words”") },
-            ) {
-                // Told when the results change, because they are below what was typed.
-                Text(
-                    if (found == 0) "Nothing fits yet." else "Not quite it?",
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite; if (found > 0) contentDescription = if (found == 1) "1 fits. Not quite it?" else "$found fit. Not quite it?" },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (state.ideas.isNotEmpty()) {
+                Section("Ideas to make", first = state.ready.isEmpty())
+                Grid(state.ideas) { idea, modifier -> IdeaCard(idea, modifier, { done(); actions.pick(idea) }) { art(idea.id) } }
+            }
+            if (looking) {
+                val found = state.ready.size + state.ideas.size
+                val words = state.query.trim()
+                TextAndAction(
+                    Modifier.fillMaxWidth().padding(top = if (found == 0) 0.dp else Space.XL.dp),
+                    action = { SmallButton("Make ${inQuotes(words)}", { done(); actions.make(words) }, "Make an app from “$words”") },
+                ) {
+                    // Told when the results change, because they are below what was typed.
+                    Text(
+                        if (found == 0) "Nothing fits yet." else "Not quite it?",
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite; if (found > 0) contentDescription = if (found == 1) "1 fits. Not quite it?" else "$found fit. Not quite it?" },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -185,12 +196,28 @@ private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = 
 /** A picture of the app says what it is before anything is read. Below it are only its name and a tagline. */
 @Composable
 private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("Try it", onOpen)) {
-    // As high as a small widget on Home.
-    Picture(Modifier.aspectRatio(170f / 136f), art)
-    Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
-        Text(app.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else app.tagline?.let { Support(it) }
-    }
+    Picture(Modifier.aspectRatio(SMALL_PICTURE), art)
+    val colors = LocalPlatformColors.current
+    // An update is worth seeing, so it isn't as soft as a tagline.
+    Words(app.name, if (app.isNewer) "A new version of yours" else app.tagline, colors.ink, if (app.isNewer) colors.ink else colors.inkSoft)
+}
+
+/** The same place on the grid as an app, but only a blue drawing, because nobody has made it. */
+@Composable
+private fun IdeaCard(idea: Idea, modifier: Modifier, onPick: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("See the idea", onPick)) {
+    val blue = LocalPlatformColors.current.draftText
+    Box(Modifier.fillMaxWidth().aspectRatio(SMALL_PICTURE).draftFrame()) { art() }
+    Words(idea.name, idea.tagline, blue, blue)
+}
+
+/** As a small widget on Home. */
+private const val SMALL_PICTURE = 170f / 136f
+
+/** A name and one line, on the background itself, as below a tile on Home. */
+@Composable
+private fun Words(name: String, line: String?, ink: Color, soft: Color) = Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
+    Text(name, color = ink, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    line?.let { Text(it, color = soft, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 /** What an app looks like, from the top of its screen. The words beside it say what it is. */
