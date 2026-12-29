@@ -356,19 +356,18 @@ This is an experiment. One agent finished the same apps for less, so it stays th
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
 
-## Accessibility rules
+## What stops an app, and what doesn't
 
-Every app must pass these, on its first screen and wherever its scenarios end. An app's code can't change them.
+A check may stop an app only for what would hurt a person: it breaks, loses something, shows something untrue, is unsafe, or isn't what was agreed. Looks and polish are advice in the instructions (D-115). An app's code can't change the checks.
 
-| Checked automatically | Not checked automatically |
+| Stops an app | Only advice |
 |---|---|
-| Text contrast, and the edges of text fields | Edges of icons and custom controls, and text over pictures |
-| Targets of 48 by 48, and nothing covering them | A plain `div` that reacts to taps |
-| 200% text without cut off text or sideways scrolling | Whether the enlarged screen is still pleasant to use |
-| A darker background in dark mode | Whether the dark colors look right |
-| No CSS or web animation with reduced motion | Movement drawn by a script, such as on a canvas |
-| Names for screen readers | Whether those names make sense, or TalkBack itself |
-| | Whether color alone carries meaning |
+| It crashes, hangs, or writes an error, also with nothing saved, with 400 items and at the end of a year | Very large text |
+| Something saved is lost, saved under the wrong day, or not shown | Motion, and a darker background in dark mode |
+| What was agreed is missing, or a tool does something other than it says | Contrast between 3 and 4.5 to 1, and the edges of fields |
+| The screen is too wide, words are cut off, or text can hardly be read (less than 3 to 1) | Names for screen readers |
+| A button is covered, or smaller than 40 by 40 | Buttons between 40 and 48 |
+| A refusal, no internet or a failed service leaves the screen empty or silent, or the app asks in a loop | A button to try again, the age of an old answer, and access to only a part |
 
 A whole year can't be 366 buttons of that size. The year is a picture, each month is one button, and days are picked in the open month. The checks judge the month buttons and the open month, not the drawn days. `test/apps/rain` shows this.
 
@@ -387,5 +386,5 @@ With real AI, a new app's widget is made from the app's own drawing in `src/Draw
 - Both gateways also enforce `unique` in a data type, which allows only one item for each value, such as one for each day.
 - The platform's basic data tools are not in the fake gateway, so a scenario can't call them. Instead, the checks open every app with the kind of items those tools can save, and make sure the screen loads again after a change.
 - The checks use Chrome on a computer, not Android WebView. An app still needs a try on a phone.
-- The 200% text check doubles each text size on the page. That should match the phone's setting closely, but has not been compared on a phone.
+- Nothing checks an app with the phone's largest text, or with TalkBack.
 - After going back, an old screen that edits a newer item may drop fields it doesn't know.

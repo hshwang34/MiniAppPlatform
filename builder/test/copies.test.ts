@@ -66,11 +66,8 @@ test('the mark is only for the checks, and names a service the app asks for', ()
   assert.ok(!JSON.stringify(manifest).includes('copyOf'), 'the phone never sees it');
   const one = JSON.stringify({ ...JSON.parse(appJson()), examples: { outlook: OUTLOOKS.slice(0, 1) } });
   assert.deepEqual(describeApp(one, identity).problems, [], 'one last answer is enough of an example');
-  const { copyOf: _, unique: __, ...plain } = SKY;
-  const least = (type: object, n: number) => describeApp(JSON.stringify({ ...JSON.parse(appJson(type)), examples: { outlook: OUTLOOKS.slice(0, n) } }), identity).problems.filter((p) => /needs at least/.test(p));
-  assert.equal(least(plain, 2).length, 1);
-  const kinds = { ...plain, unique: ['kind'], schema: { ...SKY.schema, required: ['kind'], properties: { ...SKY.schema.properties, kind: { type: 'string', title: 'Kind', enum: ['home', 'work'] } } } };
-  assert.deepEqual([least(kinds, 2).length, least(kinds, 1).length], [0, 1], 'there can be no third item when there are two kinds');
+  const none = JSON.stringify({ ...JSON.parse(appJson()), examples: { outlook: [] } });
+  assert.match(describeApp(none, identity).problems.join(), /examples\.outlook needs a realistic item/);
   assert.match(describeApp(appJson({ ...SKY, copyOf: 'health' }), identity).problems.join(), /"copyOf" names "health", which this app doesn't ask for/);
   assert.match(describeApp(appJson({ ...SKY, basicTools: undefined }), identity).problems.join(), /nobody adds or changes it by hand/);
 });

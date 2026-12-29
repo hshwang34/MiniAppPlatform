@@ -27,13 +27,9 @@ test('the run planner passes every check, with the place search and the forecast
   assert.deepEqual(result.listing!.uses, ['Weather (Open-Meteo)']);
 });
 
-test('the checks would catch it: no words for a refusal, and no way to ask for the forecast again', async () => {
-  const [silent, stuck] = await Promise.all([
-    check(change('src/App.tsx', '      {problem && <Notice>{problem.message}</Notice>}\n', '')),
-    check(change('src/App.tsx', "      {problem && !LASTING.includes(problem.reason ?? '') && <Button look=\"quiet\" onClick={onAgain}>Try again</Button>}\n", '')),
-  ]);
+test('the checks would catch it: no words for a refusal', async () => {
+  const silent = await check(change('src/App.tsx', '      {problem && <Notice>{problem.message}</Notice>}\n', ''));
   assert.match(silent.text, /\[access\] When the person says no, .*says nothing/);
-  assert.match(stuck.text, /\[access\] When there is no internet, there is no way to try again/);
 });
 
 test('an app that gets text from outside can\'t put text into its page as markup', async () => {

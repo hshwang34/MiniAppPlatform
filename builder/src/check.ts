@@ -27,7 +27,6 @@ const YEAR_END: Look = { now: '2026-12-31T23:30:00', zone: 'Asia/Tokyo' };
 const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
 const OVER_MIDNIGHT_MS = 40 * 60_000;
 const NEXT_DAY = '2026-07-16';
-const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 /** Far more than an ordinary computer needs, so that only an app that hangs reaches it, and not a slow or busy computer. */
 const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
@@ -321,18 +320,6 @@ class Trial {
     const gateway = new FakeGateway(this.manifest, { now: () => now, zone: look.zone, conditions });
     for (const [type, items] of Object.entries(saved)) gateway.seed(type, items, (i) => now - (items.length - i) * 60_000);
     return gateway;
-  }
-
-  /** The examples with one long word that has no place to break, in every text the app lets people write freely. */
-  private longWords(): Saved {
-    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => {
-      const fields = this.manifest.dataTypes.find((type) => type.name === name)?.schema.properties ?? {};
-      return [name, items.map((item, i) => Object.fromEntries(Object.entries(item).map(([key, value]) => {
-        const field = fields[key];
-        if (typeof value !== 'string' || !field || field.type !== 'string' || field.enum || field.format || field.const !== undefined) return [key, value];
-        return [key, `${LONG_WORD.slice(0, Math.max(1, (field.maxLength ?? 200) - 2))}${i}`.slice(0, field.maxLength ?? 200)];
-      })))];
-    }));
   }
 
   private many(): Saved {
@@ -944,7 +931,7 @@ class Trial {
     const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
     return accessChecks({
       manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), 
-      savedWords: (scenario, own) => savedTexts(own ? Object.fromEntries(Object.entries(savedFor(scenario)).filter(([type]) => !this.copies.has(type))) : savedFor(scenario)),
+      savedWords: (scenario) => savedTexts(savedFor(scenario)),
       open: async (scenario, conditions, work) => {
         const done: Awaited<ReturnType<typeof work>>[] = [];
         const problems = await this.screen(this.gateway(savedFor(scenario), PLACES[0]!, conditions), PLACES[0]!, async (app) => {
@@ -954,21 +941,18 @@ class Trial {
         return { ...(done.length ? { result: done[0]! } : {}), problems };
       },
       step: (app, gateway, step) => (step.do === 'callTool' ? this.toolStep(gateway, app, step, PLACES[0]!) : takeStep(app, step)),
-      textOf: (app) => this.textOf(app), inspect: (app) => this.inspect(app),
+      textOf: (app) => this.textOf(app),
     }, this.reached);
   }
 
-  /** The same rules for every screen the checks reach, first at the normal text size and then at 200%. */
+  /** The same rules for every screen the checks reach. */
   private async inspect(app: AppPage): Promise<string[]> {
     const inspector = await Inspector.open(app.page);
-    const found = [...await inspector.measure(), ...await inspector.accessibility()];
-    if (found.length) return found;
-    await inspector.enlargeText();
-    return (await inspector.measure()).map((p) => `with 200% text: ${p}`);
+    return [...await inspector.measure(), ...(await inspector.faint()).map((html) => `This text can hardly be read on what is behind it: ${html}`)];
   }
 
   async layout() {
-    const bright: (number | null)[] = [];
+    if (this.looks.length) return this.looks;
     const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>, saved = this.examples) => {
       const full = { ...PLACES[0]!, ...look };
       return this.screen(this.gateway(saved, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
@@ -976,32 +960,16 @@ class Trial {
     const classes = this.agreed ? classesOf(this.agreed.css) : [];
     const plain = (dark: boolean) => first(dark ? 'dark' : 'light', { dark }, async (app) => {
       await this.shoot(app, `First screen, ${dark ? 'dark' : 'light'}`);
-      bright[Number(dark)] = await (await Inspector.open(app.page)).brightness();
       const used = !this.agreed || dark || await app.page.locator('#root [class]').evaluateAll((all, names) => all.some((e) => [...e.classList].some((c) => names.includes(c))), classes);
       return [...(used ? [] : [`the agreed design is not used. Nothing on it has a class from ${DESIGN}. Build the screens from those classes, as in the draft.`]), ...await this.inspect(app)];
     });
-    if (this.looks.length) return this.looks;
-    const found = (await Promise.all([
-      plain(false), plain(true),
-      first('360 wide', { width: 360, calm: true }, async (app) => {
-        const moving = await (await Inspector.open(app.page)).movement();
-        const problems = [...moving, ...await this.inspect(app)];
-        await this.shoot(app, 'First screen, 360 wide with 200% text');
-        return problems;
-      }),
-    ])).flat();
-    // The examples are the agent's own. What people really save is nothing at first, then a lot, and long words.
-    if (!found.length && this.manifest.dataTypes.length) {
-      const others: [string, Saved][] = [['with nothing saved', {}], ['with 400 items', this.many()], ['with long words', this.longWords()]];
-      for (const [name, saved] of others) {
-        found.push(...await first(name, {}, (app) => this.inspect(app), saved));
-        if (found.length) break;
-      }
-    }
-    const [light, dark] = bright;
-    // An agreed design may have one look by day and by night. One that changes must still get darker.
-    if (light != null && dark != null && (this.agreed ? dark > light : dark >= light)) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
-    return found;
+    const narrow = first('360 wide', { width: 360 }, async (app) => {
+      await this.shoot(app, 'First screen, 360 wide');
+      return this.inspect(app);
+    });
+    // The examples are the agent's own. What people really save is nothing at first, then a lot.
+    const others: [string, Saved][] = this.manifest.dataTypes.length ? [['with nothing saved', {}], ['with 400 items', this.many()]] : [];
+    return (await Promise.all([plain(false), plain(true), narrow, ...others.map(([name, saved]) => first(name, {}, (app) => this.inspect(app), saved))])).flat();
   }
 
   /**
@@ -1032,15 +1000,6 @@ class Trial {
           if (wrong) return [`Widget, ${size}, ${name}: ${wrong.replace('%', `The button ${JSON.stringify(label)}`)}`];
         }
       }
-      if (i > 0) continue;
-      const [small, wide] = (['small', 'wide'] as const).map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
-      if (!small || !wide) continue;
-      if (small.texts.join('\n') === wide.texts.join('\n') && small.shapes === wide.shapes) {
-        return [`Widget: wide is small stretched. Both show the same ${small.texts.length ? `words (${small.texts.slice(0, 4).map((t) => `"${t.slice(0, 30)}"`).join(', ')})` : 'picture'} and the same ${small.shapes} shapes, ${name}. `
-          + 'Wide steps back and draws what is around the object: the week around today, the whole row, the next two. Read `size` in Widget and draw that layer when it is "wide".'];
-      }
-      const copied = await this.firstScreenSmall(wide);
-      if (copied) return [copied];
     }
     return found;
   }
@@ -1068,23 +1027,21 @@ class Trial {
       if (found.length) return { problems: found, ...kept };
 
       const inspector = await Inspector.open(app.page);
-      const read = await inspector.widget(false);
+      const read = await inspector.widget();
       const name = this.manifest.name;
       const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\bwidget\b/g, '').trim();
       const example = 'such as "5 of 8 glasses today": the value first, then what it is';
       if (read.role !== 'img' || !read.label?.trim()) found.push(`Its outermost element needs role="img" and an aria-label that says in words what the picture shows, ${example}.`);
       else if (!bare(read.label) || bare(read.label) === bare(name)) found.push(`Its spoken description is only ${JSON.stringify(read.label.trim().slice(0, 60))}. Home already says the app's name. Say what the picture shows, ${example}.`);
       found.push(...read.problems);
-      found.push(...(await inspector.pale()).map((html) => `These words are too pale to read: ${html}. Text needs a contrast of 4.5 to 1 with what is behind it, and 3 to 1 when it is large. Use --ink and --ink-soft on --sheet, in light and in dark.`));
+      found.push(...(await inspector.faint()).map((html) => `These words are too pale to read: ${html}. Use --ink and --ink-soft on --sheet, in light and in dark.`));
       const shown = await this.shownPart(await app.page.screenshot({ timeout: 5000 }));
       if (shown < BLANK && !read.problems.length) {
         found.push(`It is blank${dark ? ' in dark mode' : ''}: nothing in the picture can be told from its background. Every state has a face. `
           + (Object.keys(saved).length ? 'Show the label and the hero.' : 'With nothing saved, show the label and the hero as it is at zero, or a few words in the app\'s own voice, such as "No runs yet".')
           + (dark ? ' Take the colors from --sheet, --ink and --ink-soft, which change with the phone.' : ''));
       }
-      if (found.length || dark) return { problems: found, look: read, ...kept };
-      await inspector.enlargeText();
-      return { problems: (await inspector.widget(true)).problems.map((p) => `with 200% text: ${p}`), look: read, ...kept };
+      return { problems: found, look: read, ...kept };
     } finally {
       await app.close();
     }
@@ -1106,7 +1063,7 @@ class Trial {
       if (session.pressed === 'nothing') return '% saved nothing. A press changes something that is saved, every time. A button with nothing left to do is not drawn.';
       if (!drawn || !session.pressed) return `% did not finish within ${WIDGET_MS / 1000} seconds. \`press\` saves with \`records\` and waits for nothing else.`;
       if (drawn.failed || app.problems.length) return `after a press on %, the widget could not be drawn${app.problems[0] ? `: ${app.problems[0]}` : ''}.`;
-      if ((await (await Inspector.open(app.page)).widget(false)).drawn === before) return '% changes nothing that can be seen. After a press the widget shows it: one more, the next one, or done.';
+      if ((await (await Inspector.open(app.page)).widget()).drawn === before) return '% changes nothing that can be seen. After a press the widget shows it: one more, the next one, or done.';
       return undefined;
     } finally {
       await app.close();
@@ -1129,23 +1086,6 @@ class Trial {
       }
       return 1 - Math.max(...tones.values()) / (data.length / 4);
     })()`);
-  }
-
-  /**
-   * A widget that is the first screen made small shows the same words as the top of that screen, row by row. Only a
-   * clear case counts: a widget may well share a word or two with its app. Numbers and short names of days don't count,
-   * because a drawing of a week or a month has them wherever it is shown.
-   */
-  private async firstScreenSmall(widget: WidgetLook): Promise<string | undefined> {
-    const words = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
-    const pieces = [...new Set(widget.texts.map(words))].filter((piece) => /\p{L}{4}/u.test(piece));
-    if (pieces.length < 5) return undefined;
-    const screen = await this.look(this.examples, (app) => app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => ''));
-    const top = new Set((screen ?? '').split('\n').map(words).filter(Boolean).slice(0, 16));
-    const same = pieces.filter((piece) => top.has(piece));
-    if (same.length < 5 || same.length < pieces.length * 0.8) return undefined;
-    return `Widget: it is the first screen made small. ${same.length} of its ${pieces.length} pieces of text are lines from the top of the app's first screen (${same.slice(0, 3).map((t) => `"${t.slice(0, 30)}"`).join(', ')}). `
-      + 'A widget is a picture of its app, drawn for the tile: its ground, its object, one large reading, and at most one line. It counts, sums or picks the next, and never lists.';
   }
 
   private async shoot(app: AppPage, name: string) {

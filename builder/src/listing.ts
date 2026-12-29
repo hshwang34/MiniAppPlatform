@@ -105,7 +105,8 @@ function askProblems(asks: Ask[], manifest: Manifest, known: Known): string[] {
     if (seen.has(sameWords(ask))) problems.push(`${short} is asked twice. Write three different requests.`);
     seen.add(sameWords(ask));
     if (!name.test(ask.normalize('NFKC'))) problems.push(`${short} doesn't name the app. Each of the three says "${manifest.name}", because the assistant is asked across all apps.`);
-    const taken = saved.find((value) => named(value).test(ask));
+    // Someone who has saved nothing can still add something by its name.
+    const taken = /\.add$/.test(tool) ? undefined : saved.find((value) => named(value).test(ask));
     if (taken) problems.push(`${short} names "${taken.slice(0, 40)}", which is one of your examples. Someone who has just added the app has saved nothing yet, so ask for something that needs no saved item by name.`);
     const words = tools.get(tool);
     if (words === undefined) { problems.push(`${tool.slice(0, 60)} is not a tool of this app. Its tools are ${[...tools.keys()].join(', ')}.`); continue; }
