@@ -1,6 +1,6 @@
 # 017 — A builder that works in steps, with a separate verifier
 
-**Status:** building, approved by the owner on 2026-12-28 · **Owner:** PM · **PR:** — · **Updated:** 2026-12-28
+**Status:** built and measured. One agent stays the default, see [What we measured](#what-we-measured) · approved by the owner on 2026-12-28 · **Owner:** PM · **PR:** — · **Updated:** 2026-12-28
 
 ## Problem
 Some apps never get finished, and the person waits without knowing why. On 2026-12-28 a weather app was checked 11
@@ -75,17 +75,18 @@ They help today's builder too, and don't depend on the steps.
 3. A retry is offered only when enough of the limit is left to do something.
 
 ## Acceptance criteria
-- [ ] A step never starts before the one before it has passed. A test proves this for every step.
-- [ ] After a stop at any step, the next run starts at the last checkpoint and does not pay for earlier steps again.
-- [ ] The verifier's request holds none of the builder's messages.
-- [ ] The builder can't write test files, and the verifier can't write app files. Tests try both.
-- [ ] A finding that can't be repeated never blocks an app.
-- [ ] A rewritten technical plan leaves the agreed plan unchanged, word for word.
-- [ ] The same problem is never repaired more than twice in a row without a new plan or a question.
-- [ ] The whole build stays within the limit for one app, whatever the steps do.
-- [ ] An app that keeps a forecast passes. A diary that saves under the wrong day after midnight is still refused.
-- [ ] A new app's widget uses a drawing, the colors and the fonts of its app.
-- [ ] The build wait names the step, and what is being tried or fixed, using only steps that were really reported.
+Tests in `builder/test/steps.test.ts`, `copies.test.ts`, `run.test.ts` and `studio-build.test.ts`.
+- [x] A step never starts before the one before it has passed. A test proves this for every step.
+- [x] After a stop at any step, the next run starts at the last checkpoint and does not pay for earlier steps again.
+- [x] The verifier's request holds none of the builder's messages.
+- [x] The builder can't write test files, and the verifier can't write app files. Tests try both.
+- [x] A finding that can't be repeated never blocks an app.
+- [x] A rewritten technical plan leaves the agreed plan unchanged, word for word.
+- [x] The same problem is never repaired more than twice in a row without a new plan or a question.
+- [x] The whole build stays within the limit for one app, whatever the steps do.
+- [x] An app that keeps a forecast passes. A diary that saves under the wrong day after midnight is still refused.
+- [x] A new app's widget uses a drawing, the colors and the fonts of its app.
+- [x] The build wait names the step, and what is being tried or fixed, using only steps that were really reported.
 
 ## How we decide
 Build the same six requests with the old and the new builder: two simple lists, two that save by day and two with
@@ -96,8 +97,43 @@ weather. Compare finished apps, time, cost and problems found by hand.
 - **If only hard apps gain,** use the verifier for apps with outside information and skip it for simple ones.
 - **If nothing gains,** keep the three fixes and leave the rest.
 
-Six requests with two builders and a limit of $3 for each app cost at most $36, and probably about half. This needs the
-owner's yes before it runs. Six requests show a direction, not a proof.
+The owner allowed at most $30 for all runs with real AI (2026-12-28).
+
+## What we measured
+Real AI, 2026-12-28, the same requests and drawings, Claude Opus 5.6 for both. The first two rows are the two real
+requests that had stopped at the limit.
+
+| App | One agent | In steps |
+|---|---|---|
+| Weather as anime scenes | finished, $1.43, 9 min | finished, $2.24, 10 min |
+| Weather with a diary and towns | finished, $1.83, 17 min | finished without its widget, $2.56, 19 min |
+| Sleep diary | finished, $0.90, 5 min | finished, $1.53, 13 min |
+| Family calendar | finished, $0.62, 3 min | finished, $1.42, 7 min |
+
+Two more simple apps were finished by one agent for $0.99 and $1.07, and were not finished in steps, to save the money.
+Times are not exact, because other work ran on the same computer. All builds had the repaired checks.
+
+- **The repaired checks made the difference, not the steps.** With them, one agent finished both weather apps.
+- **Steps cost 40 to 130 percent more.** Each agent reads the app anew, and the limit was used up before a widget.
+- **The apps were not better.** A reader who didn't know which was which preferred the app of one agent in three of four
+  pairs, and saw no difference in the fourth. It read the code and did not run the apps.
+- **The widgets were better in one way.** In steps they are the app's own picture. One agent drew an anime eye that is
+  nowhere in the app.
+
+So by the rule above, nothing gains enough to switch. One agent stays the default and gets what did help:
+
+- A kept copy of a forecast has rules of its own, and may hold a town that was searched for.
+- Made-up weather follows the clock of the place where a test runs. Before, the sun rose by Berlin's clock in Auckland.
+- Clearer messages and instructions for what builds tripped over.
+- The widget is made from the app's own drawing, colors and lettering.
+- The way in steps stays behind `--builder steps`, so that it can be measured again.
+
+With the app's own widget, one agent made the sleep diary for $0.74 and the calendar for $0.72. Both passed all 16
+independent checks. The weather app took $1.55. Its widget had passed, and was thrown away because no money was set aside
+for the agent's last word. That is repaired, and has a test, but was not run again with real AI. All runs together cost
+$22.08.
+
+Four pairs show a direction, not a proof.
 
 ## Out of scope
 - More services, and reading any web address.

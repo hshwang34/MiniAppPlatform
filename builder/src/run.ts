@@ -416,9 +416,10 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (ended === 'error' || ended === 'stopped') {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
-      if (ended === 'cost' || report.estimatedCostUsd > limits.costUsd) {
-        throw new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
-      }
+      const over = () => new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
+      // The final check costs nothing. So what passed before the money ran out is not lost for want of a last word about it.
+      const unpaid = ended === 'cost' && report.estimatedCostUsd <= limits.costUsd && !!plan && !!last?.result.passed;
+      if (!unpaid && (ended === 'cost' || report.estimatedCostUsd > limits.costUsd)) throw over();
       if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
       if (!plan) throw new Stop('agent-failed', 'The agent did not make a plan. Nothing was installed.');
 
@@ -452,6 +453,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         continue;
       }
       if (part === 'widget' && working?.noWidget) working.noWidget = result.problems.map(line);
+      if (unpaid) throw over();
       if (spent) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
