@@ -84,7 +84,7 @@ fun barHeight(): Dp = if (LocalDensity.current.fontScale >= LARGE_TEXT) 80.dp el
 private val WORDS = listOf(Place.HOME to 1f, Place.DISCOVER to 1.45f, Place.YOU to 0.9f)
 
 /**
- * One block of ink over the bottom of the screen, with the corners of a main button. Three places are words, and after
+ * One block of ink over the bottom of the screen, with small corners, so that it reads as one piece. Three places are words, and after
  * a thin line comes the plus, which makes something new.
  *
  * @param waiting a place where something waits for the person.
@@ -119,7 +119,7 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
         Alignment.Center,
     ) {
         // No wider than a hand reaches on a tablet or a phone on its side.
-        Surface(Modifier.widthIn(max = 480.dp).fillMaxSize(), shape = MaterialTheme.shapes.medium, color = colors.ink) {
+        Surface(Modifier.widthIn(max = 480.dp).fillMaxSize(), shape = BLOCK_SHAPE, color = colors.ink) {
             Row(
                 Modifier.padding(AROUND.dp).selectableGroup().drawBehind {
                     // In the very first frame it is drawn where the name was just placed, so the bar never shows without it.
@@ -172,6 +172,7 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
 }
 
 /** The room around the mark, and its corners, which run beside those of the block. */
+private val BLOCK_SHAPE = RoundedCornerShape(16.dp)
 private const val AROUND = 5
 private const val MARK = 11
 private val MARK_SHAPE = RoundedCornerShape(MARK.dp)

@@ -1313,7 +1313,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Context:** The owner liked the simple look of the Board and asked for it on Playground and You, with a bottom bar and a plus that match.
 
-- **Playground on the same grid as Home, with search behind a magnifier. The three places and the plus in one block with the corners of a main button** (chosen): Home and Playground read as one. The box to describe an app is one tap further away, which changes D-038
+- **Playground on the same grid as Home, with search behind a magnifier. The three places and the plus in one block with small corners** (chosen): Home and Playground read as one. The box to describe an app is one tap further away, which changes D-038
 - Playground with the box always on top and one large picture first: Describing an app stays in view, but fewer apps are on the first screen
 - Playground as a wall of three columns, names only: Shows the most apps, but not what each is for
 - A bar with three bare icons and a Make button: The lightest, but the places lose their names

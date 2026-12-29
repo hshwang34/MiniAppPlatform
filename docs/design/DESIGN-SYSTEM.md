@@ -107,7 +107,7 @@ No sounds. Checked on an emulator only: these values have not been felt on a pho
 |---|---|
 | **App tile** | Spans 2 or 4 of 4 columns. The app draws the picture, which fills it from edge to edge. The platform writes the name and one line below it, on the background and without a card. See "Widgets on the Board". |
 | **Draft frame** | Square, 1.5 dp lines that overrun corners by 9 dp. Wraps any draft in Studio, and the one app still being made on the Board. Never used for an assistant change. |
-| **Bottom bar** | One ink block, 56 high, with the 16 dp corners of a main button and 16 dp from the sides. Home, Playground and You are words. A thin line keeps the plus apart, because it does something and the others only show something. The open place has a mark in the background color, which slides. |
+| **Bottom bar** | One ink block, 56 high, with 16 dp corners and 16 dp from the sides. Home, Playground and You are words. A thin line keeps the plus apart, because it does something and the others only show something. The open place has a mark in the background color, which slides. |
 | **Main button** | 56 high, full width, ink. One per screen, at the bottom. |
 | **Quiet button** | Same size, outlined with `control`. |
 | **Composer** | Photo, dictate, send. While dictating, the microphone becomes a wide Stop button and new words are blue. Nothing sends by itself. |

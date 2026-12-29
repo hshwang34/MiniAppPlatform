@@ -136,6 +136,8 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
         fun done() { focus.clearFocus(); keyboard?.hide() }
         // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
         LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
+        // What a search finds is seen from its start, wherever the page was before.
+        LaunchedEffect(state.query) { if (looking) scroll.scrollTo(0) }
         if (open) {
             val field = remember { FocusRequester() }
             // Only a tap on the magnifier brings the keyboard, not coming back to words from before.
@@ -206,7 +208,7 @@ private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art
 @Composable
 private fun IdeaCard(idea: Idea, modifier: Modifier, onPick: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("See the idea", onPick)) {
     val blue = LocalPlatformColors.current.draftText
-    Box(Modifier.fillMaxWidth().aspectRatio(SMALL_PICTURE).draftFrame()) { art() }
+    Box(Modifier.fillMaxWidth().aspectRatio(SMALL_PICTURE).draftFrame(overrun = 5.dp)) { art() }
     Words(idea.name, idea.tagline, blue, blue)
 }
 
