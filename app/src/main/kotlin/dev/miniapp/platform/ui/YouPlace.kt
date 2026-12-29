@@ -103,7 +103,7 @@ class YouViewModel @Inject constructor(
     private val painter: WidgetPainter,
 ) : PlatformViewModel() {
     private val kept = context.getSharedPreferences("you", Context.MODE_PRIVATE)
-    val name = MutableStateFlow(kept.getString(NAME, null).orEmpty())
+    val name = MutableStateFlow(kept.getString(NAME, null) ?: if (BuildConfig.DEBUG) EXAMPLE_NAME else "")
     val face = MutableStateFlow(kept.getInt(FACE, 0))
     val following = MutableStateFlow(kept.getStringSet(FOLLOWING, null).orEmpty().toSet())
     /** Null until the first load. */

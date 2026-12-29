@@ -19,6 +19,9 @@ import kotlin.random.Random
  * They go when the real ones come.
  */
 
+/** Who You belongs to until the person types a name. */
+internal const val EXAMPLE_NAME = "Hyun"
+
 private val MIA = Person("Mia", 7)
 private val LEO = Person("Leo", 14)
 private val ANA = Person("Ana", 27)

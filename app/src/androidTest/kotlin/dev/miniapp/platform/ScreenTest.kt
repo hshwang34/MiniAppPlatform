@@ -50,6 +50,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
@@ -143,9 +144,9 @@ class ScreenTest {
         // Far down, and the bar floats over the end of the page.
         compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitForButton("Stop following Ana")
-        compose.onNode(hasText("Add your name") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("Hyun") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
-        compose.onNode(hasSetTextAction()).performTextInput("  Robin ")
+        compose.onNode(hasSetTextAction()).performTextReplacement("  Robin ")
         click("Save")
         waitFor("Robin")
         scenario!!.close()
