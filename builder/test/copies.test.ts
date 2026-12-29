@@ -64,6 +64,8 @@ test('the mark is only for the checks, and names a service the app asks for', ()
   const { manifest, problems } = describeApp(appJson(), identity);
   assert.deepEqual(problems, []);
   assert.ok(!JSON.stringify(manifest).includes('copyOf'), 'the phone never sees it');
+  const one = JSON.stringify({ ...JSON.parse(appJson()), examples: { outlook: OUTLOOKS.slice(0, 1) } });
+  assert.deepEqual(describeApp(one, identity).problems, [], 'one last answer is enough of an example');
   assert.match(describeApp(appJson({ ...SKY, copyOf: 'health' }), identity).problems.join(), /"copyOf" names "health", which this app doesn't ask for/);
   assert.match(describeApp(appJson({ ...SKY, basicTools: undefined }), identity).problems.join(), /nobody adds or changes it by hand/);
 });
@@ -85,6 +87,15 @@ describe('an app that keeps the last forecast', { concurrency: 2 }, () => {
     const more = `<TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} /><Button disabled={!answer} onClick={() => void keep(answer!.data.days[0]!.day, 1, note)}>Save</Button>`;
     const r = await check({ 'src/App.tsx': screen(ASK, more), 'scenario.json': scenario({ do: 'type', label: 'Note', text: 'Bring the washing in' }, { do: 'tap', role: 'button', name: 'Save' }) });
     assert.match(r.text, /marked as a copy, but it holds words that were typed/);
+  });
+  test('is refused when a tool saves them', async () => {
+    const tool = {
+      name: 'note_sky', title: 'Note the sky', description: 'Writes a note about the sky of a day.', inputSchema: { type: 'object', additionalProperties: false, required: ['day', 'note'], properties: { day: { type: 'string', title: 'Day', format: 'date' }, note: { type: 'string', title: 'Note', maxLength: 200 } } },
+      annotations: { readOnlyHint: false, destructiveHint: false }, search: { when: 'Writing a note about the sky.', asks: ['Note that the sky is red', 'Write down the sky', 'Add a note about the sky'] },
+    };
+    const r = await check({ 'app.json': JSON.stringify({ ...JSON.parse(appJson()), tools: [tool] }), 'src/tools.ts': `import { records, type Tools } from './kit/host';
+export const tools: Tools = { note_sky: async (input) => { await records.create('outlook', { day: '2026-07-20', high: 1, note: String(input.note) }); return { content: [{ type: 'text', text: 'Noted.' }] }; } };`, 'scenario.json': scenario({ do: 'callTool', tool: 'note_sky', input: { day: '2026-07-20', note: 'Red' }, expectChanges: 1 }) });
+    assert.match(r.text, /marked as a copy, but this tool saves it/);
   });
   test('is refused when nothing saves them', async () => {
     assert.match((await check({ 'src/App.tsx': screen(ASK.replace('if (d) await', 'if (d && d.high > 900) await')) })).text, /nothing saves it when the service answers/);

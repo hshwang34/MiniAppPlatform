@@ -83,8 +83,8 @@ const AS_MARKUP = /dangerouslySetInnerHTML|\b(?:innerHTML|outerHTML|insertAdjace
 export function widgetProblems(source: Source, manifest: Manifest): string[] {
   // Without its comments, which may name `records` and read nothing.
   const widget = source.get(WIDGET)?.toString().replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-  // It may read through one of the app's own files, which this doesn't follow.
-  if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/)/.test(widget)) return [];
+  // It may read through one of the app's own files, which this doesn't follow. The drawing reads nothing.
+  if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/|Drawing(?:\.tsx)?['"])/.test(widget)) return [];
   return [`${WIDGET} reads nothing that is saved, so it would show the same on every day. In \`load\`, read what the widget needs with \`records\`, and draw this app's one answer from it, as "The widget" says.`];
 }
 
@@ -394,6 +394,8 @@ class Trial {
     if (session.refusals.some((r) => r.reason === 'TOOL_READ_ONLY')) problems.push('It says it only reads, but it tried to save something.');
     for (const r of session.refusals) if (r.reason === 'INVALID_INPUT') problems.push(`It sent something the platform refused: ${r.message}`);
     if (result.outcome && !result.outcome.text.trim()) problems.push('It answered without any text.');
+    const copy = result.outcome?.changes.find((change) => change.kind !== 'delete' && this.copies.has(change.type));
+    if (copy) problems.push(`Data type ${copy.type} is marked as a copy, but this tool saves it. Only the screen can ask a service, so what a tool saves is something of the app's own.`);
     // What a tool says about itself is what the person is asked to trust, so its effect is held to it.
     const removed = tool.annotations.destructiveHint === false ? result.outcome?.changes.find((change) => change.kind === 'delete') : undefined;
     if (removed) problems.push(`It says that it takes nothing away ("destructiveHint": false), but it removed a saved ${this.manifest.dataTypes.find((t) => t.name === removed.type)?.title ?? removed.type}.`);

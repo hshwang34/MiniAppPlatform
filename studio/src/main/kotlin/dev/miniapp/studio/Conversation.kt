@@ -74,9 +74,9 @@ internal class Conversation(project: Project) {
     /** The person can say that the drawing is what they want. The answer is a check, and not a build. */
     val canFinish: Boolean
 
-    /** All photos of the conversation, with those that are not sent yet. */
+    /** All photos that the person sent, with those that are not sent yet. */
     val photos = project.draft.photos.size +
-        project.events.sumOf { (it as? BuilderEvent.Said)?.photos?.size ?: 0 } +
+        project.events.sumOf { (it as? BuilderEvent.Said)?.takeIf { said -> said.from == Speaker.PERSON }?.photos?.size ?: 0 } +
         project.outbox.sumOf { (it.action as? Action.Say)?.photos?.size ?: 0 }
 
     init {

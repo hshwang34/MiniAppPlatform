@@ -105,7 +105,13 @@ private val LocalScene = staticCompositionLocalOf<Scene> { error("Only inside th
 
 @Composable
 private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = item.event) {
-    is BuilderEvent.Said -> FromBuilder(event) { Arriving(event.text) }
+    is BuilderEvent.Said -> FromBuilder(event) {
+        Arriving(event.text)
+        // An app that isn't ready yet, only to look at.
+        if (event.photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+            for (picture in event.photos.take(4)) BuilderPicture(picture, scene.model, Modifier.height(UNPROVEN_PICTURE.dp))
+        }
+    }
     is BuilderEvent.Ask -> Ask(event, item, scene.model)
     is BuilderEvent.Similar -> Similar(event, item, scene.model)
     is BuilderEvent.Notes -> Notes(event)
@@ -573,6 +579,7 @@ internal fun Loaded(
 
 /** How much black lies over a drawing in the dark. */
 private const val DARK_SCRIM = 0.11f
+private const val UNPROVEN_PICTURE = 240
 
 /** A picture that is kept on the phone is there within this time. */
 private val AT_ONCE = 80.milliseconds

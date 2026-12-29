@@ -116,12 +116,16 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   const dropped = new Set<string>();
   let step: StepName = 'plan';
   let last: Desk | undefined;
-  let shots: Shot[] = [];
+  /** The app as it was last seen open, and its pictures. */
+  let opened: { source: Source; shots: Shot[] } | undefined;
   /** The last app that passed its proof, and what it lacks. It is never lost to its widget or listing. */
   let working: { result: Checked & { app: CheckedApp }; lacks?: Problem[]; noWidget?: string[] } | undefined;
 
   const agreed = () => report.plan as Plan;
   const own = (files: Source) => JSON.stringify(hashes(new Map([...files].filter(([path]) => !path.startsWith(KIT)))));
+  /** There is an app already. A wish that is only about its widget or listing leaves the rest as it is. */
+  const improves = options.hasEarlier || options.start.has(DRAWING);
+  const untouched = (files: Source) => { const but = (from: Source) => own(new Map([...from].filter(([path]) => path !== TESTS))); return but(files) === but(beginning); };
   const mine = (role: Role, path: string) => OWNS[role](path) && !kept.has(path);
 
   const desk = async (role: Role, base: Source): Promise<Desk> => {
@@ -146,6 +150,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   };
 
   const known = new Map<string, Checked>();
+  /** The newest files that passed each check. An agent that is cut off in the middle of a last touch loses only that. */
+  const good = new Map<Step, Source>();
   /** Checks what is on a desk. A result that passed holds for the same files. One that failed is tried again when it counts. */
   const check = async (at: Desk, part: Step, final: boolean, extra: { fresh?: boolean; noWidget?: boolean; by?: AbortSignal } = {}) => {
     const from = Date.now(), by = extra.by ?? signal;
@@ -156,7 +162,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
     const early = again ? [] : [...unread, ...notAgreed(uses, files), ...ruled(part, files, extra.noWidget)];
     const result: Checked = again ?? (early.length ? { passed: false, problems: early, ran: ['rules'], shots: [] } : await options.checker.check(files, by, part));
     if (!by.aborted) known.set(id, result);
-    if (firstScreens(result.shots).light) shots = result.shots;
+    if (result.passed) good.set(part, whole);
+    if (firstScreens(result.shots).light) opened = { source: files, shots: result.shots };
     const note = { final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) };
     report.checks.push(note);
     options.onCheck?.({ ...note, part: part === 'all' ? 'widget' : 'app', repeated: !!again, seconds: (Date.now() - from) / 1000, shots: again ? [] : result.shots });
@@ -165,12 +172,13 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   /** What this way of building asks for beside the checks of every app. */
   const ruled = (part: Step, files: Source, noWidget = false): Problem[] => {
     if (part !== 'all') {
-      if (own(files) === own(new Map([...beginning].filter(([path]) => path !== WIDGET)))) return [UNCHANGED];
+      if (!improves && own(files) === own(new Map([...beginning].filter(([path]) => path !== WIDGET)))) return [UNCHANGED];
       // An app from before there were steps has its drawing somewhere else.
       return options.hasEarlier && !options.start.has(DRAWING) ? [] : drawingProblems(files);
     }
     if (noWidget) return [];
-    return files.get(WIDGET)?.toString() === starting ? [NO_WIDGET] : widgetOfApp(files, kit);
+    if (improves && untouched(files)) return [UNCHANGED];
+    return !files.has(WIDGET) || files.get(WIDGET)?.toString() === starting ? [NO_WIDGET] : widgetOfApp(files, kit);
   };
 
   const checkTool = (at: () => Desk, part: Step, name: string, description: string, passed: (result: Checked) => string): HostTool => {
@@ -278,7 +286,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
         const read = disputeShape.safeParse(input);
         if (!read.success) return { isError: true, text: z.prettifyError(read.error) };
         const { scenario } = read.data;
-        if (settled.has(scenario)) return { isError: true, text: 'The tester has looked at this test again, and it stands: it proves a statement of the agreed plan. Make the app pass it.' };
+        if (settled.has(scenario)) return { isError: true, text: 'The tester has looked at this test again and kept it. Make the app pass it.' };
         if (!namesOf(at.base).includes(scenario)) return { isError: true, text: `There is no test with that name. The tests are: ${namesOf(at.base).join('; ')}` };
         disputes.add(scenario);
         return { text: 'The tester will look at it again. Fix what else is left, then stop.' };
@@ -292,13 +300,15 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   /** Step 2. */
   const make = async () => {
     let at = await desk('builder', source), photos = options.photos ?? [];
-    let request = `${job()}\n\n${options.hasEarlier ? 'Your folder holds the app as it is now. Change it as the person asks, and keep everything else.' : 'Write the app: first its logic, then its drawing, then its screen.'} Then call check_app.`;
+    let request = `${job()}\n\n${improves ? 'Your folder holds the app as it is now. Change it as the person asks, and keep everything else. If all they ask is about the widget or the listing, change nothing and stop: that comes later.' : 'Write the app: first its logic, then its drawing, then its screen.'} Then call check_app.`;
     for (let round = 0; ; round++) {
       const ended = await ask(at, request, builderTools(at, 'app'), photos);
       photos = [];
       const { result, whole, told } = await check(at, 'app', true);
       interrupted();
       if (result.passed) return whole;
+      const passed = good.get('app');
+      if (ended === 'share' && passed) return passed;
       if (ended === 'share') throw overLimit();
       const next = round >= ROUNDS ? 'ask' : circles.next(result.problems, canRethink());
       if (next === 'ask') throw failedChecks(result.problems);
@@ -313,10 +323,11 @@ export async function runSteps(options: RunOptions): Promise<Report> {
 
   /** Step 3. The verifier writes the tests, the builder repairs the app, and neither can touch the other's files. */
   const prove = async () => {
-    const good = source; // What passed step 2. A new plan starts from here, and not from repairs that went wrong.
+    const before = source; // What passed step 2. A new plan starts from here, and not from repairs that went wrong.
     const found = new Map<string, Finding>();
     const { statements } = agreed();
     let at = await desk('verifier', source), asked = 0, reminded = false;
+    const ofStatement = (scenario: string) => untested([scenario], statements).length < statements.length;
     const tools = (): HostTool[] => [
       checkTool(() => at, 'proof', 'run_tests', 'Runs scenario.json in the real app, in two places and at two times of day, with every fixed check. Returns what fails, or screenshots.', (result) => {
         const missing = untested(namesOf(result.app?.source), statements), looked = result.tried?.looked ?? [];
@@ -336,6 +347,8 @@ export async function runSteps(options: RunOptions): Promise<Report> {
           const { result } = await check(at, 'proof', false, { fresh: true });
           const failing = new Set(result.problems.map(nameIn));
           const real = findings.filter((f) => failing.has(f.scenario)), not = findings.filter((f) => !failing.has(f.scenario));
+          const unnumbered = real.filter((f) => !f.statement && ofStatement(f.scenario));
+          if (unnumbered.length) return { isError: true, text: `These are named after a statement of the agreed plan. Report them again with its number: ${unnumbered.map((f) => f.scenario).join('; ')}.` };
           for (const finding of real) found.set(finding.scenario, finding);
           return {
             isError: !real.length,
@@ -350,7 +363,9 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       if (problem.group === 'rules') return problem.message.startsWith(TESTS);
       return problem.group === 'scenario' && (name ? !found.has(name) : /^In every scenario|add a scenario/i.test(problem.message));
     };
-    const tests = () => (namesOf(source).length && own(source) !== own(good) ? '' : options.hasEarlier ? '\n\nscenario.json holds the tests of the version before. Keep those that still hold, and add what the change needs.' : '\n\nscenario.json only holds an example. Write it anew.');
+    const tests = () => (namesOf(source).length && own(source) !== own(before) ? '' : options.hasEarlier ? '\n\nscenario.json holds the tests of the version before. Keep those that still hold, and add what the change needs.' : '\n\nscenario.json only holds an example. Write it anew.');
+    /** After a repair, somebody else tests it, who has read nothing yet. */
+    const anew = () => (at.session ? '' : `${job()}\n\nYour folder holds the app and its tests.\n\n`);
     let ended = await ask(at, `${job()}${tests()}\n\nWrite the tests, run them, and report what the app does wrong.`, tools());
     for (let round = 0; ; round++) {
       const { result, whole } = await check(at, 'proof', true);
@@ -362,12 +377,12 @@ export async function runSteps(options: RunOptions): Promise<Report> {
           return whole;
         }
         reminded = true;
-        ended = await ask(at, `No test is named after these statements of the agreed plan. Add one for each that can be tried:\n${missing.map((s) => `- ${s}`).join('\n')}`, tools());
+        ended = await ask(at, `${anew()}No test is named after these statements of the agreed plan. Add one for each that can be tried:\n${missing.map((s) => `- ${s}`).join('\n')}`, tools());
         continue;
       }
       if (round >= ROUNDS) throw failedChecks(result.problems);
       // What is wrong but breaks nothing that was agreed is written down, and its test goes.
-      const harmless = result.problems.flatMap((p) => found.get(nameIn(p) ?? '') ?? []).filter((f) => !f.statement);
+      const harmless = result.problems.flatMap((p) => found.get(nameIn(p) ?? '') ?? []).filter((f) => !f.statement && !ofStatement(f.scenario));
       if (harmless.length) {
         for (const { scenario, happened } of new Set(harmless)) {
           dropped.add(scenario);
@@ -379,7 +394,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       const theirs = result.problems.filter(ofTests);
       if (theirs.length && asked < ASKED_AGAIN && ended !== 'share') {
         asked++;
-        ended = await ask(at, `These still fail, and you reported no finding for them. If the test is wrong, fix it. If the app is wrong, call report_findings:\n${theirs.map(line).join('\n')}`, tools());
+        ended = await ask(at, `${anew()}These still fail, and you reported no finding for them. If the test is wrong, fix it. If the app is wrong, call report_findings:\n${theirs.map(line).join('\n')}`, tools());
         continue;
       }
       if (theirs.some((p) => p.group === 'rules') || ended === 'share') throw ended === 'share' ? overLimit() : failedChecks(result.problems);
@@ -390,7 +405,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       let base = whole;
       if (next === 'rethink') {
         await rethink(whole, result.problems);
-        base = new Map([...good, [TESTS, whole.get(TESTS)!]]);
+        base = new Map([...before, [TESTS, whole.get(TESTS)!]]);
       }
       const maker = await desk('builder', base);
       const details = [...found.values()].filter((f) => result.problems.some((p) => nameIn(p) === f.scenario)).map((f) => `- "${f.scenario}" (statement ${f.statement}). Expected: ${f.expected} Happened: ${f.happened}`);
@@ -409,7 +424,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   /** Step 4. A widget or listing that never passes doesn't cost the app. */
   const finish = async () => {
     let at = await desk('finisher', source);
-    const picture = firstScreens(shots).light, had = options.start.get(WIDGET);
+    const picture = firstScreens(opened?.shots ?? []).light, had = options.start.get(WIDGET);
     const has = !!had && had.toString() !== starting;
     let request = `${job()}\n\nThe app is done and passed its tests. ${has ? 'Bring its widget and its listing up to date with it' : 'Make its widget and its listing'}, call check_app, look at the pictures of the widget, and stop.${picture ? " The picture is the app's first screen as it is now." : ''}`;
     const tools = [checkTool(() => at, 'all', 'check_app', 'Checks the widget and the listing, together with the whole app. Returns problems to fix, or pictures of the widget.', () => 'All checks passed. Look at the pictures of the widget, fix anything that looks wrong, then stop.')];
@@ -424,7 +439,14 @@ export async function runSteps(options: RunOptions): Promise<Report> {
         if (result.passed) return whole;
       }
       if (working!.noWidget) working!.noWidget = result.problems.map(line);
-      if (round >= limits.repairs || ended === 'share') return undefined;
+      if (round >= limits.repairs || ended === 'share') {
+        // The version before is never handed over as if it were a new one.
+        if (improves && untouched(source)) {
+          working = undefined;
+          throw failedChecks(result.problems);
+        }
+        return undefined;
+      }
       say(fixing(result.problems));
       request = `The final check found problems. Fix them:\n${told.map(line).join('\n')}`;
     }
@@ -507,11 +529,19 @@ export async function runSteps(options: RunOptions): Promise<Report> {
       report.message = ended instanceof Stop ? ended.message : 'Something went wrong while making the app. Nothing was installed.';
       delete report.files;
       if (!(ended instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(ended)], crashed: true });
-      if (report.outcome === 'declined') await forget(folders);
-      else if (['limit', 'checks-failed', 'agent-failed'].includes(report.outcome) && report.steps!.some((s) => s.step === 'proof') && firstScreens(shots).light) {
-        report.unproven = true;
-        options.onUnproven?.(shots);
+      if (opened && ['limit', 'checks-failed', 'agent-failed'].includes(report.outcome) && report.steps!.some((s) => s.step === 'proof') && options.onUnproven) {
+        // Nobody sees an app that the safety check hasn't seen, finished or not.
+        const refused = await mayGoOn('app', appParts({ request: options.request, ...opened })).then(() => undefined, (problem: unknown) => problem);
+        if (!refused) {
+          report.unproven = true;
+          options.onUnproven(opened.shots);
+        } else if (refused instanceof Stop && refused.outcome === 'declined') {
+          report.outcome = refused.outcome;
+          report.message = refused.message;
+          delete report.decision;
+        }
       }
+      if (report.outcome === 'declined') await forget(folders);
     }
   } finally {
     refused.abort();

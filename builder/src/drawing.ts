@@ -25,7 +25,7 @@ const as = (group: Problem['group'], messages: string[]): Problem[] => messages.
 export function drawingProblems(source: Source): Problem[] {
   const drawing = text(source, DRAWING).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   if (!drawing.trim()) return as('rules', [`${DRAWING} is missing. Put the drawing the app is recognized by there, as a component that only draws, and use it on the screen. The widget is made from it later.`]);
-  const active = /\b(?:useState|useEffect|useReducer|useLayoutEffect|setInterval|setTimeout|records|blocks)\b/.exec(drawing)?.[0];
+  const active = /\b(?:useState|useEffect|useReducer|useLayoutEffect|setInterval|setTimeout)\b|\b(?:records|blocks)\s*\.\s*(?:all|list|create|update|remove|delete|call)\b/.exec(drawing)?.[0];
   return as('rules', [
     ...(active ? [`${DRAWING} uses ${active}. It only draws: it gets everything it shows as props. Keep the rest in the screen.`] : []),
     ...(reaches(source, 'src/App.tsx').has(DRAWING) ? [] : [`No part of the screen uses ${DRAWING}. The screen shows the same drawing that the widget will use, so import it there.`]),

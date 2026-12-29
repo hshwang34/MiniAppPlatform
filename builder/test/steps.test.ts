@@ -7,10 +7,12 @@ import { after, test, type TestContext } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { AgentJob } from '../src/agent/types.ts';
 import type { Checked, Checker, Step } from '../src/checks.ts';
+import { widgetProblems } from '../src/check.ts';
 import { drawingProblems, widgetOfApp } from '../src/drawing.ts';
 import { jobInstructions } from '../src/jobs.ts';
 import { instructions, readKit } from '../src/kit.ts';
 import type { RunOptions } from '../src/run.ts';
+import { Unchecked, type Guard, type Verdict } from '../src/safety/guard.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { Circles, runSteps } from '../src/steps.ts';
@@ -93,6 +95,16 @@ test('a step never begins before the one before it has passed', async () => {
   assert.ok(!broken.order.includes('finisher') && !broken.accepted.length);
   assert.deepEqual(broken.unproven, [1], 'the person can look at an app that opens');
   assert.ok(broken.report.unproven);
+});
+
+test('nobody sees pictures of an unproven app that the safety check did not let through', async () => {
+  const stuck: Play = { builder: (h) => h.write(breaks('You can add a book')), verifier: async (h) => { await h.write(TESTS); await h.call('report_findings', finding('You can add a book', 1)); } };
+  const guard = (atEnd: () => never | Verdict): Guard => ({ model: 'x', look: async (stage) => ({ verdict: stage === 'app' ? atEnd() : {}, costUsd: 0.01 }) });
+  const harmful = await go(stuck, { guard: guard(() => ({ harm: 'deceive' })) });
+  assert.deepEqual([harmful.report.outcome, harmful.unproven, harmful.report.unproven], ['declined', [], undefined]);
+  const down = await go(stuck, { guard: guard(() => { throw new Unchecked(0); }) });
+  assert.deepEqual([down.report.outcome, down.unproven], ['checks-failed', []]);
+  assert.deepEqual((await go(stuck, { guard: guard(() => ({})) })).unproven, [1]);
 });
 
 test('the technical plan has to cover every statement', async () => {
@@ -267,6 +279,12 @@ test('no step can spend what a later one needs, and the whole stays within the l
   assert.ok(dear.report.estimatedCostUsd <= 1.5);
 });
 
+test('an agent that is cut off in the middle of a last touch loses only that touch', async () => {
+  const { report, accepted } = await go({ builder: async (h) => { await h.write(APP); await h.call('check_app'); await h.write({ 'src/App.tsx': `${APP['src/App.tsx']} // closed` }); } }, {}, (name) => (name === 'builder' ? { reason: 'cost', costUsd: 0.5 } : {}));
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(text(accepted[0], 'src/App.tsx'), APP['src/App.tsx']);
+});
+
 test('a widget or listing that never passes does not cost the app', async () => {
   const ugly = await go({ finisher: (h) => h.write({ ...WIDGET, 'src/Widget.tsx': `${WIDGET['src/Widget.tsx']} // ugly` }) });
   assert.equal(ugly.report.outcome, 'ready');
@@ -281,9 +299,11 @@ test('the drawing is shared: the screen and the widget use it, and the widget br
   const kit = await readKit(), base = withFiles(await template(), { ...APP, ...WIDGET });
   const said = (files: Record<string, string>) => [...drawingProblems(withFiles(base, files)), ...widgetOfApp(withFiles(base, files), kit)].map((p) => p.message).join('\n');
   assert.equal(said({}), '');
+  assert.equal(said({ 'src/Drawing.tsx': 'export const Shelf = ({ records }: { records: number }) => <p>{records} blocks</p>;', 'src/App.tsx': APP['src/App.tsx'].replace('books', 'records'), 'src/Widget.tsx': WIDGET['src/Widget.tsx'].replace('books', 'records') }), '', 'a word is no call');
   assert.match(said({ 'src/App.tsx': 'export const App = () => null;' }), /No part of the screen uses/);
   assert.match(said({ 'src/Drawing.tsx': "import { useState } from 'react';\nexport const Shelf = () => { useState(1); return null; };" }), /uses useState/);
   assert.match(said({ 'src/Widget.tsx': 'export const Widget = () => <p>3</p>;' }), /doesn't use the app's drawing/);
+  assert.match(widgetProblems(base, { dataTypes: [{}] } as never).join(), /reads nothing that is saved/, 'the drawing alone reads nothing');
   assert.match(said({ 'src/widget.css': '.w { color: #ff0000; font-family: Papyrus; }' }), /#ff0000[\s\S]*papyrus/);
   assert.equal(said({ 'src/widget.css': '.w { color: #123456; font-family: var(--text-font); }' }), '');
 });
@@ -300,4 +320,39 @@ test('each agent reads its own job and only the parts it needs', async () => {
     assert.ok(text.length < all.length);
     assert.doesNotMatch(text, /\{\{(?:blocks|widget|safety|own|text|#|\/)/);
   }
+});
+
+test('whoever tests an app after a repair knows the agreed plan', async () => {
+  const { report, agent } = await go({
+    // The repair breaks something else, which no finding covers.
+    builder: (h, time) => h.write(breaks(time ? 'You can take a book away' : 'You can add a book')),
+    verifier: async (h, time) => { await h.write(TESTS); if (!time) await h.call('report_findings', finding('You can add a book', 1)); },
+  });
+  assert.equal(report.outcome, 'checks-failed');
+  const jobs = agent.jobs.filter((job) => who(job) === 'verifier');
+  assert.ok(jobs.length >= 2);
+  for (const job of jobs) assert.ok(job.resume || PLAN.statements.every((statement) => job.request.includes(statement)), job.request);
+});
+
+test('the test of an agreed statement is never dropped, also when its number was forgotten', async () => {
+  const { report, accepted } = await go({
+    builder: (h) => h.write(breaks('You can add a book')),
+    verifier: async (h) => {
+      await h.write(TESTS);
+      const told = await h.call('report_findings', finding('You can add a book'));
+      assert.match(told.text, /with its number/);
+    },
+  });
+  assert.deepEqual([report.outcome, accepted.length], ['checks-failed', 0]);
+});
+
+test('a wish that is only about the widget leaves the app as it is, and no version is made when nothing changed', async () => {
+  const before = withFiles(await template(), { ...APP, ...TESTS, 'src/Widget.tsx': `${WIDGET['src/Widget.tsx']} // the old one` });
+  const change = { start: before, hasEarlier: true };
+  const { report, accepted } = await go({ builder: async () => {}, verifier: async () => {} }, change);
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(text(accepted[0], 'src/App.tsx'), APP['src/App.tsx']);
+  assert.equal(text(accepted[0], 'src/Widget.tsx'), WIDGET['src/Widget.tsx']);
+  const nothing = await go({ builder: async () => {}, verifier: async () => {}, finisher: async () => {} }, change);
+  assert.deepEqual([nothing.report.outcome, nothing.accepted.length], ['checks-failed', 0]);
 });

@@ -177,6 +177,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   if (looksTwice(app.tools.map(toolLabel))) problems.push('Two tools have titles that look the same.');
   if (looksTwice(app.dataTypes.map((t) => t.title))) problems.push('Two data types have titles that look the same.');
   problems.push(...copyProblems(app));
+  const copies = copiesIn(app);
   for (const type of app.dataTypes) {
     problems.push(...schemaProblems(type.schema, `Data type ${type.name}`), ...sizeProblems(type.schema, `Data type ${type.name}`));
     const examples = app.examples[type.name] ?? [];
@@ -187,7 +188,9 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
       }
     }
     if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
-    if (examples.length < 3) problems.push(`examples.${type.name} needs at least 3 realistic items.`);
+    // There is often only one last answer.
+    const least = copies.has(type.name) ? 1 : 3;
+    if (examples.length < least) problems.push(`examples.${type.name} needs at least ${least} realistic item${least > 1 ? 's' : ''}.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
       if (problem) problems.push(`examples.${type.name}[${i}] does not fit its data type. ${problem}`);
