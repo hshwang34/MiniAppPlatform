@@ -73,6 +73,8 @@ export interface CheckerOptions {
   said?: string[];
   /** Tries nothing but the widget, and keeps every picture of it. For the examples in `worlds/`, never for a person's app. */
   only?: 'widget';
+  /** Tests only: opens the app for these groups alone, so that a test of one rule doesn't wait for all the others. Never says that an app passed. */
+  groups?: Problem['group'][];
 }
 
 /** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
@@ -238,6 +240,7 @@ export class AppChecker implements Checker {
       ];
       for (const [group, work, applies] of groups) {
         if (this.options.only && group !== this.options.only) continue;
+        if (this.options.groups && !this.options.groups.includes(group)) continue;
         if (applies && !applies()) continue;
         if (step === 'app' && (group === 'scenario' || group === 'access')) continue;
         if (ran.at(-1) !== group) ran.push(group);
@@ -251,6 +254,7 @@ export class AppChecker implements Checker {
         if (time.aborted) return failed(as(group, ['The checks took too long and were stopped.']));
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
+      if (this.options.groups) return failed([]);
       if (step === 'all') ran.push('listing');
       const checked = { ran, shots: this.options.only ? shots : shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
@@ -939,7 +943,8 @@ class Trial {
   async access(): Promise<string[]> {
     const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
     return accessChecks({
-      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), savedWords: (scenario) => savedTexts(savedFor(scenario)),
+      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), 
+      savedWords: (scenario, own) => savedTexts(own ? Object.fromEntries(Object.entries(savedFor(scenario)).filter(([type]) => !this.copies.has(type))) : savedFor(scenario)),
       open: async (scenario, conditions, work) => {
         const done: Awaited<ReturnType<typeof work>>[] = [];
         const problems = await this.screen(this.gateway(savedFor(scenario), PLACES[0]!, conditions), PLACES[0]!, async (app) => {

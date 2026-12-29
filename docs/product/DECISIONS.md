@@ -1408,3 +1408,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Let the builder drive a browser freely: More can be tried, but every tap is another paid reply
 
 **Why:** It uses the same build, sandbox and closed browser as the check, and the steps that scenarios already have, so there is nothing new to keep safe. It never passes an app: only the full check does. Whether it saves money or repairs is not known yet. So it is off in the Studio, and --try turns it on for a paid comparison.
+
+## D-113: Somebody who did not write the rules reviews what our checks refuse
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Failed builds were kept, but nothing learned from them. The owner asked for an independent verifier to look at the failures that came from our own unclear instructions and rules.
+
+- **A free command counts what was refused in all kept builds, and a fresh reviewer judges whose fault each was** (chosen): The reviewer sees the instructions, the checks and the traces, but not our opinion. A person or the lead decides on each change
+- The author of the rules reviews them: Tends to blame the app
+- The builder changes its own rules after each build: It would soon remove the checks that stop broken apps
+
+**Why:** The first review covered 25 builds and found that most repeated refusals were ours. Three were measuring faults that refused correct apps: a button measured while a finger still pressed it, a search that waits before it asks, and a saved copy replaced by a new answer. Each fix has a test that failed before it.

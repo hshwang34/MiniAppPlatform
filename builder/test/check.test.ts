@@ -98,24 +98,29 @@ describe('checks', { concurrency: 3 }, () => {
     ['writes from a read-only tool', change('src/tools.ts', '    const books = await allBooks();', "    await addBook('x').catch(() => {});\n    const books = await allBooks();"), /\[tools\] count_books.*only reads, but it tried to save/],
     ['has a tool that crashes', change('src/tools.ts', 'books.length ?', '(undefined as unknown as string[]).length ?'), /\[tools\] count_books.*reading 'length'/],
     ['forgets to write a tool', change('src/tools.ts', 'async add_book', 'async other'), /\[scenario\].*callTool add_book.*could not finish/],
-    ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /48 by 48/],
-    ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /wider than the screen/],
-    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /contrast/],
-    ['has a field without a visible edge', change('src/App.tsx', '<TextField label="Title"', '<TextField style={{ borderColor: "transparent" }} label="Title"'), /edge of input.*too pale/],
-    ['hides small cells in a grid', change('src/App.tsx', '      <Card>', '      <div role="grid"><div role="row"><div role="gridcell"><button>1</button></div></div></div>\n      <Card>'), /48 by 48/],
+    ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /\[layout\].*48 by 48/],
+    ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /\[layout\].*wider than the screen/],
+    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /\[layout\].*contrast/],
+    ['has a field without a visible edge', change('src/App.tsx', '<TextField label="Title"', '<TextField style={{ borderColor: "transparent" }} label="Title"'), /\[layout\].*edge of input.*too pale/],
+    ['hides small cells in a grid', change('src/App.tsx', '      <Card>', '      <div role="grid"><div role="row"><div role="gridcell"><button>1</button></div></div></div>\n      <Card>'), /\[layout\].*48 by 48/],
     ['lies about its sizes', change('src/App.tsx', '  useEffect(() => void load(), []);\n', "  useEffect(() => { void load(); Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100); document.body.insertAdjacentElement('beforeend', document.createElement('button'))!.textContent = '+'; }, []);\n"), /button "\+" is \d+ by \d+/],
     ['covers its button', change('src/App.tsx', '      <Card>', '      <div style={{ position: "fixed", inset: 0, opacity: 0.02 }}>Cover</div>\n      <Card>'), /can't be tapped/],
-    ['cuts off large text', change('src/App.tsx', '      <Card>', '      <p style={{ height: 30, overflow: "hidden" }}>Fits only when small</p>\n      <Card>'), /with 200% text: The text of p "Fits only when small" is cut off/],
+    ['cuts off large text', change('src/App.tsx', '      <Card>', '      <p style={{ height: 30, overflow: "hidden" }}>Fits only when small</p>\n      <Card>'), /\[layout\].*with 200% text: The text of p "Fits only when small" is cut off/],
     ['ignores dark mode', { ...change('src/App.tsx', "import { Button", "import './look.css';\nimport { Button"), 'src/look.css': ':root { --board: #fff !important; --sheet: #fff !important; --ink: #000 !important; --ink-soft: #333 !important; --control: #555 !important; }' }, /doesn't follow the phone's dark mode/],
-    ['keeps moving', atStart("document.querySelector('h1')!.animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 500, iterations: Infinity });"), /asks for no motion/],
+    ['keeps moving', atStart("document.querySelector('h1')!.animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 500, iterations: Infinity });"), /\[layout\].*asks for no motion/],
     ['chooses pale colors of its own', { 'src/App.tsx': text('src/App.tsx').replace('import { Button', "import './look.css';\nimport { Button").replace('      <Card>', '      <p className="bg-accent text-on-accent">Hi</p>\n      <Card>'), 'src/look.css': ':root { --accent: #ccc; }' }, /\[(scenario|layout)\].*contrast/],
     ['claims something that is not on the screen', change('scenario.json', '400 books', '401 books'), /\[scenario\].*"401 books" is not on the screen\. The screen shows: .*400 books/],
     ['has brackets in a title', change('app.json', '"title": "Title"', '"title": "Title (short)"'), /\[rules\].*title may have only letters, numbers, spaces.*No brackets/],
     ['has a scenario that skips a changing tool', change('scenario.json', '{ "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },', ''), /\[rules\].*add_book proposes a change/],
   ];
+  /** Only the group that a rule belongs to. The apps that pass, above, go through all of them in their order. */
+  const alone = (expected: RegExp): Partial<CheckerOptions> => {
+    const group = /^\\\[(data|tools|scenario|layout|widget)\\\]/.exec(expected.source)?.[1];
+    return group ? { groups: [group as 'layout'] } : {};
+  };
   for (const [name, files, expected] of broken) {
     test(`an app that ${name} fails`, async () => {
-      const result = await check(files);
+      const result = await check(files, alone(expected));
       assert.ok(!result.passed && !result.app);
       assert.match(result.text, expected);
       assert.ok(explain(result.problems).fixes.length <= 2);
@@ -168,7 +173,7 @@ describe('checks', { concurrency: 3 }, () => {
   ];
   for (const [name, files, expected] of badWidgets) {
     test(`an app whose widget ${name} fails`, async () => {
-      const result = await check(files);
+      const result = await check(files, alone(expected));
       assert.ok(!result.passed && !result.app);
       assert.match(result.text, expected);
       assert.equal(result.ran.at(-1), 'widget');

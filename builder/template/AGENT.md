@@ -70,7 +70,7 @@ Most apps need no tools of their own. Leave `tools` empty unless a person would 
 
 - If your tool replaces a basic one, leave that one out: `"basicTools": ["find", "change", "delete"]` in the data type when you have your own way to add. The assistant should see only one way to do each thing.
 - Tool names use lowercase letters, numbers and `_`. A hyphen is not allowed.
-- `inputSchema` has no `pattern`. For a month, take text and say its form in the description, and check it in the tool.
+- No schema takes `pattern`, neither an `inputSchema` nor a data type. For a month, take text and say its form in the description, and check it in the code.
 - Write each description so that someone who has never seen the app would pick the right one.
 - `readOnlyHint` is true only if the tool never saves.
 - A changing tool proposes its change. The person sees it and taps Confirm, so word the answer as a proposal.
@@ -148,7 +148,7 @@ These rules are checked and cannot be turned off:
 
 - Text has a contrast of at least 4.5 to 1, and large text and field edges 3 to 1.
 - Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month. The design's `ol.month` only draws its days, with gaps between them. Where days are tapped, give it `gap: 0` and `margin-inline: -6px`, let each button fill its whole day, and give the day no border, which would take from the button.
-- It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
+- It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side: give boxes with words no fixed height, let words wrap, and let what stands beside a very large number go under it. Don't measure how large text is when the app starts, because the checks enlarge it later.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
 - The phone's Back button closes the app, unless the app has told the phone that an inner screen is open. So every screen, sheet or dialog that covers the first screen is opened with `useBack` from `src/kit/back`: `useBack(open, () => setOpen(false))`, called once for each, beside the state that opens it. Back then closes the newest one, and your own close button keeps working. The phone counts at most 8 screens deep. Tabs and filters on one screen need none. Where a scenario ends on an inner screen, the checks press Back themselves.
 - A color that stands for a value, such as a mood or a level, is told apart from the background and from the other values in light and in dark mode: a contrast of at least 3 to 1 with what is behind it, or an outline or a mark that has it. Choose the colors for each mode. Black for "awful" disappears on a dark screen. Never let color alone carry the meaning: the value is also in the name for screen readers.
@@ -279,7 +279,7 @@ For an app that uses a block{{#own}}, an address{{/own}} or notifications there 
 {{#own}}- `"web"`: the made-up answers of your own address, by the whole address: `{ "https://api.example.org/v1/today": { "data": { "open": true } } }`, or `{ "refusal": "OFFLINE" }`. At least one scenario needs this if the app has an address.
 {{/own}}- Steps: `expectNotification` (`text`, optional `at` such as `20:00`, optional `repeat`) and `moveTo` (`latitude`, `longitude`), for a block that tells the position.
 
-All data of blocks is made up, with days up to today. Each operation{{#own}}, address{{/own}} and notification must be used in a scenario where it is allowed. The checks go the same way again by themselves with everything that can go wrong: the person says no, allows only a part or has not answered, there is no internet, a limit is reached, a service fails, there are few days or none, the answer is old, a service sends strange text, and notifications are off.
+All data of blocks is made up, with days up to today. A search for a place always answers with the same ones, whatever is typed: Berlin and Berlingen. So scenarios look for Berlin. Each operation{{#own}}, address{{/own}} and notification must be used in a scenario where it is allowed. The checks go the same way again by themselves with everything that can go wrong: the person says no, allows only a part or has not answered, there is no internet, a limit is reached, a service fails, there are few days or none, the answer is old, a service sends strange text, and notifications are off.
 
 In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { promisesMinute } from '../src/browser/access.ts';
-import { AppChecker } from '../src/check.ts';
+import { AppChecker, type CheckerOptions } from '../src/check.ts';
 import { explain } from '../src/explain.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
@@ -14,8 +14,8 @@ after(() => closeSandbox());
 const { source: walks } = await collect(join(import.meta.dirname, 'apps/walks'));
 const text = (path: string) => walks.get(path)!.toString();
 const APP = 'src/App.tsx';
-async function check(files: Record<string, string> = {}) {
-  const result = await new AppChecker({ identity: { id: 'dev.miniapp.made.walks', versionCode: 1 } }).check(withFiles(walks, files));
+async function check(files: Record<string, string> = {}, groups?: CheckerOptions['groups']) {
+  const result = await new AppChecker({ identity: { id: 'dev.miniapp.made.walks', versionCode: 1 }, ...(groups ? { groups } : {}) }).check(withFiles(walks, files));
   return { ...result, text: result.problems.map((p) => `[${p.group}] ${p.message}`).join('\n') };
 }
 /** Replaces text that must be there, so a change to the sample app can't quietly empty a test. */
@@ -69,7 +69,8 @@ export function App() {
   ];
   for (const [what, files, says] of broken) {
     test(`one that ${what} is refused`, async () => {
-      const result = await check(files());
+      // What to go through is taken from the scenarios, so those come first.
+      const result = await check(files(), ['scenario', 'access']);
       assert.equal(result.passed, false);
       assert.match(result.text, says);
     });

@@ -18,8 +18,8 @@ export interface Reached {
 }
 export interface Room {
   manifest: Manifest;
-  /** The saved texts that a scenario starts with, in small letters. */
-  savedWords(scenario: Scenario): string[];
+  /** The saved texts that a scenario starts with, in small letters. `own`: without copies of what a service said. */
+  savedWords(scenario: Scenario, own?: boolean): string[];
   usual(scenario: Scenario): Conditions;
   open<T>(scenario: Scenario, conditions: Conditions, work: (app: AppPage, gateway: FakeGateway) => Promise<T>): Promise<{ result?: T; problems: string[] }>;
   step(app: AppPage, gateway: FakeGateway, step: Step): Promise<string | undefined>;
@@ -30,6 +30,7 @@ export interface Room {
 const MOST_WAYS = 4;
 /** An app that asks for the same thing this often, and is refused each time, does so in a loop. */
 const LOOP = 4;
+const PATIENCE_MS = 1000;
 const ROUNDS = 6, ROUND_MS = 10_000;
 /** How many buttons are tapped to find the one that tries again. */
 const MOST_BUTTONS = 12;
@@ -71,12 +72,18 @@ async function walk(room: Room, app: AppPage, gateway: FakeGateway, { scenario, 
   // The conditions answer every question beforehand, and what is expected holds only when all is well.
   const steps = scenario.steps.slice(0, until).filter((s) => !['answerAccess', 'expectText', 'expectNoText', 'expectCount', 'expectNotification'].includes(s.do));
   const typed = steps.filter((s): s is Extract<Step, { do: 'type' }> => s.do === 'type' && !!s.text.trim());
-  let before = '';
+  let before = '', asked = 0;
   for (const [i, step] of steps.entries()) {
     if (i === steps.length - 1) before = await room.textOf(app);
+    asked = gateway.outside.calls.length;
     if (await room.step(app, gateway, step)) return { before, blocked: true, emptied: false };
   }
   await app.settle();
+  // An app may wait until somebody stops typing before it asks.
+  if (gateway.outside.calls.length === asked) {
+    await app.page.clock.fastForward(PATIENCE_MS);
+    await app.settle();
+  }
   const values = await Promise.all(typed.map((s) => app.page.getByLabel(s.label, { exact: true }).first().inputValue({ timeout: 1000 }).catch(() => undefined)));
   return { before, blocked: false, emptied: values.length > 0 && values.every((v) => v === '') };
 }
@@ -98,6 +105,10 @@ async function asksAgain(app: AppPage, gateway: FakeGateway, usual: string[]): P
     if ((await buttonNames(app))[i] !== names[i]) break;
     await buttons.nth(i).tap({ timeout: 1000 }).catch(() => {});
     await app.settle();
+    if (asked() === mark) {
+      await app.page.clock.fastForward(PATIENCE_MS);
+      await app.settle();
+    }
     if (asked() > mark) return true;
   }
   for (let i = 0; i < Math.min(await buttons.count(), MOST_BUTTONS); i++) {
@@ -143,7 +154,7 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
   const own = (text: string) => [...words(text)].filter((w) => !usualWords.has(w));
   const problems: string[] = [];
 
-  const judge = ({ seen, problems: broken }: Awaited<ReturnType<typeof go>>, when: string, mustSpeak: boolean | 'if refused' = false, advice = '') => {
+  const judge = ({ seen, problems: broken }: Awaited<ReturnType<typeof go>>, when: string, mustSpeak: boolean | 'if refused' = false, advice = '', kept = saved) => {
     const say = (text: string) => void problems.push(`When ${when}, ${text} Seen on the way of "${scenario.name}".`);
     if (broken.length) say(`the app breaks: ${broken[0]}`);
     if (!seen) return;
@@ -155,7 +166,7 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
       }
       if (seen.emptied && !ok.emptied) say('what the person typed is gone. Keep it.');
     }
-    if (saved.length && !seen.blocked && !saved.some((w) => seen.text.includes(w))) say('the saved items are gone from the screen. They are there without any access, so keep showing them.');
+    if (kept.length && !seen.blocked && !kept.some((w) => seen.text.includes(w))) say('the saved items are gone from the screen. They are there without any access, so keep showing them.');
     const loop = [...Map.groupBy(refused, (c) => c.asked).values()].find((calls) => calls.length >= LOOP);
     if (loop) say(`the app asked for ${loop[0]!.what} ${loop.length} times in a minute, and nobody tapped anything. Ask once, say what is wrong, and ask again only when the person taps for it.`);
     if (!seen.again && refused.length) say('there is no way to try again. It often passes in seconds, so offer a button that asks once more.');
@@ -198,7 +209,9 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
       if (used(left) && run.seen && run.seen.text === refused.seen?.text) problems.push(`When only ${title} is allowed, the screen is the same as with nothing allowed. Ask for each operation on its own, and show what comes back.`);
     });
 
-    judge(await go(every('hostile'), { inspect: true }), 'a service sends strange text');
+    // It is an answer like any other, so it may take the place of the last one.
+    const theirs = new Set(room.savedWords(scenario, true));
+    judge(await go(every('hostile'), { inspect: true }), 'a service sends strange text', false, '', saved.filter((w) => theirs.has(w)));
     problems.push(...credits(ok, waiting.seen, refused.seen, whats, reached), ...await old(room, way, well, names));
   }
 

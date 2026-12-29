@@ -66,6 +66,11 @@ test('the mark is only for the checks, and names a service the app asks for', ()
   assert.ok(!JSON.stringify(manifest).includes('copyOf'), 'the phone never sees it');
   const one = JSON.stringify({ ...JSON.parse(appJson()), examples: { outlook: OUTLOOKS.slice(0, 1) } });
   assert.deepEqual(describeApp(one, identity).problems, [], 'one last answer is enough of an example');
+  const { copyOf: _, unique: __, ...plain } = SKY;
+  const least = (type: object, n: number) => describeApp(JSON.stringify({ ...JSON.parse(appJson(type)), examples: { outlook: OUTLOOKS.slice(0, n) } }), identity).problems.filter((p) => /needs at least/.test(p));
+  assert.equal(least(plain, 2).length, 1);
+  const kinds = { ...plain, unique: ['kind'], schema: { ...SKY.schema, required: ['kind'], properties: { ...SKY.schema.properties, kind: { type: 'string', title: 'Kind', enum: ['home', 'work'] } } } };
+  assert.deepEqual([least(kinds, 2).length, least(kinds, 1).length], [0, 1], 'there can be no third item when there are two kinds');
   assert.match(describeApp(appJson({ ...SKY, copyOf: 'health' }), identity).problems.join(), /"copyOf" names "health", which this app doesn't ask for/);
   assert.match(describeApp(appJson({ ...SKY, basicTools: undefined }), identity).problems.join(), /nobody adds or changes it by hand/);
 });
@@ -113,5 +118,22 @@ export const tools: Tools = { note_sky: async (input) => { await records.create(
   test('a test that fails in one place only is told what differs there', async () => {
     const r = await check({ 'src/App.tsx': screen(ASK, "{new Date().getHours() < 12 && <p>Good morning</p>}"), 'scenario.json': scenario({ do: 'expectText', text: 'Good morning' }) });
     assert.match(r.text, /The same steps pass at 2026-07-15 08:00 in Auckland\. .*it is 20:00 where it fails and 08:00 where it passes, and UTC is on 2026-07-16 for the first and 2026-07-14 for the second/);
+  });
+});
+
+describe('what the checks once held against good apps', { concurrency: 2 }, () => {
+  test('an app that waits a moment before it asks still says what went wrong', async () => {
+    assert.equal((await check({ 'src/App.tsx': screen(`await new Promise((done) => setTimeout(done, 700)); ${ASK}`) })).text, '');
+  });
+
+  test('a strange answer may take the place of the last one', async () => {
+    const noted = JSON.parse(appJson());
+    for (const item of noted.examples.outlook) item.note = 'Mild and dry';
+    const files = {
+      'app.json': JSON.stringify(noted), 'scenario.json': scenario().replace('"empty"', '"examples"'),
+      'src/App.tsx': screen(ASK.replace('keep(d.day, d.high);', "{ await keep(d.day, d.high, d.high > 40 ? 'Far too hot' : 'Mild and dry'); await read(); }").replace('await {', '{'), '{(saved as { note?: string } | undefined)?.note && <p>{(saved as { note?: string }).note}</p>}')
+        .replace('all[0]?.data', "all.sort((a, b) => b.updatedAt - a.updatedAt)[0]?.data"),
+    };
+    assert.equal((await check(files)).text, '');
   });
 });

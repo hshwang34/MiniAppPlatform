@@ -188,8 +188,9 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
       }
     }
     if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
-    // There is often only one last answer.
-    const least = copies.has(type.name) ? 1 : 3;
+    // There is often only one last answer. A setting of its own kind, or one item for each of a few fixed words, can't have more.
+    const kinds = type.unique?.map((name) => type.schema.properties?.[name]?.enum?.length ?? Infinity) ?? [];
+    const least = copies.has(type.name) ? 1 : Math.max(1, Math.min(3, kinds.length ? kinds.reduce((all, n) => all * n, 1) : 3));
     if (examples.length < least) problems.push(`examples.${type.name} needs at least ${least} realistic item${least > 1 ? 's' : ''}.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);

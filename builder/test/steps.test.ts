@@ -157,6 +157,16 @@ test('the verifier hears nothing from the builder, not even when a test is dispu
   assert.equal(new Set(agent.jobs.map((job) => job.folder)).size, agent.jobs.length, 'each works in a folder of its own');
 });
 
+test('a verifier whose tests could not run is told so, and not that it was wrong', async () => {
+  let said = '';
+  const usual = checker(), small = { group: 'layout' as const, message: 'button "Add" is 20 by 20.' };
+  await go({ verifier: async (h) => { await h.write(TESTS); said ||= (await h.call('report_findings', finding('You can add a book', 1))).text; } }, {
+    checker: { check: async (source, signal, step) => (step === 'proof' ? { passed: false, problems: [small], ran: ['rules'], shots: [] } : usual.check(source, signal, step)) },
+  });
+  assert.doesNotMatch(said, /did not fail/);
+  assert.match(said, /The fixed checks already refuse this app.*20 by 20/);
+});
+
 test('a finding counts only when it fails again, and one that breaks no statement holds nothing up', async () => {
   const { report, order, accepted } = await go({
     builder: (h) => h.write(breaks('The title is centered')),

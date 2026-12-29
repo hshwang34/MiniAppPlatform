@@ -54,7 +54,8 @@ export class Inspector {
   }
 
   /** Width, control sizes, control outlines and anything cut off or covered. */
-  measure(): Promise<string[]> {
+  async measure(): Promise<string[]> {
+    await this.run(`(${still})()`);
     return this.run(`(${measure})()`);
   }
 
@@ -350,6 +351,19 @@ function measure(): string[] {
   }
   window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
   return found;
+}
+
+/**
+ * A button may get smaller while a finger is on it, as in our own designs, so nothing is measured right after a tap.
+ * A change that never ends is measured as it is.
+ */
+async function still(): Promise<void> {
+  const until = performance.now() + 1500;
+  const moves = () => !!document.querySelector('button:active, a:active, label:active, summary:active, [role]:active') || document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running');
+  for (let quiet = 0; quiet < 2 && performance.now() < until;) {
+    quiet = moves() ? 0 : quiet + 1;
+    await new Promise((done) => setTimeout(done, 40));
+  }
 }
 
 function enlargeText(times: number) {

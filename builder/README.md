@@ -104,6 +104,8 @@ It changes nothing in the project. Everything is kept in `.evals/again/`. What p
 
 ### Break a build on purpose
 
+**Learning from builds.** `npm run lessons` reads the reports of all builds that were kept in `.evals`, or in the folders you name, and counts what our own checks refused, with the most common first. It uses no AI and costs nothing. The file it writes begins with a task for a reviewer who did not write the rules: a fresh agent or a person, who says for each problem whether the app, the instructions, the check or the message was at fault. Nothing is changed by itself. The file quotes apps and tests, so it stays on this computer.
+
 To see what a crash costs with real AI (at most about `--most` dollars), with one of our own briefs that a benchmark run has handed over:
 
 ```bash
