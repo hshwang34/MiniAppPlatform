@@ -2,7 +2,7 @@
  * Tries finished apps and says what works, what is broken, and how sure that is.
  *
  *   npm run qa -- <app folder> ...                                       the free part: today's checks, and the widget beside its app
- *   npm run qa -- <app folder> ... --model <id> [--limit 3] [--most 1]   an agent uses and reads each app. This costs money
+ *   npm run qa -- <app folder> ... --model <id> [--limit 3] [--most 1] [--trace]   an agent uses and reads each app. This costs money
  *   npm run qa -- .evals/builder/<run>                                   every app of a benchmark run that was finished
  *   npm run qa -- --measure practice|full --model <id> --limit <usd>     how many known faults the agent finds. This costs money
  *   npm run qa -- --report <run>                                         only writes the table again
@@ -32,6 +32,8 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   plan: { type: 'string' },
   /** Another `builder` folder, whose projects hold the agreed plans of apps that were copied from there. */
   plans: { type: 'string' },
+  /** Keeps every request of the agent. What people agreed to is private, so for their apps only when asked. */
+  trace: { type: 'boolean', default: false },
 } });
 const money = (text: string, name: string, highest: number) => {
   const usd = Number(text);
@@ -83,11 +85,11 @@ try {
             if (!settle) { console.log(`Not started: less than $${mostUsd} of the $${limitUsd} is left.`); break; }
           }
           budget = new Budget(mostUsd);
-          const trace = values.model ? await startTrace(folder, subject.id, { kind: 'quality', models: { tester: values.model }, instructions: { tester: text }, limitUsd: mostUsd }, console.log) : undefined;
+          const trace = values.model && (planted || values.trace) ? await startTrace(folder, subject.id, { kind: 'quality', models: { tester: values.model }, instructions: { tester: text }, limitUsd: mostUsd }, console.log) : undefined;
           let part = 'using it';
           const session = await tryApp({
             subject, signal: stop.signal, say: (line) => { if (/planted/.test(line)) part = 'reading it'; console.log(`  ${line}`); },
-            ...(trace ? { agent: { agent: new PiAgent(trace.watch(ai!, () => part)), model: values.model!, instructions: text, budget } } : {}),
+            ...(values.model ? { agent: { agent: new PiAgent(trace ? trace.watch(ai!, () => part) : ai!), model: values.model!, instructions: text, budget } } : {}),
           });
           const result = await keepResult(folder, subject, session, values.model);
           trace?.outcome({ outcome: result.verdict, message: result.because, usd: session.usd });

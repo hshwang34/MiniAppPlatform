@@ -1,6 +1,6 @@
 # 019 — A QA agent that uses, reads and grades finished apps
 
-**Status:** approved. Built and tested without AI; the first paid try waits for the owner's yes · **Owner:** PM · **PR:** — · **Updated:** 2026-12-29
+**Status:** approved. Built and tested without AI; the first paid try waits for the owner's yes · **Owner:** PM · **PR:** — · **Updated:** 2026-12-29 (a trace of a person's own app needs `--trace`, as everywhere else)
 
 ## Problem
 When the builder says that an app is finished, we can't say how good it is. Three things check apps today, and each
