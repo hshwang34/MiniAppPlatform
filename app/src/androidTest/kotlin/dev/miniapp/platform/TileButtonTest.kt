@@ -46,7 +46,7 @@ class TileButtonTest {
 
     private fun home(test: () -> Unit) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         val five = TileButton("five", "Put in 5", left = 0.25f, top = 0.25f, width = 0.5f, height = 0.5f, round = 1f)
-        val state = HomeState(listOf(HomeTile("jar", "Coin Jar", "3 saved items", whole = true, buttons = listOf(five))))
+        val state = HomeState(listOf(HomeTile("jar", "Coin Jar", "3 saved items", buttons = listOf(five))))
         val actions = HomeActions(
             open = { done += "open $it" }, access = {}, make = {}, discover = {}, history = {},
             arrange = { done += "arrange $it" }, select = {}, move = { _, _ -> }, resize = { _, _ -> },

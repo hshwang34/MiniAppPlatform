@@ -12,4 +12,10 @@ interface IStudioDoor {
 
     /** Opens the mini-app in the platform. Null for any ID that is not on this phone. */
     @nullable PendingIntent open(String packageId);
+
+    /**
+     * Which app is still being made, for a tile on Home that leads back to its chat: an UnfinishedApp, or null when
+     * there is none. It replaces what was told before.
+     */
+    void unfinished(@nullable String app);
 }

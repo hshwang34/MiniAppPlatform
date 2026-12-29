@@ -12,9 +12,11 @@ import dev.miniapp.assistant.door.Door
  *
  * @param change an app on Home whose chat is opened instead, so the person can say what to change. Studio knows which
  * chat made it. Only its ID and its name are sent.
+ * @param goOn the key of an app that is still being made, as Studio told it. Its chat opens.
  */
-internal fun Context.openStudio(words: String? = null, change: AppToChange? = null) = openOnline(
+internal fun Context.openStudio(words: String? = null, change: AppToChange? = null, goOn: String? = null) = openOnline(
     studioIntent(change).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .apply { if (goOn != null) putExtra(EXTRA_GO_ON, goOn) }
         .apply { if (change == null && !words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
 )
 
@@ -40,5 +42,6 @@ private const val EXTRA_WORDS = "words"
 private const val MAX_WORDS = 500
 private const val EXTRA_MAKE = "make"
 private const val EXTRA_CHANGE = "change"
+private const val EXTRA_GO_ON = "goOn"
 private const val EXTRA_CHANGE_NAME = "changeName"
 private const val MAX_NAME = 80

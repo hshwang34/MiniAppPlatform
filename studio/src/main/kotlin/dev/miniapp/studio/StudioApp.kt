@@ -61,6 +61,7 @@ fun StudioApp(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit = {}
 @Composable
 private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(studio) { studio.telling }
     LaunchedEffect(studio, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             studio.pairing?.check()
@@ -100,6 +101,23 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
                 navigation.popBackStack(HomeRoute, false)
                 studio.noChat.value = if (chat == null) app.name else null
                 if (chat != null) navigation.navigate(ProjectRoute(chat.key)) { launchSingleTop = true }
+            } finally {
+                studio.deciding = false
+            }
+            repeat(2) { withFrameNanos { } }
+            arrival.cuts = false
+        }
+    }
+    // The draft on Home was tapped. Its chat opens over the start, as for a change.
+    LaunchedEffect(studio, navigation) {
+        for (key in studio.toGoOn) {
+            arrival.cuts = true
+            try {
+                val project = studio.store.read(key)
+                navigation.popBackStack(HomeRoute, false)
+                // The start screen has the words that were never sent in its own box.
+                val onStart = project.isEmpty || project.isUnsent && !ProjectStore.isDemo(key)
+                if (!onStart) navigation.navigate(ProjectRoute(key)) { launchSingleTop = true }
             } finally {
                 studio.deciding = false
             }

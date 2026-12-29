@@ -13,6 +13,7 @@ import dev.miniapp.studio.door.IStudioDoor
 import dev.miniapp.studio.door.StudioAnswer
 import dev.miniapp.studio.door.KnownApp
 import dev.miniapp.studio.door.StudioDoor
+import dev.miniapp.studio.door.UnfinishedApp
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -102,6 +103,9 @@ class PlatformLink(private val context: Context) {
         onScreen { it.start(opening) }
         return true
     }
+
+    /** @param app null when nothing is being made any more. */
+    suspend fun unfinished(app: UnfinishedApp?) = ask { it.unfinished(app?.let(Door.json::encodeToString)) }
 
     private suspend fun onScreen(block: (StudioScreen) -> Unit) = withContext(Dispatchers.Main.immediate) {
         val here = screen ?: throw PlatformAway()

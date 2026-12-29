@@ -10,7 +10,11 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -33,7 +37,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,11 +53,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LookaheadScope
@@ -72,14 +72,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.miniapp.design.Heading
+import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Haptics
 import dev.miniapp.design.MainButton
@@ -95,7 +95,7 @@ data class TileButton(val name: String, val label: String, val left: Float, val 
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
 enum class TileStatus { READY, STARTING, CHANGED, UPDATING, STOPPED, DRAFT }
 
-/** @param line what is true about the app now, such as "355 saved items". */
+/** @param line what is true about the app now: what its widget says it shows, such as "Today is empty". */
 data class HomeTile(
     val id: String,
     val name: String,
@@ -104,13 +104,6 @@ data class HomeTile(
     val status: TileStatus = TileStatus.READY,
     /** True while the tile says [line] where its picture would be. It is then not said a second time under the name. */
     val lineAbove: Boolean = false,
-    /**
-     * What the app's own picture of its state shows, in the app's words, for a screen reader. It is said after the
-     * name and the line. Only for a picture that is up to date.
-     */
-    val says: String? = null,
-    /** True if the picture was drawn for exactly this tile, edge to edge. Nothing of it is cut, so nothing fades. */
-    val whole: Boolean = false,
     /** The buttons in the picture. While tiles are arranged they do nothing. */
     val buttons: List<TileButton> = emptyList(),
     /** The name of the one that was tapped and isn't saved yet. */
@@ -130,8 +123,8 @@ data class HomeState(
     val show: String? = null,
     /** True while an empty place asks for an app of the person's own. */
     val invite: Boolean = false,
-    /** What matters now, in one sentence. The words between two stars stand out. */
-    val lead: String = "",
+    /** The newest app that is still being made, with where it stands as its line. It opens its chat. */
+    val draft: HomeTile? = null,
     /** The tile that a screen reader's action has just changed. Its new place is told. */
     val moved: String? = null,
     /** What is told above the tiles. When it changes, the screen goes back to the top. */
@@ -156,6 +149,8 @@ class HomeActions(
     val remove: ((String) -> Unit)? = null,
     /** Opens the chat that the app was made in, to change it. Without it, changing isn't offered. */
     val change: ((String) -> Unit)? = null,
+    /** Goes on with the app that is still being made. */
+    val goOn: (String) -> Unit = {},
     /** A tap on a button in an app's picture: the tile and the button's name. */
     val press: (id: String, name: String) -> Unit = { _, _ -> },
 )
@@ -181,11 +176,17 @@ fun HomeScreen(
     val haptics = rememberHaptics()
     // With one tile in a row, both sizes look the same.
     val canResize = across > 1
+    // Null while nobody looks for an app.
+    var looking by rememberSaveable { mutableStateOf<String?>(null) }
+    val query = looking.takeIf { !state.arranging }
+    BackHandler(query != null) { looking = null }
     Frame(
-        // The same quiet title as the other two places, so Home never starts with an empty row.
-        if (isShort()) "" else Place.HOME.title,
+        if (isShort()) "" else "Your apps",
         actions = {
-            if (!state.arranging) Tool(R.drawable.ic_activity, "Activity", actions.history)
+            if (!state.arranging) {
+                IconAction(R.drawable.ic_activity, "Activity", onClick = actions.history)
+                if (!tiles.isNullOrEmpty()) IconAction(R.drawable.ic_search, "Find an app") { looking = if (looking == null) "" else null }
+            }
         },
         bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize, haptics) }) else null,
         bar = !state.arranging,
@@ -228,12 +229,21 @@ fun HomeScreen(
                     awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
                 },
             ) {
-                // Without a fact to tell, the tiles come first.
-                if (shown?.isEmpty() == true) EmptyBoard(actions) else if (now.lead.isNotBlank()) Lead(now.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
+                if (query != null) {
+                    val field = remember { FocusRequester() }
+                    LaunchedEffect(field) { field.requestFocus() }
+                    SearchBox(query, { looking = it }, Modifier.padding(bottom = Space.L.dp).focusRequester(field), hint = "Find an app")
+                }
+                if (shown?.isEmpty() == true) EmptyBoard(actions)
                 top()
-                val invite = now.invite && !now.arranging && !shown.isNullOrEmpty()
-                if (shown != null) Board(if (invite) shown + INVITE else shown, Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
+                val asked = query?.trim().orEmpty()
+                val found = shown?.filter { it.name.contains(asked, ignoreCase = true) || it.line.contains(asked, ignoreCase = true) }
+                if (found?.isEmpty() == true && asked.isNotEmpty()) Text("No app like that here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val invite = now.invite && !now.arranging && query == null && !shown.isNullOrEmpty()
+                val draft = now.draft?.takeIf { !now.arranging && query == null }
+                if (found != null) Board((if (invite) found + INVITE else found).withDraft(draft, across), Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
                     if (tile === INVITE) return@Board Invite(modifier, actions.make)
+                    if (tile.id == now.draft?.id && shown.none { it.id == tile.id }) return@Board DraftTile(tile, modifier, largeText) { actions.goOn(tile.id) }
                     val place = shown.indexOf(tile)
                     Tile(
                         tile, place, modifier.then(tileMotion(tile.id)), largeText,
@@ -294,8 +304,23 @@ private fun EmptyBoard(actions: HomeActions) {
     }
 }
 
-/** How far up from its lower edge a tile's picture fades into the tile. */
-private val PICTURE_FADE = 8.dp
+/**
+ * Puts the unfinished app into the first place that would stay open beside a small tile, or at the end. So it is near
+ * the top without moving any tile that the person arranged.
+ */
+internal fun List<HomeTile>.withDraft(draft: HomeTile?, across: Int): List<HomeTile> {
+    if (draft == null) return this
+    var free = across
+    for ((i, tile) in withIndex()) {
+        val needs = if (tile.wide) minOf(2, across) else 1
+        if (needs > free) {
+            if (free > 0) return take(i) + draft + drop(i)
+            free = across
+        }
+        free -= needs
+    }
+    return this + draft
+}
 
 /** The narrowest a small tile gets while another fits beside it. */
 private val SMALL_TILE = 150.dp
@@ -353,6 +378,8 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
             }
         }, modifier.fillMaxWidth()) { parts, space ->
             val gap = Space.M.dp.roundToPx()
+            // The words of one row must not look as if they belonged to the pictures below them.
+            val between = Space.L.dp.roundToPx()
             val full = space.maxWidth
             val placed = mutableListOf<Triple<Placeable, Int, Int>>()
             var y = 0
@@ -373,14 +400,14 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
                     places[tiles[next + i].id] = IntRect(x, y, x + width, y + height)
                     x += width + gap
                 }
-                y += height + gap
+                y += height + between
                 next = end
             }
             // Under the others, and they take no room.
             val fading = gone.mapIndexedNotNull { i, item ->
                 places[item.id]?.let { parts[tiles.size + i].measure(Constraints.fixed(it.width, it.height)) to it }
             }
-            layout(full, (y - gap).coerceAtLeast(0)) {
+            layout(full, (y - between).coerceAtLeast(0)) {
                 for ((part, was) in fading) part.placeRelative(was.left, was.top, zIndex = -1f)
                 for ((part, x, top) in placed) part.placeRelative(x, top)
             }
@@ -438,12 +465,11 @@ private fun Tile(
         if (selected != null) this.selected = selected
     }
     val edge = when {
-        selected == true -> BorderStroke(3.dp, colors.ink)
-        draft -> null
-        tile.status == TileStatus.CHANGED -> BorderStroke(2.5.dp, colors.ink)
+        selected == true -> 3.dp
+        tile.status == TileStatus.CHANGED -> 2.5.dp
         else -> null
     }
-    Surface(
+    Column(
         modifier.bringIntoViewRequester(view)
             .graphicsLayer {
                 val size = scale * (0.86f + 0.14f * landing.value)
@@ -451,63 +477,64 @@ private fun Tile(
                 scaleY = size
                 alpha = landing.value.coerceIn(0f, 1f)
             }
-            .then(if (draft) Modifier.draftFrame() else Modifier.clip(shape)).then(press),
-        shape = if (draft) RectangleShape else shape,
-        color = if (draft) Color.Transparent else colors.sheet,
-        border = edge,
+            .then(press),
     ) {
-        Column {
-            Box(
-                Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 176.dp else 136.dp)
-                    .onSizeChanged(pictureArea)
-                    .background(if (draft) Color.Transparent else colors.sheetInset)
-                    // A picture is cut where the tile ends. It fades into the tile there, so that a button or a line
-                    // of words that is cut through never looks broken.
-                    .then(if (draft || tile.whole) Modifier else Modifier.drawWithContent {
-                        drawContent()
-                        val fade = PICTURE_FADE.toPx()
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.sheet), size.height - fade, size.height), Offset(0f, size.height - fade), size.copy(height = fade))
-                    }),
-            ) {
-                when (tile.status) {
-                    TileStatus.STARTING -> Unit
-                    TileStatus.STOPPED -> Text(
-                        "Tap to open and see the latest.",
-                        Modifier.align(Alignment.CenterStart).padding(Space.M.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    // An old picture never looks current.
-                    TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
-                    else -> {
-                        widget()
-                        if (selected == null && tile.status == TileStatus.READY) TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
-                    }
-                }
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
-                Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val status = when (tile.status) {
-                    TileStatus.STARTING -> "Starting…"
-                    TileStatus.UPDATING -> "Updating…"
-                    TileStatus.CHANGED -> "Just changed"
-                    else -> null
-                }
-                Text(
-                    status ?: tile.line,
-                    // Said large above already. It keeps its room, so the tile is as high as its neighbors and
-                    // nothing moves when a picture arrives, and a screen reader still hears it with the name.
-                    if (status == null && tile.lineAbove) Modifier.drawWithContent { } else Modifier,
+        // The picture is the tile. There is no card around it, and its words stand below it on the board.
+        Box(
+            Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText))
+                .then(if (draft) Modifier.draftFrame() else Modifier.clip(shape).background(colors.sheet))
+                .then(if (edge != null) Modifier.border(edge, colors.ink, shape) else Modifier)
+                .onSizeChanged(pictureArea),
+        ) {
+            when (tile.status) {
+                TileStatus.STARTING -> Unit
+                TileStatus.STOPPED -> Text(
+                    "Tap to open and see the latest.",
+                    Modifier.align(Alignment.CenterStart).padding(Space.M.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (draft) colors.draftText else colors.inkSoft,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                // As words and not as a description, which a screen reader would say in place of the name.
-                tile.says?.takeIf { it.isNotBlank() && tile.status == TileStatus.READY }?.let { says ->
-                    Box(Modifier.semantics { text = AnnotatedString(says) })
+                // An old picture never looks current.
+                TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
+                else -> {
+                    widget()
+                    if (selected == null && tile.status == TileStatus.READY) TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
                 }
             }
         }
+        val status = when (tile.status) {
+            TileStatus.STARTING -> "Starting…"
+            TileStatus.UPDATING -> "Updating…"
+            TileStatus.CHANGED -> "Just changed"
+            else -> null
+        }
+        // Said large above already. It keeps its room, so nothing moves when a picture arrives, and a screen reader
+        // still hears it with the name.
+        TileWords(tile.name, status ?: tile.line, draft, hidden = status == null && tile.lineAbove)
     }
+}
+
+private fun pictureHeight(wide: Boolean, largeText: Boolean) = if (largeText) 186.dp else if (wide) 176.dp else 136.dp
+
+/** The name of a tile and one line about it, on the board itself. */
+@Composable
+private fun TileWords(name: String, line: String, draft: Boolean, hidden: Boolean = false) = Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
+    val colors = LocalPlatformColors.current
+    Text(name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 19.sp), color = if (draft) colors.draftText else colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(
+        line, if (hidden) Modifier.drawWithContent { } else Modifier, style = MaterialTheme.typography.bodySmall,
+        color = if (draft) colors.draftText else colors.inkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** An app that is still being made. It is blue, drawn in lines that run past its corners, and leads to its chat. */
+@Composable
+private fun DraftTile(tile: HomeTile, modifier: Modifier, largeText: Boolean, onOpen: () -> Unit) = Column(modifier.tappable(onClick = onOpen)) {
+    val colors = LocalPlatformColors.current
+    Box(Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText)).draftFrame()) {
+        Icon(painterResource(R.drawable.sketch_plant), null, Modifier.align(Alignment.Center).padding(Space.L.dp).fillMaxHeight().aspectRatio(1f), tint = colors.draftText)
+        Text("Draft", Modifier.align(Alignment.BottomEnd).padding(horizontal = Space.S.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = colors.draftText)
+    }
+    TileWords(tile.name, tile.line, draft = true)
 }
 
 /**

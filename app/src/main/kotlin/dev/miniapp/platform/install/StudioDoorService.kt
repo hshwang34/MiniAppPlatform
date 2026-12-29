@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 @AndroidEntryPoint
 class StudioDoorService : Service() {
     @Inject lateinit var gateway: Gateway
+    @Inject lateinit var draft: DraftOnHome
 
     override fun onBind(intent: Intent): IBinder = object : IStudioDoor.Stub() {
         override fun installed(packageId: String?): String? = checked {
@@ -26,6 +27,8 @@ class StudioDoorService : Service() {
         }
 
         override fun open(packageId: String?): PendingIntent? = checked { find(packageId)?.let(::opening) }
+
+        override fun unfinished(app: String?) = checked { draft.tell(app) }
     }
 
     private fun find(packageId: String?): InstalledApp? =
