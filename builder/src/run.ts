@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
+import { Checkpoints, usable, type Checkpoint } from './checkpoint.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from './checks.ts';
 import { kitTexts, TEMPLATE } from './kit.ts';
@@ -58,6 +59,8 @@ export interface Report {
   world?: string;
   /** What the version before could do and this one, by its own account, does away with. */
   replaced?: { scenario: string; because: string }[];
+  /** Set when what the agent made in this run is saved, and can be gone on with. */
+  saved?: true;
   /** SHA-256 of what the agent wrote and what was built from it. */
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
@@ -86,8 +89,12 @@ export interface RunOptions {
   checker: Checker;
   /** Looks at what is to be built and at the finished app, and can stop both. `null` only where no person's words are built. */
   guard: Guard | null;
-  /** `start` passed every check before. `same`: nothing new was asked since, so it may be handed over as it is. */
-  finished?: 'same' | 'more';
+  /**
+   * What `start` is, when it is an earlier try and not where an app begins. `same`: it passed every check and nothing new
+   * was asked since, so it may be handed over as it is. `more`: it passed, and something new was asked. `app`: the app
+   * passed and nothing new was asked, so only its widget is left. `part`: it is not finished.
+   */
+  finished?: 'same' | 'more' | 'app' | 'part';
   /** Files that the agent may not change, such as the design the person agreed to. They are put back before every check. */
   kept?: Source;
   /** True when this changes an app the person already has. */
@@ -197,6 +204,15 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const without = (source: Source): Source => new Map([...source].filter(([path]) => path !== WIDGET));
   const starting = (await readFile(join(TEMPLATE, WIDGET))).toString();
   const atStart = own(options.start), appAtStart = own(without(options.start));
+  const saves = new Checkpoints(options.keepIn);
+  let point: Checkpoint = { problems: [], spentUsd: 0 };
+  /** Saves how far the build is, and only what is new. Files that are still what it started from are not worth keeping. */
+  const save = async (news: { files?: Source; done?: 'app' | 'whole'; problems?: string[] } = {}) => {
+    const files = news.files && usable(news.files) && own(news.files) !== atStart ? news.files : point.files;
+    point = { ...point, ...news, ...(files ? { files } : {}), spentUsd: Math.max(report.estimatedCostUsd, budget.spentUsd + safetyUsd) };
+    if (!files) delete point.files;
+    await saves.save(point);
+  };
   /** The last real result, for exactly these files. A check that could not run is never kept. */
   let last: { files: string; result: Checked } | undefined;
   /**
@@ -233,6 +249,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
     const from = Date.now();
     const { source, problems } = await collectLive(work, signal, part !== 'app');
+    const written = new Map(source);
     if (part === 'app') source.delete(WIDGET);
     // Kept files are put back in the copy that is checked and delivered. Nothing is written into the agent's folder
     // from here, because the agent could have made a link of any part of it.
@@ -251,7 +268,10 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       : part === 'widget' && source.get(WIDGET)?.toString() === starting ? { passed: false, problems: [NO_WIDGET], ran: ['rules'], shots: [] }
       : part === 'widget' && unnamed(source) ? { passed: false, problems: unnamed(source)!, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
-    if (!signal.aborted) last = { files, result };
+    if (!signal.aborted) {
+      last = { files, result };
+      await save({ files: written, problems: result.problems.map(line) });
+    }
     noted({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
     return known ? { ...result, repeated: true } : result;
   };
@@ -370,20 +390,30 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       }
       part = first;
     }
+    // The app was right and its widget was not made yet. A check costs nothing, and the agent is asked only for the rest.
+    let ready = options.finished === 'app' && !!report.plan && options.widget !== false;
     for (let round = 0; !whole; round++) {
       const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
-      for await (const event of options.agent.run({
+      const goesOn = ready;
+      ready = false;
+      if (goesOn) ended = 'done';
+      else for await (const event of options.agent.run({
         folder: work, instructions, request, photos, tools, model: options.model,
         limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}),
       }, signal)) {
-        if (event.type === 'progress') { say(event.text); continue; }
+        if (event.type === 'progress') {
+          say(event.text);
+          // A crash must not make what was paid for look free.
+          if (budget.spentUsd + safetyUsd > point.spentUsd) await save();
+          continue;
+        }
         ({ reason: ended, session } = event);
         detail = event.detail ?? '';
         agentUsd += event.costUsd;
       }
-      photos = [];
+      if (!goesOn) photos = [];
       // The relay also counts replies that were cut off, which the agent may not know about.
       report.estimatedCostUsd = Math.max(agentUsd, budget.spentUsd) + safetyUsd;
       interrupted();
@@ -414,6 +444,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       // Once the repairs are used up, an app that lacks only its listing is handed over without one. So is one whose
       // listing was given up on before its widget was made.
       if (working && app && (result.passed || (onlyListing && (spent || unlisted)))) {
+        if (result.passed) await save({ done: part === 'app' ? 'app' : 'whole' });
         if (part !== 'app') {
           await handOver(working);
           break;
@@ -427,7 +458,15 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         const picture = firstScreens(result.shots).light;
         photos = picture ? [picture] : [];
         request = widgetRequest(options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting, photos.length > 0, options.worlds ?? []);
+        // A new talk knows nothing of the app yet.
+        if (goesOn) request = `Your folder holds a finished app. ${plan.summary}\nRead its files first.\n\n${request}`;
         say('Making its widget');
+        continue;
+      }
+      // It was right when it was saved and is not now, so it is gone on with like any unfinished try.
+      if (goesOn) {
+        delete point.done;
+        round = -1;
         continue;
       }
       if (part === 'widget' && working?.noWidget) working.noWidget = result.problems.map(line);
@@ -459,6 +498,13 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     report.seconds = Math.round((Date.now() - started) / 1000);
     if (options.keepIn) {
       await mkdir(options.keepIn, { recursive: true });
+      if (report.outcome === 'declined' || report.outcome === 'not-possible') await saves.forget();
+      else {
+        // The agent may have written more since the last check, and nothing writes there any more.
+        const { source } = await collectLive(work, undefined, false).catch(() => ({ source: new Map() as Source }));
+        await save({ files: source });
+        if (point.files) report.saved = true;
+      }
       await cp(work, join(options.keepIn, 'work'), { recursive: true, verbatimSymlinks: true });
       await writeFile(join(options.keepIn, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     }

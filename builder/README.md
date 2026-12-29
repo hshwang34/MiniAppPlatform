@@ -264,6 +264,8 @@ Run one step at a time for one name.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
+**A build that breaks off can go on.** With each check, the run saves its files, what the check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again.
+
 The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
 | Part | What it does |
@@ -278,6 +280,7 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
+| `src/checkpoint.ts` | Saves how far a build is, in one file that is replaced as a whole |
 | `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |
 | `src/source.ts`, `src/manifest.ts` | Which files and descriptions are allowed |
 | `src/build.ts` | Type check and build, both sandboxed |
@@ -318,6 +321,7 @@ What a widget looks like comes from a **world**: a fish tank, a departure board,
 
 - The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.
 - The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
+- A crash before the first check loses what the agent wrote until then. What a build cost since it was last saved is not counted after a crash.
 - Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
 - `contract/bridge-examples.json` runs against both gateways. After changing it, run `npm test` here and `./gradlew :core:test`.

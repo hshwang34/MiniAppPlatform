@@ -1,12 +1,13 @@
 import './everything.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readdir, readFile, symlink } from 'node:fs/promises';
+import { readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { explain, failedPart, fixing, tried } from '../src/explain.ts';
+import { readCheckpoint } from '../src/checkpoint.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
@@ -390,4 +391,63 @@ test('a widget that is brought up to date keeps its world, and needs three new i
   assert.equal(kept.accepted[0]!.get(WIDGET)!.toString(), `${GOOD} still`);
   const other = await run("export const world = 'a kite';\ngood");
   assert.match(other.report.withoutWidget!.join(), /says it is a kite, and you chose a jar/);
+});
+
+const AGREED = { decision: 'build' as const, summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] };
+
+test('a build that broke off is saved with its problems and its cost, and one that changed nothing is not', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept');
+  const { report } = await go([{ costUsd: 0.3, reason: 'error', async act(h) { await h.write({ 'src/App.tsx': 'half' }); await h.call('check_app'); await h.write({ 'src/App.tsx': 'more' }); } }], { plan: AGREED, keepIn });
+  assert.equal(report.outcome, 'agent-failed');
+  assert.equal(report.saved, true);
+  const saved = (await readCheckpoint(keepIn))!;
+  assert.equal(saved.files!.get('src/App.tsx')!.toString(), 'more', 'also what was written after the last check');
+  assert.deepEqual([saved.problems, saved.done, saved.spentUsd], [['[types] Broken.'], undefined, 0.3]);
+  await writeFile(join(keepIn, 'checkpoint.json'), '{"files":{"../../x":""},"problems":[],"spentUsd":0}');
+  assert.equal(await readCheckpoint(keepIn), undefined, 'a damaged one counts as none');
+  const none = await go([{ reason: 'error', async act() {} }], { plan: AGREED, keepIn: join(await tempFolder(t), 'kept') });
+  assert.equal(none.report.saved, undefined);
+});
+
+test('an app that was saved as right gets only its widget made, after it is checked again', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept'), stop = new AbortController();
+  await go([{ act: good }, { async act() { stop.abort(); } }], { checker: chained().checker, widget: undefined, keepIn, signal: stop.signal });
+  const saved = (await readCheckpoint(keepIn))!;
+  assert.equal(saved.done, 'app');
+  const start = saved.files!, { seen, checker } = chained();
+  const widget = async (h: Hands) => {
+    await h.call('choose_world', { ideas: ['a jar', 'a kite', 'a drum'].map((world) => ({ world, shows: 'It fills up with every item.' })), best: 1 });
+    await h.write({ [WIDGET]: GOOD });
+  };
+  const { report, accepted, agent } = await go([{ act: widget }], { checker, widget: undefined, plan: AGREED, start, finished: 'app' });
+  assert.equal(report.outcome, 'ready');
+  assert.equal(agent.jobs.length, 1, 'the app was not made again');
+  assert.match(agent.jobs[0]!.request, /^Your folder holds a finished app\. A list\.[\s\S]*make its widget/);
+  assert.equal(seen.length, 2, 'the saved app was checked and not believed');
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), GOOD);
+
+  // What was saved doesn't pass any more.
+  const worse = await go([{ act: async (h) => { await h.write({ 'src/App.tsx': 'good again' }); } }, { act: widget }], { checker: chained().checker, widget: undefined, plan: AGREED, start: withFiles(start, { 'src/App.tsx': 'bad' }), finished: 'app' });
+  assert.equal(worse.report.outcome, 'ready');
+  assert.deepEqual(worse.agent.jobs.map(({ request }) => /finished app|The app is done/.test(request)), [false, true], 'first the app, then its widget');
+});
+
+test('an unfinished try that turns out to be whole is taken without another change', async () => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'good' });
+  assert.equal((await go([{ async act() {} }], { plan: AGREED, start, finished: 'part' })).report.outcome, 'ready');
+  assert.equal((await go([{ async act() {} }], { plan: AGREED, start })).report.outcome, 'checks-failed', 'control: an app that was not changed is no new app');
+});
+
+test('nothing is saved of an app that is turned away', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept');
+  const { report } = await go([{ async act(h) { await h.write({ 'src/App.tsx': 'half' }); await h.call('check_app'); await h.call('decline', { reason: 'No.' }); } }], { plan: AGREED, keepIn });
+  assert.equal(report.outcome, 'declined');
+  assert.equal(await readCheckpoint(keepIn), undefined);
+});
+
+test('a saved app is looked at by the safety check like any other', async () => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'good' }), stages: string[] = [];
+  const guard = { model: 'x', look: async (stage: string) => { stages.push(stage); return { verdict: stage === 'app' ? { harm: 'spying' as const } : {}, costUsd: 0 }; } };
+  const { report, accepted } = await go([{ async act() {} }], { checker: chained().checker, widget: undefined, plan: AGREED, start, finished: 'app', guard });
+  assert.deepEqual([report.outcome, accepted.length, stages], ['declined', 0, ['plan', 'app']]);
 });

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
+import { readCheckpoint, type Checkpoint } from '../checkpoint.ts';
 import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
@@ -51,6 +52,8 @@ const MAX_WAITING = 10;
 const MAX_PHOTOS = 4;
 const MAX_PROGRESS = 300;
 const LEAVE = 'Leave the app as it is';
+/** Offered when a build broke off and what it made is saved. */
+const GO_ON: Choice = { id: 'go-on', label: 'Go on' }, START_OVER: Choice = { id: 'start-over', label: 'Start over' };
 const HAS_VERSION = 'The version you have now still works.';
 /** The person's words and photos, as the designer keeps them. It stays in the project's private folder. */
 const CONVERSATION = 'conversation.json';
@@ -81,12 +84,22 @@ export class Studio {
     return this.options.designers ? 'design' : 'plan';
   }
 
-  /** After a restart: an approved app is still signed, and any other work that was cut off is reported. */
+  /** After a restart: an approved app is still signed, a build that was cut off can be gone on with, and any other work is reported. */
   async resume() {
     for (const { project, work } of this.store.all()) {
       if (!project.running) continue;
       if (work.next === 'sign') this.enqueue(project.id);
-      else await this.store.change(project.id, (entry) => stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.'));
+      else {
+        const { building } = work;
+        const saved = building && await readCheckpoint(this.home(project.id, building.run));
+        const before = !!building && !!await this.tried({ project, work });
+        await this.store.change(project.id, (entry) => {
+          if (saved && !building?.paid && saved.spentUsd > 0) spend(entry.work, saved.spentUsd);
+          if (building && saved?.files) keepTry(entry.work, building.run, saved);
+          if (building && (saved?.files || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
+          stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.');
+        });
+      }
     }
     // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
     const most = this.options.mostUsd;
@@ -271,6 +284,7 @@ export class Studio {
 
   /** Marks the project as running. The caller adds it to the queue once this is saved. */
   private begin(entry: Entry, next: Work['next']) {
+    delete entry.work.building;
     entry.work.next = next;
     entry.project.running = true;
     if ((this.current && this.current.id !== entry.project.id) || this.waiting.length) emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
@@ -335,6 +349,10 @@ export class Studio {
       work.uses = work.plan!.uses ?? {};
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
+    } else if (picked.id === GO_ON.id || picked.id === START_OVER.id) {
+      if (picked.id === START_OVER.id) for (const key of ['attempt', 'finished', 'fix'] as const) delete work[key];
+      work.spentUsd = 0;
+      go('building', 'build');
     } else {
       work.fix = { choice: picked.label, problems: work.fix?.problems ?? [], ...(work.fix?.asked ? { asked: work.fix.asked } : {}) };
       const part = picked.label === LEAVE_PART ? failedPart(work.fix.problems) : undefined;
@@ -421,7 +439,15 @@ export class Studio {
    * person stopped, or that a shutdown ended, was paid for like any other, and the limit of an app holds for those too.
    */
   private async paid(id: string, costUsd: number) {
-    if (costUsd > 0) await this.store.change(id, ({ work }) => spend(work, costUsd));
+    if (costUsd > 0 || this.store.get(id).work.building) await this.store.change(id, ({ work }) => {
+      spend(work, costUsd);
+      if (work.building) work.building.paid = true;
+    });
+  }
+
+  /** Where one build of a project keeps what it made. */
+  private home(id: string, run: number): string {
+    return join(this.store.home(id), 'runs', String(run));
   }
 
   /** What this project may still cost. */
@@ -617,12 +643,14 @@ export class Studio {
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
       work.runs++;
+      work.building = { run: work.runs };
       if (work.finished && work.drawn !== drawn) work.finished = 'more';
       work.appId ??= newAppId();
     });
     const { project, work } = started;
     const appId = work.appId!;
-    const run = join(this.store.home(id), 'runs', String(work.runs));
+    const run = this.home(id, work.runs);
+    const earlier = await this.tried(started);
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
@@ -637,7 +665,7 @@ export class Studio {
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       worlds: await versions.worlds(appId),
-      hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
+      hasEarlier: project.version !== null, ...(earlier ? { finished: work.finished ?? 'part' } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
@@ -647,6 +675,7 @@ export class Studio {
     });
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
+    const saved = report.saved && await readCheckpoint(run);
     if (report.outcome === 'declined' && this.flow === 'design') {
       const session = await this.session(id);
       session.leave();
@@ -665,8 +694,13 @@ export class Studio {
       }
       if (refused(entry, report.plan)) return;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
+      // A run that changed nothing leaves the try before it as the place to go on from.
+      if (report.outcome === 'agent-failed' && (saved || earlier)) {
+        if (saved) keepTry(next, next.runs, saved);
+        return askToGoOn(entry, report.message.replace(' Nothing was installed.', ''));
+      }
+      if (saved) next.attempt = next.runs;
       if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
-        next.attempt = next.runs;
         next.fix = { choice: '', problems: lastProblems(report) };
         delete next.finished;
         if (report.outcome === 'unchecked' && report.checks.at(-1)!.passed) next.finished = 'same';
@@ -677,7 +711,6 @@ export class Studio {
       const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
       const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
-      next.attempt = next.runs;
       delete next.finished;
       next.fix = { choice: '', problems: lastProblems(report), asked: problem };
       emit(entry, {
@@ -785,7 +818,10 @@ export class Studio {
   /** The files of an unfinished attempt, if they can still be read. */
   private async tried({ project, work }: Pick<Entry, 'project' | 'work'>): Promise<Source | undefined> {
     if (!work.attempt) return undefined;
-    const { source, problems } = await collect(join(this.store.home(project.id), 'runs', String(work.attempt), 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
+    const run = this.home(project.id, work.attempt), saved = await readCheckpoint(run);
+    if (saved?.files) return saved.files;
+    // From before builds were saved while they ran.
+    const { source, problems } = await collect(join(run, 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
     return problems.length ? undefined : source;
   }
 
@@ -885,6 +921,25 @@ function spend(work: Work, usd: number) {
 
 /** What the last whole check found. The next agent reads it. */
 const lastProblems = (report: Report) => report.checks.findLast((c) => !c.crashed)?.problems ?? [];
+
+/** The next build goes on from what this one saved. */
+function keepTry(work: Work, run: number, { done, problems }: Checkpoint) {
+  work.attempt = run;
+  work.fix = { choice: '', problems };
+  delete work.finished;
+  if (done) work.finished = done === 'whole' ? 'same' : 'app';
+}
+
+/** A build broke off, and there is a try to go on from. The person says so first, because going on costs money. */
+function askToGoOn(entry: Entry, why: string) {
+  const { project } = entry;
+  project.step = 'building';
+  project.running = false;
+  emit(entry, {
+    type: 'question', problem: `${why} What was made so far is kept.`.slice(0, 600), question: 'What should I do?', stillWorks: project.version ? HAS_VERSION : null,
+    choices: [GO_ON, START_OVER],
+  });
+}
 
 function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';

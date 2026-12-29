@@ -1344,3 +1344,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Keep the plan in the drawing and mend only the wrong setting: A smaller change, but every new drawing still waits for words nobody sees yet
 
 **Why:** The owner wants the design conversation to be about design only, and nothing whole to be written twice. Whatever was drawn is now kept before it is checked. After a mistake, a failure of the browser or the AI service, an answer that is cut off, or a restart, the designer goes on from what is kept and sends only what is wrong or missing. Only a cancel throws it away. Decided by the lead: a setting that means nothing is left out without asking the AI. The designer still knows what an app can't do, so it says so while designing. When the designer can't be reached at Finish, the person gets a short list made without it, which says that nothing from outside is included.
+
+## D-108: A build is saved at every check, and goes on from there after a failure or a crash
+
+**Status:** Proposed · **Date:** 2026-12-28
+
+**Context:** Work went on from unfinished files only after a limit or failed repairs. When the AI service failed or the computer stopped, the next build started again, although most of it was made and paid for. What a crashed build had cost was not counted either.
+
+- **Save the files, the stage, the problems and the cost at every check, and ask before going on** (recommended): At most the work since the last check is lost in a crash. The agent reads its files again, which costs a little
+- Also save the talk with the agent: Nothing is read again, but a talk that went wrong is kept too, and each service keeps its talk in another form
+- Go on without asking: One tap less, but it spends money while nobody is there
+
+**Why:** The code is what counts, and the checks can prove it again. One file for each build is replaced as a whole, so a crash never leaves half of one. A saved app is never believed: it passes every check and the safety check again. If the app was done and only its widget was missing, only the widget is made. A cancelled build and one that was turned away are not gone on with. A crash before the first check still loses what was written.
