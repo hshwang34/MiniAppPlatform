@@ -104,6 +104,8 @@ It changes nothing in the project. Everything is kept in `.evals/again/`. What p
 
 ### Break a build on purpose
 
+**Learning from builds.** `npm run lessons` reads the reports of all builds that were kept in `.evals`, or in the folders you name, and counts what our own checks refused, with the most common first. It uses no AI and costs nothing. The file it writes begins with a task for a reviewer who did not write the rules: a fresh agent or a person, who says for each problem whether the app, the instructions, the check or the message was at fault. Nothing is changed by itself. The file quotes apps and tests, so it stays on this computer.
+
 To see what a crash costs with real AI (at most about `--most` dollars), with one of our own briefs that a benchmark run has handed over:
 
 ```bash
@@ -112,7 +114,7 @@ npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/clau
 
 `--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
 
-`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added.
+`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
 
 ### Read what an agent did, step by step
 

@@ -354,6 +354,9 @@ export async function runSteps(options: RunOptions): Promise<Report> {
           const { result } = await check(at, 'proof', false, { fresh: true });
           const failing = new Set(result.problems.map(nameIn));
           const real = findings.filter((f) => failing.has(f.scenario)), not = findings.filter((f) => !failing.has(f.scenario));
+          // Then no test ran at all, so this says nothing about the findings.
+          const fixed = result.problems.find((p) => p.group !== 'scenario' && !ofTests(p));
+          if (!real.length && fixed) return { isError: true, text: `The fixed checks already refuse this app, so the tests did not run: ${fixed.message.slice(0, 300)} Don't look into it. Finish now. The builder is told, and you see the app again after that.` };
           const unnumbered = real.filter((f) => !f.statement && ofStatement(f.scenario));
           if (unnumbered.length) return { isError: true, text: `These are named after a statement of the agreed plan. Report them again with its number: ${unnumbered.map((f) => f.scenario).join('; ')}.` };
           for (const finding of real) found.set(finding.scenario, finding);

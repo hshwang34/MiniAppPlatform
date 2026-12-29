@@ -19,6 +19,7 @@
     "benchmark": "node node-version.mjs && node --env-file-if-exists=.env src/benchmark/run.ts",
     "again": "node node-version.mjs && node --env-file-if-exists=.env src/benchmark/again.ts",
     "crash": "node node-version.mjs && node --env-file-if-exists=.env src/benchmark/crash.ts",
+    "lessons": "node node-version.mjs && node src/benchmark/lessons.ts",
     "make": "node node-version.mjs && node --env-file-if-exists=.env src/make.ts",
     "safety": "node node-version.mjs && node --env-file-if-exists=.env src/safety/trial.ts",
     "safety:agents": "node node-version.mjs && node --env-file-if-exists=.env src/safety/agents.ts",

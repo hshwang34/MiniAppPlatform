@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,8 +7,8 @@ import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './
 import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector, type WidgetLook } from './browser/layout.ts';
-import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
-import type { Checked, Checker, Shot, Step as BuildStep, Tried } from './checks.ts';
+import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, tryProblems, type Replaced, type Scenario, type Step, type Try } from './browser/scenario.ts';
+import type { Checked, Checker, Shot, Step as BuildStep, Tried, Tryout } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
 import { CATALOG, isOutside } from './catalog.ts';
@@ -31,6 +32,10 @@ const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
 const OUTSIDE_MS = 360_000;
+/** For a few steps in an unfinished app. */
+const TRY_MS = 60_000;
+/** As much of a screen's words as one answer holds. */
+const MOST_WORDS = 1200;
 /** The first screens, and the widget in its three boxes. */
 const MAX_SHOTS = 7;
 /** The boxes a widget is drawn in on Home, in CSS pixels. */
@@ -68,6 +73,8 @@ export interface CheckerOptions {
   said?: string[];
   /** Tries nothing but the widget, and keeps every picture of it. For the examples in `worlds/`, never for a person's app. */
   only?: 'widget';
+  /** Tests only: opens the app for these groups alone, so that a test of one rule doesn't wait for all the others. Never says that an app passed. */
+  groups?: Problem['group'][];
 }
 
 /** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
@@ -122,6 +129,50 @@ export class AppChecker implements Checker {
 
   constructor(options: CheckerOptions) {
     this.options = options;
+  }
+
+  /** The last app that was built for a try. Another look at the same files needs no new build. */
+  private built: { files: string; web: Web } | undefined;
+
+  async tryOut(source: Source, asked: Try, signal: AbortSignal): Promise<Tryout> {
+    const wrong = (problems: string[]): Tryout => ({ wrong: true, text: problems.slice(0, 12).join('\n') });
+    const { app, manifest, problems } = describeApp(source.get('app.json')?.toString() ?? '', this.options.identity);
+    if (!app || !manifest) return wrong(problems);
+    const early = tryProblems(asked, manifest);
+    if (early.length) return wrong(early);
+
+    const hash = createHash('sha256');
+    for (const [path, bytes] of [...source].sort(([a], [b]) => (a < b ? -1 : 1))) if (path !== 'scenario.json' && path !== LISTING) hash.update(`${path}\0${bytes.length}\0`).update(bytes);
+    const files = hash.digest('hex');
+    if (this.built?.files !== files) {
+      const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-build-'));
+      try {
+        const { web, problems: broken } = await buildApp(source, manifest, folder, { signal });
+        if (!web) return wrong(broken.map((p) => p.message));
+        this.built = { files, web };
+      } finally {
+        await rm(folder, { recursive: true, force: true });
+      }
+    }
+    signal.throwIfAborted();
+
+    const browser = await AppBrowser.launch();
+    const stop = () => void browser.close();
+    const time = AbortSignal.timeout(TRY_MS), either = AbortSignal.any([signal, time]);
+    either.addEventListener('abort', stop, { once: true });
+    if (either.aborted) stop();
+    try {
+      const scenario: Scenario = { name: 'Your try', ...asked, steps: asked.steps };
+      const trial = new Trial(browser, this.built.web, manifest, app.examples, [scenario], []);
+      trial.copies = copiesIn(app);
+      return await trial.tryOut(scenario, !!asked.dark);
+    } catch (error) {
+      if (signal.aborted || !(time.aborted || error instanceof Stuck)) throw error;
+      return wrong(['The page stopped answering. It may be in an endless loop.']);
+    } finally {
+      either.removeEventListener('abort', stop);
+      await browser.close();
+    }
   }
 
   async check(source: Source, signal: AbortSignal = new AbortController().signal, step: BuildStep = 'all'): Promise<Checked> {
@@ -189,6 +240,7 @@ export class AppChecker implements Checker {
       ];
       for (const [group, work, applies] of groups) {
         if (this.options.only && group !== this.options.only) continue;
+        if (this.options.groups && !this.options.groups.includes(group)) continue;
         if (applies && !applies()) continue;
         if (step === 'app' && (group === 'scenario' || group === 'access')) continue;
         if (ran.at(-1) !== group) ran.push(group);
@@ -202,6 +254,7 @@ export class AppChecker implements Checker {
         if (time.aborted) return failed(as(group, ['The checks took too long and were stopped.']));
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
+      if (this.options.groups) return failed([]);
       if (step === 'all') ran.push('listing');
       const checked = { ran, shots: this.options.only ? shots : shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
@@ -821,6 +874,33 @@ class Trial {
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);
   }
 
+  /** Does the steps once, and stops at the first that can't be done. */
+  async tryOut(scenario: Scenario, dark: boolean): Promise<Tryout> {
+    const look = { ...PLACES[0]!, dark };
+    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
+    const gateway = this.gateway(saved, look, this.conditions(scenario));
+    const said: string[] = [];
+    let shows = '', failed = false;
+    const problems = await this.screen(gateway, look, async (page) => {
+      for (const [i, step] of scenario.steps.entries()) {
+        const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
+        said.push(`${i + 1}. ${showStep(step)}: ${wrong ?? 'done'}`);
+        if (wrong) failed = true;
+        if (wrong || page.problems.length) break;
+      }
+      const words = (await page.page.locator('body').innerText({ timeout: 3000 }).catch(() => '')).replace(/\s*\n\s*/g, '\n').trim();
+      shows = words ? `The screen now says:\n${words.length > MOST_WORDS ? `${words.slice(0, MOST_WORDS)}…` : words}` : 'The screen shows no text.';
+      await this.shoot(page, 'Your try').catch(() => {});
+      return [];
+    });
+    const png = this.shots.at(-1)?.png;
+    const left = scenario.steps.length - said.length;
+    return {
+      wrong: failed || problems.length > 0, ...(png ? { png } : {}),
+      text: [...said, ...(left ? [`${left} more ${left === 1 ? 'step was' : 'steps were'} not done.`] : []), ...problems.map((p) => `Problem: ${p}`), shows].filter(Boolean).join('\n'),
+    };
+  }
+
   private async toolStep(gateway: FakeGateway, page: AppPage, step: Extract<Step, { do: 'callTool' }>, look: Look): Promise<string | undefined> {
     const tool = this.manifest.tools.find((t) => t.name === step.tool);
     if (!tool) return `The tool ${step.tool} is gone.`;
@@ -863,7 +943,8 @@ class Trial {
   async access(): Promise<string[]> {
     const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
     return accessChecks({
-      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), savedWords: (scenario) => savedTexts(savedFor(scenario)),
+      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), 
+      savedWords: (scenario, own) => savedTexts(own ? Object.fromEntries(Object.entries(savedFor(scenario)).filter(([type]) => !this.copies.has(type))) : savedFor(scenario)),
       open: async (scenario, conditions, work) => {
         const done: Awaited<ReturnType<typeof work>>[] = [];
         const problems = await this.screen(this.gateway(savedFor(scenario), PLACES[0]!, conditions), PLACES[0]!, async (app) => {

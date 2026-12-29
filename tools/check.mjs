@@ -16,7 +16,7 @@ const voice = ['uv', 'run', '--locked', '--extra', 'typed'];
 // and those machines have four processors, so two run at a time there.
 // A file whose tests are all done ends there, also when the sandbox of Linux left a connection open.
 const builderTests = ['builder', ...process.env.PART
-  ? ['node', '--test', '--test-reporter=spec', '--test-concurrency=2', '--test-force-exit', `--test-shard=${process.env.PART}`, 'test/*.test.ts']
+  ? ['node', '--test', '--test-reporter=spec', '--test-concurrency=2', '--test-force-exit', ...partOf(process.env.PART)]
   : ['npm', 'test']];
 
 const parts = {
@@ -40,6 +40,28 @@ const parts = {
     ],
   },
 };
+
+/**
+ * The test files of one machine. Node's own --test-shard deals them out by name, and one machine then got most of the slow
+ * ones. The numbers are seconds of tests on GitHub in December 2026. They only spread the work: a file without one still runs.
+ */
+function partOf(part) {
+  const seconds = {
+    benchmark: 414, proof: 300, check: 270, access: 180, 'studio-build': 168, mockup: 158, service: 156, dialog: 110, agreed: 130, simulator: 110, versions: 108, runs: 101,
+    copies: 85, house: 78, 'listing-build': 75, conditions: 70, worlds: 58, steps: 56, pi: 54, safety: 52, back: 36, press: 26, playground: 26, build: 25,
+  };
+  const cost = (file) => seconds[file.replace('.test.ts', '')] ?? 5;
+  const [mine, all] = part.split('/').map(Number);
+  if (!(mine >= 1 && mine <= all)) throw new Error(`PART is like 2/4, not ${part}`);
+  const machines = Array.from({ length: all }, () => ({ files: [], cost: 0 }));
+  // The slowest first, each to the machine that has the least to do.
+  for (const file of fs.globSync('*.test.ts', { cwd: join(root, 'builder/test') }).sort((a, b) => cost(b) - cost(a) || a.localeCompare(b))) {
+    const next = machines.reduce((least, m) => (m.cost < least.cost ? m : least));
+    next.files.push(`test/${file}`);
+    next.cost += cost(file);
+  }
+  return machines[mine - 1].files;
+}
 
 /** Writes the decision log again in a temporary folder and compares it. */
 function decisions() {

@@ -46,6 +46,9 @@ const shape = z.strictObject({
   /** For a change to an app: scenarios of the version before that the change does away with, each with the reason. */
   replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(5).optional(),
 });
+/** A few steps in an app that isn't finished. Without steps, it is only opened. */
+export const tryShape = z.strictObject({ data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).max(15), dark: z.boolean().optional(), ...settings });
+export type Try = z.infer<typeof tryShape>;
 export type Replaced = NonNullable<z.infer<typeof shape>['replaced']>;
 export type Scenario = z.infer<typeof shape>['scenarios'][number];
 export type Step = z.infer<typeof step>;
@@ -84,6 +87,12 @@ export function readScenarios(source: string, manifest: Manifest, copies: Readon
   if (manifest.dataTypes.some((type) => !copies.has(type.name)) && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
   return { scenarios, replaced, problems };
 }
+
+/** What is wrong with a try before anything is opened. */
+export const tryProblems = (asked: Try, manifest: Manifest): string[] => [
+  ...asked.steps.flatMap((s) => (s.do === 'callTool' && !manifest.tools.some((t) => t.name === s.tool) ? [`${s.tool} is not in app.json.`] : [])),
+  ...settingProblems({ name: 'Your try', ...asked }, manifest).map((problem) => problem.replace('scenario.json, "Your try": ', '')),
+];
 
 const webAddresses = (manifest: Manifest) => manifest.access.flatMap((a) => (a.capability === 'web' ? a.addresses : []));
 const blockSetting = (scenario: Scenario, name: string) => (scenario as unknown as Record<string, string | undefined>)[name];

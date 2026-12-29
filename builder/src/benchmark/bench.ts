@@ -112,6 +112,7 @@ export interface MakeOptions {
   ownWidget?: boolean;
   /** The builder writes a technical plan before it writes an app. */
   plansFirst?: boolean;
+  tryOut?: boolean;
   /** The briefs as an earlier run handed them over, to change nothing but the builder. */
   handed?: (brief: Brief) => Promise<Handed>;
   /** The product's own, unless a test brings another. It is told what the Studio tells it. */
@@ -127,7 +128,7 @@ const HOPELESS = /out of credit|key was refused/;
  * Builds every app of the run that is not there yet, one after the other. The most an app can cost is set aside in the
  * run's own ledger before it starts, so the limit holds even if this is stopped in the middle and started again.
  */
-export async function makeApps({ folder, run, briefs, agent, instructions, template, ownWidget, plansFirst, handed = handOver, checker, signal, say = () => {} }: MakeOptions): Promise<void> {
+export async function makeApps({ folder, run, briefs, agent, instructions, template, ownWidget, plansFirst, tryOut, handed = handOver, checker, signal, say = () => {} }: MakeOptions): Promise<void> {
   const ledger = await Ledger.open(join(folder, 'spent.json'), run.limitUsd);
   for (let round = 1; round <= run.rounds; round++) {
     for (const id of run.briefs) {
@@ -153,7 +154,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       let purpose = 'first version';
       const report = await (run.builder === 'steps' ? runSteps : runBuilder)({
         request: given.request, plan: given.plan, agent: agent((call) => calls.push(call), (ai) => trace.watch(ai, () => purpose)), model: run.model, instructions,
-        start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before, ownWidget: !!ownWidget, plansFirst: !!plansFirst,
+        start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before, ownWidget: !!ownWidget, plansFirst: !!plansFirst, tryOut: !!tryOut,
         checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),
         onCheck: (check) => {
           trace.check(check);
