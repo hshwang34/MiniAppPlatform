@@ -1333,3 +1333,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - The profile with a dot for each day an app was made or changed: Alive before anyone else is there, but more on the page
 
 **Why:** The owner first chose the plain profile, and after seeing it built asked for the days front and center, the momentum below, reviews at the end, and made-up numbers for now. Decided by the lead: nobody can share an app yet, so the numbers, people and reviews are examples that only a test build shows. A build that people get shows the name, the face and the apps, and says that they are only on this phone. Real numbers need accounts and sharing, and a new decision about D-064. Your apps are those that don't come from the Playground. The name and the face are kept only on the phone. Sharing the page sends its words through Android's share sheet, never an example. The assistant, its access and the licenses moved to Settings.
+
+## D-107: The designer only draws, and the plan for the build is written at Finish
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** Every new drawing also carried the list of what the app does and which outside data it uses. In a weather app, one setting for the weather that doesn't exist made the service refuse the whole drawing, and the designer had to write it again while the owner waited.
+
+- **Drawings carry no plan and no data settings. The list is written and checked once, at Finish** (chosen): A setting can never stop a drawing. Finish takes a little longer, and some problems show up only there
+- Keep the plan in the drawing and mend only the wrong setting: A smaller change, but every new drawing still waits for words nobody sees yet
+
+**Why:** The owner wants the design conversation to be about design only, and nothing whole to be written twice. Whatever was drawn is now kept before it is checked. After a mistake, a failure of the browser or the AI service, an answer that is cut off, or a restart, the designer goes on from what is kept and sends only what is wrong or missing. Only a cancel throws it away. Decided by the lead: a setting that means nothing is left out without asking the AI. The designer still knows what an app can't do, so it says so while designing. When the designer can't be reached at Finish, the person gets a short list made without it, which says that nothing from outside is included.

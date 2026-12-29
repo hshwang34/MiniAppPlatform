@@ -22,9 +22,9 @@ const shown = (value: unknown): unknown => (typeof value === 'string' ? shownOnl
 /**
  * Reads an answer, and mends mistakes in its form that have only one sensible meaning: a list written as text, one field
  * too many, `null` for "nothing", a description that is too long. Asking the AI again would cost a whole new drawing.
- * Whatever could change what is drawn or agreed goes back to it.
+ * Whatever could change what is drawn or agreed goes back to it. `value` is then what was mended so far.
  */
-export function fit<S extends z.ZodObject>(shape: S, input: unknown): { data: z.infer<S> } | { problem: string } {
+export function fit<S extends z.ZodObject>(shape: S, input: unknown): { data: z.infer<S> } | { problem: string; value: unknown } {
   let value: unknown = shown(input);
   for (let round = 0; ; round++) {
     const read = shape.safeParse(value);
@@ -60,6 +60,6 @@ export function fit<S extends z.ZodObject>(shape: S, input: unknown): { data: z.
       if (issue.code === 'too_small' && Array.isArray(now) && !now.length && field === 'ideas') { delete holder[last]; return true; }
       return false;
     }).some(Boolean);
-    if (!mended) return { problem: z.prettifyError(read.error).slice(0, 2000) };
+    if (!mended) return { problem: z.prettifyError(read.error).slice(0, 2000), value };
   }
 }

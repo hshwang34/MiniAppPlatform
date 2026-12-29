@@ -15,10 +15,10 @@ const APP = { summary: 'Books.', statements: ['Books can be added.', 'Each shows
 const HOME = { id: 'home', title: 'Home', html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>' };
 const ADD = { id: 'add', title: 'Add', html: '<h1 id="title">Add a book</h1><button id="save" data-go="home">Save</button>' };
 const reply = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
-const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP });
+const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }] });
 const LEARNED = ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' }));
-const ready = (more: object = {}) => reply('propose_build', { say: 'Everything is clear.', learned: LEARNED, ...more });
-const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.', lines: [{ line: 's1', text: 'A book can be added.' }] });
+const ready = (more: object = {}) => reply('propose_build', { say: 'Everything is clear.', app: APP, learned: LEARNED, ...more });
+const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.' });
 
 async function start(t: { after: (done: () => Promise<void>) => void }, responses: FauxResponseStep[]) {
   const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });

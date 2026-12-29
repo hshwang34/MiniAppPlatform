@@ -1,6 +1,6 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
-import { usesLines, type Uses } from '../catalog.ts';
+import { CATALOG, type Uses } from '../catalog.ts';
 import { planShape, usesProblems, usesShape, type Plan } from '../plan.ts';
 import { fieldInside } from '../source.ts';
 import type { Part } from '../browser/pictures.ts';
@@ -29,7 +29,14 @@ const app = z.strictObject({
   statements: planShape.shape.statements.min(3).describe('3 to 8 things that will be true and can be checked by using the app. They become the lines s1, s2 and so on.'),
   assumptions: planShape.shape.assumptions.describe('They become the lines a1, a2 and so on.'),
   uses: usesShape.optional(),
-}).describe('What the whole app will do.');
+});
+/** The same as the AI writes it. One line that is too long must not send all of it back, so lengths are checked once it is kept. */
+const wholeApp = z.strictObject({
+  summary: z.string().min(1).describe('What the app is, in plain words for the person, in at most 600 characters.'),
+  statements: z.array(z.string().min(1)).describe('3 to 8 things that will be true and can be checked by using the app, each in at most 200 characters. They become the lines s1, s2 and so on.'),
+  assumptions: z.array(z.string().min(1)).describe('At most 8 guesses, each in at most 200 characters. They become the lines a1, a2 and so on.'),
+  uses: usesShape.optional(),
+}).describe('What the whole app will do. Send it when nothing is written down yet. After that, send only `lines` and `uses`.');
 
 /** What the designer must know before a build. The person sees this list fill up. */
 export const ABOUT = { for: 'What it\'s for', moment: 'When you use it', does: 'What you do in it', keeps: 'What it remembers', feel: 'How it feels' } as const;
@@ -63,7 +70,7 @@ export const directionsShape = z.strictObject({
     css: z.string().max(4000).describe('Only the rules for its own objects, whose class names begin with "x-". Often empty.'),
     html: z.string().min(1).max(4000).describe('The most telling part of its first screen, with their own words. Few elements, each one drawn well.'),
     theme, color,
-  })).min(2).max(4).describe('They work differently and look different. Three are usually right.'),
+  })).max(4).describe('They work differently and look different. Three are usually right, and two are the fewest. When some are kept already, only the others.'),
   learned: learned.optional(),
 });
 /** An idea for the app, small enough to choose from. Nothing in it can be tapped, and it is no draft yet. */
@@ -87,6 +94,7 @@ export const offerShape = z.strictObject({
 
 export const buildShape = z.strictObject({
   say: say.describe('One or two short sentences that sum up what they are about to get.'),
+  app: wholeApp.optional(),
   changes: z.array(z.string().min(1).max(200)).max(10).optional().describe('Only when the real app exists: everything that will be different in it, each in one short sentence.'),
   uses: usesShape.optional().describe('Only when what the app uses changes: all of it as it will be. An empty object when it uses nothing any more.'),
   lines: lines.optional().describe('What the list of the app still lacks, such as a guess about something that is open. Nothing that needs another drawing.'),
@@ -100,7 +108,6 @@ const ideas = z.array(z.string().trim().min(1).max(44)).min(1).max(3).optional()
 export const showShape = z.strictObject({
   say,
   mockups: z.array(z.strictObject({ name, description, design, css, screens: z.array(screen).min(1).max(5), theme, color })).min(1).max(3),
-  app,
   ideas,
   learned: learned.optional(),
 });
@@ -118,6 +125,7 @@ const drawing = {
   addScreens: z.array(screen).max(4).optional(),
   removeScreens: z.array(z.string()).max(4).optional(),
   css: css.optional().describe('Rules to add. They win over earlier ones, so never repeat what is there.'),
+  wholeCss: css.optional().describe('Only when you were told that the css itself is wrong: all of it, in place of the old css.'),
   theme: theme.describe('Only for a version that wears a ready-made theme.'),
   color: color.describe('Only for a version that wears a ready-made theme.'),
 };
@@ -128,8 +136,6 @@ export const changeShape = z.strictObject({
   ...drawing,
   name: name.optional().describe('Only when the old name no longer fits.'),
   description,
-  uses: usesShape.optional().describe('Only when what the app uses changes: all of it as it will be. An empty object when it uses nothing any more.'),
-  lines: lines.optional().describe('Only the lines about the app that are different now. Leave it out if what the app does stays the same.'),
   ideas,
   learned: learned.optional(),
 });
@@ -139,7 +145,11 @@ export const drawingShape = z.object(drawing);
 export type Screen = z.infer<typeof screen>;
 export interface Line { id: string; text: string }
 /** What the app will do. The person agrees to this together with how it looks. */
-export interface App { summary: string; statements: Line[]; assumptions: Line[]; uses?: Uses | undefined }
+export interface App {
+  summary: string; statements: Line[]; assumptions: Line[]; uses?: Uses | undefined;
+  /** Put together here, because the designer could not be asked. The designer writes it anew as soon as it can. */
+  makeshift?: true;
+}
 export interface Mockup {
   name: string;
   description: string;
@@ -158,7 +168,8 @@ export interface Version extends Mockup {
   from?: string;
   /** For a new drawing: the version that was in front of them when they asked for it. */
   after?: string;
-  app: App;
+  /** Written when the person is ready to build, and never while drawing. A change keeps what was written for the version before. */
+  app?: App;
   /** What the designer knew when it was the newest, so going back also goes back in that. */
   notes?: Brief;
   /** For each screen, the markup of what can be seen on it and nothing else. */
@@ -174,7 +185,7 @@ export interface Version extends Mockup {
 }
 
 /** Applies a change, or says what is wrong with it. Everything it doesn't name stays exactly as it was. */
-export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'uses' | 'ideas' | 'learned'>): Mockup | string[] {
+export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, wholeCss, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'ideas' | 'learned'>): Mockup | string[] {
   const screens = new Map(base.screens.map((s) => [s.id, s]));
   const problems: string[] = [];
   for (const [i, step] of parts.entries()) {
@@ -185,9 +196,11 @@ export function change(base: Mockup, { name = base.name, description, parts = []
   }
   for (const id of removeScreens) if (!screens.delete(id)) problems.push(`There is no screen "${id}" to remove.`);
   if (problems.length) return problems;
-  const now = [...screens.values(), ...addScreens], worn = wornIn(now);
+  // One that is there already was meant to take its place.
+  for (const s of addScreens) screens.set(s.id, s);
+  const now = [...screens.values()], worn = wornIn(now);
   // Rules only ever get added, so what nothing wears any more would fill the space for good.
-  const left = without(base.css ?? '', new Set([...wornIn(base.screens)].filter((c) => !worn.has(c))));
+  const left = wholeCss ?? without(base.css ?? '', new Set([...wornIn(base.screens)].filter((c) => !worn.has(c))));
   const all = [left, css].filter(Boolean).join('\n');
   const look = theme ? lookOf(theme, color) : { ...base.look, ...(color ? { color } : {}) };
   return { name, description, look, ...(base.design ? { design: base.design } : {}), screens: now, ...(all ? { css: all.length > LONG_CSS ? compact(all) : all } : {}) };
@@ -230,15 +243,24 @@ function place(html: string, { screen, part, do: how, html: text }: z.infer<type
   return { html: html.slice(0, start) + (how === 'remove' ? '' : how === 'replace' ? named(text!, part) : text!) + html.slice(end) };
 }
 
-const kept = (uses: Uses | undefined) => (usesLines(uses).length ? { uses } : {});
-export const numbered = ({ summary, statements, assumptions, uses }: z.infer<typeof app>): App => ({
-  ...kept(uses),
+/** Leaves out "days" where a block has no such thing. It changes nothing, so it is no reason to ask the AI again. */
+function meant(uses: Uses | undefined): Uses | undefined {
+  if (!uses?.blocks) return uses;
+  return { ...uses, blocks: uses.blocks.map((b) => {
+    const { days: _, ...rest } = b, known = CATALOG.find((c) => c.name === b.name);
+    return known && !known.maxDays ? rest : b;
+  }) };
+}
+const kept = (uses: Uses | undefined) => (uses?.blocks?.length || uses?.addresses?.length ? { uses } : {});
+export const numbered = ({ summary, statements, assumptions, uses }: z.infer<typeof wholeApp>): App => ({
+  ...kept(meant(uses)),
   summary, statements: statements.map((text, i) => ({ id: `s${i + 1}`, text })), assumptions: assumptions.map((text, i) => ({ id: `a${i + 1}`, text })),
 });
 export const plain = ({ summary, statements, assumptions, uses }: App) => ({ ...kept(uses), summary, statements: statements.map((l) => l.text), assumptions: assumptions.map((l) => l.text) });
 
 /** Changes single lines of what the app will do, or says what is wrong. */
-export function changeLines(old: App, lines: { line: string; text: string }[], uses: Uses | undefined = old.uses): App | string[] {
+export function changeLines(old: App, lines: { line: string; text: string }[], given: Uses | undefined = old.uses): App | string[] {
+  const uses = meant(given);
   const next: App = { ...kept(uses), summary: old.summary, statements: [...old.statements], assumptions: [...old.assumptions] };
   const problems = usesProblems(uses);
   for (const { line, text } of lines) {
@@ -246,7 +268,8 @@ export function changeLines(old: App, lines: { line: string; text: string }[], u
       next.summary = text;
     } else if (line === 'new-statement' || line === 'new-assumption') {
       const [list, letter] = line === 'new-statement' ? [next.statements, 's'] as const : [next.assumptions, 'a'] as const;
-      list.push({ id: `${letter}${Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1}`, text });
+      // Sent again together with something else that was wrong.
+      if (!list.some((l) => l.text === text)) list.push({ id: `${letter}${Math.max(0, ...list.map((l) => Number(l.id.slice(1)))) + 1}`, text });
     } else {
       const list = [next.statements, next.assumptions].find((l) => l.some(({ id }) => id === line));
       if (!list) problems.push(`There is no line "${line}".`);
@@ -258,6 +281,47 @@ export function changeLines(old: App, lines: { line: string; text: string }[], u
   const read = app.safeParse(plain(next));
   if (read.success) return next;
   return next.statements.length < 3 || next.statements.length > 8 ? ['There must be 3 to 8 statements.'] : [z.prettifyError(read.error)];
+}
+
+/** The list for a build when the designer can't be asked: only what the draft and the notes say for sure. */
+export function makeshift({ description, screens }: Mockup, brief: Brief): App {
+  const known = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
+  const statements = [
+    ...known.filter(([about, b]) => !b.guess && about !== 'feel').map(([about, b]) => `${ABOUT[about]}: ${b.text}`),
+    ...screens.map((s) => `It has the screen “${s.title}”, as it was drawn.`),
+    'It looks like the draft.', 'What you enter is still there after a restart.', 'You can change and remove what you enter.',
+  ].map((line) => shortened(line, 200)).slice(0, 8);
+  return { ...numbered({ summary: description, statements, assumptions: ['This list was made without the designer. The app gets nothing from outside, such as weather or your location. Press Finish again for the full list.'] }), makeshift: true };
+}
+
+const whole = z.looseObject({ id: z.string().min(1), html: z.string().min(1) });
+/** What can be kept of a drawing whose form is wrong, or that broke off. `cut` leaves out the last screen, which was still being written. */
+export function rescued(input: unknown, cut = false): Mockup | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const m = input as Record<string, unknown>, text = (field: string) => (typeof m[field] === 'string' && m[field].trim() ? m[field].trim() : undefined);
+  const list = Array.isArray(m.screens) ? (cut && Object.keys(m).at(-1) === 'screens' ? m.screens.slice(0, -1) : m.screens) : [];
+  const read = list.flatMap((s) => { const one = whole.safeParse(s); return one.success ? [one.data] : []; });
+  if (!read.length) return undefined;
+  const plainId = (id: string) => screen.shape.id.safeParse(id).success ? id : `s-${id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 31);
+  const html = (from: string) => from.replace(/(\bdata-go\s*=\s*)(["'])(.*?)\2/g, (_, start: string, quote: string, id: string) => start + quote + plainId(id) + quote);
+  const theme = z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]).safeParse(m.theme), color = z.enum(Object.keys(COLORS) as [ColorName, ...ColorName[]]).safeParse(m.color);
+  const idea = text('design');
+  return {
+    name: shortened(text('name') ?? 'Draft', 40), description: shortened(text('description') ?? idea ?? 'A draft.', 300), ...(idea ? { design: shortened(idea, 500) } : {}), ...(text('css') ? { css: text('css')! } : {}),
+    look: lookOf(theme.data, color.data), screens: read.map((s) => ({ id: plainId(s.id), title: shortened(typeof s.title === 'string' && s.title.trim() ? s.title.trim() : s.id, 40), html: html(s.html) })),
+  };
+}
+
+/** Gives a name that is taken a number, so nothing has to be written again for it. */
+export function apart<T>(list: T[], read: (item: T) => string, write: (item: T, name: string) => T, sign: string): T[] {
+  const taken = new Set<string>();
+  return list.map((item) => {
+    const name = read(item);
+    let now = name;
+    for (let n = 2; taken.has(now.toLowerCase()); n++) now = `${name.slice(0, 36)}${sign}${n}`;
+    taken.add(now.toLowerCase());
+    return now === name ? item : write(item, now);
+  });
 }
 
 /** Room for the rules of one more change. */
@@ -334,13 +398,16 @@ function offHouse(screens: { id: string; html: string }[], css: string, limits: 
   ];
 }
 
+/** What the app will do, line by line, as the AI reads it. */
+export const listing = (app: App): string => `The app:\n${[{ id: 'summary', text: app.summary }, ...app.statements, ...app.assumptions].map((l) => `${l.id}: ${l.text}`).join('\n')}\nuses: ${app.uses ? JSON.stringify(app.uses) : 'nothing'}`;
+
 /** Everything about one version, as the AI reads it. */
 export function copy({ id, name, description, look, design, screens, css, app }: Version): string {
   return [
     `${id}, "${name}": ${description}\n${look.theme === 'own' ? `The design: ${design ?? 'its own'}` : `Theme "${look.theme}", color "${look.color}".`}`,
     ...screens.map((s) => `Screen "${s.id}", titled "${s.title}":\n${s.html}`),
     ...(css ? [`css:\n${css}`] : []),
-    `The app:\n${[{ id: 'summary', text: app.summary }, ...app.statements, ...app.assumptions].map((l) => `${l.id}: ${l.text}`).join('\n')}\nuses: ${app.uses ? JSON.stringify(app.uses) : 'nothing'}`,
+    ...(app && !app.makeshift ? [listing(app)] : []),
   ].join('\n\n');
 }
 
@@ -374,10 +441,10 @@ export function guessed(app: App, brief: Brief): string[] {
 /** For a build. A version that was drawn in a conversation always has `seen`; one that is written by hand is only tidied. */
 export async function approved(version: Version, brief: Brief): Promise<Approved> {
   const html = version.screens.map((s, i) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${version.seen?.[i] ?? drawn(tidyHtml(s.html))}`).join('\n\n');
-  const app = plain(version.app);
+  const list = version.app ?? makeshift(version, brief), app = plain(list);
   const notes = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
   return {
-    plan: { decision: 'build', ...app, assumptions: guessed(version.app, brief) },
+    plan: { decision: 'build', ...app, assumptions: guessed(list, brief) },
     layout: {
       name: version.name, html, css: '',
       description: [

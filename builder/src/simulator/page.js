@@ -195,9 +195,10 @@ async function ready() {
 function readyCard({ version, changes }, open) {
   const v = state.versions.find((o) => o.id === version);
   const list = (title, lines) => (lines.length ? [h('h3', {}, title), h('ul', { class: 'does' }, ...lines.map((l) => h('li', {}, l)))] : []);
-  return h('div', { class: 'ready' }, h('h3', {}, `${v.id} ${v.name}`), h('div', { class: 'shots' }, ...v.screens.slice(0, 3).map((s) => small(s.title, `/draft/${v.id}?${Object.values(v.look).join('-')}#${encodeURIComponent(s.id)}`))), changes?.length ? '' : h('p', {}, v.app.summary),
-    ...(changes?.length ? list('What will be different', changes) : list('What it will do', v.app.statements.map((l) => l.text))),
-    ...list('My guesses, please check', [...v.app.assumptions.map((l) => l.text), ...state.brief.filter((b) => b.guess).map((b) => `${b.about}: ${b.text}`)]),
+  const app = v.app ?? { summary: '', statements: [], assumptions: [] };
+  return h('div', { class: 'ready' }, h('h3', {}, `${v.id} ${v.name}`), h('div', { class: 'shots' }, ...v.screens.slice(0, 3).map((s) => small(s.title, `/draft/${v.id}?${Object.values(v.look).join('-')}#${encodeURIComponent(s.id)}`))), changes?.length ? '' : h('p', {}, app.summary),
+    ...(changes?.length ? list('What will be different', changes) : list('What it will do', app.statements.map((l) => l.text))),
+    ...list('My guesses, please check', [...app.assumptions.map((l) => l.text), ...state.brief.filter((b) => b.guess).map((b) => `${b.about}: ${b.text}`)]),
     open ? h('div', { class: 'also' },
       h('button', { class: 'main', onclick: () => build(version) }, state.built.length ? 'Change the app' : 'Build it'),
       h('button', { onclick: () => { openDraft(version); $('message').focus(); } }, 'Not yet')) : '',
@@ -314,8 +315,8 @@ function renderSide() {
   // While the next draft is being written, this keeps what is agreed so far.
   const now = view?.kind === 'draft' ? state.versions.find((v) => v.id === view.id) ?? state.versions.find((v) => v.id === state.current) : undefined;
   const before = now?.from ? state.versions.find((v) => v.id === now.from) : undefined;
-  const known = new Set(before ? [...before.app.statements, ...before.app.assumptions].map((l) => l.text) : []);
-  const lines = (list) => h('ul', { class: 'does' }, ...list.map((l) => h('li', { class: before && !known.has(l.text) ? 'new' : '' }, before && !known.has(l.text) ? `New: ${l.text}` : l.text)));
+  const known = new Set(before?.app ? [...before.app.statements, ...before.app.assumptions].map((l) => l.text) : []);
+  const lines = (list) => h('ul', { class: 'does' }, ...list.map((l) => h('li', { class: before?.app && !known.has(l.text) ? 'new' : '' }, before?.app && !known.has(l.text) ? `New: ${l.text}` : l.text)));
   const pick = (kind, id, name, small) => h('li', {}, h('button', { 'data-key': `${kind} ${id}`, 'aria-pressed': String(same(view, { kind, id })), onclick: () => open({ kind, id }) }, name, small ? h('small', {}, small) : ''));
   const brief = h('ul', { class: 'brief' }, ...state.brief.map((b) => h('li', { class: b.text ? '' : 'open' }, h('b', {}, b.about), h('span', {}, b.text ? `${b.text}${b.guess ? ' (a guess)' : ''}` : 'Still open'))));
   const dress = (look) => post('/look', { at: now.id, ...now.look, ...look });
@@ -327,7 +328,7 @@ function renderSide() {
       h('div', { class: 'looks' }, ...state.themes.map((t) => h('button', { title: t.feels, 'data-key': `theme ${t.id}`, 'aria-pressed': String(now.look.theme === t.id), disabled: !!state.drawing, onclick: () => dress({ theme: t.id, color: t.color }) }, t.name))),
       h('div', { class: 'colors' }, ...state.colors.map((c) => h('button', { 'aria-label': c, title: c, 'data-color': c, 'data-key': `color ${c}`, 'aria-pressed': String(now.look.color === c), disabled: !!state.drawing, onclick: () => dress({ color: c }) })))) : '',
     state.versions.length ? h('section', {}, h('h3', {}, 'Drafts'), h('ul', { class: 'versions' }, ...state.versions.toReversed().map((v) => pick('draft', v.id, `${v.id} ${v.name}`, v.from ? `From ${v.from}` : '')))) : '',
-    now ? h('section', {}, h('h3', {}, 'What it will do'), h('p', { class: 'side-note' }, now.app.summary), lines(now.app.statements), now.app.assumptions.length ? h('h3', {}, 'Guesses') : '', now.app.assumptions.length ? lines(now.app.assumptions) : '') : '',
+    now?.app ? h('section', {}, h('h3', {}, 'What it will do'), h('p', { class: 'side-note' }, now.app.summary), lines(now.app.statements), now.app.assumptions.length ? h('h3', {}, 'Guesses') : '', now.app.assumptions.length ? lines(now.app.assumptions) : '') : '',
     now ? h('details', { open: wasOpen }, h('summary', { 'data-key': 'brief' }, 'What I know about you and this app'), brief) : '',
     now ? h('section', { class: 'go' }, h('button', { class: 'main', 'data-key': 'ready', disabled: !!state.building || !!state.drawing, onclick: ready }, state.building ? 'Building' : 'Ready to build'), h('button', { class: 'talk-on', 'data-key': 'talk on', onclick: () => { tab('chat'); $('message').focus(); } }, 'Change something')) : '',
   );
