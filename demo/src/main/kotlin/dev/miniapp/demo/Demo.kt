@@ -266,12 +266,6 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         else -> marks[id].orEmpty().let { open -> if (open.isEmpty()) "All done" else designOf(id)!!.glyph.let { if (it == Glyph.MOON) "Clear tonight" else "${open.size} ${it.left}" } }
     }
 
-    /** What needs the person now, from the two apps that come first. */
-    fun lead(): String {
-        val open = home.tiles.orEmpty().filter { it.status != TileStatus.DRAFT }.mapNotNull { tile -> marks[tile.id]?.size?.takeIf { it > 0 }?.let { designOf(tile.id)?.glyph?.waiting(it) } }
-        return if (open.isEmpty()) "All done for now" else open.take(2).joinToString(", and ") + "."
-    }
-
     private fun update(id: String, change: (HomeTile) -> HomeTile) {
         home = home.copy(tiles = home.tiles.orEmpty().map { if (it.id == id) change(it) else it })
     }

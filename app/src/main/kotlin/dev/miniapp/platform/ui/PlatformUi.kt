@@ -82,6 +82,7 @@ import dev.miniapp.screens.LicensesScreen
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
+import dev.miniapp.screens.SETTINGS
 import dev.miniapp.screens.barHeight
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
@@ -97,17 +98,20 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlaygroundRoute
 @Serializable data class TryRoute(val packageId: String)
 @Serializable data object YouRoute
+@Serializable data object SettingsRoute
+@Serializable data class MomentumRoute(val appId: String)
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
 @Serializable data object LicensesRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
-/** What the online part may ask for: one of the platform's main places. */
+/** What the online part may ask for: one of the platform's main places, or Settings. */
 internal fun routeOf(place: String?): Any? = when (place) {
     Place.HOME.name -> LibraryRoute
     Place.DISCOVER.name -> PlaygroundRoute
     Place.YOU.name -> YouRoute
+    SETTINGS -> SettingsRoute
     else -> null
 }
 
@@ -185,6 +189,11 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         context.openStudio(change = AppToChange(appId, name))
         opening = true
     }
+    fun goOn(draft: String) {
+        if (opening) return
+        context.openStudio(goOn = draft)
+        opening = true
+    }
     if (opening) {
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
             val wasFirst = navigation.isInFirstLaunch()
@@ -200,6 +209,8 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             opening = false
         }
     }
+    /** A panel is up on You. The bar lies over every screen, so it makes room. */
+    var covered by remember { mutableStateOf(false) }
     fun go(place: Place) {
         when (place) {
             Place.MAKE -> make(null)
@@ -225,7 +236,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                         if (it.id == direct) Asked(shown) { direct = null }
                         Coming(Place.HOME) { coming = it }
                         LibraryScreen(
-                            navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) }, ::change,
+                            navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) }, ::change, ::goOn,
                             // No tile grows into a screen that a request opens.
                             tileMotion = { if (still || direct != null && navigation.currentBackStackEntry?.id == direct) Modifier else shared.appBounds(it, visible) },
                         )
@@ -239,7 +250,15 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     composable<YouRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
                         Coming(Place.YOU) { coming = it }
-                        YouPlace(navigation, add)
+                        YouPlace(navigation, onMake = { make(null) }, onPanel = { covered = it })
+                    }
+                    composable<MomentumRoute> { entry ->
+                        val you = remember(entry) { navigation.getBackStackEntry<YouRoute>() }
+                        MomentumPlace(entry.toRoute<MomentumRoute>().appId, navigation, hiltViewModel(you))
+                    }
+                    composable<SettingsRoute> {
+                        if (it.id == direct) Asked(shown) { direct = null }
+                        SettingsPlace(navigation, add)
                     }
                     composable<CommandRoute> { CommandScreen(navigation) }
                     composable<ActivityRoute> {
@@ -296,7 +315,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         }
         val here = navigation.currentBackStackEntryAsState().value?.destination
         val place = when {
-            here == null || arranging -> null
+            here == null || arranging || covered -> null
             here.hasRoute<LibraryRoute>() -> Place.HOME
             here.hasRoute<PlaygroundRoute>() -> Place.DISCOVER
             here.hasRoute<YouRoute>() -> Place.YOU

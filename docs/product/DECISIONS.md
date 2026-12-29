@@ -1283,3 +1283,53 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** That widgets get buttons is the owner's decision. How they work was decided by the lead. A button is part of the picture, and the platform puts an invisible Android button exactly over it. Only a tap by the person starts a press. It reaches only its own app's saved data, and no block, address or notification. Everything it changes counts at once or not at all, runs at most once and is never repeated by itself. It is kept in Activity as the person's change, with Undo. The build presses every button and refuses one that is smaller than 48 by 48, saves nothing, fails, or changes nothing that can be seen. In the emulator, presses were counted right on Home and on the phone's home screen, also with MiniApps closed, and undo reached the widget. It has not run on a phone, and no screen reader was used.
 
 **Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Android: App widgets](https://developer.android.com/develop/ui/views/appwidgets/overview)
+
+## D-103: An open app has the whole screen, without a bar of the platform
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** A bar with Back, the app's name and its access stood above every open app. Apps have a title of their own, and a Back button on inner screens, so both were there twice.
+
+- **No bar: Android's Back leaves, and holding the tile on Home leads to access** (chosen): The app looks whole, up to the clock. Nothing on an app's first screen shows the way out
+- A small line at the top that opens a menu: Everything one tap away, but easy to miss and one more thing on every app
+- Only the two buttons, on the app's own color: The smallest change, but it takes the same space and inner screens still show two Back buttons
+
+**Why:** Chosen by the owner from three pictures. Back also presses an app's own Back button if the app told the phone of no inner screen, as apps from before 2026-12-24 do, and still always leaves after eight presses.
+
+## D-104: On the Board a tile is only its picture, with the words below
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** Each tile was a card with the widget, the name and a line inside, and a sentence counted everything that was saved. The owner asked why that count matters, and chose the Board drawing with its widgets.
+
+- **The widget fills the tile, and the name and one line stand below on the background** (chosen): The apps are what you see. The line says what the widget shows, such as Today is empty
+- A card around the widget, the name and a count: Already built, but the card and the numbers take attention from the apps
+
+**Why:** The owner chose this look from the drawing. The rest was decided while building it: the title is Your apps, with search beside Activity. One tile in the draft frame shows the newest app that was begun and never installed, and goes on with it in Studio. An app that was built but not installed is not shown, so a removed app never comes back as a draft. This settles what D-037 left open.
+
+## D-105: Playground uses the grid of Home, and the bar is one block
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** The owner liked the simple look of the Board and asked for it on Playground and You, with a bottom bar and a plus that match.
+
+- **Playground on the same grid as Home, with search behind a magnifier. The three places and the plus in one block with small corners** (chosen): Home and Playground read as one. The box to describe an app is one tap further away, which changes D-038
+- Playground with the box always on top and one large picture first: Describing an app stays in view, but fewer apps are on the first screen
+- Playground as a wall of three columns, names only: Shows the most apps, but not what each is for
+- A bar with three bare icons and a Make button: The lightest, but the places lose their names
+- A bar with a wide Make an app button and the places as words below: Closest to the Board drawing, but the tallest
+
+**Why:** The owner chose both from drawings. Ideas stand on the same grid as the apps, as blue drawings. What You shows is still open.
+
+## D-106: You is a maker's profile with their days, momentum and reviews
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** You showed a count of changes and a long list of what the assistant may do. The owner wanted a page for people who make apps, like a GitHub profile with stars, downloads and followers.
+
+- **All three together: the profile, the days under the numbers, then the apps, the momentum and the reviews** (chosen): Social and alive, but a long page. Tapping an app shows how that app does
+- A profile: the name, the numbers and then your apps on the grid of Home: The cleanest, and closest to Home. Nothing shows what changed since yesterday
+- One large number with its last two weeks, then who starred, remixed or followed: A reason to come back every day, but flat until people use the apps
+- The profile with a dot for each day an app was made or changed: Alive before anyone else is there, but more on the page
+
+**Why:** The owner first chose the plain profile, and after seeing it built asked for the days front and center, the momentum below, reviews at the end, and made-up numbers for now. Decided by the lead: nobody can share an app yet, so the numbers, people and reviews are examples that only a test build shows. A build that people get shows the name, the face and the apps, and says that they are only on this phone. Real numbers need accounts and sharing, and a new decision about D-064. Your apps are those that don't come from the Playground. The name and the face are kept only on the phone. Sharing the page sends its words through Android's share sheet, never an example. The assistant, its access and the licenses moved to Settings.

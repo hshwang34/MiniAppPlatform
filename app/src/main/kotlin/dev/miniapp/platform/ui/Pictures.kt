@@ -34,13 +34,17 @@ internal sealed interface Shown {
 /** The pictures that come with the Playground's apps. */
 @Singleton
 class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
-    private val known = LruCache<Pair<String, Boolean>, ImageBitmap>(24)
+    private val known = LruCache<Triple<String, Boolean, Boolean>, ImageBitmap>(24)
 
-    /** One that is already read, so that a card doesn't start empty when it comes back. */
-    internal fun now(packageId: String, dark: Boolean): ImageBitmap? = known[packageId to dark]
+    /**
+     * One that is already read, so that a card doesn't start empty when it comes back.
+     *
+     * @param cover true for a card, which shows the app's widget if there is a picture of it.
+     */
+    internal fun now(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? = known[Triple(packageId, dark, cover)]
 
-    internal suspend fun read(packageId: String, dark: Boolean): ImageBitmap? = now(packageId, dark)
-        ?: decode { readyApps.find(packageId)?.picture(dark) }?.also { known.put(packageId to dark, it) }
+    internal suspend fun read(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? = now(packageId, dark, cover)
+        ?: decode { readyApps.find(packageId)?.run { if (cover) cover(dark) else picture(dark) } }?.also { known.put(Triple(packageId, dark, cover), it) }
 }
 
 /**
@@ -128,7 +132,7 @@ internal fun shownPicture(vararg key: Any?, now: (dark: Boolean) -> ImageBitmap?
 /**
  * An idea's drawing, or the picture of an app that is ready. Without a picture, the sentence takes its place.
  *
- * @param named for places that don't say the app's name below.
+ * @param named for places that don't say the app's name below. They show its first screen, and the others its widget.
  */
 @Composable
 internal fun PlaygroundArt(id: String, name: String, words: String?, named: Boolean, pictures: GalleryPictures) {
@@ -136,7 +140,7 @@ internal fun PlaygroundArt(id: String, name: String, words: String?, named: Bool
     if (idea != null) return DesignArt(idea.design)
     // A search puts other apps into the same places, and none may show the picture of the one before.
     key(id) {
-        val shown by shownPicture(now = { pictures.now(id, it) }) { pictures.read(id, it) }
+        val shown by shownPicture(now = { pictures.now(id, it, cover = !named) }) { pictures.read(id, it, cover = !named) }
         when (val now = shown) {
             is Shown.Bitmap -> AppPicture(now.image)
             Shown.None -> Cover(name, words, named)

@@ -53,6 +53,7 @@ import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.data.LastScreens
+import dev.miniapp.platform.install.DraftOnHome
 import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.HomeActions
 import dev.miniapp.screens.HomeScreen
@@ -102,7 +103,10 @@ class LibraryViewModel @Inject constructor(
     internal val faces: TileFaces,
     private val widgets: WidgetPictures,
     private val painter: WidgetPainter,
+    draftOnHome: DraftOnHome,
 ) : PlatformViewModel() {
+    /** The app that is still being made in Studio. */
+    val draft = draftOnHome.app
     /** Changes with every new picture. */
     val pictures = screens.version
     /** Changes with everything that could make a picture old, also when the number of saved items stays the same. */
@@ -294,6 +298,8 @@ fun LibraryScreen(
     onLookAround: () -> Unit,
     /** Opens the chat an app was made in. Arranging ends first, so Home is as it was on the way back. */
     onChange: (appId: String, name: String) -> Unit,
+    /** Goes on with the app that is still being made. */
+    onGoOn: (key: String) -> Unit,
     model: LibraryViewModel = hiltViewModel(),
     removal: RemoveViewModel = hiltViewModel(),
     /** Lets a tile grow into its app. */
@@ -305,6 +311,7 @@ fun LibraryScreen(
     val problem = notDone ?: notRemoved
     val changesOff by model.changesOff.collectAsStateWithLifecycle()
     val steps by model.steps.collectAsStateWithLifecycle()
+    val draft by model.draft.collectAsStateWithLifecycle()
     val added by add.added.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askForNotices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -320,6 +327,7 @@ fun LibraryScreen(
     val inWords = remember { mutableStateMapOf<String, Boolean>() }
     val unknown by add.new.collectAsStateWithLifecycle()
     val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
+    val more by add.more.collectAsStateWithLifecycle()
     // How large each tile's picture is on this screen, and whether the tile is told that it is wide.
     val areas = remember { mutableStateMapOf<String, Pair<Boolean, IntSize>>() }
     val day = today()
@@ -345,11 +353,10 @@ fun LibraryScreen(
             tiles = board?.map {
                 val widget = model.widgetFaces[it.app.appId]
                 HomeTile(
-                    it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE,
+                    // What the app says about itself now is worth more than how much is saved in it.
+                    it.app.appId, it.app.name, widget?.label?.trim()?.ifEmpty { null } ?: saved(it.savedItems), wide = it.size == TileSize.WIDE,
                     status = widget?.status ?: TileStatus.READY,
                     lineAbove = widget == null && inWords[it.app.appId] == true,
-                    says = widget?.label,
-                    whole = widget != null,
                     buttons = widget?.buttons.orEmpty().map { b -> TileButton(b.name, b.label, b.left, b.top, b.width, b.height, b.round) },
                     pressed = model.pressed[it.app.appId],
                 )
@@ -358,7 +365,7 @@ fun LibraryScreen(
             selected = selected,
             canUndoStep = steps.isNotEmpty(),
             show = new,
-            lead = board?.let(::lead).orEmpty(),
+            draft = draft?.let { HomeTile(it.key, it.name, "Pick up where you left off", status = TileStatus.DRAFT) },
             moved = moved.takeIf { !arranging },
             told = listOf(problem, changesOff.size).takeIf { problem != null || changesOff.isNotEmpty() },
         ),
@@ -377,6 +384,7 @@ fun LibraryScreen(
             done = { moved = null; onArranging(false) },
             remove = { removal.ask(it) },
             press = model::press,
+            goOn = onGoOn,
             change = { id ->
                 apps.orEmpty().find { it.app.appId == id }?.let { onArranging(false); onChange(id, visibleText(it.app.name)) }
             },
@@ -384,7 +392,7 @@ fun LibraryScreen(
         top = {
             // Part of the board, so it is there when the person comes back and never rises over the way home.
             NewAppCard(
-                unknown.takeIf { !arranging }?.let { visibleText(it.name) },
+                unknown.takeIf { !arranging }?.let { visibleText(it.name) + if (more > 0) " and $more more" else "" },
                 updated = unknown?.appId in turnedOff,
                 // It stays until access is given there, or until it is closed.
                 onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
@@ -441,7 +449,7 @@ private const val SETTLED_MILLIS = 150L
 
 /** The local day, which changes at midnight and is read again whenever the screen comes back. */
 @Composable
-private fun today(): String {
+internal fun today(): String {
     var day by remember { mutableStateOf(LocalDate.now().toString()) }
     LifecycleResumeEffect(Unit) {
         day = LocalDate.now().toString()
@@ -515,7 +523,7 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWo
 /**
  * Without this, nobody would know that the assistant can use the app, and that it may not yet.
  *
- * @param name null when there is no new app to tell about.
+ * @param name of the app, and how many more there are. Null when there is no new app to tell about.
  * @param updated true for an app that is not new: an update turned the access off that the assistant had.
  */
 @Composable
@@ -557,23 +565,10 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
 internal fun lastChange(app: InstalledApp, history: List<ReceiptSummary>): Long =
     (history.flatMap { listOfNotNull(it.savedAt, it.undoneAt) } + app.installedAt).max()
 
-private fun saved(items: Int) = when (items) {
+internal fun saved(items: Int) = when (items) {
     0 -> "Nothing saved yet"
     1 -> "1 saved item"
     else -> "$items saved items"
-}
-
-/** Only what is counted here. What the items mean is known to the apps alone. */
-internal fun lead(board: List<BoardApp>): String {
-    val items = board.sumOf { it.savedItems }
-    val using = board.count { it.savedItems > 0 }
-    return when {
-        // One tile says it all, and so does every tile with nothing saved.
-        board.size < 2 || items == 0 -> ""
-        items == 1 -> "*1 saved item* in one app"
-        using == 1 -> "*$items saved items* in one app"
-        else -> "*$items saved items* in $using apps"
-    }
 }
 
 /** One message for all apps. It says what the person agrees to now, because that is not what they agreed to before. */

@@ -63,12 +63,13 @@ class DemoTest {
         rule.runOnIdle { assertEquals(Screen.Home, demo.screen) }
     }
 
-    @Test fun theHomepageSaysWhatNeedsThePersonNow() {
-        rule.onNodeWithText("2\u00A0pets are hungry, and 2\u00A0glasses are left to drink.").assertExists()
+    @Test fun aTileSaysWhatIsLeftToDo() {
+        waitFor("2 hungry"); waitFor("2 to drink")
         rule.runOnUiThread { demo.mark("pets", 1) }
-        waitFor("1\u00A0pet is hungry, and 2\u00A0glasses are left to drink.")
-        rule.runOnUiThread { demo.mark("pets", 2); demo.mark("water", 1); demo.mark("water", 2) }
-        waitFor("All done for now")
+        waitFor("1 hungry")
+        rule.runOnUiThread { demo.mark("pets", 2) }
+        waitFor("All done")
+        rule.onNodeWithText("2 to drink").assertExists()
     }
 
     @Test fun aSearchWithNoResultOffersToMakeItOrAskForIt() {

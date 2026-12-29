@@ -12,7 +12,7 @@ The owner wants people to change the Board by pressing a tile. Each app's place 
 
 While arranging, a tap never opens an app, and the access buttons are hidden. Double-press is not used: with it, every single tap would have to wait to see whether a second one follows.
 
-An "Arrange" button next to Activity starts the same thing, because a long press can't be seen. It appears once there are two apps.
+Holding a button of a widget does the same, and does not press the button. There was an "Arrange" button next to Activity until 2026-12-28. It was removed to keep Home quiet, because holding a tile already does this.
 
 ## Without dragging
 - **TalkBack and Switch Access:** each tile has the actions Move earlier, Move later, Make wide and Make small, without entering arranging. After each one, the new place is spoken: "Sound Diary, 2 of 5, small".

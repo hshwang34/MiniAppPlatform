@@ -76,9 +76,10 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         intent.getStringExtra(EXTRA_WORDS)?.let(studio::suggest)
     }
 
-    /** An app on Home that the person wants to change. Its chat opens, and nothing is typed or sent for them. */
+    /** A draft on Home that the person goes on with, or an app there that they want to change. Its chat opens, and nothing is typed or sent for them. */
     private fun change(intent: Intent): Boolean {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        intent.getStringExtra(EXTRA_GO_ON)?.let { studio.goOn(it); return true }
         val id = intent.getStringExtra(EXTRA_CHANGE) ?: return false
         studio.change(id, intent.getStringExtra(EXTRA_CHANGE_NAME).orEmpty())
         return true
@@ -111,6 +112,7 @@ class StudioActivity : ComponentActivity(), StudioScreen {
     private companion object {
         const val EXTRA_WORDS = "words"
         const val EXTRA_CHANGE = "change"
+        const val EXTRA_GO_ON = "goOn"
         const val EXTRA_CHANGE_NAME = "changeName"
         const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
         const val EXTRA_PLACE = "place"

@@ -234,7 +234,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
     )
     when (screen) {
         Screen.Home -> HomeScreen(
-            demo.home.copy(lead = demo.lead()),
+            demo.home,
             HomeActions(
                 open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) }, make = { demo.make() },
                 discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) }, arrange = demo::arrange, select = demo::select,
@@ -292,7 +292,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
         ) { Widget(demo, screen.app, wide = true) }
         is Screen.Open -> Box(grow(screen.app)) {
             Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-                AppScreen(demo.nameOf(screen.app), demo::back, { demo.go(Screen.Access(screen.app)) }) { SampleApp(demo, screen.app) }
+                AppScreen(demo.nameOf(screen.app)) { SampleApp(demo, screen.app) }
             }
         }
         Screen.You -> YouScreen(

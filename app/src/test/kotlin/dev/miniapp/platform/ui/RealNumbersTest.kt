@@ -1,18 +1,17 @@
 package dev.miniapp.platform.ui
 
 import dev.miniapp.core.Actor
-import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.BoardApp
-import dev.miniapp.core.ChangeKind
-import dev.miniapp.core.ChangeLabel
-import dev.miniapp.core.Gateway
+import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.TileSize
-import dev.miniapp.screens.weekByWhom
-import dev.miniapp.screens.weekInWords
-import java.time.LocalDate
-import java.time.ZoneId
+import dev.miniapp.screens.MadeHere
+import dev.miniapp.screens.Person
+import dev.miniapp.screens.ProfileState
+import dev.miniapp.screens.SETTINGS
+import dev.miniapp.screens.followedInWords
+import dev.miniapp.screens.madeInWords
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -21,55 +20,40 @@ import org.junit.Test
 
 /** What Home and You say comes only from what is saved. */
 class RealNumbersTest {
-    private val zone = ZoneId.of("Europe/Berlin")
-    private val today = LocalDate.of(2026, 12, 23)
-
-    private fun saved(day: LocalDate, by: Actor = Actor.TOUCH, changes: Int = 1, undone: Boolean = false) = ReceiptSummary(
-        "c", "a", "App", by, null, List(changes) { ChangeLabel(ChangeKind.CREATE, "Entry") },
-        day.atTime(0, 5).atZone(zone).toInstant().toEpochMilli(), if (undone) 1 else null,
-    )
-
+    /** A profile never claims an app from the Playground, and never counts anyone but the person. */
     @Test
-    fun aWeekCountsWhatWasSavedAndNotUndone() {
-        val history = listOf(
-            saved(today), saved(today, changes = 2), saved(today, undone = true), saved(today.minusDays(6)), saved(today.minusDays(7)),
-            saved(today.minusDays(1), Actor.ASSISTANT),
-        )
-        assertEquals(Week(byYou = 4, byAssistant = 1, orMore = false), week(history, today, zone))
-        assertEquals(Week(0, 0, false), week(emptyList(), today, zone))
-        assertEquals(Week(0, 0, false), week(listOf(saved(today.minusDays(9))), today, zone))
+    fun yourAppsAreTheOnesYouMade() {
+        fun app(id: String) = BoardApp(InstalledApp(id, "test.$id", id, "1", 1, "r", "s", "{}", installedAt = 1), TileSize.WIDE, savedItems = 0)
+        val board = listOf(app("mine"), app("ready"), app("remix"))
+        assertEquals(listOf("mine", "remix"), board.madeHere(setOf("test.ready", "test.other")).map { it.app.appId })
+        assertEquals("No apps made yet", madeInWords(0))
+        assertEquals("1 app, only on this phone", madeInWords(1))
+        assertEquals("3 apps, only on this phone", madeInWords(3))
     }
 
     @Test
-    fun aFullHistorySaysThatItMayMissSome() {
-        assertTrue(week(List(Gateway.MAX_HISTORY) { saved(today) }, today, zone).orMore)
-        assertFalse("its oldest change is from before this week", week(List(Gateway.MAX_HISTORY) { saved(today.minusDays(it.toLong())) }, today, zone).orMore)
+    fun theExamplesAddUpAndAreNeverShared() {
+        val none = ProfileState("Robin", emptyList())
+        assertEquals("nothing to star without an app", none, none.withExamples())
+        val own = ProfileState("Robin", listOf(MadeHere("a", "Jacket"), MadeHere("b", "Mood Year")))
+        val shown = own.withExamples()
+        assertEquals(shown.social!!.stars, shown.apps.sumOf { it.stars!! })
+        assertEquals(shown.social!!.downloads, shown.apps.sumOf { it.downloads!! })
+        assertEquals("the same each time", shown, own.withExamples())
+        val work = shown.social!!.days.flatMap { it.work }.map { it.words }
+        assertEquals("each app is made once", listOf("Made Jacket", "Made Mood Year"), work.filter { it.startsWith("Made") })
+        assertTrue("and only changed after that", work.indexOf("Changed Mood Year") > work.indexOf("Made Mood Year"))
+        assertEquals("Robin makes small apps with MiniApps: Jacket, Mood Year", pageInWords(own))
+        assertEquals("I make small apps with MiniApps: Jacket", pageInWords(ProfileState("", own.apps.take(1))))
     }
 
     @Test
-    fun theWeekIsOneSentence() {
-        assertEquals("A quiet week", weekInWords(0, 0))
-        assertEquals("Nothing was saved in your apps.", weekByWhom(0, 0))
-        assertEquals("*1 change* this week", weekInWords(1, 0))
-        assertNull("the person alone needs no second line", weekByWhom(1, 0))
-        assertEquals("*24 changes* this week", weekInWords(21, 3))
-        assertEquals("21 by you, 3 by the assistant.", weekByWhom(21, 3))
-        assertEquals("All by the assistant.", weekByWhom(0, 2))
-        assertEquals("*200+ changes* this week", weekInWords(150, 50, orMore = true))
-    }
-
-    @Test
-    fun homeSaysOnlyWhatIsCounted() {
-        fun board(vararg items: Int) = items.map { BoardApp(InstalledApp("a", "p", "App", "1", 1, "r", "s", "{}", 0), TileSize.SMALL, it) }
-        assertEquals("", lead(board()))
-        // Each tile already says that nothing is saved.
-        assertEquals("", lead(board(0, 0)))
-        // One tile says it all.
-        assertEquals("", lead(board(1)))
-        assertEquals("", lead(board(12)))
-        assertEquals("*1 saved item* in one app", lead(board(1, 0)))
-        assertEquals("*5 saved items* in one app", lead(board(5, 0)))
-        assertEquals("*7 saved items* in 2 apps", lead(board(5, 2, 0)))
+    fun followersAreToldByName() {
+        val known = listOf(Person("Mia", 1), Person("Leo", 2), Person("Kai", 3))
+        assertEquals("No followers yet", followedInWords(emptyList(), 0))
+        assertEquals("Followed by Mia", followedInWords(known.take(1), 1))
+        assertEquals("Followed by Mia and Leo", followedInWords(known.take(2), 2))
+        assertEquals("Followed by Mia, Leo and 212 more", followedInWords(known, 214))
     }
 
     @Test
@@ -85,6 +69,7 @@ class RealNumbersTest {
         assertEquals(LibraryRoute, routeOf("HOME"))
         assertEquals(PlaygroundRoute, routeOf("DISCOVER"))
         assertEquals(YouRoute, routeOf("YOU"))
+        assertEquals(SettingsRoute, routeOf(SETTINGS))
         for (other in listOf(null, "", "MAKE", "home", "AccessRoute")) assertNull(routeOf(other))
     }
 

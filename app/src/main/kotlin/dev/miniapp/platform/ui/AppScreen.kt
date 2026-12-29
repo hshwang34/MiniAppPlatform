@@ -3,6 +3,9 @@ package dev.miniapp.platform.ui
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.luminance
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -259,12 +262,12 @@ internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Bool
  * The page is in the picture from its first moment, under [waiting], also while the screen still grows out of its
  * tile. So it shows as soon as it has drawn itself, and nothing else is waited for.
  *
- * @param onGround tells the color at the page's lower edge once it shows something, for what lies below the page.
+ * @param onGround tells the colors at the page's upper and lower edge once it shows something, for what lies around it.
  * @param moving true while the screen grows out of its tile or shrinks back into it. Then only [waiting] is seen, so
  * the page and a picture of it never show through each other, and the two change places once the screen stands.
  */
 @Composable
-internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit = {}, moving: Boolean = false, waiting: @Composable () -> Unit = {}) {
+internal fun Page(model: PageViewModel, id: String, onGround: (top: Color?, bottom: Color?) -> Unit = { _, _ -> }, moving: Boolean = false, waiting: @Composable () -> Unit = {}) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -297,24 +300,25 @@ internal fun Page(model: PageViewModel, id: String, onGround: (Color?) -> Unit =
             BackHandler(inner, app.page::goBack)
             // Laid out and able to take a tap from the start, and only left out of the picture. Clipped, because a
             // page with nothing to show yet fills whatever it is allowed to paint on with its own color, and here
-            // nothing else keeps it off the bar above and the strip below.
+            // nothing else keeps it off the clock's place above and the strip below.
             AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize().clipToBounds())
             LaunchedEffect(Unit) {
                 // A page that never says so is shown all the same.
                 withTimeoutOrNull(SHOWN_ANYWAY_MILLIS) { app.page.drawn.first { it } }
                 ready = true
             }
-            // A page follows light and dark by itself, so its color is looked at again.
-            LaunchedEffect(drawn, dark) {
+            // A page follows light and dark by itself, and its inner screens can have a color of their own, so its
+            // colors are looked at again.
+            LaunchedEffect(drawn, dark, inner) {
                 if (!drawn) return@LaunchedEffect
-                // At once, so the strip below changes together with the page above it. And once more, because a page
+                // At once, so the strips around the page change together with it. And once more, because a page
                 // takes a moment to follow a change of light and dark.
-                app.page.edgeColor()?.let { ground(Color(it)) }
+                app.page.edgeColor(top = false)?.let { ground(app.page.edgeColor(top = true)?.let(::Color), Color(it)) }
                 delay(MotionMillis.MOVE.toLong())
-                ground(app.page.edgeColor()?.let(::Color))
+                ground(app.page.edgeColor(top = true)?.let(::Color), app.page.edgeColor(top = false)?.let(::Color))
             }
         }
-        DisposableEffect(app) { onDispose { ground(null) } }
+        DisposableEffect(app) { onDispose { ground(null, null) } }
         // It lies over the page and fades away. The page itself is never faded, so it draws from its first moment.
         // It is back at once when the screen starts to go. With animations turned off in Android nothing fades.
         val still = motionOff()
@@ -363,7 +367,7 @@ class AppArrival(
 
 /**
  * The tile and the screen share one picture, and only that is seen while one becomes the other. The tile has it at
- * its very top, so the screen starts with its bar above the edge and lets it come down while it grows. Once it
+ * its very top, so the screen starts there too and lets it come down below the clock while it grows. Once it
  * stands, the page takes the picture's place where it is. On the way back a new picture takes the page's place first.
  *
  * @param modifier where the screen takes the bounds that it shares with its tile on Home.
@@ -371,21 +375,24 @@ class AppArrival(
 @Composable
 fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, arrival: AppArrival = AppArrival(), model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
-    // What its tile said, before the first frame, so the bar never stands empty while the screen grows.
+    // What its tile said, before the first frame, so a screen reader can say it at once.
     val told = remember(appId) { model.faces.name(appId).orEmpty() }
     val name by model.name.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.known(appId) }
     // On the way to another screen and when the phone's own home screen comes.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.keepPicture() }
-    // What the page ends in goes on under the phone's gesture area. Until that is known, it is the sheet it opens on.
+    // What the page starts and ends in goes on behind the clock and under the phone's gesture area. Until that is
+    // known, it is the sheet it opens on.
+    var top by remember { mutableStateOf<Color?>(null) }
     var ground by remember { mutableStateOf<Color?>(null) }
+    val above by animateColorAsState(top ?: LocalPlatformColors.current.sheetInset, Motion.move(), label = "above")
     val below by animateColorAsState(ground ?: LocalPlatformColors.current.sheetInset, Motion.move(), label = "below")
     val transition = arrival.visible?.transition
     // A screen further in lies over this one. Nothing shrinks then.
     val further = navigation.currentBackStackEntryAsState().value?.destination?.hasRoute<AccessRoute>() == true
     val growing = arrival.fromTile && transition != null && transition.currentState == EnterExitState.PreEnter
     val shrinking = arrival.toTile && !further && transition?.targetState == EnterExitState.PostExit
-    // The same spring as the bounds, so the bar is down exactly when the screen is whole.
+    // The same spring as the bounds, so the page is in its place exactly when the screen is whole.
     val grown = transition?.animateFloat({ Motion.settle() }, "grown") {
         when (it) {
             EnterExitState.PreEnter -> if (arrival.fromTile) 0f else 1f
@@ -393,6 +400,8 @@ fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Mod
             EnterExitState.PostExit -> if (arrival.toTile && !further) 0f else 1f
         }
     }
+    // The clock can be read on the app's own color while the app has the whole screen.
+    if (!shrinking && !further) top?.let { ClockOn(it) }
     // What the page shows when the screen starts to go, in the same frame, so the page is never seen shrinking.
     val left = remember(shrinking) { if (shrinking) model.keepPicture() else null }
     val dark = isSystemInDarkTheme()
@@ -403,8 +412,21 @@ fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Mod
         model.lastPicture(appId, dark, textSize)?.let { value = it }
     }
     Box(modifier.fillMaxSize()) {
-        AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, navigation::back, { navigation.open(AccessRoute(appId)) }, below, grown = { grown?.value ?: 1f }) {
-            Page(model, appId, { ground = it }, growing || shrinking) { (if (shrinking) left else last)?.let { AppPicture(it) } }
+        AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, above, below, grown = { grown?.value ?: 1f }) {
+            Page(model, appId, { start, end -> top = start; ground = end }, growing || shrinking) { (if (shrinking) left else last)?.let { AppPicture(it) } }
         }
+    }
+}
+
+/** Dark signs in Android's status bar on a light color and light ones on a dark color. Afterwards they are as they were. */
+@Composable
+internal fun ClockOn(color: Color) {
+    val window = LocalActivity.current?.window ?: return
+    val light = color.luminance() > 0.4f
+    DisposableEffect(window, light) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val before = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = light
+        onDispose { bars.isAppearanceLightStatusBars = before }
     }
 }

@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -94,7 +95,7 @@ class PlaygroundTest {
         waitFor("Install $name?")
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
         click("Install")
-        waitFor("Nothing saved yet")
+        waitForTile(name)
         waitFor("The assistant can't use $name until you allow it.")
         val added = gateway.apps().single()
         assertEquals(ready.pkg.manifest.id, added.packageId)
@@ -103,7 +104,7 @@ class PlaygroundTest {
         waitFor("What the assistant can do")
         assertEquals("looking at the choices allows nothing", AssistantAccess(), gateway.assistantAccess(added.appId))
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        waitFor("Nothing saved yet")
+        waitForTile(name)
         // Nothing was allowed, so it is still true and still said.
         waitFor("The assistant can't use $name until you allow it.")
         gateway.setAssistantAccess(added.appId, AssistantAccess(read = true))
@@ -138,6 +139,25 @@ class PlaygroundTest {
         assertEquals(0, compose.onAllNodes(hasText(ready.words!!.substringBefore('.'), substring = true)).size())
     }
 
+    /** The box opens from the magnifier. Back closes it and brings everything back, and only then leaves the place. */
+    @Test
+    fun theSearchOpensFromTheMagnifierAndBackClosesIt() {
+        val name = runBlocking { visibleText(aReadyApp().pkg.manifest.name) }
+        launch()
+        click("Playground")
+        waitFor(name)
+        assertEquals("the box is closed at first", 0, compose.onAllNodes(hasSetTextAction()).size())
+        click("Find or describe an app")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput("zzqx")
+        waitFor("Nothing fits yet.")
+        waitFor("Make “zzqx”")
+        assertEquals(0, count(name))
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor(name)
+        assertEquals(0, compose.onAllNodes(hasSetTextAction()).size())
+    }
+
     @Test
     fun anOlderAppIsUpdatedOnlyAfterTheQuestion() = runBlocking<Unit> {
         val ready = aReadyApp()
@@ -156,7 +176,7 @@ class PlaygroundTest {
         click("Update")
         compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
         assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
-        waitFor("Nothing saved yet")
+        waitForTile(name)
         assertEquals("an update is nothing new to the assistant", 0, count("The assistant can't use $name until you allow it."))
     }
 
@@ -235,7 +255,7 @@ class PlaygroundTest {
         click("Install")
         waitFor("Is something missing?")
         click("To Home")
-        waitFor("Nothing saved yet")
+        waitForTile(name)
         assertEquals("one thing at a time", 0, count("The assistant can't use $name until you allow it."))
         scenario!!.close()
         app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
@@ -320,7 +340,10 @@ class PlaygroundTest {
     @Test
     fun theCompanionCanOnlyOpenAPlace() {
         launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "YOU"))
-        waitFor("A quiet week")
+        waitFor("No apps made yet")
+        scenario!!.close()
+        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "SETTINGS"))
+        waitFor("The assistant")
         scenario!!.close()
         launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "anything"))
         waitFor("Nothing here yet")
@@ -343,6 +366,11 @@ class PlaygroundTest {
     }
 
     private fun waitFor(text: String) = compose.waitUntil(TIMEOUT) { count(text) > 0 }
+
+    /** An app on Home. Only its tile can be held, and the words under its name are the app's own. */
+    private fun waitForTile(name: String) = compose.waitUntil(TIMEOUT) {
+        compose.onAllNodes(hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)).size() == 1
+    }
 
     private fun waitForPart(text: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text, substring = true)).size() > 0 }

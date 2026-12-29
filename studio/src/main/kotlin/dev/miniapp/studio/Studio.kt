@@ -9,6 +9,13 @@ import java.io.IOException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +50,22 @@ interface AppInstaller {
 
     /** Opens it in the platform. Returns false when it isn't there. Throws when the platform can't be asked. */
     suspend fun open(packageId: String): Boolean
+
+    /** Tells the platform which app is still being made, or that there is none, for its tile on Home. */
+    suspend fun unfinished(app: Unfinished?) = Unit
 }
+
+/** An app that is still being made. The [key] leads back to its chat, see [Studio.goOn]. */
+data class Unfinished(val key: String, val name: String)
+
+/**
+ * What Home shows as a draft: the newest new app that was never finished. A finished one is on Home as itself, and one
+ * that the person removed from there must not come back as a draft.
+ *
+ * @receiver newest change first.
+ */
+internal fun List<Project>.unfinished(): Unfinished? =
+    find { it.installed == null && it.isUnderWay && it.events.none { event -> event is BuilderEvent.Ready } }?.let { Unfinished(it.key, it.title) }
 
 /**
  * @param packageId and [version] are what the person approved in Studio. The package itself is unchecked.
@@ -129,6 +151,35 @@ class Studio(
 
     /** Kept until the screen is there to hear it. Only the newest counts. */
     internal val toChange = Channel<InstalledApp>(Channel.CONFLATED)
+
+    /** The person tapped the draft on Home. Its chat opens. Words that were never sent are on the start screen already. */
+    fun goOn(key: String) {
+        deciding = true
+        toGoOn.trySend(key)
+    }
+
+    /** Kept until the screen is there to hear it. Only the newest counts. */
+    internal val toGoOn = Channel<String>(Channel.CONFLATED)
+
+    /**
+     * Keeps the draft on Home right for as long as this process lives, also while a chat goes on after its screen is
+     * gone. Starts once.
+     */
+    internal val telling: Job by lazy {
+        scope.launch {
+            store.all.map { it.unfinished() }.distinctUntilChanged().collectLatest { app ->
+                // Not with every letter that is typed.
+                delay(TELL_AFTER)
+                try {
+                    installer.unfinished(app)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The platform can't be asked. It is told with the next change.
+                }
+            }
+        }
+    }
 
     /** The name of an app that was to be changed and has no chat here, until the person has read it or moved on. */
     internal val noChat = MutableStateFlow<String?>(null)
@@ -218,3 +269,6 @@ fun demoBuilder(context: Context, folder: File): BuilderConnection? {
         }
     }, designs = true)
 }
+
+/** In milliseconds. */
+private const val TELL_AFTER = 400L

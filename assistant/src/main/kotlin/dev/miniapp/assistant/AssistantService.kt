@@ -51,7 +51,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.MainLook
-import dev.miniapp.screens.Place
+import dev.miniapp.screens.SETTINGS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -273,7 +273,7 @@ class PanelSession(private val service: PanelService) :
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))
 
     override fun openAccess() = leaveFor(
-        Intent(Door.ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, Place.YOU.name),
+        Intent(Door.ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, SETTINGS),
     )
 
     private fun leaveFor(intent: Intent) {

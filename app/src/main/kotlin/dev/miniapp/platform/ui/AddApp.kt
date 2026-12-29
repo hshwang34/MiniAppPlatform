@@ -48,6 +48,9 @@ class AddViewModel @Inject constructor(
     /** An app that is new on this phone, wherever it came from, or one that an update took the assistant's access from. The assistant can't use it until the person says so. */
     val new = MutableStateFlow<InstalledApp?>(null)
 
+    /** How many more wait to be told about for the same reason as [new]. The card counts them, so allowing one visibly gets on. */
+    val more = MutableStateFlow(0)
+
     /** Apps that are told about because an update turned the assistant's access off, and not because they are new. */
     val turnedOff get() = newApps.turnedOff
 
@@ -61,7 +64,9 @@ class AddViewModel @Inject constructor(
                 // Some may be gone again before anybody saw them. And once the assistant may use one, there is nothing
                 // left to tell about it.
                 newApps.introduced(waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } })
-                new.value = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+                val next = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+                more.value = (alike(next).size - 1).coerceAtLeast(0)
+                new.value = next
             }
         }.launchIn(viewModelScope)
     }
@@ -77,8 +82,14 @@ class AddViewModel @Inject constructor(
         added.value = null
     }
 
-    /** The person closed what was told about the app that is [new]. */
-    fun introduced() = newApps.introduced(listOfNotNull(new.value?.appId))
+    /** The person closed what was told about the app that is [new], and with it about the ones that were counted there. */
+    fun introduced() = newApps.introduced(alike(new.value))
+
+    /** The waiting apps that are told about for the same reason as [app], and [app] itself. */
+    private fun alike(app: InstalledApp?): List<String> {
+        val off = newApps.turnedOff.value
+        return if (app == null) emptyList() else newApps.waiting.value.filter { (it in off) == (app.appId in off) }
+    }
 
     /** For the first launch, which explains the assistant in its own way. */
     fun introducedAll() = newApps.introduced(newApps.waiting.value)

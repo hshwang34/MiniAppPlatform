@@ -41,6 +41,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,6 +50,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
@@ -126,11 +128,43 @@ class ScreenTest {
         fixtures.close()
     }
 
+    /** You shows the person's own apps and name, and keeps the name and whom they follow. */
+    @Test
+    fun youIsAProfileWithTheAppsThePersonMade() = runBlocking<Unit> {
+        context.getSharedPreferences("you", 0).edit().clear().commit()
+        launch()
+        click("You")
+        waitFor("No apps made yet")
+        waitFor("Make your first app")
+        install("quick-log")
+        waitFor("Made 1 app")
+        waitFor("Make another")
+        // The examples of a test build.
+        waitFor("Ana")
+        // Far down, and the bar floats over the end of the page.
+        compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        waitForButton("Stop following Ana")
+        compose.onNode(hasText("Hyun") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
+        compose.onNode(hasSetTextAction()).performTextReplacement("  Robin ")
+        click("Save")
+        waitFor("Robin")
+        scenario!!.close()
+        launch()
+        click("You")
+        waitFor("Robin")
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("Two weeks")
+        click("Open")
+        waitForPage { "Save" in pageText() }
+    }
+
     /** Opens every license text that the app carries, also those with 2 MB. */
     @Test
     fun everyLicenseCanBeRead() {
         launch()
         click("You")
+        click("Settings")
         waitFor("Licenses")
         compose.onNode(hasText("Licenses") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         val titles = Licenses.of(context.assets).all.map { it.title }
@@ -153,10 +187,11 @@ class ScreenTest {
         fun pictures() = kept.list().orEmpty().filter { it != "draft" }
         launch()
         click("Quick Log")
-        waitForButton("Back")
-        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
+        // Only a page that has drawn itself leaves a picture.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription("Opening")).size() == 0 }
         assertEquals(emptyList<String>(), pictures())
-        click("Back")
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(TIMEOUT) { pictures().size == 1 }
         val picture = BitmapFactory.decodeFile(File(kept, pictures().single()).path)
         assertTrue("the app's own words are in it", (0 until picture.width step 3).any { x -> (0 until picture.height step 3).any { y -> picture.getColor(x, y).luminance() < 0.2f } })
@@ -174,11 +209,10 @@ class ScreenTest {
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
         launch()
         click("Quick Log")
-        waitForButton("Back")
-        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         val outcome = gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
         gateway.confirm((outcome as ToolOutcome.NeedsConfirmation).change.changeId)
-        click("Back")
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         waitFor("1 saved item")
         // Long enough for a picture, which the other test gets in this time.
         delay(3_000)
@@ -191,8 +225,7 @@ class ScreenTest {
         install("quick-log")
         launch()
         click("Quick Log")
-        waitForButton("Back")
-        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }
         val heights = page!!.run(
@@ -215,8 +248,7 @@ class ScreenTest {
         install("quick-log")
         launch()
         click("Quick Log")
-        waitForButton("Back")
-        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }
         val view = page!!
@@ -251,8 +283,7 @@ class ScreenTest {
     fun aShortcutOpensQuickLog() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
-        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
     }
 
     /** What an app has to do for its own inner screens, and nothing more. */
@@ -260,14 +291,39 @@ class ScreenTest {
     fun backLeavesAnInnerScreenBeforeItLeavesTheApp() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
-        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
-        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        waitForPage { "came back" in inPage("document.title") }
         assertTrue("the app is still open", "Save" in pageText())
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    /** Apps made before the kit told the phone about inner screens only show a button. */
+    @Test
+    fun backPressesTheAppsOwnBackButtonIfItTellsNothing() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        waitForPage { "Save" in pageText() }
+        inPage(
+            """(() => {
+                const back = document.createElement('button');
+                back.ariaLabel = 'Back';
+                back.style = 'position:fixed;top:40px;left:0;width:48px;height:48px';
+                back.onclick = () => { document.title = 'came back'; back.remove(); };
+                document.body.append(back);
+            })()""",
+        )
+        touchPage()
+        // Longer than the page is looked at after a touch.
+        delay(1_500)
+        back()
+        waitForPage { "came back" in inPage("document.title") }
+        assertTrue("the app is still open", "Save" in pageText())
+        delay(1_500)
         back()
         waitFor("Nothing saved yet")
     }
@@ -276,13 +332,12 @@ class ScreenTest {
     fun aPageThatAddsScreensByItselfCantHoldThePerson() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
-        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         touchPage()
         inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
-        withTimeout(TIMEOUT) { while ("again" !in inPage("document.title")) delay(50) }
+        waitForPage { "again" in inPage("document.title") }
         back()
         waitFor("Nothing saved yet")
     }
@@ -291,18 +346,17 @@ class ScreenTest {
     fun aTouchAfterBackMakesTheNextInnerScreenCount() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
-        waitFor("Quick Log")
-        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        waitForPage { "Save" in pageText() }
         touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
-        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        waitForPage { "came back" in inPage("document.title") }
         touchPage()
         inPage("document.title = 'inside'; history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
-        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        waitForPage { "came back" in inPage("document.title") }
         assertTrue("the app is still open", "Save" in pageText())
         back()
         waitFor("Nothing saved yet")
@@ -311,14 +365,18 @@ class ScreenTest {
     /** Chromium skips every screen that a page adds before the person has touched it, so a real app is always touched first. */
     private suspend fun touchPage() {
         inPage("window.touched = false; addEventListener('pointerup', () => { window.touched = true }, { once: true })")
-        scenario!!.onActivity {
-            val page = it.window.decorView.findWebView()!!
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+        // A page that is still busy can miss a touch. A person touches again.
+        waitForPage {
+            scenario!!.onActivity {
+                val page = it.window.decorView.findWebView()!!
+                val now = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+                }
             }
+            delay(50)
+            inPage("window.touched") == "true"
         }
-        withTimeout(TIMEOUT) { while (inPage("window.touched") != "true") delay(50) }
     }
 
     private fun goesBack(): Boolean {
@@ -682,8 +740,8 @@ class ScreenTest {
     fun quickTapsMoveATileOnceEach() = runBlocking<Unit> {
         fillBoard()
         launch()
-        click("Arrange")
-        click(BOARD[0])
+        waitFor(BOARD[0])
+        compose.onNode(hasText(BOARD[0]) and hasClickAction()).performTouchInput { longClick() }
         waitForSaid("${BOARD[0]}, 1 of 3, wide")
         val later = compose.onNode(hasText("Later") and hasClickAction()).fetchSemanticsNode()
         compose.runOnUiThread { repeat(2) { later.config[SemanticsActions.OnClick].action!!() } }
@@ -696,8 +754,8 @@ class ScreenTest {
         val names = (1..14).map { "App $it" }
         fillBoard(names)
         launch()
-        click("Arrange")
-        click("App 1")
+        waitFor("App 1")
+        compose.onNode(hasText("App 1") and hasClickAction()).performTouchInput { longClick() }
         repeat(13) {
             click("Later")
             waitForSaid("App 1, ${it + 2} of 14, wide")
@@ -733,8 +791,7 @@ class ScreenTest {
             assertEquals(first.left to first.right, second.left to second.right)
             assertTrue(first.bottom < second.top)
 
-            click("Arrange")
-            click(BOARD[0])
+            compose.onNode(hasText(BOARD[0]) and hasClickAction()).performTouchInput { longClick() }
             for (button in listOf("Earlier", "Later", "Done")) {
                 compose.onNodeWithText(button).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             }
@@ -1099,9 +1156,10 @@ class ScreenTest {
     private fun waitForButton(description: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1 }
 
-    /** It is far down on You, and the bar floats over the end of that screen. */
+    /** It is far down in Settings. */
     private fun openCommand() {
         click("You")
+        click("Settings")
         waitFor("Command")
         compose.onNode(hasText("Command") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
@@ -1235,6 +1293,9 @@ class ScreenTest {
         }
         return visible
     }
+
+    /** Waiting this way also moves the clock of the screen. Without it a tapped tile never gets to open its app. */
+    private fun waitForPage(ready: suspend () -> Boolean) = compose.waitUntil(20_000) { runBlocking { ready() } }
 
     private suspend fun pageText() = inPage("document.body ? document.body.textContent : ''")
 

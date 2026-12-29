@@ -77,7 +77,7 @@ enum class Reach(val line: String) {
     ONLY_YOU("Only you"), LINK("Anyone with the link"), CHECKING("Being checked"), DISCOVER("In the Playground"),
 }
 
-/** @param week how often something happened on each of the last seven days. */
+/** @param week how often something happened on each of the last days. The last one is today. */
 data class Measure(val title: String, val total: Int, val week: List<Int>, val note: String)
 
 /** @param action what the button says. */
@@ -149,14 +149,14 @@ fun YouScreen(state: YouState, actions: YouActions, badge: @Composable () -> Uni
     }
 }
 
-/** One number is large, with its week under it. The others are a tap away. The strokes change height in place. */
+/** One number is large, with its week under it. The others are a tap away. The bars change height in place. */
 @Composable
 internal fun Measures(measures: List<Measure>, modifier: Modifier = Modifier) {
     var at by rememberSaveable { mutableIntStateOf(0) }
     val chosen = measures[at.coerceAtMost(measures.lastIndex)]
     Column(modifier.fillMaxWidth()) {
         Number(chosen.total, chosen.title, large = true)
-        Strokes(chosen.week, Modifier.padding(top = Space.XL.dp).fillMaxWidth().height(132.dp))
+        Bars(chosen.week, Modifier.padding(top = Space.XL.dp).fillMaxWidth().height(112.dp))
         Row(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.L.dp)) {
             Support(chosen.note, Modifier.weight(1f))
             Support("Today")

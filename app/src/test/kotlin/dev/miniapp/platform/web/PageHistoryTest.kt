@@ -161,4 +161,41 @@ class PageHistoryTest {
         history.back()
         assertFalse("nothing was heard from the page", history.canGoBack.value)
     }
+
+    @Test
+    fun backPressesTheButtonOfAPageThatTellsNothing() {
+        tap()
+        history.buttonSeen(true)
+        assertTrue(history.canGoBack.value)
+        assertTrue("its own button is pressed", history.back())
+        assertFalse("nothing more is known yet", history.canGoBack.value)
+        history.buttonSeen(false)
+        assertFalse("the first screen leaves the app", history.canGoBack.value)
+    }
+
+    @Test
+    fun aPageThatAlwaysShowsAButtonCantHoldThePerson() {
+        tap()
+        history.buttonSeen(true)
+        var backs = 0
+        while (history.canGoBack.value) {
+            assertTrue(history.back())
+            history.buttonSeen(true)
+            backs++
+        }
+        assertEquals(PageHistory.MAX_STEPS, backs)
+        tap()
+        history.buttonSeen(true)
+        assertTrue("using the page starts the count again", history.canGoBack.value)
+    }
+
+    @Test
+    fun aPageThatTellsOfItsScreensIsTakenAtItsWord() {
+        page(1)
+        history.buttonSeen(true)
+        assertFalse("Back goes the web's way", history.back())
+        page(-1)
+        history.buttonSeen(true)
+        assertFalse(history.canGoBack.value)
+    }
 }
