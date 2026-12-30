@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import type { Saved } from '../check/checker.ts';
+import type { Saved } from '../check/trial.ts';
 import type { JsonObject } from '../app/manifest.ts';
 import type { Plan } from '../app/plan.ts';
 import { requestText } from '../build/request.ts';

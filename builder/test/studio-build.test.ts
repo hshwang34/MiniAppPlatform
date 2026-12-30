@@ -10,7 +10,7 @@ import type { FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checker } from '../src/check/result.ts';
-import type { Agreed } from '../src/check/checker.ts';
+import type { Agreed } from '../src/check/agreed.ts';
 import { describeApp } from '../src/app/manifest.ts';
 import { MockupChat } from '../src/mockup/chat.ts';
 import { closeSandbox } from '../src/system/sandbox.ts';

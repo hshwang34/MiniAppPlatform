@@ -11,7 +11,7 @@ import type { CodingAgent } from '../agent/types.ts';
 import type { Ai, Choice } from '../ai/ai.ts';
 import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
-import { TODAY } from '../check/checker.ts';
+import { TODAY } from '../check/places.ts';
 import { replaceFile } from '../system/files.ts';
 import type { Question as Asking } from '../app/catalog.ts';
 import { instructions } from '../app/kit.ts';

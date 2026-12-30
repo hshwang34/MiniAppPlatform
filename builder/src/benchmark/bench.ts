@@ -4,7 +4,7 @@ import type { CodingAgent } from '../agent/types.ts';
 import type { Ai } from '../ai/ai.ts';
 import { AppBrowser } from '../browser/browser.ts';
 import type { Web } from '../app/bundle.ts';
-import { DESIGN, type Agreed } from '../check/checker.ts';
+import { DESIGN, type Agreed } from '../check/agreed.ts';
 import { firstScreens, type Checker } from '../check/result.ts';
 import { Ledger } from '../evaluate/ledger.ts';
 import { LISTING, readListing as readBuilt } from '../app/listing.ts';

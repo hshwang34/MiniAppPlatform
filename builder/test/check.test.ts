@@ -260,7 +260,7 @@ test('a browser that crashes at its start is started again', async (t) => {
 });
 
 test('a widget that reads nothing saved is refused, unless the app saves nothing', async () => {
-  const { widgetProblems } = await import('../src/check/checker.ts');
+  const { widgetProblems } = await import('../src/check/source.ts');
   const starter = await readFile(join(import.meta.dirname, '../template/src/Widget.tsx'));
   const saves = { dataTypes: [{}] } as never, savesNothing = { dataTypes: [] } as never;
   assert.match(widgetProblems(new Map([[WIDGET, starter]]), saves)[0] ?? '', /reads nothing that is saved/);

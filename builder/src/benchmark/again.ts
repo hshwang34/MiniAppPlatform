@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
-import { DESIGN } from '../check/checker.ts';
+import { DESIGN } from '../check/agreed.ts';
 import { instructions } from '../app/kit.ts';
 import type { RunOptions } from '../build/options.ts';
 import { runBuilder } from '../build/run.ts';

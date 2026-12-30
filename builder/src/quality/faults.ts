@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Scenario } from '../browser/scenario.ts';
 import { buildApp, type Web } from '../app/bundle.ts';
-import { PLACES } from '../check/checker.ts';
+import { PLACES } from '../check/places.ts';
 import type { Manifest } from '../app/manifest.ts';
 import { KIT, type Source } from '../app/source.ts';
 import { replay } from './replay.ts';

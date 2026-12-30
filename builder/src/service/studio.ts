@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
-import { DESIGN, type Agreed } from '../check/checker.ts';
+import { DESIGN, type Agreed } from '../check/agreed.ts';
 import { readCheckpoint, type Checkpoint } from '../build/checkpoint.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../build/explain.ts';
 import { replaceFile } from '../system/files.ts';

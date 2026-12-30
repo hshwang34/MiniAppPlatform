@@ -3,7 +3,9 @@ import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:f
 import { dirname, join } from 'node:path';
 import { firstScreens, type CheckedApp, type Checked } from '../check/result.ts';
 import { readScenarios, type Scenario } from '../browser/scenario.ts';
-import { AppChecker, type Agreed, type Saved } from '../check/checker.ts';
+import type { Agreed } from '../check/agreed.ts';
+import { AppChecker } from '../check/checker.ts';
+import type { Saved } from '../check/trial.ts';
 import { resetsAssistantAccess } from '../app/compat.ts';
 import { LISTING, listingFile, readListing, type Listing } from '../app/listing.ts';
 import type { AppDescription, Manifest } from '../app/manifest.ts';

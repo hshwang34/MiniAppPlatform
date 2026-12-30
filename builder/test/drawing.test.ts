@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { widgetProblems } from '../src/check/checker.ts';
+import { widgetProblems } from '../src/check/source.ts';
 import { drawingProblems, widgetOfApp } from '../src/build/drawing.ts';
 import { readKit } from '../src/app/kit.ts';
 import { template, withFiles } from './helpers.ts';
