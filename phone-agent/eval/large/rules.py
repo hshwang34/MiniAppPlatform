@@ -143,9 +143,23 @@ def problems(schema: dict[str, Any], value: Any, place: str = "", root: dict[str
             case "then" | "else":
                 pass  # "if" reads them
             case (
-                "pattern" | "format" | "minLength" | "maxLength" | "minimum" | "maximum" | "exclusiveMinimum"
-                | "exclusiveMaximum" | "minItems" | "maxItems" | "uniqueItems" | "items" | "required" | "maxProperties"
-                | "propertyNames" | "properties" | "additionalProperties"
+                "pattern"
+                | "format"
+                | "minLength"
+                | "maxLength"
+                | "minimum"
+                | "maximum"
+                | "exclusiveMinimum"
+                | "exclusiveMaximum"
+                | "minItems"
+                | "maxItems"
+                | "uniqueItems"
+                | "items"
+                | "required"
+                | "maxProperties"
+                | "propertyNames"
+                | "properties"
+                | "additionalProperties"
             ):
                 pass  # it says something about another type
             case _:

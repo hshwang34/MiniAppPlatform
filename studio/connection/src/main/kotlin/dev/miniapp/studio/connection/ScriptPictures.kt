@@ -29,7 +29,14 @@ internal object ScriptPictures {
     fun columns(draft: Boolean, change: Int = 0) = draw {
         val less = if (change >= 2) 2 else 0
         for (month in 0 until 12) for (day in 0 until 31) {
-            box(13 + month * 15, 30 + day * 10, 12 - less, 7 - less, color(month * 31 + day, draft, change), outline = draft)
+            box(
+                13 + month * 15,
+                30 + day * 10,
+                12 - less,
+                7 - less,
+                color(month * 31 + day, draft, change),
+                outline = draft,
+            )
         }
         if (change >= 1) ring(todayInColumns)
     }

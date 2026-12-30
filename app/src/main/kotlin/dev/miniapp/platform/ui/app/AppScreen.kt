@@ -54,7 +54,13 @@ class AppArrival(
  * @param modifier where the screen takes the bounds that it shares with its tile on Home.
  */
 @Composable
-fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, arrival: AppArrival = AppArrival(), model: AppViewModel = hiltViewModel()) {
+fun AppScreen(
+    appId: String,
+    navigation: NavController,
+    modifier: Modifier = Modifier,
+    arrival: AppArrival = AppArrival(),
+    model: AppViewModel = hiltViewModel(),
+) {
     val open by model.open.collectAsStateWithLifecycle()
     // What its tile said, before the first frame, so a screen reader can say it at once.
     val told = remember(appId) { model.faces.name(appId).orEmpty() }
@@ -94,7 +100,10 @@ fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Mod
     }
     Box(modifier.fillMaxSize()) {
         AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, above, below, grown = { grown?.value ?: 1f }) {
-            Page(model, appId, { start, end -> top = start; ground = end }, growing || shrinking) { (if (shrinking) left else last)?.let { AppPicture(it) } }
+            Page(model, appId, { start, end ->
+                top = start
+                ground = end
+            }, growing || shrinking) { (if (shrinking) left else last)?.let { AppPicture(it) } }
         }
     }
 }

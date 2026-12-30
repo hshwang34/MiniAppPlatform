@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +32,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,7 +64,12 @@ internal sealed interface InstallState {
  * @param there what the platform has under the same name, which may come from another chat.
  * @param replace true once the person was told that this replaces an app from somewhere else.
  */
-internal fun beforeInstall(project: Project, ready: BuilderEvent.Ready, there: InstalledApp?, replace: Boolean): InstallState? = when {
+internal fun beforeInstall(
+    project: Project,
+    ready: BuilderEvent.Ready,
+    there: InstalledApp?,
+    replace: Boolean,
+): InstallState? = when {
     !project.allows(ready) -> InstallState.Failed("This isn't the app you approved. Nothing was installed.")
     there == null -> null
     // Asking would only be refused. Said here once, so that nobody goes round between Install and Replace.
@@ -240,7 +245,9 @@ internal class StudioModel(
                     it.copy(approved = it.approved + event.id)
                 }
                 // The one moment of a build that this phone knows for itself.
-                event is BuilderEvent.Proposal && choice == BuilderEvent.Proposal.BUILD -> it.copy(buildStarted = System.currentTimeMillis())
+                event is BuilderEvent.Proposal && choice == BuilderEvent.Proposal.BUILD -> it.copy(
+                    buildStarted = System.currentTimeMillis(),
+                )
                 else -> it
             }
         }

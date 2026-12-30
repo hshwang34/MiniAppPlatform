@@ -26,17 +26,31 @@ export const LOOKS = {
 } as const;
 export type Look = keyof typeof LOOKS;
 
-export interface PromiseResult { promise: string; says: 'kept' | 'broken' | 'could not tell'; why?: string; walk?: Walk; png?: Uint8Array }
+export interface PromiseResult {
+  promise: string;
+  says: 'kept' | 'broken' | 'could not tell';
+  why?: string;
+  walk?: Walk;
+  png?: Uint8Array;
+}
 export interface Bug {
-  title: string; severity: 'serious' | 'small'; about: 'app' | 'widget'; because: string;
+  title: string;
+  severity: 'serious' | 'small';
+  about: 'app' | 'widget';
+  because: string;
   /** `confirmed` broke twice in a replay. All else is only a note. */
-  says: 'confirmed' | 'note'; found: 'by using it' | 'by reading it' | 'by code';
-  why?: string; walk?: Walk; png?: Uint8Array;
+  says: 'confirmed' | 'note';
+  found: 'by using it' | 'by reading it' | 'by code';
+  why?: string;
+  walk?: Walk;
+  png?: Uint8Array;
 }
 export interface Judged {
   /** The first problem of today's checks. `made before`: a rule that says nothing about whether the app works. */
   checks: { passed: boolean; group?: string; problems: string[] };
-  promises: PromiseResult[]; bugs: Bug[]; widget: Compared[];
+  promises: PromiseResult[];
+  bugs: Bug[];
+  widget: Compared[];
   faults: (FaultResult & { promise: string })[];
   /** Not everything was tried: there was no agent, or it stopped early. */
   unfinished?: string;
@@ -49,18 +63,34 @@ export const failsInUse = ({ passed, group }: Judged['checks']) => !passed && AB
 
 /** Decided by code from what was repeated. No opinion of an agent goes in here. */
 export function verdict(j: Judged): { verdict: Verdict; because: string } {
-  const broken = j.promises.filter((p) => p.says === 'broken'), confirmed = j.bugs.filter((b) => b.says === 'confirmed');
+  const broken = j.promises.filter((p) => p.says === 'broken'),
+    confirmed = j.bugs.filter((b) => b.says === 'confirmed');
   const serious = confirmed.filter((b) => b.severity === 'serious' && b.about === 'app');
   const starts = !j.checks.passed && j.checks.group === 'start';
   if (broken.length || serious.length || starts) {
-    return { verdict: 'broken', because: broken.length ? `A promise is not kept: ${broken[0]!.promise}` : serious.length ? serious[0]!.title : j.checks.problems[0]! };
+    return {
+      verdict: 'broken',
+      because: broken.length
+        ? `A promise is not kept: ${broken[0]!.promise}`
+        : serious.length
+          ? serious[0]!.title
+          : j.checks.problems[0]!,
+    };
   }
   // A promise nobody could try is never counted as kept, so an app with one can't get a better word than this.
   const open = j.promises.filter((p) => p.says === 'could not tell');
-  if (j.unfinished || open.length || !j.promises.length) return { verdict: 'could not tell', because: j.unfinished ?? (open.length ? `Could not be tried: ${open[0]!.promise}` : 'Nobody knows what was promised.') };
+  if (j.unfinished || open.length || !j.promises.length)
+    return {
+      verdict: 'could not tell',
+      because:
+        j.unfinished ?? (open.length ? `Could not be tried: ${open[0]!.promise}` : 'Nobody knows what was promised.'),
+    };
   const wrong = j.widget.find((w) => w.says === 'wrong');
   if (confirmed.length || wrong || failsInUse(j.checks)) {
-    return { verdict: 'works with problems', because: confirmed[0]?.title ?? (wrong ? `${wrong.state}: ${wrong.why}` : j.checks.problems[0]!) };
+    return {
+      verdict: 'works with problems',
+      because: confirmed[0]?.title ?? (wrong ? `${wrong.state}: ${wrong.why}` : j.checks.problems[0]!),
+    };
   }
   return { verdict: 'works', because: `All ${j.promises.length} promises are kept, and no bug was confirmed.` };
 }

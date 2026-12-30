@@ -9,6 +9,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
@@ -16,10 +19,10 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.room3.executeSQL
-import androidx.room3.useWriterConnection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,9 +44,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import androidx.compose.ui.test.ComposeTimeoutException
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,7 +72,10 @@ class ConnectionsScreenTest {
     fun removeEverything() = runBlocking<Unit> {
         app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
         firstLaunchIsDone(context, true)
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        instrumentation.uiAutomation.grantRuntimePermission(
+            context.packageName,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+        )
     }
 
     @After
@@ -82,8 +85,11 @@ class ConnectionsScreenTest {
         fixtures.close()
     }
 
-    private suspend fun install(name: String, vararg access: String, arrival: Arrival = Arrival.MADE_HERE): InstalledApp =
-        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, arrival, into = gateway)
+    private suspend fun install(
+        name: String,
+        vararg access: String,
+        arrival: Arrival = Arrival.MADE_HERE,
+    ): InstalledApp = fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, arrival, into = gateway)
 
     /** As Android's settings open it for one app's notifications. It leads to that app's access screen. */
     private fun openAccess(of: InstalledApp) {
@@ -101,7 +107,9 @@ class ConnectionsScreenTest {
 
     private fun toggle(title: String) {
         val switch = hasText(title) and isToggleable()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(switch).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(switch).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+        }
         compose.onNode(switch).performScrollTo().performClick()
     }
 
@@ -109,7 +117,9 @@ class ConnectionsScreenTest {
     private fun answer(question: String, button: String) {
         waitFor(question)
         val wanted = hasText(button) and isEnabled()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+        }
         Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
         // A real tap. One from the test's own clock looks to the question like a touch from before it was shown.
         val at = compose.onNode(wanted).fetchSemanticsNode().boundsInWindow.center
@@ -117,15 +127,18 @@ class ConnectionsScreenTest {
         compose.waitUntil(TIMEOUT) { count(question) == 0 }
     }
 
-    private suspend fun state(of: InstalledApp, block: String) = gateway.appAccess(of.appId).blocks.single { it.name == block }.state
+    private suspend fun state(of: InstalledApp, block: String) =
+        gateway.appAccess(of.appId).blocks.single { it.name == block }.state
 
-    private suspend fun until(condition: suspend () -> Boolean) = withTimeout(TIMEOUT) { while (!condition()) delay(50) }
+    private suspend fun until(condition: suspend () -> Boolean) =
+        withTimeout(TIMEOUT) { while (!condition()) delay(50) }
 
     // The sentence about the internet
 
     @Test
     fun theAccessScreenNamesWhatAnAppCanReachAndNeverSaysItHasNoInternet() = runBlocking<Unit> {
-        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB, arrival = Arrival.FILE)
+        val planner =
+            install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB, arrival = Arrival.FILE)
         openAccess(planner)
         val nothingElse = "It can't reach anything else on the internet, your files or other apps."
         waitFor("It can reach only Weather (Open-Meteo). $nothingElse")
@@ -165,19 +178,40 @@ class ConnectionsScreenTest {
 
     @Test
     fun theInstallQuestionSaysTheSame() {
-        val pkg = fixtures.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB))
+        val pkg =
+            fixtures.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB))
         val plain = fixtures.read(BlocksTest.manifest("Notes", BlocksTest.RECORDS))
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
+            shown.onActivity {
+                it.setContent {
+                    PlatformTheme {
+                        InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {})
+                    }
+                }
+            }
             waitFor("Install Run planner?")
             waitFor("Weather (Open-Meteo). The app says: Shows the weather.")
             waitFor("${BlocksTest.ADDRESS}, if you allow it. The app says: Loads the fixtures.")
-            waitFor("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.")
+            waitFor(
+                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
+            )
             waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
             assertEquals(0, count("can't use the internet", substring = true))
         }
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
+            shown.onActivity {
+                it.setContent {
+                    PlatformTheme {
+                        InstallSheet(
+                            InstallPlan(plain, null, turnsAccessOff = false),
+                            "a file",
+                            fixtures.catalog,
+                            {},
+                            {},
+                        )
+                    }
+                }
+            }
             waitFor("Install Notes?")
             waitFor("It can't use the internet, your files or other apps.")
         }
@@ -227,7 +261,10 @@ class ConnectionsScreenTest {
     fun aTapOnANotificationOpensItsApp() = runBlocking<Unit> {
         val planner = install("Run planner", BlocksTest.RECORDS)
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        app.notifier().show(planner.name, AppNotification(planner.appId, "rain", "Rain today", "2026-07-17T08:00", Repeat.NONE, "2026-07-17T08:00"))
+        app.notifier().show(
+            planner.name,
+            AppNotification(planner.appId, "rain", "Rain today", "2026-07-17T08:00", Repeat.NONE, "2026-07-17T08:00"),
+        )
         val manager = context.getSystemService(NotificationManager::class.java)
         val notice = withTimeout(TIMEOUT) {
             var found = manager.activeNotifications.find { it.tag == AppNotifier.tag(planner.appId, "rain") }
@@ -272,7 +309,8 @@ class ConnectionsScreenTest {
         .fetchSemanticsNodes(atLeastOneRootRequired = false)
         .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text } }
 
-    private suspend fun WebView.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
+    private suspend fun WebView.ready() =
+        withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
 
     /** Asks for something that only a screen the person can see gets, and returns the answer as the page got it. */
     private suspend fun WebView.asks(): String = withTimeout(TIMEOUT) {

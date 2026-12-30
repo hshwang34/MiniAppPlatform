@@ -135,15 +135,17 @@ class HttpBuilderDoorTest {
     fun aConnectionThatEndedWhileIdleIsNotNoticed() = runBlocking {
         val certificate = newCertificate()
         val event = """{"type":"progress","id":1,"step":"building","text":"One"}"""
-        val server = server(answer { request ->
-            when (request.url.encodedPath.substringAfterLast('/')) {
-                "status" -> ServiceAnswers(CODE, certificate).dispatch(request)
-                "events" -> MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
-                    .body("data: $event\n\n").build()
-                "projects" -> MockResponse(202, body = """{"projectId":"p_1","lastEventId":1}""")
-                else -> MockResponse(200, body = "file")
-            }
-        })
+        val server = server(
+            answer { request ->
+                when (request.url.encodedPath.substringAfterLast('/')) {
+                    "status" -> ServiceAnswers(CODE, certificate).dispatch(request)
+                    "events" -> MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
+                        .body("data: $event\n\n").build()
+                    "projects" -> MockResponse(202, body = """{"projectId":"p_1","lastEventId":1}""")
+                    else -> MockResponse(200, body = "file")
+                }
+            },
+        )
         val (_, known) = server.startSecurely(certificate)
         val cable = Cable(server.port).also { open += it }
         val connection = HttpBuilderDoor("https://127.0.0.1:${cable.port}").connect { known }
@@ -166,9 +168,11 @@ class HttpBuilderDoorTest {
     @Test
     fun aServiceThatNeverAnswersIsReported() = runBlocking {
         val certificate = newCertificate()
-        val server = server(answer {
-            MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
-        })
+        val server = server(
+            answer {
+                MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+            },
+        )
         val (door, known) = server.startSecurely(certificate)
         val problem = runCatching { door.connect { known }.start("request-1", "My year") }.exceptionOrNull()
         assertTrue("$problem", problem is BuilderProblem.Unreachable)
@@ -257,9 +261,11 @@ class HttpBuilderDoorTest {
         val certificate = newCertificate()
         val service = ServiceAnswers(CODE, certificate)
         var busy = true
-        val (door) = server(answer { request ->
-            if (busy) MockResponse(429).also { busy = false } else service.dispatch(request)
-        }).startSecurely(certificate)
+        val (door) = server(
+            answer { request ->
+                if (busy) MockResponse(429).also { busy = false } else service.dispatch(request)
+            },
+        ).startSecurely(certificate)
         assertTrue(door.meet(token) is DoorAnswer.Proven)
     }
 
@@ -279,10 +285,12 @@ class HttpBuilderDoorTest {
     @Test
     fun disconnectingEndsAnOpenStream() = runBlocking {
         val certificate = newCertificate()
-        val server = server(answer {
-            MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
-                .body(": wait\n".repeat(10_000)).throttleBody(100, 1, TimeUnit.SECONDS).build()
-        })
+        val server = server(
+            answer {
+                MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
+                    .body(": wait\n".repeat(10_000)).throttleBody(100, 1, TimeUnit.SECONDS).build()
+            },
+        )
         val (door, known) = server.startSecurely(certificate)
         coroutineScope {
             val opened = CompletableDeferred<Unit>()

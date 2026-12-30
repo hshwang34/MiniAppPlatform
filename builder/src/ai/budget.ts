@@ -26,8 +26,13 @@ export function costUsd(model: string, usage: Usage | undefined): number | undef
   const writes = count(usage, 'cache_creation_input_tokens');
   // Without a breakdown, every write counts as the dearer kind.
   const short = count((usage.cache_creation ?? {}) as Usage, 'ephemeral_5m_input_tokens');
-  const usd = (usage.input_tokens * price.input + short * price.write5m + (writes - short) * price.write1h
-    + count(usage, 'cache_read_input_tokens') * price.read + usage.output_tokens * price.output) / 1e6;
+  const usd =
+    (usage.input_tokens * price.input +
+      short * price.write5m +
+      (writes - short) * price.write1h +
+      count(usage, 'cache_read_input_tokens') * price.read +
+      usage.output_tokens * price.output) /
+    1e6;
   const total = usage.inference_geo === 'us' ? usd * US_ONLY : usd;
   return Number.isFinite(total) && total >= 0 ? total : undefined;
 }

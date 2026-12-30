@@ -39,7 +39,9 @@ for (const entry of readdirSync(web, { recursive: true, withFileTypes: true })) 
 if (!files['web/index.html']) fail('The web files have no index.html.');
 
 const hashes = Object.fromEntries(
-  Object.keys(files).sort().map((path) => [path, createHash('sha256').update(files[path]).digest('hex')]),
+  Object.keys(files)
+    .sort()
+    .map((path) => [path, createHash('sha256').update(files[path]).digest('hex')]),
 );
 const hashList = Buffer.from(JSON.stringify({ files: hashes }, null, 2));
 // The prefix must match PackageReader.SIGNING_CONTEXT.
@@ -48,8 +50,8 @@ const signature = sign(null, signed, createPrivateKey(readFileSync(keyPath)));
 
 const output = join(root, 'build/packages', `${manifest.id}-${manifest.versionCode}.miniapp`);
 mkdirSync(dirname(output), { recursive: true });
-writeFileSync(output, zipSync(
-  { ...files, 'hashes.json': hashList, 'hashes.sig': signature },
-  { mtime: new Date('2000-01-01T00:00:00') },
-));
+writeFileSync(
+  output,
+  zipSync({ ...files, 'hashes.json': hashList, 'hashes.sig': signature }, { mtime: new Date('2000-01-01T00:00:00') }),
+);
 console.log(relative(process.cwd(), output));

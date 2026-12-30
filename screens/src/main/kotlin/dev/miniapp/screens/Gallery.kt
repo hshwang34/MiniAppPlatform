@@ -92,8 +92,15 @@ internal fun mayMove(): Boolean {
  */
 @Composable
 fun Gallery(
-    pieces: List<Piece>, state: GalleryState, focus: String?, parting: String?, drafts: Set<String>, covered: Int,
-    onOpen: (String) -> Unit, modifier: Modifier = Modifier, art: @Composable (String, Boolean) -> Unit,
+    pieces: List<Piece>,
+    state: GalleryState,
+    focus: String?,
+    parting: String?,
+    drafts: Set<String>,
+    covered: Int,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    art: @Composable (String, Boolean) -> Unit,
 ) = BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
     val density = LocalDensity.current
     val width = constraints.maxWidth.toFloat()
@@ -131,8 +138,12 @@ fun Gallery(
                         .size(with(density) { wall.column.toDp() }, with(density) { wall.heights[i].toDp() }),
                 ) {
                     PieceCard(
-                        piece, state, draft, made,
-                        canOpen = !apart || front && !piece.mine, onOpen = { open(piece.id) },
+                        piece,
+                        state,
+                        draft,
+                        made,
+                        canOpen = !apart || front && !piece.mine,
+                        onOpen = { open(piece.id) },
                     ) { art(piece.id, !draft) }
                     if (piece.mine) ByYou(Modifier.align(Alignment.BottomCenter).offset(y = 11.dp))
                 }
@@ -176,7 +187,9 @@ private fun Modifier.movedByFinger(state: GalleryState, enabled: Boolean): Modif
             }
         }
     }.draggable(
-        drag, Orientation.Vertical, enabled = enabled,
+        drag,
+        Orientation.Vertical,
+        enabled = enabled,
         onDragStopped = { speed ->
             scope.launch {
                 var last = 0f
@@ -219,7 +232,12 @@ private fun GraphicsLayerScope.stepBack(from: Spread, i: Int, offset: Float) {
 /** One app on the wall. While it is [made] in front of the person, its sentence is on it and its picture is drawn. */
 @Composable
 private fun PieceCard(
-    piece: Piece, state: GalleryState, draft: Boolean, made: Boolean, canOpen: Boolean, onOpen: () -> Unit,
+    piece: Piece,
+    state: GalleryState,
+    draft: Boolean,
+    made: Boolean,
+    canOpen: Boolean,
+    onOpen: () -> Unit,
     art: @Composable () -> Unit,
 ) {
     val colors = LocalPlatformColors.current
@@ -240,7 +258,8 @@ private fun PieceCard(
         if (made) Text(
             piece.words.take(state.written),
             Modifier.clearAndSetSemantics { }.graphicsLayer { alpha = 1 - state.drawn.value }.padding(10.dp),
-            color = colors.draftText, style = MaterialTheme.typography.labelSmall,
+            color = colors.draftText,
+            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
@@ -264,7 +283,9 @@ private fun Modifier.drawnFromTheTop(state: GalleryState): Modifier {
 private fun ByYou(modifier: Modifier) = Text(
     "By you",
     modifier.background(LocalPlatformColors.current.ink, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
-    color = LocalPlatformColors.current.sheet, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+    color = LocalPlatformColors.current.sheet,
+    style = MaterialTheme.typography.labelSmall,
+    maxLines = 1,
 )
 
 /** The space that opens in the middle for an app that isn't there yet. */
@@ -285,8 +306,11 @@ private fun EmptySpace(words: String, state: GalleryState, spread: Spread) {
         Alignment.Center,
     ) {
         Text(
-            words, color = LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center, maxLines = 5,
+            words,
+            color = LocalPlatformColors.current.draftText,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 5,
         )
     }
 }
@@ -303,7 +327,9 @@ fun Modifier.growFrom(from: Rect?): Modifier {
         if (end == null || end.isEmpty || way.value == 1f) return@graphicsLayer
         val rest = 1 - way.value
         transformOrigin = TransformOrigin(0f, 0f)
-        translationX = (from.left - end.left) * rest; translationY = (from.top - end.top) * rest
-        scaleX = 1 + (from.width / end.width - 1) * rest; scaleY = 1 + (from.height / end.height - 1) * rest
+        translationX = (from.left - end.left) * rest
+        translationY = (from.top - end.top) * rest
+        scaleX = 1 + (from.width / end.width - 1) * rest
+        scaleY = 1 + (from.height / end.height - 1) * rest
     }
 }

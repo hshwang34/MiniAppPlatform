@@ -41,7 +41,6 @@ class ProjectSyncTest {
     }
     private lateinit var store: ProjectStore
 
-
     /** The scripted builder with a connection that can fail in chosen ways. */
     private class Builder(val real: ScriptedBuilder) : BuilderConnection by real {
         var losesReplies = 0
@@ -77,8 +76,13 @@ class ProjectSyncTest {
             return answer { real.start(requestId, text, photos) }
         }
 
-        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
-            answer { real.say(projectId, requestId, text, photos, about) }
+        override suspend fun say(
+            projectId: String,
+            requestId: String,
+            text: String,
+            photos: List<Photo>,
+            about: About?,
+        ) = answer { real.say(projectId, requestId, text, photos, about) }
 
         val chosen = MutableStateFlow(0)
 
@@ -230,7 +234,10 @@ class ProjectSyncTest {
         act(Action.Say("My year"))
         whileSyncing { sync ->
             sync.link.first { it == Link.LOST }
-            repeat(8) { sync.retryNow(); kotlinx.coroutines.yield() }
+            repeat(8) {
+                sync.retryNow()
+                kotlinx.coroutines.yield()
+            }
             assertEquals(1, store.read(key).outbox.size)
         }
     }

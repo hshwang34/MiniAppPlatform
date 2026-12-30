@@ -14,7 +14,9 @@ import org.junit.Test
 /** What a tile on Home says about its app. */
 class HomeTileTest {
     private val tile = BoardApp(
-        InstalledApp("a", "test.a", "Days", "1", 1, "r", "s", "{}", installedAt = 1), TileSize.WIDE, savedItems = 2,
+        InstalledApp("a", "test.a", "Days", "1", 1, "r", "s", "{}", installedAt = 1),
+        TileSize.WIDE,
+        savedItems = 2,
     )
 
     private fun line(label: String?) = tile.asTile(WidgetFace(TileStatus.READY, label = label), false, null).line

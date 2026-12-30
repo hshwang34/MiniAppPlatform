@@ -34,7 +34,10 @@ class StandInBrokerTest {
             assertEquals("${block.name}.${operation.name}", ConnectionStatus.OK, reply.status)
             assertNull(operation.problemWithAnswer(reply.data!!))
         }
-        val days = call("weather", "forecast", """{"latitude":52.52,"longitude":13.41,"days":7}""").data!!.jsonObject.getValue("days").jsonArray
+        val days =
+            call("weather", "forecast", """{"latitude":52.52,"longitude":13.41,"days":7}""").data!!.jsonObject.getValue(
+                "days",
+            ).jsonArray
         assertEquals(JsonPrimitive("2026-07-16"), days[0].jsonObject["day"])
     }
 
@@ -46,13 +49,21 @@ class StandInBrokerTest {
         assertEquals(failed, call("nothing", "forecast", "{}"))
         // A phone block is answered by the platform, never here.
         assertEquals(failed, call("health", "steps", """{"from":"2026-07-01","to":"2026-07-02"}"""))
-        assertEquals(failed, broker.get(WebRequest("https://data.example.org/v1/items", listOf("https://data.example.org/v1/")), Asking()))
+        assertEquals(
+            failed,
+            broker.get(
+                WebRequest("https://data.example.org/v1/items", listOf("https://data.example.org/v1/")),
+                Asking(),
+            ),
+        )
     }
 
     @Test
     fun `this build holds no web client`() {
         for (name in listOf("GuardedClient", "LiveBroker", "WeatherConnector", "PublicOnly")) {
-            assertThrows(ClassNotFoundException::class.java) { Class.forName("dev.miniapp.companion.connections.$name") }
+            assertThrows(ClassNotFoundException::class.java) {
+                Class.forName("dev.miniapp.companion.connections.$name")
+            }
         }
     }
 }

@@ -8,13 +8,15 @@ class ModelFile(val name: String, val bytes: Long, val sha256: String) {
     companion object {
         /** Answers. The same file as in the measurements in phone-agent/eval. */
         val ASSISTANT = ModelFile(
-            "LFM3-1.7B_mixed_int4_ekv4096.litertlm", 1_441_693_696,
+            "LFM3-1.7B_mixed_int4_ekv4096.litertlm",
+            1_441_693_696,
             "662dd1c3d844081ccfaaac8ee26daf477788f08aedbc7588d52465296064de64",
         )
 
         /** Turns sentences into numbers, for finding tools by meaning. */
         val SEARCH = ModelFile(
-            "LFM2.5-Embedding-350M_wi8fc.litertlm", 370_278_400,
+            "LFM2.5-Embedding-350M_wi8fc.litertlm",
+            370_278_400,
             "e941f90e1750d7ad8f7517a14f86494c1110006d72ecc8c369577b6fcab5cdb3",
         )
     }

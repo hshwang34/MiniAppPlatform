@@ -1,7 +1,5 @@
 package dev.miniapp.platform.install
 
-import dev.miniapp.core.Arrival
-import dev.miniapp.screens.MainLook
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -15,8 +13,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.assistant.door.Door
+import dev.miniapp.core.Arrival
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.assistant.DoorScope
+import dev.miniapp.screens.MainLook
 import dev.miniapp.studio.door.StudioAnswer
 import dev.miniapp.studio.door.StudioDoor
 import java.io.IOException
@@ -57,10 +57,20 @@ class InstallActivity : ComponentActivity() {
         }
         lifecycleScope.launch { answer(question.answer.filterNotNull().first()) }
         setContent {
-            PlatformTheme { MainLook {
-                val plan by question.plan.collectAsStateWithLifecycle()
-                plan?.let { InstallSheet(it, "Studio", installer.catalog, onInstall = { question.install(it) }, onClose = { question.leave() }) }
-            } }
+            PlatformTheme {
+                MainLook {
+                    val plan by question.plan.collectAsStateWithLifecycle()
+                    plan?.let {
+                        InstallSheet(
+                            it,
+                            "Studio",
+                            installer.catalog,
+                            onInstall = { question.install(it) },
+                            onClose = { question.leave() },
+                        )
+                    }
+                }
+            }
         }
     }
 

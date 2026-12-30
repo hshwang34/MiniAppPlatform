@@ -11,15 +11,23 @@ const builder = join(import.meta.dirname, '..');
 const hasKey = existsSync(join(builder, '../.keys/dev-signing.key'));
 
 /** Never rejects: a refused step is a result too. */
-const make = (...words: string[]) => new Promise<{ code: number; out: string; problems: string }>((done) => {
-  // Without the keys of this computer, so that a mistake here can never reach a real AI.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/KEY|TOKEN|SECRET/i.test(name)));
-  execFile(process.execPath, ['src/make.ts', ...words], { cwd: builder, env, timeout: 120_000 }, (error, out, problems) => {
-    done({ code: error ? Number((error as { code?: number }).code ?? 1) : 0, out, problems });
+const make = (...words: string[]) =>
+  new Promise<{ code: number; out: string; problems: string }>((done) => {
+    // Without the keys of this computer, so that a mistake here can never reach a real AI.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/KEY|TOKEN|SECRET/i.test(name)));
+    execFile(
+      process.execPath,
+      ['src/make.ts', ...words],
+      { cwd: builder, env, timeout: 120_000 },
+      (error, out, problems) => {
+        done({ code: error ? Number((error as { code?: number }).code ?? 1) : 0, out, problems });
+      },
+    );
   });
-});
 
-test('an app is made step by step, each in a process of its own, and nothing is paid for', { skip: hasKey ? false : 'There is no signing key in this checkout.' }, async (t) => {
+test('an app is made step by step, each in a process of its own, and nothing is paid for', {
+  skip: hasKey ? false : 'There is no signing key in this checkout.',
+}, async (t) => {
   const name = `zz-test-${randomBytes(4).toString('hex')}`;
   const home = join(builder, '.made', name);
   t.after(() => rm(home, { recursive: true, force: true }));
@@ -45,5 +53,11 @@ test('an app is made step by step, each in a process of its own, and nothing is 
   assert.ok(!picked.out.includes('You: A list of my books'), 'a step shows only what is new');
   const all = await make(name, 'show');
   assert.ok(all.out.includes('You: A list of my books') && all.out.includes(`You chose: ${first}`), all.out);
-  assert.deepEqual(JSON.parse(await readFile(join(home, 'cost.json'), 'utf8')), { spentUsd: 0, mostUsd: 3, agent: 'scripted', model: 'scripted', draws: 'scripted' });
+  assert.deepEqual(JSON.parse(await readFile(join(home, 'cost.json'), 'utf8')), {
+    spentUsd: 0,
+    mostUsd: 3,
+    agent: 'scripted',
+    model: 'scripted',
+    draws: 'scripted',
+  });
 });

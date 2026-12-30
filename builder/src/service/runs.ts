@@ -7,7 +7,8 @@ import { firstScreens, type CheckedApp, type Shot } from '../check/result.ts';
 import { writeWeb, type Versions } from '../deliver/versions.ts';
 import type { Entry, Store, Work } from './store.ts';
 
-export const same = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+export const same = (a: Record<string, string>, b: Record<string, string>) =>
+  JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
 /** The next build goes on from what this one saved. */
 export function keepTry(work: Work, run: number, { files, technical, done, problems }: Checkpoint) {
@@ -38,16 +39,20 @@ export class Runs {
   /** The files of an unfinished attempt, if they can still be read. */
   async tried({ project, work }: Pick<Entry, 'project' | 'work'>): Promise<Source | undefined> {
     if (!work.attempt) return undefined;
-    const run = this.home(project.id, work.attempt), saved = await readCheckpoint(run);
+    const run = this.home(project.id, work.attempt),
+      saved = await readCheckpoint(run);
     if (saved?.files) return saved.files;
     // From before builds were saved while they ran.
-    const { source, problems } = await collect(join(run, 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
+    const { source, problems } = await collect(join(run, 'work'), false, false).catch(() => ({
+      source: new Map(),
+      problems: [true],
+    }));
     return problems.length ? undefined : source;
   }
 
   /** What the agent starts from: an unfinished attempt, the app in the preview, the installed version or the template. */
   async base({ project, work }: Entry, unfinished = true): Promise<Source> {
-    const tried = unfinished && await this.tried({ project, work });
+    const tried = unfinished && (await this.tried({ project, work }));
     if (tried) return tried;
     if (work.held) return (await collect(join(this.home(project.id, work.held.run), 'source'), false, false)).source;
     return project.version ? (await this.versions.read(work.appId!, project.version)).source : this.template;
@@ -58,22 +63,32 @@ export class Runs {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
     await mkdir(join(run, 'first'), { recursive: true });
-    for (const [look, png] of Object.entries(firstScreens(shots))) await writeFile(join(run, 'first', `${look}.png`), png);
+    for (const [look, png] of Object.entries(firstScreens(shots)))
+      await writeFile(join(run, 'first', `${look}.png`), png);
   }
 
   /** The app the person approved. Any change to it since the preview is refused. */
   async held(id: string, { held, appId }: Work): Promise<CheckedApp> {
     const run = this.home(id, held!.run);
     const { source } = await collect(join(run, 'source'), false, false);
-    const web = new Map(await Promise.all(Object.keys(held!.web).map(async (path) => [path, await readFile(join(run, 'web', path))] as const)));
-    if (!same(hashes(source), held!.source) || !same(hashes(web), held!.web)) throw new Error('The app changed after its preview.');
-    const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: appId!, versionCode: held!.version });
+    const web = new Map(
+      await Promise.all(
+        Object.keys(held!.web).map(async (path) => [path, await readFile(join(run, 'web', path))] as const),
+      ),
+    );
+    if (!same(hashes(source), held!.source) || !same(hashes(web), held!.web))
+      throw new Error('The app changed after its preview.');
+    const { app, manifest } = describeApp(source.get('app.json')!.toString(), {
+      id: appId!,
+      versionCode: held!.version,
+    });
     return { source, web, description: app!, manifest: manifest! };
   }
 
   /** The first screen of the app the person approved, in light and in dark, as far as they were kept. */
   async firstScreens(id: string, { held }: Work): Promise<{ light?: Buffer; dark?: Buffer }> {
-    const first = (look: string) => readFile(join(this.home(id, held!.run), 'first', `${look}.png`)).catch(() => undefined);
+    const first = (look: string) =>
+      readFile(join(this.home(id, held!.run), 'first', `${look}.png`)).catch(() => undefined);
     const [light, dark] = [await first('light'), await first('dark')];
     return { ...(light ? { light } : {}), ...(dark ? { dark } : {}) };
   }

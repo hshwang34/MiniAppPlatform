@@ -18,7 +18,10 @@ internal class Sessions(
     suspend fun openScreen(appId: String): AppSession {
         val scope = scope(appId)
         val writer = SavingWriter(
-            scope, newId, clock, store,
+            scope,
+            newId,
+            clock,
+            store,
             save = { tx, change -> saveByPerson(tx, scope.app, scope.manifest, listOf(change)) },
             saved = versions::changed,
         )
@@ -27,8 +30,12 @@ internal class Sessions(
             tx.putFacts(appId, tx.facts(appId).copy(opened = true))
         }
         return AppSession(
-            scope, RecordReader(scope, store.readOnly), writer, report,
-            versions.elsewhereIn(appId), screens.open(scope),
+            scope,
+            RecordReader(scope, store.readOnly),
+            writer,
+            report,
+            versions.elsewhereIn(appId),
+            screens.open(scope),
         )
     }
 
@@ -40,7 +47,8 @@ internal class Sessions(
     suspend fun openPress(appId: String): AppSession {
         val scope = scope(appId)
         return AppSession(
-            scope, RecordReader(scope, store.readOnly),
+            scope,
+            RecordReader(scope, store.readOnly),
             StagingWriter(scope, newId, clock, store.readOnly, byPerson = true),
             report,
         )
@@ -68,7 +76,10 @@ internal class Sessions(
     }
 
     private suspend fun saveByPerson(
-        tx: Transaction, app: InstalledApp, manifest: Manifest, changes: List<RecordChange>,
+        tx: Transaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        changes: List<RecordChange>,
     ) {
         saving.save(tx, app, manifest, newId(), Actor.TOUCH, tool = null, changes = changes)
     }

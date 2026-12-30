@@ -29,5 +29,8 @@ object Door {
     const val MAX_TEXT = 100_000
 
     /** Unknown fields are ignored, so that a small addition does not break an older app. */
-    val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
 }

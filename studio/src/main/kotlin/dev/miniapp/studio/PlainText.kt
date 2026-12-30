@@ -19,7 +19,9 @@ internal fun plain(text: String, max: Int = 4_000): String {
  */
 internal fun handedWords(text: String): String? =
     visibleText(text.take(4 * MAX_HANDED).replace(Regex("\\s+"), " ").trim()).let {
-        if (it.length <= MAX_HANDED) it else it.take(MAX_HANDED).trimEnd { c -> c.isHighSurrogate() || c.isWhitespace() }
+        if (it.length <= MAX_HANDED) it else it.take(MAX_HANDED).trimEnd { c ->
+            c.isHighSurrogate() || c.isWhitespace()
+        }
     }.ifBlank { null }
 
 internal const val MAX_HANDED = 500

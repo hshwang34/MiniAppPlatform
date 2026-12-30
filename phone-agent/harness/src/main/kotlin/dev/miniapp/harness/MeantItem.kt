@@ -27,7 +27,10 @@ internal object MeantItem : Check {
         val time = """(?! (?:night|week|month|year|weekend|spring|summer|autumn|fall|winter|time|\p{L}+day)\b)"""
         val most = "(?:$sizes)est|(?:last|latest)$time"
         val pointing = "$most|(?:first|next|previous|other|big|small|old|new|most|least|best|worst|(?:$sizes)er)$time"
-        Regex("""\b(?:the|my|our|his|her|their|this|that) ($pointing)\b|\b($pointing) ones?\b|\b($most)\b|\bone (before)\b""", RegexOption.IGNORE_CASE)
+        Regex(
+            """\b(?:the|my|our|his|her|their|this|that) ($pointing)\b|\b($pointing) ones?\b|\b($most)\b|\bone (before)\b""",
+            RegexOption.IGNORE_CASE,
+        )
     }
 
     /** Words that say what to do and not to which item. */
@@ -38,15 +41,25 @@ internal object MeantItem : Check {
     )
     /** It means what was talked about just before. */
     private val back = Regex("""\b(it|that|this|them|those|these|again)\b""", RegexOption.IGNORE_CASE)
-    private val yes = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please do|do it|go ahead|that one|that's (it|right|the one))\b""", RegexOption.IGNORE_CASE)
+    private val yes =
+        Regex(
+            """^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please do|do it|go ahead|that one|that's (it|right|the one))\b""",
+            RegexOption.IGNORE_CASE,
+        )
     private val no = Regex("""\b(no|not|don't|but|other|instead|wait)\b""", RegexOption.IGNORE_CASE)
 
-    private val target = Regex("""\b(?:mov|chang|switch|set|renam|swap|updat|correct)\p{L}*\b[^.!?;]{0,60}?\b(?:in)?to (?:the |an? |my )?(\p{L}+)""", RegexOption.IGNORE_CASE)
+    private val target =
+        Regex(
+            """\b(?:mov|chang|switch|set|renam|swap|updat|correct)\p{L}*\b[^.!?;]{0,60}?\b(?:in)?to (?:the |an? |my )?(\p{L}+)""",
+            RegexOption.IGNORE_CASE,
+        )
 
     override fun check(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
         // Only the platform's own lists say what else could be meant. An app's own tool can hide an item anywhere.
-        val looked = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+        val looked = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used ->
+            used.result?.items().orEmpty().any { it["_id"] == id }
+        }
             ?: return Checked.Wrong("That item hasn't been looked up. Use a find tool first.")
         val shown = looked.result?.items().orEmpty()
         val item = shown.first { it["_id"] == id }
@@ -54,10 +67,15 @@ internal object MeantItem : Check {
         // "All walks except the lake one" names the one that has to stay. The assistant doesn't work that out, so it asks.
         if (excepting.containsMatchIn(situation.said)) return Checked.Ask(doubt(call.tool, item), call.asked())
         val doubtful = (looked.result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
-        if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
+        if (doubtful && !situation.named(item, call)) return Checked.Wrong(
+            "That isn't what the person named. If it isn't saved, say so.",
+        )
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
-        fun isSaid(kind: String) = kind.replace('_', ' ').words().any { word -> situation.said.words().any { it.isLike(word) } }
-        val otherKind = call.tool.isDelete() && !(isSaid(call.tool.kind()) && !isSaid(looked.call.tool.kind())) && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
+        fun isSaid(kind: String) =
+            kind.replace('_', ' ').words().any { word -> situation.said.words().any { it.isLike(word) } }
+        val otherKind = call.tool.isDelete() && !(isSaid(call.tool.kind()) && !isSaid(looked.call.tool.kind())) && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter(
+            '/',
+        ).startsWith("find-")
         if (otherKind) return Checked.Ask(doubt(call.tool, item), call.asked())
 
         val written = call.values.filterKeys { !it.startsWith("_") }
@@ -79,7 +97,10 @@ internal object MeantItem : Check {
         situation.byDay(shown, call)?.let { meant ->
             return if (meant.size > 1) Checked.Ask("Which one do you mean: ${meant.take(4).describe()}?")
             else if (meant.single() == item) Checked.Fine(call)
-            else Checked.Wrong("Another item fits better what the person said. Compare the items again.", meant.single()["_id"])
+            else Checked.Wrong(
+                "Another item fits better what the person said. Compare the items again.",
+                meant.single()["_id"],
+            )
         }
         if (fits == null) {
             // Nothing that was said is in any of them. Then a small model takes the first one. It is fine if they talked
@@ -90,10 +111,15 @@ internal object MeantItem : Check {
         val best = fits.values.max()
         val equal = situation.narrowed(fits.filterValues { it == best }.keys, call)
         if (item !in equal) {
-            return if (equal.size == 1 || picked) Checked.Wrong("Another item fits better what the person said. Compare the items again.", equal.singleOrNull()?.get("_id"))
+            return if (equal.size == 1 || picked) Checked.Wrong(
+                "Another item fits better what the person said. Compare the items again.",
+                equal.singleOrNull()?.get("_id"),
+            )
             else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
         }
-        return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+        return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask(
+            "Which one do you mean: ${equal.take(4).describe()}?",
+        )
     }
 
     /**
@@ -109,8 +135,9 @@ internal object MeantItem : Check {
             title.isNotEmpty() && title.all { part -> words.any { it.isLike(part) } }
         }.ifEmpty { equal }
         val night = dates.find { it.words.equals("last night", ignoreCase = true) && it.words in said } ?: return called.toSet()
-        fun JsonObject.night() = values.filterIsInstance<JsonPrimitive>().filter { it.isString }.mapNotNull { it.content.toDay() }
-            .filter { day -> night.options.any { day in it } }.maxOrNull()
+        fun JsonObject.night() =
+            values.filterIsInstance<JsonPrimitive>().filter { it.isString }.mapNotNull { it.content.toDay() }
+                .filter { day -> night.options.any { day in it } }.maxOrNull()
         val latest = called.mapNotNull { it.night() }.maxOrNull() ?: return called.toSet()
         return called.filter { it.night() == latest }.toSet()
     }
@@ -123,7 +150,8 @@ internal object MeantItem : Check {
     }
 
     /** A yes to this lets the call run, so it has to say when that deletes something. */
-    private val excepting = Regex("""\b(except|apart from|other than|all but|every\p{L}* but|but not)\b""", RegexOption.IGNORE_CASE)
+    private val excepting =
+        Regex("""\b(except|apart from|other than|all but|every\p{L}* but|but not)\b""", RegexOption.IGNORE_CASE)
 
     internal fun doubt(tool: String, item: JsonObject) = "I couldn't find exactly that. " +
         if (tool.isDelete()) "Should I delete ${item.inShort()}?" else "Do you mean ${item.inShort()}?"
@@ -143,26 +171,40 @@ internal object MeantItem : Check {
     internal fun Situation.byDay(items: List<JsonObject>, call: Call): List<JsonObject>? {
         val match = byAge.find(said) ?: return null
         val word = match.groupValues.drop(1).take(2).first { it.isNotEmpty() }.lowercase()
-        val held = items.flatMap { item -> item.filterKeys { !it.startsWith("_") }.values }.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
+        val held =
+            items.flatMap { item ->
+                item.filterKeys {
+                    !it.startsWith("_")
+                }.values
+            }.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
         if (word in held) return null
         val about = about(call)
         // "The last bit of it" and "the first of June" don't pick an item. "The last walk" and "the last one" do.
         val nouns = match.groupValues.drop(3).filter { it.isNotEmpty() }.map { it.lowercase() }
-        val picksItem = nouns.isEmpty() || nouns.first() == "one" || nouns.first() != "of" && nouns.any { noun -> (about + held).any { it.isLike(noun) } }
+        val picksItem = nouns.isEmpty() || nouns.first() == "one" || nouns.first() != "of" && nouns.any { noun ->
+            (about + held).any { it.isLike(noun) }
+        }
         if (!picksItem) return null
 
         val fits = items.associateWith { score(it, call.written(), about + word) }
         val best = fits.values.maxOrNull() ?: return null
         val those = items.filter { fits[it] == best }
-        val days = those.flatMap { item -> item.filterValues { (it as? JsonPrimitive)?.content?.toDay() != null }.keys }.distinct()
+        val days =
+            those.flatMap { item -> item.filterValues { (it as? JsonPrimitive)?.content?.toDay() != null }.keys }.distinct()
         // "My last walk in Porto" is none of these when no walk was in Porto. Then the person has to say which.
-        val place = placed.find(said.drop((match.groups[1] ?: match.groups[2]!!).range.last + 1))?.groupValues?.get(1).orEmpty()
-        val given = call.written().values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
+        val place =
+            placed.find(said.drop((match.groups[1] ?: match.groups[2]!!).range.last + 1))?.groupValues?.get(1).orEmpty()
+        val given = call.written().values.flatMap {
+            it.leaves()
+        }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
         val strange = (LeftOut.names(said) + place).flatMap { it.words() }
-            .any { it !in commands && it != word && (about + held + given + formWords(call)).none { own -> own.isLike(it) } }
+            .any {
+                it !in commands && it != word && (about + held + given + formWords(call)).none { own -> own.isLike(it) }
+            }
         if (strange) return items
         val winners = days.mapNotNull { name ->
-            val dated = those.mapNotNull { item -> (item[name] as? JsonPrimitive)?.content?.toDay()?.let { item to it } }
+            val dated =
+                those.mapNotNull { item -> (item[name] as? JsonPrimitive)?.content?.toDay()?.let { item to it } }
             val now = today
             val past = dated.filter { now == null || it.second <= now }
             val chosen = when (word) {
@@ -176,10 +218,17 @@ internal object MeantItem : Check {
         return winners.distinct().singleOrNull() ?: those
     }
 
-    private val placed = Regex("""^[^.!?;]{0,30}?\b(?:in|at|with|from|for|by|near|on) (?:the |my |our |a |an )?(\p{L}+)""", RegexOption.IGNORE_CASE)
+    private val placed =
+        Regex(
+            """^[^.!?;]{0,30}?\b(?:in|at|with|from|for|by|near|on) (?:the |my |our |a |an )?(\p{L}+)""",
+            RegexOption.IGNORE_CASE,
+        )
 
-    private fun Situation.formWords(call: Call) =
-        (tools.find { it.name == call.tool }?.inputs?.get("properties") as? JsonObject).orEmpty().keys.flatMap { it.replace('_', ' ').words() }
+    private fun Situation.formWords(call: Call) = (
+        tools.find {
+            it.name == call.tool
+        }?.inputs?.get("properties") as? JsonObject
+        ).orEmpty().keys.flatMap { it.replace('_', ' ').words() }
 
     private fun Call.written() = values.filterKeys { !it.startsWith("_") }
 
@@ -209,10 +258,18 @@ internal object MeantItem : Check {
     /** "Delete it" and "make that three" are about the one item of the sentence before, if they name nothing else. */
     private fun Situation.justSpokenOf(call: Call, items: List<JsonObject>): JsonObject? {
         if (!pointing.containsMatchIn(said)) return null
-        val given = call.written().values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() } + about(call) + formWords(call)
-        if ((said.words() - commands - setOf("one", "this", "that")).any { word -> !word[0].isDigit() && Numbers.inText(word).isEmpty() && given.none { it.isLike(word) } }) return null
-        val before = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).takeLastWhile { it !is Turn.Person }
-        val last = before.filterIsInstance<Turn.Used>().lastOrNull { it.result?.items().orEmpty().isNotEmpty() }?.result?.items()?.singleOrNull() ?: return null
+        val given = call.written().values.flatMap {
+            it.leaves()
+        }.flatMap { it.content.words() } + dates.flatMap { it.words.words() } + about(call) + formWords(call)
+        if ((said.words() - commands - setOf("one", "this", "that")).any { word ->
+                !word[0].isDigit() && Numbers.inText(word).isEmpty() && given.none { it.isLike(word) }
+            }
+        ) return null
+        val before =
+            talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).takeLastWhile { it !is Turn.Person }
+        val last = before.filterIsInstance<Turn.Used>().lastOrNull {
+            it.result?.items().orEmpty().isNotEmpty()
+        }?.result?.items()?.singleOrNull() ?: return null
         return items.find { it["_id"] == last["_id"] }?.takeUnless { contradicts(it, call) }
     }
 
@@ -220,29 +277,39 @@ internal object MeantItem : Check {
     private fun Situation.contradicts(item: JsonObject, call: Call): Boolean {
         val written = call.written().values.flatMap { it.leaves() }
         val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }
-        fun List<JsonPrimitive>.days() = mapNotNull { value -> runCatching { LocalDate.parse(value.content.take(10)) }.getOrNull() }
+        fun List<JsonPrimitive>.days() =
+            mapNotNull { value -> runCatching { LocalDate.parse(value.content.take(10)) }.getOrNull() }
         val spoken = dates.filter { it.words in said }
         // An item without any day can't be from another one.
-        val otherDay = held.days().isNotEmpty() && spoken.any { day -> (written + held).days().none { known -> day.options.any { known in it } } }
+        val otherDay = held.days().isNotEmpty() && spoken.any { day ->
+            (written + held).days().none { known -> day.options.any { known in it } }
+        }
         // "Two more" is counted from the old number, so it is in neither of them.
         if (otherDay || !call.tool.isDelete() && relative.containsMatchIn(said)) return otherDay
         val rest = spoken.fold(said) { left, day -> left.replace(day.words, " ") }
         val amounts = (written + held).flatMap { value -> Numbers.inText(value.content) }
-        return rest.words().filter { (it[0].isDigit() || it in counting) && it !in about(call) }.flatMap { Numbers.inText(it) }.any { number -> amounts.none { Numbers.sameAmount(number, it) } }
+        return rest.words().filter {
+            (it[0].isDigit() || it in counting) && it !in about(call)
+        }.flatMap { Numbers.inText(it) }.any { number -> amounts.none { Numbers.sameAmount(number, it) } }
     }
 
     /** Not "first", "both" or "a", which are said about many things. */
-    private val counting = setOf("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty", "thirty", "forty", "fifty")
-    private val relative = Regex("""\b(more|less|fewer|another|extra|double|twice|half|add|by)\b""", RegexOption.IGNORE_CASE)
+    private val counting =
+        setOf("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty", "thirty", "forty", "fifty")
+    private val relative =
+        Regex("""\b(more|less|fewer|another|extra|double|twice|half|add|by)\b""", RegexOption.IGNORE_CASE)
 
     private val pointing = Regex("""\b(it|that|this)\b""", RegexOption.IGNORE_CASE)
 
-    internal fun title(item: JsonObject, call: Call, situation: Situation) = (item[situation.titleOf(call)] as? JsonPrimitive)?.content.orEmpty()
+    internal fun title(item: JsonObject, call: Call, situation: Situation) =
+        (item[situation.titleOf(call)] as? JsonPrimitive)?.content.orEmpty()
 
     private fun chooseOne(call: Call, which: String, items: List<JsonObject>, situation: Situation): Choice {
         situation.byDay(items, call)?.let { meant ->
             val only = items.singleOrNull() ?: return Choice.Of(meant)
-            return if (situation.isNamed(only, emptySet(), call.written(), call)) Choice.Of(meant) else Choice.Doubtful(only)
+            return if (situation.isNamed(only, emptySet(), call.written(), call)) Choice.Of(meant) else Choice.Doubtful(
+                only,
+            )
         }
         if (items.size > 1 && situation.picksOne(items)) return Choice.Unclear
         val about = situation.about(call)
@@ -254,7 +321,9 @@ internal object MeantItem : Check {
         var equal = situation.narrowed(fits.filterValues { it == best }.keys, call)
         // One broom is back already, so "the broom is back" is about the other one. "The walk was 5 km" may only repeat it.
         fun undone(item: JsonObject) = written.isEmpty() || written.any { (name, value) -> item[name] != value }
-        val isNews = Checks.changing.containsMatchIn(situation.said) || with(situation) { targets() }.isNotEmpty() || written.values.any { (it as? JsonPrimitive)?.booleanOrNull != null }
+        val isNews = Checks.changing.containsMatchIn(situation.said) || with(situation) {
+            targets()
+        }.isNotEmpty() || written.values.any { (it as? JsonPrimitive)?.booleanOrNull != null }
         if (equal.size > 1 && isNews) equal = equal.filter(::undone).toSet().ifEmpty { equal }
         val words = which.words().intersect(situation.said.words())
         if (equal.size > 1 && words.isNotEmpty()) {
@@ -270,18 +339,29 @@ internal object MeantItem : Check {
      * All of its title was said, or it holds more than half of the words that name it. Those are the ones that the model
      * gave, and the names and things in the sentence itself, because a model can leave out the word that doesn't fit.
      */
-    private fun Situation.isNamed(item: JsonObject, which: Set<String>, written: Map<String, JsonElement>, call: Call): Boolean {
+    private fun Situation.isNamed(
+        item: JsonObject,
+        which: Set<String>,
+        written: Map<String, JsonElement>,
+        call: Call,
+    ): Boolean {
         val title = (item[titleOf(call)] as? JsonPrimitive)?.content?.words().orEmpty()
         val spoken = said.words()
         if (title.isNotEmpty() && title.all { part -> spoken.any { it.isLike(part) } }) return true
         val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }
-        val given = written.values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
+        val given = written.values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap {
+            it.words.words()
+        }
         val about = about(call)
-        val things = LeftOut.names(said).flatMap { it.words() } + thing.findAll(said).flatMap { it.groupValues[1].words() }
+        val things = LeftOut.names(said).flatMap { it.words() } + thing.findAll(said).flatMap {
+            it.groupValues[1].words()
+        }
         // "My monthly travel budget" and "the pun with the topic cheese": words for the form itself don't tell which one.
         val form = formWords(call) + item.keys.filter { !it.startsWith("_") }.flatMap { it.replace('_', ' ').words() }
         val telling = (which + things).filter { word ->
-            word !in commands && (about + given + form).none { it.isLike(word) } && form.none { it.length > 3 && word.removePrefix(it) in endings }
+            word !in commands && (about + given + form).none {
+                it.isLike(word)
+            } && form.none { it.length > 3 && word.removePrefix(it) in endings }
         }.toSet()
         return if (telling.isEmpty()) fit(item, written, about) > 0 || byAge.containsMatchIn(said)
         else telling.count { word -> held.any { it.isLike(word) } } * 2 > telling.size
@@ -300,7 +380,9 @@ internal object MeantItem : Check {
     private fun Situation.agreedTo(call: Call, item: JsonObject): Boolean {
         val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
         if (asked?.about?.copy(field = null) != call.asked() || !yes.containsMatchIn(said) || no.containsMatchIn(said)) return false
-        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() } + about(call)
+        val held = item.filterKeys {
+            !it.startsWith("_")
+        }.values.flatMap { it.leaves() }.flatMap { it.content.words() } + about(call)
         return (said.replace(yes, " ").words() - commands).all { word -> held.any { it.isLike(word) } }
     }
 
@@ -308,7 +390,9 @@ internal object MeantItem : Check {
     private fun Situation.picksOne(items: List<JsonObject>): Boolean {
         val held = items.flatMap { item -> item.filterKeys { !it.startsWith("_") }.values }.flatMap { it.leaves() }
             .flatMap { value -> WORD.findAll(value.content.lowercase()).map { it.value } }.toSet()
-        return picks.findAll(said).any { match -> match.groupValues.drop(1).first { it.isNotEmpty() }.lowercase() !in held }
+        return picks.findAll(said).any { match ->
+            match.groupValues.drop(1).first { it.isNotEmpty() }.lowercase() !in held
+        }
     }
 
     /** Whether the sentence has any word, number or day that tells one item from another. */
@@ -321,8 +405,12 @@ internal object MeantItem : Check {
     /** At least two words that are neither about the change itself nor in its form. "It was 6 in the end" has only one. */
     private fun Situation.namesAnother(call: Call, about: Set<String>): Boolean {
         val form = formWords(call)
-        val given = call.written().values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
-        return (said.words() - commands).count { word -> !word[0].isDigit() && (about + form + given).none { it.isLike(word) || word.startsWith(it) } } >= 2
+        val given = call.written().values.flatMap {
+            it.leaves()
+        }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
+        return (said.words() - commands).count { word ->
+            !word[0].isDigit() && (about + form + given).none { it.isLike(word) || word.startsWith(it) }
+        } >= 2
     }
 
     private fun Situation.about(call: Call) =
@@ -339,7 +427,11 @@ internal object MeantItem : Check {
         val field = titleOf(call)
         val title = (item[field] as? JsonPrimitive)?.content?.words().orEmpty()
         val words = said.words()
-        return title.isNotEmpty() && title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2
+        return title.isNotEmpty() && title.count { part ->
+            words.any {
+                it.isLike(part)
+            }
+        } * 2 >= title.size || fit(item, emptyMap()) >= 2
     }
 
     /**
@@ -347,28 +439,42 @@ internal object MeantItem : Check {
      * long text can't win by repeating them.
      */
     internal fun Situation.fit(
-        item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet(), days: List<SaidDate> = dates,
+        item: JsonObject,
+        written: Map<String, JsonElement>,
+        without: Set<String> = emptySet(),
+        days: List<SaidDate> = dates,
     ): Int {
         // "Moved to the bedroom" says where it is now, and not which one.
         val targets = targets()
-        val words = said.words().filterNot { word -> word in targets || word in commands || without.any { it.startsWith(word) || word.startsWith(it) } }
+        val words =
+            said.words().filterNot { word ->
+                word in targets || word in commands || without.any { it.startsWith(word) || word.startsWith(it) }
+            }
         val numbers = Numbers.inText(said.replace(uncounted, " "))
         val held = mutableSetOf<Any>()
-        item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
+        item.filterKeys {
+            !it.startsWith("_")
+        }.filter { (name, value) -> written[name] == null || written[name] != value }.values
             .flatMap { it.leaves() }.forEach { value ->
                 val number = value.takeIf { !it.isString }?.doubleOrNull
                 val day = value.takeIf { it.isString }?.content?.toDay()
                 when {
                     number != null -> if (number in numbers) held += number
                     day != null -> days.filter { date -> date.options.any { day in it } }.forEach { held += it.words }
-                    value.isString -> value.content.words().let { own -> held.addAll(words.filter { word -> own.any { it.isLike(word) } }) }
+                    value.isString -> value.content.words().let { own ->
+                        held.addAll(words.filter { word -> own.any { it.isLike(word) } })
+                    }
                 }
             }
         return held.size
     }
 
     /** "A tent" and "the first one" don't name an item with the number 1. */
-    private val uncounted = Regex("""\b(an?|no|none|first|second|third|fourth|fifth|once|both|(?<!ty[ -])one(?! (hundred|thousand|million)))\b""", RegexOption.IGNORE_CASE)
+    private val uncounted =
+        Regex(
+            """\b(an?|no|none|first|second|third|fourth|fifth|once|both|(?<!ty[ -])one(?! (hundred|thousand|million)))\b""",
+            RegexOption.IGNORE_CASE,
+        )
 
     /** Where something goes, in "moved to the bedroom". */
     internal fun Situation.targets(): Set<String> = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
@@ -389,9 +495,10 @@ internal object MeantItem : Check {
 }
 
 /** The first field for free text, which is the title of an item. */
-internal fun JsonObject.titleField(): String? = (this["properties"] as? JsonObject).orEmpty().entries.firstOrNull { (name, field) ->
-    field is JsonObject && !name.startsWith("_") && "enum" !in field && "format" !in field && (field["type"] as? JsonPrimitive)?.content == "string"
-}?.key
+internal fun JsonObject.titleField(): String? =
+    (this["properties"] as? JsonObject).orEmpty().entries.firstOrNull { (name, field) ->
+        field is JsonObject && !name.startsWith("_") && "enum" !in field && "format" !in field && (field["type"] as? JsonPrimitive)?.content == "string"
+    }?.key
 
 /** The found or saved items in a result. */
 internal fun JsonObject.items(): List<JsonObject> = values.filterIsInstance<JsonArray>().flatten()
@@ -412,7 +519,8 @@ internal fun String.words(): Set<String> = WORD.findAll(lowercase()).flatMap { m
 
 private val UNSPACED = Regex("""[\p{IsHan}\p{IsHiragana}\p{IsKatakana}\p{IsThai}]""")
 private val WORD = Regex("""[\p{L}\p{M}]+|\d+""")
-private val COMMON = setOf("the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "not", "has", "had", "have", "you", "can", "one", "its", "but", "out", "off")
+private val COMMON =
+    setOf("the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "not", "has", "had", "have", "you", "can", "one", "its", "but", "out", "off")
 
 /**
  * The items that hold most of the words that a search looked for, in any field. Without a word to go by there are none:
@@ -429,11 +537,14 @@ internal fun List<JsonObject>.closeTo(asked: JsonObject, inputs: JsonObject): Li
     val title = inputs.titleField()?.removeSuffix("-contains")
     val titled = ((asked["$title-contains"] ?: asked[title]) as? JsonPrimitive)?.content?.words().orEmpty()
     return map { item ->
-        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
+        val held =
+            item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
         val own = (item[title] as? JsonPrimitive)?.content?.words().orEmpty()
         val same = titled.isNotEmpty() && titled.all { word -> own.any { it.isLike(word) } }
         Triple(item, words.count { word -> held.any { it.isLike(word) } }, same)
-    }.filter { (_, hits, same) -> same || hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
+    }.filter { (_, hits, same) -> same || hits * 3 >= words.size * 2 }.sortedByDescending {
+        it.second
+    }.take(5).map { it.first }
 }
 
 /**
@@ -447,7 +558,8 @@ internal fun Situation.closest(items: List<JsonObject>, about: String): List<Jso
 }
 
 /** An item in a few words of its own: its first two texts or numbers. */
-internal fun JsonObject.inShort(): String = filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.take(2).quoted()
+internal fun JsonObject.inShort(): String =
+    filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.take(2).quoted()
 
 /** Saved text can say anything, so in a sentence of the assistant it is always short, on one line and in quotes. */
 private fun List<JsonPrimitive>.quoted() = joinToString(", ", "\u201C", "\u201D") {

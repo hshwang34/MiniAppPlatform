@@ -70,7 +70,11 @@ internal class BlockSwitches(
     }
 
     private suspend fun setAddress(
-        tx: Transaction, app: InstalledApp, manifest: Manifest, press: Press, before: AppFacts,
+        tx: Transaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        press: Press,
+        before: AppFacts,
     ): Grant? {
         val addresses = manifest.webAddresses
         if (addresses.isEmpty()) throw notDeclared(app.name, press.name)
@@ -86,7 +90,11 @@ internal class BlockSwitches(
     }
 
     private suspend fun setBlock(
-        tx: Transaction, app: InstalledApp, manifest: Manifest, press: Press, before: AppFacts,
+        tx: Transaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        press: Press,
+        before: AppFacts,
     ): Grant? {
         val asked = manifest.block(press.name)
         val block = catalog.block(press.name)

@@ -22,21 +22,50 @@ import { tempFolder, template, withFiles } from './helpers.ts';
 
 const PLAN = { decision: 'build' as const, summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] };
 const newReport = (): Report => ({
-  outcome: 'agent-failed', message: '', request: 'A list', agent: 'none', model: 'test', instructions: '', plan: PLAN,
-  checks: [], estimatedCostUsd: 0, startedAt: new Date().toISOString(), seconds: 0,
+  outcome: 'agent-failed',
+  message: '',
+  request: 'A list',
+  agent: 'none',
+  model: 'test',
+  instructions: '',
+  plan: PLAN,
+  checks: [],
+  estimatedCostUsd: 0,
+  startedAt: new Date().toISOString(),
+  seconds: 0,
 });
 const passed = (source: Source): Checked & { app: NonNullable<Checked['app']> } => ({
-  passed: true, problems: [], ran: ['rules'], shots: [], app: { source, web: new Map(), manifest: {} as never, description: {} as never },
+  passed: true,
+  problems: [],
+  ran: ['rules'],
+  shots: [],
+  app: { source, web: new Map(), manifest: {} as never, description: {} as never },
 });
 const silent: CodingAgent = { name: 'none', async *run() {} };
 
 async function desk(t: TestContext, options: Partial<RunOptions> = {}) {
-  const start = await template(), report = newReport(), costs = new Costs({ ...LIMITS, costUsd: 1, reviewUsd: 0 });
-  const keepIn = join(await tempFolder(t), 'kept'), looked: Source[] = [], accepted: Source[] = [];
+  const start = await template(),
+    report = newReport(),
+    costs = new Costs({ ...LIMITS, costUsd: 1, reviewUsd: 0 });
+  const keepIn = join(await tempFolder(t), 'kept'),
+    looked: Source[] = [],
+    accepted: Source[] = [];
   const all: RunOptions = {
-    request: 'A list', agent: silent, model: 'test', instructions: '', start, guard: null, plan: PLAN,
-    checker: { async check(source) { looked.push(source); return passed(source); } },
-    accept: async (app) => void accepted.push(app.source), ...options,
+    request: 'A list',
+    agent: silent,
+    model: 'test',
+    instructions: '',
+    start,
+    guard: null,
+    plan: PLAN,
+    checker: {
+      async check(source) {
+        looked.push(source);
+        return passed(source);
+      },
+    },
+    accept: async (app) => void accepted.push(app.source),
+    ...options,
   };
   const folder = await RunFolder.create({ start, keepIn, report, costs, locked: () => undefined });
   t.after(() => folder.close().catch(() => {})); // Some tests have closed it.
@@ -44,7 +73,16 @@ async function desk(t: TestContext, options: Partial<RunOptions> = {}) {
   await folder.fill(await readKit());
   const signal = new AbortController().signal;
   const check = new AppCheck({
-    options: all, report, uses: {}, kit: await readKit(), starter: await readStarter(), folder, first: undefined, ownWidget: true, signal, onResult() {},
+    options: all,
+    report,
+    uses: {},
+    kit: await readKit(),
+    starter: await readStarter(),
+    folder,
+    first: undefined,
+    ownWidget: true,
+    signal,
+    onResult() {},
   });
   return { options: all, start, report, costs, keepIn, folder, check, signal, looked, accepted };
 }
@@ -86,7 +124,10 @@ test('a check leaves the widget out while the app is made, and is not run twice 
   assert.equal(d.looked.length, 1);
   d.check.toWidget();
   assert.match((await d.check.run(true)).problems[0]!.message, /is still the one that every app starts with/);
-  assert.deepEqual(d.report.checks.map((c) => c.passed), [false, true, true, false]);
+  assert.deepEqual(
+    d.report.checks.map((c) => c.passed),
+    [false, true, true, false],
+  );
 });
 
 test('a kept file is put back in the copy that is checked', async (t) => {
@@ -102,8 +143,21 @@ test('a kept file is put back in the copy that is checked', async (t) => {
 test('check_app stops answering when its checks are used up, and a new part has its own', async (t) => {
   const d = await desk(t);
   await write(d, 'src/App.tsx', 'mine');
-  const tools = buildTools({ options: d.options, report: d.report, uses: {}, check: d.check, checks: 1, first: undefined, ownWidget: true, signal: d.signal, stop() {} });
-  assert.deepEqual(tools.map((tool) => tool.name), ['not_possible', 'decline', 'check_app']);
+  const tools = buildTools({
+    options: d.options,
+    report: d.report,
+    uses: {},
+    check: d.check,
+    checks: 1,
+    first: undefined,
+    ownWidget: true,
+    signal: d.signal,
+    stop() {},
+  });
+  assert.deepEqual(
+    tools.map((tool) => tool.name),
+    ['not_possible', 'decline', 'check_app'],
+  );
   const checkApp = tools.at(-1)!;
   assert.match((await checkApp.run({})).text, /^All checks passed/);
   assert.match((await checkApp.run({})).text, /^No checks are left/);
@@ -113,25 +167,48 @@ test('check_app stops answering when its checks are used up, and a new part has 
 
 test('a turn that ran out of money is only an end when no check had passed', async (t) => {
   const ending = (event: Partial<Extract<AgentEvent, { type: 'finished' }>>): CodingAgent => ({
-    name: 'ends', async *run() { yield { type: 'finished', reason: 'done', session: 's', costUsd: 0.1, ...event }; },
+    name: 'ends',
+    async *run() {
+      yield { type: 'finished', reason: 'done', session: 's', costUsd: 0.1, ...event };
+    },
   });
   const talk = async (agent: CodingAgent, looks: boolean) => {
     const d = await desk(t, { agent });
     await write(d, 'src/App.tsx', 'mine');
     if (looks) await d.check.run(false);
-    return new Talk({ ...d, limits: { ...LIMITS, costUsd: 1 }, instructions: '', tools: [], first: undefined, interrupted() {} }).turn('Go', []);
+    return new Talk({
+      ...d,
+      limits: { ...LIMITS, costUsd: 1 },
+      instructions: '',
+      tools: [],
+      first: undefined,
+      interrupted() {},
+    }).turn('Go', []);
   };
   assert.deepEqual(await talk(ending({}), false), {});
   assert.equal((await talk(ending({ reason: 'cost' }), true)).unpaid?.outcome, 'limit');
   await assert.rejects(talk(ending({ reason: 'cost' }), false), (e) => e instanceof Stop && e.outcome === 'limit');
   await assert.rejects(talk(ending({ costUsd: 2 }), true), /it passed the limit of \$1\.00\. \$2\.00 was spent/);
-  await assert.rejects(talk(ending({ reason: 'error', detail: 'line dead' }), true), /The AI service stopped.*\(line dead\)/);
+  await assert.rejects(
+    talk(ending({ reason: 'error', detail: 'line dead' }), true),
+    /The AI service stopped.*\(line dead\)/,
+  );
 });
 
 test('no app gets out without its safety check, and its listing outlives a widget that fails', async (t) => {
-  const looks = (harm: 'violence' | undefined): Guard => ({ model: 'g', look: async () => ({ verdict: harm ? { harm, instead: null } : {}, costUsd: 0.01 }) }) as unknown as Guard;
-  const d = await desk(t), source = withFiles(d.start, { 'listing.json': 'new' });
-  const working: Working = { result: passed(d.start), plan: PLAN, lacks: [{ group: 'listing', message: 'None.' }], noWidget: ['None.'] };
+  const looks = (harm: 'violence' | undefined): Guard =>
+    ({
+      model: 'g',
+      look: async () => ({ verdict: harm ? { harm, instead: null } : {}, costUsd: 0.01 }),
+    }) as unknown as Guard;
+  const d = await desk(t),
+    source = withFiles(d.start, { 'listing.json': 'new' });
+  const working: Working = {
+    result: passed(d.start),
+    plan: PLAN,
+    lacks: [{ group: 'listing', message: 'None.' }],
+    noWidget: ['None.'],
+  };
   const turned = new HandOver({ ...d.options, guard: looks('violence') }, d.report, d.costs);
   turned.working = working;
   await assert.rejects(turned.now(), (e) => e instanceof Stop && e.outcome === 'declined');
@@ -139,9 +216,19 @@ test('no app gets out without its safety check, and its listing outlives a widge
   assert.equal(d.costs.safetyUsd, 0.01, 'also a look that says no is paid for');
   const out = new HandOver({ ...d.options, guard: looks(undefined) }, d.report, d.costs);
   out.working = working;
-  out.takeListing(source, { passed: false, problems: [{ group: 'listing', message: 'Too long.' }], ran: ['rules', 'widget'], shots: [] });
+  out.takeListing(source, {
+    passed: false,
+    problems: [{ group: 'listing', message: 'Too long.' }],
+    ran: ['rules', 'widget'],
+    shots: [],
+  });
   assert.ok(out.working.lacks, 'a listing with a problem is not taken');
-  out.takeListing(source, { passed: false, problems: [{ group: 'widget', message: 'Blank.' }], ran: ['rules', 'widget'], shots: [] });
+  out.takeListing(source, {
+    passed: false,
+    problems: [{ group: 'widget', message: 'Blank.' }],
+    ran: ['rules', 'widget'],
+    shots: [],
+  });
   await out.now();
   assert.equal(d.accepted[0]!.get('listing.json')!.toString(), 'new');
   assert.equal(d.report.message, 'The app passed every check. It has no widget yet.');

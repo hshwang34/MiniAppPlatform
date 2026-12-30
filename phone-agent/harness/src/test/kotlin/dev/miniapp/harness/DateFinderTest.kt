@@ -11,7 +11,8 @@ class DateFinderTest {
         DateFinder({ LocalDate.parse(today) }, locales.toList()).find(said)
 
     private fun means(said: String, vararg options: String) = assertEquals(
-        said, options.toList(),
+        said,
+        options.toList(),
         find(said).single().options.map { if (it.first == it.last) "${it.first}" else "${it.first}/${it.last}" },
     )
 
@@ -65,11 +66,22 @@ class DateFinderTest {
     }
 
     @Test fun `the turn of the year`() {
-        assertEquals(LocalDate.parse("2026-01-02"), find("on Friday", today = "2025-12-31").single().options.last().first)
+        assertEquals(
+            LocalDate.parse("2026-01-02"),
+            find("on Friday", today = "2025-12-31").single().options.last().first,
+        )
     }
 
     @Test fun `ordinary words are no days`() {
-        for (said in listOf("It may rain", "They march on", "The sun is out", "31 February", "the 3rd bead", "I sat down", "Sundays"))
+        for (said in listOf(
+            "It may rain",
+            "They march on",
+            "The sun is out",
+            "31 February",
+            "the 3rd bead",
+            "I sat down",
+            "Sundays",
+        ))
             assertEquals(said, emptyList<SaidDate>(), find(said))
     }
 

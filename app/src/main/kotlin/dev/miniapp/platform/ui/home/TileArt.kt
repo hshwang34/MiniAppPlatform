@@ -1,28 +1,28 @@
 package dev.miniapp.platform.ui.home
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import dev.miniapp.platform.ui.home.TilePicture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.platform.data.NORMAL_TEXT
+import dev.miniapp.platform.ui.home.TilePicture
 import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.SavedFace
-import dev.miniapp.platform.data.NORMAL_TEXT
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalDensity
-import kotlin.math.roundToInt
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
-import androidx.compose.runtime.key
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -101,7 +101,9 @@ internal fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inW
     }
     // Coming back from the app, the tile starts on what the app just showed, and coming back from another place on
     // what it showed before, if that is still what would be read. So it is never blank on the way.
-    var last by remember { mutableStateOf(model.faces.justLeft(tile.app.appId) ?: model.faces.unchanged(tile.app.appId, key)) }
+    var last by remember {
+        mutableStateOf(model.faces.justLeft(tile.app.appId) ?: model.faces.unchanged(tile.app.appId, key))
+    }
     LaunchedEffect(now) { now?.let { last = it } }
     val face = face(known, now != null, last != null, keep || !known)
     // Told as soon as it is known, so the app's screen opens on what this tile shows.

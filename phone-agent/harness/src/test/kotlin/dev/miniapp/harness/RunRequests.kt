@@ -54,25 +54,27 @@ fun main(args: Array<String>) = runBlocking {
             } catch (_: ModelFailed) {
                 null
             }
-            println(buildJsonObject {
-                put("id", case.text("id"))
-                put("said", case.text("said"))
-                if (outcome == null) put("error", answers.last().text("error"))
-                else {
-                    put("ending", outcome.ending.name)
-                    put("reply", outcome.text)
-                    putJsonArray("calls") {
-                        for (used in outcome.ran) addJsonObject {
-                            put("tool", used.call.tool)
-                            put("values", used.call.values)
+            println(
+                buildJsonObject {
+                    put("id", case.text("id"))
+                    put("said", case.text("said"))
+                    if (outcome == null) put("error", answers.last().text("error"))
+                    else {
+                        put("ending", outcome.ending.name)
+                        put("reply", outcome.text)
+                        putJsonArray("calls") {
+                            for (used in outcome.ran) addJsonObject {
+                                put("tool", used.call.tool)
+                                put("values", used.call.values)
+                            }
                         }
+                        put("refusals", JsonArray(outcome.refusals.map(::JsonPrimitive)))
+                        put("repairs", JsonArray(outcome.repairs.map(::JsonPrimitive)))
                     }
-                    put("refusals", JsonArray(outcome.refusals.map(::JsonPrimitive)))
-                    put("repairs", JsonArray(outcome.repairs.map(::JsonPrimitive)))
-                }
-                put("answers", JsonArray(answers))
-                put("seconds", answers.sumOf { it["seconds"]?.jsonPrimitive?.double ?: 0.0 })
-            })
+                    put("answers", JsonArray(answers))
+                    put("seconds", answers.sumOf { it["seconds"]?.jsonPrimitive?.double ?: 0.0 })
+                },
+            )
             System.out.flush()
         }
     } finally {

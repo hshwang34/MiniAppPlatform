@@ -27,17 +27,22 @@ fun main(args: Array<String>) {
         for ((name, check) in Checks.named) {
             val next = check.check((state as Checked.Fine).call, Situation(said, talk, tools, dates.find(talk)))
             state = next
-            if (next is Checked.Wrong) { failed = name; break }
+            if (next is Checked.Wrong) {
+                failed = name
+                break
+            }
             repairs += (next as Checked.Fine).repairs
         }
-        println(buildJsonObject {
-            put("id", case.text("id"))
-            put("failed", failed)
-            put("reason", (state as? Checked.Wrong)?.reason.orEmpty())
-            put("repairs", repairs.joinToString("; "))
-            (state as? Checked.Fine)?.let { put("values", it.call.values) }
-            put("dates", dates.find(said).joinToString(" ") { it.asFact() })
-        })
+        println(
+            buildJsonObject {
+                put("id", case.text("id"))
+                put("failed", failed)
+                put("reason", (state as? Checked.Wrong)?.reason.orEmpty())
+                put("repairs", repairs.joinToString("; "))
+                (state as? Checked.Fine)?.let { put("values", it.call.values) }
+                put("dates", dates.find(said).joinToString(" ") { it.asFact() })
+            },
+        )
     }
 }
 
@@ -47,7 +52,10 @@ internal fun JsonObject.call() = Call(text("tool"), this["values"] as? JsonObjec
 internal fun JsonObject.tools() = getValue("tools").jsonArray.map {
     val tool = it.jsonObject
     AgentTool(
-        tool.text("name"), tool.text("app"), tool.text("description"), tool.getValue("inputs").jsonObject,
+        tool.text("name"),
+        tool.text("app"),
+        tool.text("description"),
+        tool.getValue("inputs").jsonObject,
         tool.getValue("changes").jsonPrimitive.boolean,
     )
 }

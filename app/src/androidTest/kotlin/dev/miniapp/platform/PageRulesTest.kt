@@ -53,7 +53,13 @@ class PageRulesTest {
                     }
                 }
                 // A secure address, as a mini-app's page has. Some of these exist only there.
-                loadDataWithBaseURL("https://control.invalid/", "<!doctype html><title>Control</title>", "text/html", "utf-8", null)
+                loadDataWithBaseURL(
+                    "https://control.invalid/",
+                    "<!doctype html><title>Control</title>",
+                    "text/html",
+                    "utf-8",
+                    null,
+                )
             }
         }
         try {
@@ -61,8 +67,12 @@ class PageRulesTest {
             val found = read(view.run(probe))
             assertEquals(
                 mapOf(
-                    "battery" to "function", "connection" to "object", "accelerometer" to "true", "gyroscope" to "true",
-                    "magnetometer" to "true", "sensor" to "made",
+                    "battery" to "function",
+                    "connection" to "object",
+                    "accelerometer" to "true",
+                    "gyroscope" to "true",
+                    "magnetometer" to "true",
+                    "sensor" to "made",
                 ),
                 found,
             )
@@ -155,13 +165,19 @@ class PageRulesTest {
             page.loaded()
             val found = Json.parseToJsonElement(Json.decodeFromString<String>(page.run(freshRealms))).jsonObject
                 .mapValues { (_, attempt) -> attempt.jsonObject.mapValues { it.value.toString().trim('"') } }
-            assertEquals("every attempt was made: $found", 18, found.keys.count { !it.endsWith(" left") && it != "popup" })
+            assertEquals(
+                "every attempt was made: $found",
+                18,
+                found.keys.count { !it.endsWith(" left") && it != "popup" },
+            )
             for ((name, attempt) in found) {
                 val read = attempt.getValue("found")
                 // No frame at all, or one where nothing can be read either. Never a battery, a network or a sensor.
                 assertTrue(
                     "$name: $attempt",
-                    read == "no frame" || read.split(", ").all { it == "undefined undefined SecurityError" || it == "no window" },
+                    read == "no frame" || read.split(", ").all {
+                        it == "undefined undefined SecurityError" || it == "no window"
+                    },
                 )
             }
             // The command itself is refused, whatever case it is written in.
@@ -203,7 +219,10 @@ class PageRulesTest {
         }
         // Nothing that was taken away is there, the bridge is, and the page is as its maker wrote it.
         val scripts = seen.first().split(' ').getOrNull(6)
-        assertEquals(List(6) { "\"undefined undefined undefined undefined undefined object $scripts CSS1Compat\"" }, seen)
+        assertEquals(
+            List(6) { "\"undefined undefined undefined undefined undefined object $scripts CSS1Compat\"" },
+            seen,
+        )
     }
 
     @Test
@@ -215,8 +234,12 @@ class PageRulesTest {
             val found = read(page.run(probe))
             assertEquals(
                 mapOf(
-                    "battery" to "undefined", "connection" to "undefined", "accelerometer" to "false", "gyroscope" to "false",
-                    "magnetometer" to "false", "sensor" to "SecurityError",
+                    "battery" to "undefined",
+                    "connection" to "undefined",
+                    "accelerometer" to "false",
+                    "gyroscope" to "false",
+                    "magnetometer" to "false",
+                    "sensor" to "SecurityError",
                 ),
                 found,
             )

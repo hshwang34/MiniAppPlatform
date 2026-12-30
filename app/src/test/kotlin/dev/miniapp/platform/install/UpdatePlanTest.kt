@@ -1,6 +1,5 @@
 package dev.miniapp.platform.install
 
-import dev.miniapp.platform.connections.everything
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.GrantState
 import dev.miniapp.platform.connections.ADDRESS
@@ -11,6 +10,7 @@ import dev.miniapp.platform.connections.TestPhone
 import dev.miniapp.platform.connections.WEATHER
 import dev.miniapp.platform.connections.WEB
 import dev.miniapp.platform.connections.addressAnswer
+import dev.miniapp.platform.connections.everything
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.usesLines
 import kotlinx.coroutines.test.runTest
@@ -27,7 +27,10 @@ class UpdatePlanTest {
     private val otherAddress = """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
 
     private fun installer(phone: TestPhone) = Installer(
-        phone.store, phone.gateway, phone.reader, phone.clock,
+        phone.store,
+        phone.gateway,
+        phone.reader,
+        phone.clock,
         NewApps(object : NewApps.Kept {
             override fun read() = emptyList<String>()
             override fun write(appIds: List<String>) = Unit

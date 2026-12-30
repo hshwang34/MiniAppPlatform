@@ -62,7 +62,9 @@ class PairingRulesTest {
         val hellos = vectors.getValue("hello").jsonArray.map { it.jsonObject }
         for (hello in hellos) {
             val accepted = proves(
-                hello.text("proof"), PairingToken(hello.text("token")), hello.text("nonce"),
+                hello.text("proof"),
+                PairingToken(hello.text("token")),
+                hello.text("nonce"),
                 prints.getValue(hello.text("certificate")),
             )
             assertEquals(hello.text("name"), hello.getValue("accept").jsonPrimitive.boolean, accepted)

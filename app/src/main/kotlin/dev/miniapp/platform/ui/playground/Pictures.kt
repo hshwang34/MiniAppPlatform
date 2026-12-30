@@ -34,17 +34,29 @@ class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
      *
      * @param cover true for a card, which shows the app's widget if there is a picture of it.
      */
-    internal fun now(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? = known[Triple(packageId, dark, cover)]
+    internal fun now(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? =
+        known[Triple(packageId, dark, cover)]
 
-    internal suspend fun read(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? = now(packageId, dark, cover)
-        ?: decode { readyApps.find(packageId)?.run { if (cover) cover(dark) else picture(dark) } }?.also { known.put(Triple(packageId, dark, cover), it) }
+    internal suspend fun read(packageId: String, dark: Boolean, cover: Boolean): ImageBitmap? =
+        now(packageId, dark, cover)
+            ?: decode {
+                readyApps.find(packageId)?.run {
+                    if (cover) cover(dark) else picture(dark)
+                }
+            }?.also { known.put(Triple(packageId, dark, cover), it) }
 }
 
 /** @param key what the picture depends on besides light and dark. While a new one is read, the old one stays. */
 @Composable
-internal fun shownPicture(vararg key: Any?, now: (dark: Boolean) -> ImageBitmap? = { null }, read: suspend (dark: Boolean) -> ImageBitmap?): State<Shown> {
+internal fun shownPicture(
+    vararg key: Any?,
+    now: (dark: Boolean) -> ImageBitmap? = { null },
+    read: suspend (dark: Boolean) -> ImageBitmap?,
+): State<Shown> {
     val dark = isSystemInDarkTheme()
-    return produceState(now(dark)?.let(Shown::Bitmap) ?: Shown.Loading, dark, *key) { value = read(dark)?.let(Shown::Bitmap) ?: Shown.None }
+    return produceState(now(dark)?.let(Shown::Bitmap) ?: Shown.Loading, dark, *key) {
+        value = read(dark)?.let(Shown::Bitmap) ?: Shown.None
+    }
 }
 
 /**
@@ -58,7 +70,9 @@ internal fun PlaygroundArt(id: String, name: String, words: String?, named: Bool
     if (idea != null) return DesignArt(idea.design)
     // A search puts other apps into the same places, and none may show the picture of the one before.
     key(id) {
-        val shown by shownPicture(now = { pictures.now(id, it, cover = !named) }) { pictures.read(id, it, cover = !named) }
+        val shown by shownPicture(now = { pictures.now(id, it, cover = !named) }) {
+            pictures.read(id, it, cover = !named)
+        }
         when (val now = shown) {
             is Shown.Bitmap -> AppPicture(now.image)
             Shown.None -> Cover(name, words, named)

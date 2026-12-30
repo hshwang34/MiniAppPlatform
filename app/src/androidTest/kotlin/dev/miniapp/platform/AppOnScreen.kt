@@ -110,8 +110,9 @@ abstract class AppOnScreen {
         compose.onNode(button).performClick()
     }
 
-    protected fun waitForButton(description: String) =
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1 }
+    protected fun waitForButton(description: String) = compose.waitUntil(TIMEOUT) {
+        compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1
+    }
 
     /** The approve button works only after the end of the preview has been on screen. */
     protected fun approve(button: String) {
@@ -148,10 +149,18 @@ abstract class AppOnScreen {
 
     /** Every text there is, for the message of a test that fails. */
     protected fun onScreen(scroll: Boolean): List<String> {
-        fun texts() = compose.onAllNodes(SemanticsMatcher("has any text") { node ->
-            SemanticsProperties.Text in node.config || SemanticsProperties.EditableText in node.config
-        }).fetchSemanticsNodes(atLeastOneRootRequired = false).map { node ->
-            (node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.let { "[${it.text}]" })).joinToString(" ")
+        fun texts() = compose.onAllNodes(
+            SemanticsMatcher("has any text") { node ->
+                SemanticsProperties.Text in node.config || SemanticsProperties.EditableText in node.config
+            },
+        ).fetchSemanticsNodes(atLeastOneRootRequired = false).map { node ->
+            (
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().map {
+                    it.text
+                } + listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.let { "[${it.text}]" })
+                ).joinToString(
+                " ",
+            )
         }
         if (!scroll) return texts()
         val list = compose.onNodeWithTag("command")
@@ -165,8 +174,7 @@ abstract class AppOnScreen {
         compose.onAllNodesWithText(text, substring = true).size() > 0
     }
 
-    protected fun SemanticsNodeInteractionCollection.size() =
-        fetchSemanticsNodes(atLeastOneRootRequired = false).size
+    protected fun SemanticsNodeInteractionCollection.size() = fetchSemanticsNodes(atLeastOneRootRequired = false).size
 
     /** Waiting this way also moves the clock of the screen. Without it a tapped tile never gets to open its app. */
     protected fun waitForPage(ready: suspend () -> Boolean) = compose.waitUntil(20_000) { runBlocking { ready() } }

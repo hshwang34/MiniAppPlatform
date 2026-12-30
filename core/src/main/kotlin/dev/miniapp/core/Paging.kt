@@ -66,8 +66,7 @@ internal data class Cursor(
     }
 }
 
-internal fun fingerprint(text: String): String =
-    sha256(text.encodeToByteArray()).take(24)
+internal fun fingerprint(text: String): String = sha256(text.encodeToByteArray()).take(24)
 
 /** Changes whenever the app's saved data does. Hashed, because it is built from the gateway's own ids. */
 internal suspend fun ReadTransaction.stamp(appId: String) = fingerprint(recordStamp(appId))

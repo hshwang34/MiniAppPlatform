@@ -12,7 +12,11 @@ internal data class ToEmbed(val text: String, val kind: Kind)
  * All vectors of LFM2.5 have a large part in common, which hides the differences. So the average of the written texts is
  * taken away from them, and [requestAverage], the average of requests that belong to no app, from every request.
  */
-internal class ByMeaning(cards: Collection<Card>, vectors: Map<ToEmbed, FloatArray>, private val requestAverage: FloatArray) {
+internal class ByMeaning(
+    cards: Collection<Card>,
+    vectors: Map<ToEmbed, FloatArray>,
+    private val requestAverage: FloatArray,
+) {
     private class Near(val tool: String, val app: String, val texts: List<Centred>, val asks: List<Centred>)
 
     private val tools: List<Near>
@@ -27,7 +31,9 @@ internal class ByMeaning(cards: Collection<Card>, vectors: Map<ToEmbed, FloatArr
         apps = about.mapValues { Centred(it.value, average) }
         tools = cards.map { card ->
             Near(
-                card.tool, card.app, texts.getValue(card).map { Centred(it, average) },
+                card.tool,
+                card.app,
+                texts.getValue(card).map { Centred(it, average) },
                 card.asks.map { Centred(vectors.getValue(ToEmbed(it, Kind.QUERY)), requests) },
             )
         }
@@ -54,7 +60,9 @@ internal class ByMeaning(cards: Collection<Card>, vectors: Map<ToEmbed, FloatArr
         for (used in asked.calledBefore) {
             byName[used]?.let { last ->
                 val more = share * best
-                for (near in tools) if (near.app == last.app) points.computeIfPresent(near.tool) { _, now -> now + more }
+                for (near in tools) if (near.app == last.app) points.computeIfPresent(near.tool) { _, now ->
+                    now + more
+                }
                 points.computeIfPresent(used) { _, now -> now + more }
             }
             share *= 0.5
@@ -81,7 +89,9 @@ internal class ByMeaning(cards: Collection<Card>, vectors: Map<ToEmbed, FloatArr
 
         /** Every vector that the search over [cards] needs. */
         fun needed(cards: Collection<Card>): Set<ToEmbed> = cards.flatMapTo(LinkedHashSet()) { card ->
-            (card.texts() + card.appText()).map { ToEmbed(it, Kind.DOCUMENT) } + card.asks.map { ToEmbed(it, Kind.QUERY) }
+            (card.texts() + card.appText()).map { ToEmbed(it, Kind.DOCUMENT) } + card.asks.map {
+                ToEmbed(it, Kind.QUERY)
+            }
         }
 
         private fun average(vectors: List<FloatArray>, size: Int): DoubleArray {

@@ -34,16 +34,16 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.SavedChange
 import dev.miniapp.core.quoted
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.ui.PlatformScaffold
 import dev.miniapp.platform.ui.PlatformViewModel
 import dev.miniapp.platform.ui.question.describe
 import dev.miniapp.platform.ui.question.verb
 import dev.miniapp.screens.ChoiceChip
-import dev.miniapp.design.ProblemCard
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.TextAndAction
-import dev.miniapp.design.Space
-import dev.miniapp.design.Support
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
@@ -107,11 +107,15 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
  * @param date how a day is written on this phone. A name that is a date as apps save it, such as 2026-12-25, is shown
  * that way. Only here: what is saved, and what an undo looks for, stays as it is.
  */
-internal fun ReceiptSummary.inWords(names: List<SavedChange>?, date: (LocalDate) -> String = LocalDate::toString): List<String> =
-    changes.mapIndexed { i, change ->
-        val name = names?.takeIf { it.size == changes.size }?.get(i)?.name
-        "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " ${quoted(savedDay(name)?.let(date) ?: name)}"
-    }
+internal fun ReceiptSummary.inWords(
+    names: List<SavedChange>?,
+    date: (LocalDate) -> String = LocalDate::toString,
+): List<String> = changes.mapIndexed { i, change ->
+    val name = names?.takeIf { it.size == changes.size }?.get(i)?.name
+    "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " ${quoted(
+        savedDay(name)?.let(date) ?: name,
+    )}"
+}
 
 private val SAVED_DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
 
@@ -125,7 +129,9 @@ internal fun savedDay(name: String): LocalDate? = if (!SAVED_DAY.matches(name)) 
 
 /** "Dec 25" in the phone's own order and language, and with the year when it is not this one. */
 private fun phoneDate(context: Context, day: LocalDate): String = DateUtils.formatDateTime(
-    context, day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+    context,
+    day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
 )
 
 @Composable
@@ -153,10 +159,14 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
             }
             items(requests.orEmpty(), key = { it.first().changeId }) { request ->
                 val time = DateUtils.formatDateTime(
-                    context, request.first().savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                    context,
+                    request.first().savedAt,
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                 )
                 LaunchedEffect(request.map { it.changeId }) { model.name(request) }
-                Entry(request, time, { it.inWords(model.names[it.changeId]) { day -> phoneDate(context, day) } }) { model.undo(it) }
+                Entry(request, time, { it.inWords(model.names[it.changeId]) { day -> phoneDate(context, day) } }) {
+                    model.undo(it)
+                }
                 HorizontalDivider()
             }
             if (shownApp == null && requests.orEmpty().sumOf { it.size } >= Gateway.MAX_HISTORY) {
@@ -168,23 +178,31 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
 
 /** @param request everything that is undone together, newest first. */
 @Composable
-private fun Entry(request: List<ReceiptSummary>, time: String, changes: (ReceiptSummary) -> List<String>, onUndo: (ReceiptSummary) -> Unit) {
+private fun Entry(
+    request: List<ReceiptSummary>,
+    time: String,
+    changes: (ReceiptSummary) -> List<String>,
+    onUndo: (ReceiptSummary) -> Unit,
+) {
     val newest = request.first()
     val left = request.filter { it.undoneAt == null }
     TextAndAction(
         Modifier.fillMaxWidth().padding(vertical = Space.M.dp),
-        action = if (left.isEmpty()) null else ({
-            SmallButton(
-                if (left.size == 1) "Undo" else "Undo all ${left.size}",
-                { onUndo(left.first()) },
-                "Undo. ${changes(left.first()).first()}, ${left.first().appName}" +
-                    if (left.size == 1) "" else ", and ${left.size - 1} more from the same request",
-            )
-        }),
+        action = if (left.isEmpty()) null else (
+            {
+                SmallButton(
+                    if (left.size == 1) "Undo" else "Undo all ${left.size}",
+                    { onUndo(left.first()) },
+                    "Undo. ${changes(left.first()).first()}, ${left.first().appName}" +
+                        if (left.size == 1) "" else ", and ${left.size - 1} more from the same request",
+                )
+            }
+            ),
     ) {
         for (receipt in request) Column(Modifier.semantics(mergeDescendants = true) {}) {
             for (change in changes(receipt)) Text(
-                change, style = MaterialTheme.typography.titleSmall,
+                change,
+                style = MaterialTheme.typography.titleSmall,
                 textDecoration = if (receipt.undoneAt != null) TextDecoration.LineThrough else null,
             )
             Text(receipt.appName)

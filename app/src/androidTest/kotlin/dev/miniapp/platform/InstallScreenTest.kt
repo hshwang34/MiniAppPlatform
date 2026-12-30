@@ -1,11 +1,5 @@
 package dev.miniapp.platform
 
-import org.junit.Assert.assertSame
-import java.io.File
-import dev.miniapp.platform.data.DiskAppFiles
-import dev.miniapp.core.Refusal
-import dev.miniapp.core.Gateway
-import dev.miniapp.catalog.Catalog
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
@@ -26,21 +20,27 @@ import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.miniapp.catalog.Catalog
+import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.Refusal
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.install.isFromStudio
 import dev.miniapp.platform.ui.studio.openStudio
 import dev.miniapp.studio.door.StudioDoor
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -99,7 +99,10 @@ class InstallScreenTest {
             override fun startActivity(intent: Intent, options: Bundle?) { started += intent }
         }
         here.openStudio()
-        assertEquals(ComponentName(context.packageName, "dev.miniapp.companion.StudioActivity"), started.single().component)
+        assertEquals(
+            ComponentName(context.packageName, "dev.miniapp.companion.StudioActivity"),
+            started.single().component,
+        )
         // Only words that the person chose go along, beside the mark that makes Android show Studio afresh.
         assertEquals(setOf("make"), started.single().extras?.keySet())
         here.openStudio("Count my tea".repeat(100))
@@ -141,7 +144,9 @@ class InstallScreenTest {
         val pkg = PackageReader(listOf(signer.publicKey)).read(long.inputStream())
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
             compose.onNodeWithText("Install Long?").assertIsDisplayed()
-            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Scroll to the end", substring = true)).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasText("Scroll to the end", substring = true)).fetchSemanticsNodes().size == 1
+            }
             compose.onNodeWithText("Install").assertIsNotEnabled().performClick()
             assertEquals(0, installs.get())
             compose.onNodeWithText("Type 20: a").performScrollTo().assertIsDisplayed()
@@ -162,11 +167,15 @@ class InstallScreenTest {
             """{"name":"t$it","title":"Tool $it","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":${it < 12}}}"""
         }
         val pkg = PackageReader(listOf(signer.publicKey)).read(
-            TestPackage("""{"formatVersion":1,"id":"test.many","name":"Many","version":"1","versionCode":1,"access":[],"dataTypes":[],"tools":[$tools]}""").build(signer).inputStream(),
+            TestPackage(
+                """{"formatVersion":1,"id":"test.many","name":"Many","version":"1","versionCode":1,"access":[],"dataTypes":[],"tools":[$tools]}""",
+            ).build(signer).inputStream(),
         )
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
             compose.onNodeWithText("One of the 12 can change or delete what you saved.").assertIsDisplayed()
-            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Install") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasText("Install") and isEnabled()).fetchSemanticsNodes().size == 1
+            }
             compose.onNodeWithText("Show all 12").performClick()
             compose.onNodeWithText("“Tool 12” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Install").assertIsDisplayed().performClick()
@@ -179,7 +188,10 @@ class InstallScreenTest {
     @Test
     fun withTheShippedCatalogTheQuestionNamesNoHealthAndNoAddress() {
         val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Counts your walks."}"""
-        val pkg = platform.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, health, BlocksTest.WEATHER, BlocksTest.WEB))
+        val pkg =
+            platform.read(
+                BlocksTest.manifest("Run planner", BlocksTest.RECORDS, health, BlocksTest.WEATHER, BlocksTest.WEB),
+            )
         fun shown(text: String) = compose.onAllNodes(hasText(text, substring = true, ignoreCase = true))
             .fetchSemanticsNodes(atLeastOneRootRequired = false).size
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), AtomicInteger(), AtomicInteger(), Catalog.standard) {
@@ -200,27 +212,45 @@ class InstallScreenTest {
     fun aPackageThatNeedsWhatTheShippedCatalogHoldsBackIsRefused() = runBlocking<Unit> {
         val health = """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Counts your walks."}"""
         // The gateway and the installer as the app that people get has them.
-        val shipped = Gateway(platform.store, DiskAppFiles(File(context.cacheDir, "shipped")), { error("Nothing runs") }, PhoneClock)
+        val shipped =
+            Gateway(
+                platform.store,
+                DiskAppFiles(File(context.cacheDir, "shipped")),
+                { error("Nothing runs") },
+                PhoneClock,
+            )
         assertSame(Catalog.standard, shipped.catalog)
         for (asked in listOf(health, BlocksTest.WEB)) {
             val pkg = platform.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, asked))
             val refusal = runCatching { shipped.install(pkg) }.exceptionOrNull()
-            assertTrue("$asked: $refusal", refusal is Refusal && "This app needs a newer version of MiniApps." in refusal.message.orEmpty())
+            assertTrue(
+                "$asked: $refusal",
+                refusal is Refusal && "This app needs a newer version of MiniApps." in refusal.message.orEmpty(),
+            )
         }
         assertEquals(emptyList<Any>(), shipped.apps())
     }
 
     private fun sheet(
-        plan: InstallPlan, installs: AtomicInteger, closes: AtomicInteger, catalog: Catalog = platform.catalog, test: () -> Unit,
-    ) =
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity {
-                it.setContent {
-                    PlatformTheme {
-                        InstallSheet(plan, "Studio", catalog, { installs.incrementAndGet() }, { closes.incrementAndGet() })
-                    }
+        plan: InstallPlan,
+        installs: AtomicInteger,
+        closes: AtomicInteger,
+        catalog: Catalog = platform.catalog,
+        test: () -> Unit,
+    ) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        scenario.onActivity {
+            it.setContent {
+                PlatformTheme {
+                    InstallSheet(
+                        plan,
+                        "Studio",
+                        catalog,
+                        { installs.incrementAndGet() },
+                        { closes.incrementAndGet() },
+                    )
                 }
             }
-            test()
         }
+        test()
+    }
 }

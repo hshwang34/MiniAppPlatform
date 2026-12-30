@@ -151,10 +151,9 @@ class ChangeNoticesTest {
         waitUntil { notices().any { it.tag == request && note in gateway.savedBy(request).toString() } }
     }
 
-    private fun notices(): List<StatusBarNotification> =
-        manager.activeNotifications.filter {
-            it.id in setOf(ChangeNotices.ID, ChangeNotices.UNDONE_ID) && it.notification.channelId == ChangeNotices.CHANNEL
-        }
+    private fun notices(): List<StatusBarNotification> = manager.activeNotifications.filter {
+        it.id in setOf(ChangeNotices.ID, ChangeNotices.UNDONE_ID) && it.notification.channelId == ChangeNotices.CHANNEL
+    }
 
     private suspend fun waitUntil(done: suspend () -> Boolean) = withTimeout(10_000) { while (!done()) delay(50) }
 }

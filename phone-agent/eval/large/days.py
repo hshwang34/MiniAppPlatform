@@ -20,8 +20,20 @@ SAYS = "Today is Wednesday, 16 December 2026, and it is 20:45. The time zone is 
 Span = tuple[str, str]
 
 _DAYS = {
-    ("today", "this morning", "tonight", "now", "just now", "right now", "at noon today", "noon today", "heute", "hoy",
-     "aujourd'hui", "오늘"): [TODAY],
+    (
+        "today",
+        "this morning",
+        "tonight",
+        "now",
+        "just now",
+        "right now",
+        "at noon today",
+        "noon today",
+        "heute",
+        "hoy",
+        "aujourd'hui",
+        "오늘",
+    ): [TODAY],
     ("yesterday", "yesterday evening", "ayer"): ["2026-12-15"],
     ("tomorrow",): ["2026-12-17"],
     # One night has two days.
@@ -31,8 +43,10 @@ _TIMES = {
     ("now", "just now", "right now"): ["2026-12-16T20:30/2026-12-16T21:00"],
     ("last night",): ["2026-12-15T18:00/2026-12-16T06:59"],
 }
-ALWAYS = {kind: {word: meaning for words, meaning in table.items() for word in words}
-          for kind, table in (("date", _DAYS), ("date-time", _TIMES))}
+ALWAYS = {
+    kind: {word: meaning for words, meaning in table.items() for word in words}
+    for kind, table in (("date", _DAYS), ("date-time", _TIMES))
+}
 _MINUTES = r"[:.]([0-5]\d)(?::00)?"
 _BEFORE = re.compile(r"^(on|in|at|by|from|since|until|hasta|this|the) ")
 

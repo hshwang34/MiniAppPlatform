@@ -21,17 +21,35 @@ export function reasons({ results }: Run): { group: string; times: number; apps:
       found.set(group, entry);
     }
   }
-  return [...found].map(([group, { times, apps, example }]) => ({ group, times, apps: apps.size, example })).sort((a, b) => b.times - a.times);
+  return [...found]
+    .map(([group, { times, apps, example }]) => ({ group, times, apps: apps.size, example }))
+    .sort((a, b) => b.times - a.times);
 }
 
 const range = (s: Spread, show: (n: number) => string) => `${show(s.mean)} (${show(s.low)} to ${show(s.high)})`;
 
 /** The table of the report: each measure with its spread, and what the difference is worth. */
-export function table(run: Run, earlier?: Run): { name: string; now: string; before?: string; difference?: string; verdict?: Difference['verdict'] }[] {
+export function table(
+  run: Run,
+  earlier?: Run,
+): { name: string; now: string; before?: string; difference?: string; verdict?: Difference['verdict'] }[] {
   return MEASURES.map((m) => {
-    const now = spread(run, m), before = earlier && spread(earlier, m), d = earlier && compare(earlier, run, m);
-    const visible = d?.verdict === 'nothing' && d.visible ? ` It would have to be about ${m.show(d.visible)} to show.` : '';
-    return { name: m.name, now: now ? range(now, m.show) : '–', ...(earlier ? { before: before ? range(before, m.show) : '–', difference: d ? sayDifference(d) + visible : '–', ...(d ? { verdict: d.verdict } : {}) } : {}) };
+    const now = spread(run, m),
+      before = earlier && spread(earlier, m),
+      d = earlier && compare(earlier, run, m);
+    const visible =
+      d?.verdict === 'nothing' && d.visible ? ` It would have to be about ${m.show(d.visible)} to show.` : '';
+    return {
+      name: m.name,
+      now: now ? range(now, m.show) : '–',
+      ...(earlier
+        ? {
+            before: before ? range(before, m.show) : '–',
+            difference: d ? sayDifference(d) + visible : '–',
+            ...(d ? { verdict: d.verdict } : {}),
+          }
+        : {}),
+    };
   });
 }
 
@@ -39,7 +57,14 @@ export function table(run: Run, earlier?: Run): { name: string; now: string; bef
 export function changed(run: Run, earlier: Run): { app: string; says: string; was: string; is: string }[] {
   return run.results.flatMap((r) => {
     const old = new Map(earlier.results.find((x) => nameOf(x) === nameOf(r))?.grades?.map((g) => [g.id, g.verdict]));
-    return (r.grades ?? []).filter((g) => old.has(g.id) && old.get(g.id) !== g.verdict).map((g) => ({ app: nameOf(r), says: g.says, was: WORDS[old.get(g.id)!].toLowerCase(), is: WORDS[g.verdict].toLowerCase() }));
+    return (r.grades ?? [])
+      .filter((g) => old.has(g.id) && old.get(g.id) !== g.verdict)
+      .map((g) => ({
+        app: nameOf(r),
+        says: g.says,
+        was: WORDS[old.get(g.id)!].toLowerCase(),
+        is: WORDS[g.verdict].toLowerCase(),
+      }));
   });
 }
 
@@ -55,17 +80,31 @@ export const LIMITS = [
 export async function writeReport(folder: string, run: Run, earlier?: Run): Promise<string> {
   const tokens = await readFile(join(import.meta.dirname, '../../../docs/design/tokens.css'), 'utf8');
   const traced = await finishTraces(folder);
-  const rows = table(run, earlier), careful = earlier ? doubts(earlier, run) : [], other = earlier ? changed(run, earlier) : [];
+  const rows = table(run, earlier),
+    careful = earlier ? doubts(earlier, run) : [],
+    other = earlier ? changed(run, earlier) : [];
   const seconds = spread(run, MEASURES.find((m) => m.name === 'Time')!)?.again;
-  const item = (g: Grade) => `<li class="${g.verdict}"><b>${WORDS[g.verdict]}:</b> ${safe(g.says)}${g.why ? `. ${safe(g.why)}` : ''}${g.shaky === undefined ? '' : ` <span class="soft">Only on the second try. At first: ${safe(g.shaky)}</span>`}</li>`;
+  const item = (g: Grade) =>
+    `<li class="${g.verdict}"><b>${WORDS[g.verdict]}:</b> ${safe(g.says)}${g.why ? `. ${safe(g.why)}` : ''}${g.shaky === undefined ? '' : ` <span class="soft">Only on the second try. At first: ${safe(g.shaky)}</span>`}</li>`;
   const app = (r: Result) => {
-    const brief = BRIEFS.find((b) => b.id === r.brief), name = nameOf(r);
+    const brief = BRIEFS.find((b) => b.id === r.brief),
+      name = nameOf(r);
     return `<section id="${safe(name)}"><h2>${safe(name)}: ${safe(brief?.kind ?? '')}${brief?.heldBack ? ' (held back)' : ''}</h2>
 <p><b>${r.outcome === 'ready' ? 'Finished' : `Not finished: ${safe(r.message)}`}</b> $${r.usd.toFixed(2)}, ${(r.seconds / 60).toFixed(1)} minutes, ${r.calls.length} requests to the AI, ${r.checks} checks by the builder.${traced.has(name) ? ` <a href="${TRACES}/${encodeURIComponent(name)}.html">Every step</a>` : ''}</p>
 ${r.trace ? `<p class="soft">${sayTrace(r.trace).map(safe).join('<br>')}</p>` : ''}
 ${r.sentBack.length ? `<h3>Sent back</h3><ul>${r.sentBack.map((s) => `<li>${s.final ? 'After it said it was done' : 'While working'}, ${safe(s.group)}: ${safe(s.why)}</li>`).join('')}</ul>` : ''}
-${r.grades ? `<h3>Checks</h3><ul>${r.grades.map(item).join('')}</ul>
-<div class="strip">${r.grades.filter((g) => g.picture).map((g) => `<figure><img loading="lazy" src="${encodeURIComponent(name)}/pictures/${encodeURIComponent(g.picture!)}" alt=""><figcaption>${safe(g.says)}</figcaption></figure>`).join('')}</div>` : ''}
+${
+  r.grades
+    ? `<h3>Checks</h3><ul>${r.grades.map(item).join('')}</ul>
+<div class="strip">${r.grades
+        .filter((g) => g.picture)
+        .map(
+          (g) =>
+            `<figure><img loading="lazy" src="${encodeURIComponent(name)}/pictures/${encodeURIComponent(g.picture!)}" alt=""><figcaption>${safe(g.says)}</figcaption></figure>`,
+        )
+        .join('')}</div>`
+    : ''
+}
 ${r.listing ? `<h3>Listing</h3>${r.listing.made ? `<ul>${r.listing.grades.map(item).join('')}</ul>` : '<p class="soft">Not made.</p>'}` : ''}</section>`;
   };
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>App builder: ${safe(run.label)}</title><style>${tokens}
@@ -78,7 +117,15 @@ ${careful.length ? `<section><h2>Read this first</h2><ul>${careful.map((d) => `<
 <section><h2>In short</h2><p class="soft">The average of all apps, and the lowest and highest in brackets.${seconds === undefined ? '' : ' Each brief was built more than once, and counts once with its average.'}</p><table><tr><th></th>${earlier ? `<th>${safe(earlier.label)}</th>` : ''}<th>${safe(run.label)}</th>${earlier ? '<th>What the difference means</th>' : ''}</tr>
 ${rows.map((r) => `<tr><td>${r.name}</td>${earlier ? `<td>${safe(r.before!)}</td>` : ''}<td><b>${safe(r.now)}</b></td>${earlier ? `<td class="${r.verdict ?? ''}">${safe(r.difference!)}</td>` : ''}</tr>`).join('')}</table></section>
 ${earlier ? `<section><h2>Checks that ended differently</h2>${other.length ? `<p class="soft">Each app is one draw, so this shows where to look and proves nothing.</p><table><tr><th>App</th><th>Check</th><th>${safe(earlier.label)}</th><th>${safe(run.label)}</th></tr>${other.map((c) => `<tr><td><a href="#${safe(c.app)}">${safe(c.app)}</a></td><td>${safe(c.says)}</td><td>${c.was}</td><td>${c.is}</td></tr>`).join('')}</table>` : '<p>None.</p>'}</section>` : ''}
-<section><h2>Why apps were sent back</h2>${reasons(run).length ? `<table><tr><th>Check</th><th>Times</th><th>Apps</th><th>For example</th></tr>${reasons(run).map((x) => `<tr><td>${safe(x.group)}</td><td>${x.times}</td><td>${x.apps}</td><td>${safe(x.example)}</td></tr>`).join('')}</table>` : '<p>None was.</p>'}</section>
+<section><h2>Why apps were sent back</h2>${
+    reasons(run).length
+      ? `<table><tr><th>Check</th><th>Times</th><th>Apps</th><th>For example</th></tr>${reasons(run)
+          .map(
+            (x) => `<tr><td>${safe(x.group)}</td><td>${x.times}</td><td>${x.apps}</td><td>${safe(x.example)}</td></tr>`,
+          )
+          .join('')}</table>`
+      : '<p>None was.</p>'
+  }</section>
 ${run.results.map(app).join('\n')}
 <section><h2>What this can't tell</h2><ul>${LIMITS.map((l) => `<li>${safe(l)}</li>`).join('')}</ul></section></body></html>`;
   const file = join(folder, 'report.html');

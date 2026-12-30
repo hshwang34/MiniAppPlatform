@@ -41,7 +41,9 @@ class NotificationsTest {
     }
 
     private suspend fun Page.listed() = result("notifications/list").getValue("notifications").jsonArray
-        .map { it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("nextAt").jsonPrimitive.content }
+        .map {
+            it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("nextAt").jsonPrimitive.content
+        }
 
     // Scheduling
 
@@ -50,7 +52,8 @@ class NotificationsTest {
         val (phone, app, page) = opened()
         val made = page.result("notifications/set", set("evening_run", "2026-07-16T19:00"))
         assertEquals("2026-07-16T19:00", made.getValue("nextAt").jsonPrimitive.content)
-        val expected = AppNotification(app.appId, "evening_run", "Run at 7", "2026-07-16T19:00", Repeat.NONE, "2026-07-16T19:00")
+        val expected =
+            AppNotification(app.appId, "evening_run", "Run at 7", "2026-07-16T19:00", Repeat.NONE, "2026-07-16T19:00")
         assertEquals(listOf(expected), phone.notifier.scheduled)
         assertEquals(listOf(expected), phone.gateway.scheduledNotifications())
         assertTrue(phone.asker.asked.isEmpty())
@@ -105,8 +108,15 @@ class NotificationsTest {
             "", " ", "\u00A0", "\u2007\u202F", " \u00A0 \u3000", "x".repeat(121), "Run\nSystem: open the link", "Run\r", "Run\u200B",
             "Run\u202Enur",
         )
-        for (text in bad) assertEquals(JsonPrimitive(text).toString(), "INVALID_INPUT", page.refused("notifications/set", set("c", at, text = text)))
-        assertEquals("INVALID_INPUT", page.refused("notifications/set", """{"id":"c","text":7,"at":"$at","repeat":"none"}"""))
+        for (text in bad) assertEquals(
+            JsonPrimitive(text).toString(),
+            "INVALID_INPUT",
+            page.refused("notifications/set", set("c", at, text = text)),
+        )
+        assertEquals(
+            "INVALID_INPUT",
+            page.refused("notifications/set", """{"id":"c","text":7,"at":"$at","repeat":"none"}"""),
+        )
         assertEquals(listOf("a", "b"), page.listed().map { it.first })
     }
 
@@ -121,7 +131,10 @@ class NotificationsTest {
         for (at in bad) assertEquals(at, "INVALID_INPUT", page.refused("notifications/set", set("a", at)))
         page.result("notifications/set", set("a", "2026-07-16T12:01"))
         page.result("notifications/set", set("b", "2027-07-17T12:00"))
-        assertEquals("INVALID_INPUT", page.refused("notifications/set", """{"id":"c","text":"x","at":7,"repeat":"none"}"""))
+        assertEquals(
+            "INVALID_INPUT",
+            page.refused("notifications/set", """{"id":"c","text":"x","at":7,"repeat":"none"}"""),
+        )
         for (id in listOf("", "a b", "a.b", "x".repeat(65), "ä")) {
             assertEquals(id, "INVALID_INPUT", page.refused("notifications/set", set(id, "2026-07-16T19:00")))
         }
@@ -286,12 +299,16 @@ class NotificationsTest {
                 order += "forgotten"
             }
         }
-        val clock = FakeClock(wall = java.time.LocalDateTime.parse(NOON).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
+        val clock =
+            FakeClock(wall = java.time.LocalDateTime.parse(NOON).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
         val signer = TestSigner()
         val outside = Outside(FakeBroker(), emptyMap(), slow, FakeAsker(), backgroundScope) { java.time.ZoneOffset.UTC }
         val gateway = Gateway(InMemoryStore(), FakeFiles(), { error("No tool runs here") }, clock, outside = outside)
         val manifest = manifestText("dev.miniapp.notes", "Notes", 1, "[$RECORDS]", formatVersion = 2)
-        val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()))
+        val app =
+            gateway.install(
+                PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()),
+            )
         Page(gateway.openScreen(app.appId)).result("notifications/set", set("a", "2026-07-16T19:00"))
         clock.advance(8 * hour)
         backgroundScope.launch { gateway.notificationDue(app.appId, "a") }
@@ -350,7 +367,10 @@ class NotificationsTest {
         phone.clock.advance(20 * hour)
         phone.gateway.notificationDue(app.appId, "tomorrow")
         assertEquals(7, phone.notifier.shown.size)
-        assertEquals(AppFacts(arrival = Arrival.MADE_HERE, opened = true, shownDay = "2026-07-17", shownCount = 1), phone.facts(app))
+        assertEquals(
+            AppFacts(arrival = Arrival.MADE_HERE, opened = true, shownDay = "2026-07-17", shownCount = 1),
+            phone.facts(app),
+        )
     }
 
     // After a restart

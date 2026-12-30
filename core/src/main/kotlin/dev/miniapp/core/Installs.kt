@@ -86,7 +86,12 @@ internal class Installs(
      * tell what was agreed to, and everything is asked again.
      */
     private suspend fun keepAccess(
-        tx: Transaction, app: InstalledApp, before: Manifest?, now: Manifest, arrival: Arrival, update: Boolean,
+        tx: Transaction,
+        app: InstalledApp,
+        before: Manifest?,
+        now: Manifest,
+        arrival: Arrival,
+        update: Boolean,
     ) {
         val facts = tx.facts(app.appId)
         // An update that was made here doesn't make someone else's app the person's own.
@@ -109,7 +114,8 @@ internal class Installs(
                     val operations = grant.operations intersect stillAsked
                     tx.putGrant(
                         grant.copy(
-                            operations = operations, asked = stillAsked,
+                            operations = operations,
+                            asked = stillAsked,
                             decided = grant.decided.filterKeys { it in operations },
                         ),
                     )

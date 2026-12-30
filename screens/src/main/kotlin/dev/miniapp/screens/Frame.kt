@@ -96,12 +96,16 @@ private fun TitleRow(title: String, onBack: (() -> Unit)?, actions: (@Composable
     Row(
         Modifier.fillMaxWidth().height(maxOf(Size.TOUCH.dp, line) + gap * 2)
             .padding(horizontal = Space.L.dp, vertical = gap),
-        Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(Space.S.dp),
+        Alignment.CenterVertically,
     ) {
         if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
         if (title.isEmpty()) Spacer(Modifier.weight(1f))
         else Heading(
-            title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp), style, maxLines = 1,
+            title,
+            Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp),
+            style,
+            maxLines = 1,
         )
         actions?.invoke(this)
     }

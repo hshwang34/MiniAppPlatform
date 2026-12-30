@@ -1,6 +1,5 @@
 package dev.miniapp.demo
 
-
 sealed interface Screen {
     data object Home : Screen
     data object Discover : Screen

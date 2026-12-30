@@ -47,7 +47,10 @@ class ShippedCatalogTest {
         assertSame(shipped, gateway.catalog)
         val signer = TestSigner()
         val installer = Installer(
-            phone.store, gateway, PackageReader(listOf(signer.publicKey), gateway.catalog), phone.clock,
+            phone.store,
+            gateway,
+            PackageReader(listOf(signer.publicKey), gateway.catalog),
+            phone.clock,
             NewApps(object : NewApps.Kept {
                 override fun read() = emptyList<String>()
                 override fun write(appIds: List<String>) = Unit
@@ -57,10 +60,16 @@ class ShippedCatalogTest {
         for (asked in listOf(HEALTH, WEB)) {
             val bytes = TestPackage(manifestText(RECORDS, asked)).build(signer)
             val read = runCatching { installer.read { bytes.inputStream() } }.exceptionOrNull()
-            assertTrue("$asked: $read", read is Refusal && "This app needs a newer version of MiniApps." in read.message.orEmpty())
+            assertTrue(
+                "$asked: $read",
+                read is Refusal && "This app needs a newer version of MiniApps." in read.message.orEmpty(),
+            )
             // Also one that another reader let through.
             val passed = runCatching { gateway.install(phone.pack(RECORDS, asked)) }.exceptionOrNull()
-            assertTrue("$asked: $passed", passed is Refusal && "This app needs a newer version of MiniApps." in passed.message.orEmpty())
+            assertTrue(
+                "$asked: $passed",
+                passed is Refusal && "This app needs a newer version of MiniApps." in passed.message.orEmpty(),
+            )
         }
         assertEquals(emptyList<Any>(), gateway.apps())
         assertNull("the person was asked", phone.asker.asked.firstOrNull())
@@ -72,16 +81,24 @@ class ShippedCatalogTest {
         val uses = usesLines(manifest, shipped)
         val reach = reachLines(manifest, shipped, AddressAnswer.NOT_ASKED)
         assertEquals(
-            listOf("Its own saved data. The app says: Keeps your notes.", "Weather (Open-Meteo). The app says: Shows the weather."),
+            listOf(
+                "Its own saved data. The app says: Keeps your notes.",
+                "Weather (Open-Meteo). The app says: Shows the weather.",
+            ),
             uses,
         )
         assertEquals(
-            listOf("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps."),
+            listOf(
+                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
+            ),
             reach,
         )
         assertNamesNothingHeldBack(uses + reach)
         // Control: with everything released, the same app's lines name both.
-        val all = (usesLines(manifest, everything) + reachLines(manifest, everything, AddressAnswer.NOT_ASKED)).joinToString(" ")
+        val all =
+            (usesLines(manifest, everything) + reachLines(manifest, everything, AddressAnswer.NOT_ASKED)).joinToString(
+                " ",
+            )
         assertTrue(all, "health" in all && ADDRESS in all)
     }
 
@@ -97,11 +114,16 @@ class ShippedCatalogTest {
             ),
             usesLines(manifest, shipped),
         )
-        assertNamesNothingHeldBack(usesLines(manifest, shipped) + reachLines(manifest, shipped, AddressAnswer.NOT_ASKED))
+        assertNamesNothingHeldBack(
+            usesLines(manifest, shipped) + reachLines(manifest, shipped, AddressAnswer.NOT_ASKED),
+        )
         val phone = TestPhone(backgroundScope)
         val gateway = Gateway(phone.store, FakeFiles(), { error("No tool runs here") }, phone.clock)
         val app = gateway.install(phone.pack(RECORDS, where, WEATHER))
-        assertEquals(listOf("location", "weather"), gateway.accessOf(app.appId).outside!!.blocks.map { it.name }.sorted())
+        assertEquals(
+            listOf("location", "weather"),
+            gateway.accessOf(app.appId).outside!!.blocks.map { it.name }.sorted(),
+        )
     }
 
     @Test

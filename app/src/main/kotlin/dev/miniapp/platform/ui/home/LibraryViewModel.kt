@@ -1,46 +1,46 @@
 package dev.miniapp.platform.ui.home
 
-import dev.miniapp.platform.ui.PlatformViewModel
-import dev.miniapp.platform.ui.home.TileFaces
-import dev.miniapp.platform.ui.home.TilePicture
-import dev.miniapp.platform.ui.decode
-import dev.miniapp.platform.ui.open
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
-import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.core.TileSize
-import dev.miniapp.platform.data.LastScreens
-import dev.miniapp.platform.install.DraftOnHome
-import androidx.compose.runtime.mutableStateMapOf
-import javax.inject.Inject
-import java.io.File
-import androidx.compose.runtime.key
 import dev.miniapp.core.Pressed
+import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.WidgetButton
+import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.platform.data.WidgetPictures
+import dev.miniapp.platform.install.DraftOnHome
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.decode
+import dev.miniapp.platform.ui.home.TileFaces
+import dev.miniapp.platform.ui.home.TilePicture
+import dev.miniapp.platform.ui.open
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.TileStatus
-import kotlinx.coroutines.Dispatchers
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
@@ -84,23 +84,25 @@ class LibraryViewModel @Inject constructor(
         // One after another and each to its end, because a load does more than read: one that stopped half-way could keep
         // steps that no longer fit, or forget which widget the person just changed. The last one is always the newest.
         viewModelScope.launch {
-            gateway.version.collect { tellingProblems {
-                _changesOff.value = gateway.changesTurnedOff()
-                val board = gateway.board()
-                // The places in the steps were counted with an app that is gone.
-                if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
-                // Known before the tiles are shown, so none shows the app's last screen where its widget belongs.
-                for (tile in board) isWidget(tile.app)
-                _apps.value = board
-                val here = board.map { it.app.appId }.toSet()
-                screens.keepOnly(here)
-                faces.keepOnly(here)
-                widgets.keepOnly(here)
-                painter.keepOnly(here)
-                looks.keys.retainAll(here)
-                // One app's save changes only that app's stamp, so only its widget is drawn again.
-                for (tile in board) refresh(tile.app)
-            } }
+            gateway.version.collect {
+                tellingProblems {
+                    _changesOff.value = gateway.changesTurnedOff()
+                    val board = gateway.board()
+                    // The places in the steps were counted with an app that is gone.
+                    if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
+                    // Known before the tiles are shown, so none shows the app's last screen where its widget belongs.
+                    for (tile in board) isWidget(tile.app)
+                    _apps.value = board
+                    val here = board.map { it.app.appId }.toSet()
+                    screens.keepOnly(here)
+                    faces.keepOnly(here)
+                    widgets.keepOnly(here)
+                    painter.keepOnly(here)
+                    looks.keys.retainAll(here)
+                    // One app's save changes only that app's stamp, so only its widget is drawn again.
+                    for (tile in board) refresh(tile.app)
+                }
+            }
         }
         // A new picture, or a widget that was stopped or may be tried again.
         merge(widgets.version.drop(1), painter.stopped.drop(1)).onEach {
@@ -112,7 +114,9 @@ class LibraryViewModel @Inject constructor(
     internal fun hasWidget(app: InstalledApp): Boolean? = withWidget[app.appId + "/" + app.revision]
 
     private suspend fun isWidget(app: InstalledApp): Boolean = hasWidget(app)
-        ?: withContext(Dispatchers.IO) { painter.hasWidget(app) }.also { withWidget[app.appId + "/" + app.revision] = it }
+        ?: withContext(Dispatchers.IO) { painter.hasWidget(app) }.also {
+            withWidget[app.appId + "/" + app.revision] = it
+        }
 
     /** Says how an app's tile looks now. If the app has a widget, its picture for exactly that is found or drawn. */
     internal fun look(app: InstalledApp, look: WidgetLook) {
@@ -150,13 +154,23 @@ class LibraryViewModel @Inject constructor(
         val before = widgetFaces[app.appId]
         val kept = widgets.find(key)
         // The same file is the same picture, so it is not read a second time.
-        val picture = if (kept == null) null else before?.takeIf { it.file == kept.file }?.picture ?: decode { kept.open() }
+        val picture = if (kept == null) null else before?.takeIf { it.file == kept.file }?.picture ?: decode {
+            kept.open()
+        }
         widgetFaces[app.appId] = when {
-            kept != null && kept.current && picture != null -> WidgetFace(TileStatus.READY, picture, kept.label, kept.file, kept.facts.buttons)
+            kept != null && kept.current && picture != null -> WidgetFace(
+                TileStatus.READY,
+                picture,
+                kept.label,
+                kept.file,
+                kept.facts.buttons,
+            )
             painter.isStopped(key) -> WidgetFace(TileStatus.STOPPED)
             else -> {
                 painter.request(key, first = changed)
-                if (picture != null) WidgetFace(TileStatus.UPDATING, picture, file = kept?.file) else WidgetFace(TileStatus.STARTING)
+                if (picture != null) WidgetFace(TileStatus.UPDATING, picture, file = kept?.file) else WidgetFace(
+                    TileStatus.STARTING,
+                )
             }
         }
     }
@@ -172,7 +186,10 @@ class LibraryViewModel @Inject constructor(
         attempt {
             try {
                 val key = keyOf(gateway.app(appId), look, gateway.tileStamp(appId))
-                if (painter.press(key, name) != Pressed.SAVED) throw Refusal(RefusalCode.TOOL_FAILED, "That didn’t save. Open the app to try again.")
+                if (painter.press(key, name) != Pressed.SAVED) throw Refusal(
+                    RefusalCode.TOOL_FAILED,
+                    "That didn’t save. Open the app to try again.",
+                )
             } finally {
                 pressed -= appId
             }
@@ -227,7 +244,14 @@ class LibraryViewModel @Inject constructor(
 }
 
 /** How a tile looks on the screen now: everything besides the app's own data that its widget's picture depends on. */
-internal data class WidgetLook(val day: String, val dark: Boolean, val textSize: Int, val wide: Boolean, val width: Int, val height: Int)
+internal data class WidgetLook(
+    val day: String,
+    val dark: Boolean,
+    val textSize: Int,
+    val wide: Boolean,
+    val width: Int,
+    val height: Int,
+)
 
 /**
  * What the tile of an app with a widget shows.
@@ -236,7 +260,13 @@ internal data class WidgetLook(val day: String, val dark: Boolean, val textSize:
  * @property label what the widget says its picture shows, for a screen reader.
  * @property buttons the buttons in the picture. None while it is an old one.
  */
-internal class WidgetFace(val status: TileStatus, val picture: ImageBitmap? = null, val label: String? = null, val file: File? = null, val buttons: List<WidgetButton> = emptyList())
+internal class WidgetFace(
+    val status: TileStatus,
+    val picture: ImageBitmap? = null,
+    val label: String? = null,
+    val file: File? = null,
+    val buttons: List<WidgetButton> = emptyList(),
+)
 
 /** When what an app shows may last have changed: by a save, by an undo or by a new version of it. */
 internal fun lastChange(app: InstalledApp, history: List<ReceiptSummary>): Long =

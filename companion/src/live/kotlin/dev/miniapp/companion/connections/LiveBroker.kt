@@ -67,7 +67,9 @@ internal class LiveBroker(
         return answer {
             // The platform asks for none while they are off. This app has the internet, so it trusts only its own check.
             if (!catalog.ownAddresses) throw Refused("This version reads no address of an app.")
-            val address = addressToRead(request.url, request.addresses) ?: throw Refused("Not below an approved address.")
+            val address = addressToRead(request.url, request.addresses) ?: throw Refused(
+                "Not below an approved address.",
+            )
             if (!isOnline()) return ConnectionReply(ConnectionStatus.OFFLINE)
             val read = readJson(web.get(address, setOf(address.host), MAX_GET_BYTES, asking))
             if (read !is JsonObject && read !is JsonArray) throw Refused("The answer is not an object or a list.")
@@ -105,11 +107,15 @@ internal class LiveBroker(
                 inText && letter == '\\' -> escaped = true
                 inText -> if (letter == '"') inText = false
                 letter == '"' -> inText = true
-                letter == '{' || letter == '[' -> if (++depth > MAX_DEPTH) throw Refused("The answer is nested too deep.")
+                letter == '{' || letter == '[' -> if (++depth > MAX_DEPTH) throw Refused(
+                    "The answer is nested too deep.",
+                )
                 letter == '}' || letter == ']' -> depth--
             }
         }
-        return Json.parseToJsonElement(text).also { if (!plain(it)) throw Refused("The answer has a number that is none.") }
+        return Json.parseToJsonElement(text).also {
+            if (!plain(it)) throw Refused("The answer has a number that is none.")
+        }
     }
 
     /**
@@ -120,8 +126,9 @@ internal class LiveBroker(
         is JsonObject -> value.values.all(::plain)
         is JsonArray -> value.all(::plain)
         is JsonNull -> true
-        is JsonPrimitive -> value.isString || value.content == "true" || value.content == "false" ||
-            value.content.length <= MAX_DIGITS && number.matches(value.content) && value.content.toDouble().isFinite()
+        is JsonPrimitive ->
+            value.isString || value.content == "true" || value.content == "false" ||
+                value.content.length <= MAX_DIGITS && number.matches(value.content) && value.content.toDouble().isFinite()
     }
 
     private companion object {

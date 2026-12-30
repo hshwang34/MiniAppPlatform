@@ -12,7 +12,9 @@ sealed interface Ran {
      *   doesn't know when to stop searching, so it doesn't get them again.
      */
     data class Done(
-        val result: JsonObject, val next: List<AgentTool> = emptyList(), val words: String = "",
+        val result: JsonObject,
+        val next: List<AgentTool> = emptyList(),
+        val words: String = "",
         val finished: Set<String> = emptySet(),
     ) : Ran
     /** Nothing was done. [reason] is one short sentence that the model may see. */
@@ -52,5 +54,4 @@ sealed interface Picked {
 }
 
 /** What code looked up by itself, as if the model had made this [call]. */
-data class Looked(val call: Call, val found: Ran.Done) {
-}
+data class Looked(val call: Call, val found: Ran.Done)

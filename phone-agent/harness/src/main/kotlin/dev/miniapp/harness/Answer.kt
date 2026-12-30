@@ -104,7 +104,13 @@ internal class Answer(
         }
 
     fun request(open: List<AgentTool>) = ModelRequest(
-        talk.toList(), open, facts, correction, think && !stuck, stuck, about.takeIf { correction != null },
+        talk.toList(),
+        open,
+        facts,
+        correction,
+        think && !stuck,
+        stuck,
+        about.takeIf { correction != null },
     )
 
     /** The same question for a second look, with thinking. */

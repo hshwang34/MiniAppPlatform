@@ -52,11 +52,13 @@ class LoadedTest {
 
     @Test
     fun `each version shows its own picture, also when its screens are called the same`() = composing { recomposer ->
-        fun draft(number: Int, picture: String) =
-            BuilderEvent.Draft(
-                id = number, version = "v$number", name = "Lent", description = "What you lent.",
-                screens = listOf(BuilderEvent.DraftScreen("shelf", "Shelf", Picture(picture, 390, 844, "The shelf"))),
-            )
+        fun draft(number: Int, picture: String) = BuilderEvent.Draft(
+            id = number,
+            version = "v$number",
+            name = "Lent",
+            description = "What you lent.",
+            screens = listOf(BuilderEvent.DraftScreen("shelf", "Shelf", Picture(picture, 390, 844, "The shelf"))),
+        )
         val drafts = listOf(draft(1, "f_one"), draft(2, "f_two"))
         var version by mutableStateOf("v1")
         var seen: String? = null
@@ -77,22 +79,23 @@ class LoadedTest {
     }
 
     @Test
-    fun `the picture of another version is never shown while its own is loading or missing`() = composing { recomposer ->
-        val second = CompletableDeferred<String?>()
-        var id by mutableStateOf("f_one")
-        var seen: Result<String?>? = null
-        val composition = Composition(Nothing, recomposer)
-        composition.setContent { seen = loaded(id, again = null) { if (id == "f_one") "one" else second.await() } }
-        repeat(3) { frame() }
-        assertEquals("one", seen?.getOrNull())
-        id = "f_two"
-        repeat(3) { frame() }
-        assertNull("still loading", seen)
-        second.complete(null)
-        repeat(3) { frame() }
-        assertEquals("couldn't be loaded", Result.success(null), seen)
-        composition.dispose()
-    }
+    fun `the picture of another version is never shown while its own is loading or missing`() =
+        composing { recomposer ->
+            val second = CompletableDeferred<String?>()
+            var id by mutableStateOf("f_one")
+            var seen: Result<String?>? = null
+            val composition = Composition(Nothing, recomposer)
+            composition.setContent { seen = loaded(id, again = null) { if (id == "f_one") "one" else second.await() } }
+            repeat(3) { frame() }
+            assertEquals("one", seen?.getOrNull())
+            id = "f_two"
+            repeat(3) { frame() }
+            assertNull("still loading", seen)
+            second.complete(null)
+            repeat(3) { frame() }
+            assertEquals("couldn't be loaded", Result.success(null), seen)
+            composition.dispose()
+        }
 
     @Test
     fun `what is there isn't loaded again, and what is missing is`() = composing { recomposer ->
@@ -103,7 +106,10 @@ class LoadedTest {
         composition.setContent { seen = loaded("f_one", again) { if (++asked < 2) null else "one" } }
         repeat(3) { frame() }
         assertEquals(Result.success(null), seen)
-        repeat(2) { again++; repeat(3) { frame() } }
+        repeat(2) {
+            again++
+            repeat(3) { frame() }
+        }
         assertEquals("one", seen?.getOrNull())
         assertEquals(2, asked)
         composition.dispose()

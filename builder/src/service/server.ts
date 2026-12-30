@@ -38,32 +38,65 @@ export async function startServer(options: ServerOptions) {
   async function handle(request: IncomingMessage, response: ServerResponse) {
     const { port } = server.address() as AddressInfo;
     // A web page can reach this port too. Its requests name another host or carry an Origin.
-    if (request.headers.origin !== undefined || ![`127.0.0.1:${port}`, `localhost:${port}`].includes(request.headers.host ?? '')) {
+    if (
+      request.headers.origin !== undefined ||
+      ![`127.0.0.1:${port}`, `localhost:${port}`].includes(request.headers.host ?? '')
+    ) {
       throw new ApiError('forbidden', 'Only the Studio app may use this service.');
     }
     if (request.method === 'POST' && request.url === '/v1/hello') return hello(request, response);
-    if (!timingSafeEqual(digest(request.headers.authorization ?? ''), digest(`Bearer ${pairing.token}`))) throw new ApiError('unauthorized', 'The pairing token is missing or wrong.');
+    if (!timingSafeEqual(digest(request.headers.authorization ?? ''), digest(`Bearer ${pairing.token}`)))
+      throw new ApiError('unauthorized', 'The pairing token is missing or wrong.');
     const url = new URL(request.url ?? '/', 'http://service');
     const [version, group, id, action, ...more] = url.pathname.slice(1).split('/');
-    const route = version === 'v1' && !more.length ? `${request.method} ${group}${id ? '/id' : ''}${action ? `/${action}` : ''}` : '';
+    const route =
+      version === 'v1' && !more.length
+        ? `${request.method} ${group}${id ? '/id' : ''}${action ? `/${action}` : ''}`
+        : '';
     const read = async <T>(kind: Parameters<typeof parse>[0]) => parse<T>(kind, await readBody(request));
     switch (route) {
-      case 'GET status': return send(response, 200, { service: 'miniapp-builder', apiVersion: 1, agent: options.agent, maxRequestBytes: MAX_REQUEST_BYTES, flow: studio.flow });
-      case 'GET projects': return send(response, 200, { projects: store.all().map((e) => e.project).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) });
-      case 'POST projects': return send(response, 202, await studio.start(await read<Said>('startProject')));
-      case 'GET projects/id': return send(response, 200, store.get(id!).project);
-      case 'POST projects/id/messages': return send(response, 202, await studio.message(id!, await read<Said>('sendMessage')));
-      case 'POST projects/id/choices': return send(response, 202, await studio.choose(id!, await read<Choose>('choose')));
-      case 'POST projects/id/ready': return send(response, 202, await studio.ready(id!, await read<AskToBuild>('askToBuild')));
-      case 'POST projects/id/cancel': return send(response, 202, await studio.cancel(id!, await read('cancel')));
-      case 'GET projects/id/events': return stream(request, response, id!, url.searchParams.get('after'));
+      case 'GET status':
+        return send(response, 200, {
+          service: 'miniapp-builder',
+          apiVersion: 1,
+          agent: options.agent,
+          maxRequestBytes: MAX_REQUEST_BYTES,
+          flow: studio.flow,
+        });
+      case 'GET projects':
+        return send(response, 200, {
+          projects: store
+            .all()
+            .map((e) => e.project)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+        });
+      case 'POST projects':
+        return send(response, 202, await studio.start(await read<Said>('startProject')));
+      case 'GET projects/id':
+        return send(response, 200, store.get(id!).project);
+      case 'POST projects/id/messages':
+        return send(response, 202, await studio.message(id!, await read<Said>('sendMessage')));
+      case 'POST projects/id/choices':
+        return send(response, 202, await studio.choose(id!, await read<Choose>('choose')));
+      case 'POST projects/id/ready':
+        return send(response, 202, await studio.ready(id!, await read<AskToBuild>('askToBuild')));
+      case 'POST projects/id/cancel':
+        return send(response, 202, await studio.cancel(id!, await read('cancel')));
+      case 'GET projects/id/events':
+        return stream(request, response, id!, url.searchParams.get('after'));
       case 'GET files/id': {
         const bytes = await store.file(id!);
         const type = bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0xff ? 'image/jpeg' : 'application/octet-stream';
-        response.writeHead(200, { ...HEADERS, 'content-type': type, 'content-length': bytes.length, 'cache-control': 'private, max-age=31536000, immutable' });
+        response.writeHead(200, {
+          ...HEADERS,
+          'content-type': type,
+          'content-length': bytes.length,
+          'cache-control': 'private, max-age=31536000, immutable',
+        });
         return void response.end(bytes);
       }
-      default: throw new ApiError('not_found', 'There is nothing here.');
+      default:
+        throw new ApiError('not_found', 'There is nothing here.');
     }
   }
 
@@ -78,16 +111,22 @@ export async function startServer(options: ServerOptions) {
 
   function stream(request: IncomingMessage, response: ServerResponse, id: string, query: string | null) {
     const text = request.headers['last-event-id'] ?? query ?? '0';
-    if (typeof text !== 'string' || !/^\d{1,9}$/.test(text)) throw new ApiError('bad_request', '`after` is not an event number.');
+    if (typeof text !== 'string' || !/^\d{1,9}$/.test(text))
+      throw new ApiError('bad_request', '`after` is not an event number.');
     store.get(id);
     if (streams.size >= MAX_STREAMS) throw new ApiError('too_many', 'Too many connections are open.');
     streams.add(response);
-    response.writeHead(200, { ...HEADERS, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
+    response.writeHead(200, {
+      ...HEADERS,
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-store',
+    });
     response.write(':\n\n');
     const beat = setInterval(() => response.write(':\n\n'), options.heartbeatMs ?? 15_000);
     let live = false;
     const leave = store.follow(id, Number(text), (events: StudioEvent[]) => {
-      for (const event of events) response.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+      for (const event of events)
+        response.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
       // Only for news. A long history is sent whole once, or a phone could never read it again.
       if (live && response.writableLength > MAX_UNSENT) response.destroy();
     });
@@ -99,15 +138,23 @@ export async function startServer(options: ServerOptions) {
     });
   }
 
-  const server = createServer({ ...tls(pairing), handshakeTimeout: 5_000, requestTimeout: 60_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }, (request, response) => {
-    handle(request, response).catch((error: unknown) => {
-      const known = error instanceof ApiError ? error : new ApiError('internal', 'Something went wrong.');
-      if (known !== error) options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
-      if (response.headersSent) return void response.destroy();
-      // The rest of a refused request is not read, so the connection can't be used again.
-      send(response, STATUS_OF[known.code], { error: { code: known.code, message: known.message } }, request.complete ? {} : { connection: 'close' });
-    });
-  });
+  const server = createServer(
+    { ...tls(pairing), handshakeTimeout: 5_000, requestTimeout: 60_000, headersTimeout: 10_000, maxHeaderSize: 16_384 },
+    (request, response) => {
+      handle(request, response).catch((error: unknown) => {
+        const known = error instanceof ApiError ? error : new ApiError('internal', 'Something went wrong.');
+        if (known !== error) options.log?.(error instanceof Error ? (error.stack ?? error.message) : String(error));
+        if (response.headersSent) return void response.destroy();
+        // The rest of a refused request is not read, so the connection can't be used again.
+        send(
+          response,
+          STATUS_OF[known.code],
+          { error: { code: known.code, message: known.message } },
+          request.complete ? {} : { connection: 'close' },
+        );
+      });
+    },
+  );
   server.maxConnections = 64;
   await new Promise<void>((done, failed) => {
     server.once('error', failed);
@@ -136,12 +183,18 @@ const tls = ({ key, certificate }: Pairing) => ({ key, cert: certificate, minVer
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
 function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  response.writeHead(status, { ...HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  response.writeHead(status, {
+    ...HEADERS,
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...headers,
+  });
   response.end(JSON.stringify(body));
 }
 
 async function readBody(request: IncomingMessage, most = MAX_REQUEST_BYTES): Promise<unknown> {
-  if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) throw new ApiError('bad_request', 'Send JSON.');
+  if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? ''))
+    throw new ApiError('bad_request', 'Send JSON.');
   const tooLarge = () => new ApiError('too_large', `This request can hold ${most} bytes.`);
   if (Number(request.headers['content-length'] ?? 0) > most) throw tooLarge();
   const parts: Buffer[] = [];

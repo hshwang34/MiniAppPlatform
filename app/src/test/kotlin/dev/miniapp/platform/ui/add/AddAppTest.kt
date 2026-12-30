@@ -57,17 +57,24 @@ class AddAppTest {
     private var version = 1
     private val mayRead = CountDownLatch(1)
 
-    private fun pack(version: Int, reason: String? = null, id: String = "test.notes", name: String = "Notes") = TestPackage(
-        """{"formatVersion":1,"id":"$id","name":"$name","version":"$version","versionCode":$version,
+    private fun pack(version: Int, reason: String? = null, id: String = "test.notes", name: String = "Notes") =
+        TestPackage(
+            """{"formatVersion":1,"id":"$id","name":"$name","version":"$version","versionCode":$version,
             "access":[${reason?.let { """{"capability":"records","reason":"$it"}""" }.orEmpty()}],"dataTypes":[],"tools":[]}""",
-    ).build(signer)
+        ).build(signer)
 
     private fun model(gateway: Gateway = this.gateway) = AddViewModel(
-        ContextWrapper(null), Installer(store, gateway, reader, clock, newApps), gateway, newApps,
-        ReadyApps(reader, object : ReadyApps.Files {
-            override fun names() = listOf("notes.miniapp")
-            override fun open(name: String) = mayRead.await().let { pack(version).inputStream() }
-        }),
+        ContextWrapper(null),
+        Installer(store, gateway, reader, clock, newApps),
+        gateway,
+        newApps,
+        ReadyApps(
+            reader,
+            object : ReadyApps.Files {
+                override fun names() = listOf("notes.miniapp")
+                override fun open(name: String) = mayRead.await().let { pack(version).inputStream() }
+            },
+        ),
         CoroutineScope(Dispatchers.Default),
     ).also { models += it }
     private val models = mutableListOf<AddViewModel>()
@@ -116,7 +123,8 @@ class AddAppTest {
     @Test
     fun theAssistantIsMentionedForANewAppFromStudio() = runBlocking<Unit> {
         // As InstallActivity does, which this model knows nothing about.
-        val question = InstallQuestion(Installer(store, gateway, reader, clock, newApps), CoroutineScope(Dispatchers.Default))
+        val question =
+            InstallQuestion(Installer(store, gateway, reader, clock, newApps), CoroutineScope(Dispatchers.Default))
         question.read("test.notes", 1) { pack(1).inputStream() }
         question.install(question.plan.waitFor { it != null }!!)
         question.answer.waitFor { it != null }
@@ -144,7 +152,9 @@ class AddAppTest {
     @Test
     fun severalNewAppsAreCountedAndClosedTogether() = runBlocking<Unit> {
         val installer = Installer(store, gateway, reader, clock, newApps)
-        for (name in listOf("Tea", "Bread", "Stones")) installer.install(installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() })
+        for (name in listOf("Tea", "Bread", "Stones")) installer.install(
+            installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() },
+        )
         val model = model()
         val first = model.new.waitFor { it != null }!!
         assertEquals(2, model.more.value)

@@ -4,8 +4,8 @@ import dev.miniapp.core.Arrival
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Refusal
 import dev.miniapp.studio.door.InstallResult
-import dev.miniapp.studio.door.StudioAnswer
 import dev.miniapp.studio.door.KnownApp
+import dev.miniapp.studio.door.StudioAnswer
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean

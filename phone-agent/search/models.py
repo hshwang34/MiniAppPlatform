@@ -39,7 +39,11 @@ class Remembering:
                 self._known[key] = np.asarray(vector, dtype=np.float32)
             if len(new) > 50:  # single requests are quick, so only large lots are kept
                 CACHE.mkdir(exist_ok=True)
-                np.savez(CACHE / f"{self.name}.npz", keys=np.array(list(self._known)), vectors=np.stack(list(self._known.values())))
+                np.savez(
+                    CACHE / f"{self.name}.npz",
+                    keys=np.array(list(self._known)),
+                    vectors=np.stack(list(self._known.values())),
+                )
         return [self._known[key] for key in keys]
 
 
@@ -62,4 +66,3 @@ class Lfm25(Remembering):
         if self._engine is None:
             self._engine = EmbeddingEngine(str(self.file), backend=litert_lm.Backend.CPU())
         return [np.asarray(self._engine.compute_embedding(text).embedding) for text in texts]
-

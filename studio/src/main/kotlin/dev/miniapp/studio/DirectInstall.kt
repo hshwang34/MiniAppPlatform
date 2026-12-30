@@ -31,6 +31,8 @@ internal class DirectInstall {
         } ?: return null
         if (!approved.compareAndSet(preview, null)) return null
         val ready = next as? BuilderEvent.Ready ?: return null
-        return ready.takeIf { inFront && it.version == preview.version && it == project.events.last() && project.allows(it) }
+        return ready.takeIf {
+            inFront && it.version == preview.version && it == project.events.last() && project.allows(it)
+        }
     }
 }

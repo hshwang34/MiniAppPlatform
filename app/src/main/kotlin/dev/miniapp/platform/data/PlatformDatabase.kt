@@ -11,10 +11,10 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Upsert
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
-import androidx.room3.Upsert
 
 @Entity(tableName = "apps", indices = [Index("packageId", unique = true)])
 data class AppRow(
@@ -417,7 +417,14 @@ interface PlatformDao {
             "lastAt = :lastAt WHERE appId = :appId AND id = :id",
     )
     suspend fun changeLogLine(
-        appId: String, id: String, at: Long, what: String, sent: String?, outcome: String, times: Int, lastAt: Long,
+        appId: String,
+        id: String,
+        at: Long,
+        what: String,
+        sent: String?,
+        outcome: String,
+        times: Int,
+        lastAt: Long,
     ): Int
 
     /** Of the lines for [web] or of all others, whichever [isWeb] says. */

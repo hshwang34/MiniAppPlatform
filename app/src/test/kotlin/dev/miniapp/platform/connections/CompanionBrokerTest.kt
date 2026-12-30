@@ -53,7 +53,10 @@ class CompanionBrokerTest {
     private var finds = 0
     private var done = 0
     private var ids = 0
-    private val broker = CompanionBroker(find = { finds++; found }, newId = { "id-${ids++}" }, done = { done++ })
+    private val broker = CompanionBroker(find = {
+        finds++
+        found
+    }, newId = { "id-${ids++}" }, done = { done++ })
     private val values = JsonObject(mapOf("latitude" to JsonPrimitive(52.52)))
 
     private suspend fun forecast() = broker.call("weather", "forecast", values)
@@ -86,7 +89,10 @@ class CompanionBrokerTest {
     fun `a request says the block, the operation and the values, and nothing about the app`() = runTest {
         port.answer = """{"status":"offline"}"""
         forecast()
-        assertEquals("id-0" to """{"block":"weather","operation":"forecast","params":{"latitude":52.52}}""", port.calls.single())
+        assertEquals(
+            "id-0" to """{"block":"weather","operation":"forecast","params":{"latitude":52.52}}""",
+            port.calls.single(),
+        )
         broker.get("https://api.example.org/v1/a?b=1", listOf("https://api.example.org/v1/"))
         assertEquals(
             "id-1" to """{"url":"https://api.example.org/v1/a?b=1","addresses":["https://api.example.org/v1/"]}""",
@@ -109,7 +115,13 @@ class CompanionBrokerTest {
     fun `a request that is too long for the door is not sent`() = runTest {
         val big = JsonObject(mapOf("text" to JsonPrimitive("x".repeat(ConnectionsDoor.MAX_CALL))))
         assertEquals(Reply.Failed, broker.call("weather", "forecast", big))
-        assertEquals(Reply.Failed, broker.get("https://api.example.org/v1/" + "x".repeat(ConnectionsDoor.MAX_CALL), listOf("https://api.example.org/v1/")))
+        assertEquals(
+            Reply.Failed,
+            broker.get(
+                "https://api.example.org/v1/" + "x".repeat(ConnectionsDoor.MAX_CALL),
+                listOf("https://api.example.org/v1/"),
+            ),
+        )
         assertTrue(port.calls.isEmpty() && port.gets.isEmpty())
     }
 

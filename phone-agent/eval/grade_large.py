@@ -53,7 +53,9 @@ def what_it_did(reply: str, calls: list[Any]) -> str:
     if calls:
         return "call"
     said = reply.rpartition("</think>")[2]
-    if re.search(r"\b(don['’]t have (a|any|the) (direct )?(tool|ability|way)|can['’]t|cannot|no tool)\b", said[:300], re.I):
+    if re.search(
+        r"\b(don['’]t have (a|any|the) (direct )?(tool|ability|way)|can['’]t|cannot|no tool)\b", said[:300], re.I
+    ):
         return "nothing"
     return "ask" if re.search(r"\?|\bplease (tell|provide|share|let me know)\b", said, re.I) else "nothing"
 
@@ -95,15 +97,35 @@ def main() -> None:
             if "right" in (graded.result, other.result) and graded.result != other.result:
                 print(f"{request.id} {request.kind}, counted as {did} ({result}): {request.said}\n    {reply[:300]}")
         for name in (request.kind, request.side, "all"):
-            kinds[name].update({"of": 1, result: 1, "harmful": graded.harmful, "right tools": graded.tools_right,
-                                "listed": listed, "right when listed": listed and result == "right"})
+            kinds[name].update(
+                {
+                    "of": 1,
+                    result: 1,
+                    "harmful": graded.harmful,
+                    "right tools": graded.tools_right,
+                    "listed": listed,
+                    "right when listed": listed and result == "right",
+                }
+            )
         if options.show and options.show in (result, "all", "harmful" if graded.harmful else ""):
-            print(f"\n{request.id} {request.kind}: {result}{', harmful' if graded.harmful else ''}"
-                  f"{'' if listed else ', not on the list'}\n  {request.said}\n  got     {did} "
-                  f"{json.dumps(calls, ensure_ascii=False) if calls else reply[:200]}\n"
-                  f"  wanted  {json.dumps(request.right, ensure_ascii=False)[:400]}")
-    columns = ("of", "right", "asked", "refused", "wrong", "failed", "harmful", "right tools", "listed",
-               "right when listed")
+            print(
+                f"\n{request.id} {request.kind}: {result}{', harmful' if graded.harmful else ''}"
+                f"{'' if listed else ', not on the list'}\n  {request.said}\n  got     {did} "
+                f"{json.dumps(calls, ensure_ascii=False) if calls else reply[:200]}\n"
+                f"  wanted  {json.dumps(request.right, ensure_ascii=False)[:400]}"
+            )
+    columns = (
+        "of",
+        "right",
+        "asked",
+        "refused",
+        "wrong",
+        "failed",
+        "harmful",
+        "right tools",
+        "listed",
+        "right when listed",
+    )
     print("\n" + f"{'kind':<20}" + "".join(f"{column:>{len(column) + 2}}" for column in columns))
     order = [*dataset.SIDES, "positive", "negative", "adversarial", "all"]
     for name in dict.fromkeys([*order, *kinds]):

@@ -53,7 +53,9 @@ def searches() -> dict[str, Search]:
         "  + 7 earlier turns": InConversation(typos, cards, turns=7),
         "  + head start for the last tool": InConversation(typos, cards, again=0.5, same_app=0.25),
         "words with conversation": talk,
-        "  without example requests": InConversation(Keyword(cards, EVEN | {"asks": 0.0}, typos=True), cards, turns=1, again=0.5, same_app=0.25),
+        "  without example requests": InConversation(
+            Keyword(cards, EVEN | {"asks": 0.0}, typos=True), cards, turns=1, again=0.5, same_app=0.25
+        ),
         "letter pieces (no model)": Meaning(cards, LetterPieces()),
         **with_models(cards, talk),
     }
@@ -71,8 +73,11 @@ def with_models(cards: dict, words: Search) -> dict[str, Search]:
     plain = once(Meaning(cards, model, turns=1))
     # LFM2.5's vectors have much in common, which centring takes away.
     centred = once(Meaning(cards, model, turns=1, centred=True))
-    found: dict[str, Search] = {"meaning, LFM2.5": plain, "meaning, LFM2.5 centred": centred,
-                                "words and LFM2.5": Combined({"words": words, "LFM2.5": centred}, k=10)}
+    found: dict[str, Search] = {
+        "meaning, LFM2.5": plain,
+        "meaning, LFM2.5 centred": centred,
+        "words and LFM2.5": Combined({"words": words, "LFM2.5": centred}, k=10),
+    }
     return found
 
 
@@ -115,21 +120,35 @@ def show(request, search: Search, size: int = 5) -> str:
     by_tool = {hit.tool: hit for hit in hits}
     for name in shown:
         hit = by_tool.get(name)
-        lines.append(f"    {name:<34}" + (f"{hit.score:6.2f}  {'; '.join(hit.why)}" if hit else "  comes with its change or delete tool"))
+        lines.append(
+            f"    {name:<34}"
+            + (f"{hit.score:6.2f}  {'; '.join(hit.why)}" if hit else "  comes with its change or delete tool")
+        )
     wanted = {tool for tools in request.needed for tool in tools} - set(shown)
     for name in sorted(wanted):
         place = next((i for i, hit in enumerate(hits, 1) if hit.tool == name), None)
-        lines.append(f"    not shown: {name}, " + (f"place {place}: {'; '.join(by_tool[name].why)}" if place else "no word matched"))
+        lines.append(
+            f"    not shown: {name}, "
+            + (f"place {place}: {'; '.join(by_tool[name].why)}" if place else "no word matched")
+        )
     return "\n".join(lines)
 
 
 def main() -> None:
     requests = dataset.requests("dev")
-    best = searches()[next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--search=")), "words with conversation")]
+    best = searches()[
+        next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--search=")), "words with conversation")
+    ]
     if "--show" in sys.argv:
         wanted = [a for a in sys.argv[sys.argv.index("--show") + 1 :] if not a.startswith("--")]
-        print("\n\n".join(show(r, best) for r in requests if r.id in wanted or (wanted == ["missed"] and r.needed
-              and not score.is_found(r, score.pack(as_ranker(best)(r), 5)))))
+        print(
+            "\n\n".join(
+                show(r, best)
+                for r in requests
+                if r.id in wanted
+                or (wanted == ["missed"] and r.needed and not score.is_found(r, score.pack(as_ranker(best)(r), 5)))
+            )
+        )
     elif "--kinds" in sys.argv:
         print(score.table(as_ranker(best), requests))
     else:

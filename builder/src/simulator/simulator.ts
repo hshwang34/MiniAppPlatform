@@ -13,10 +13,12 @@ export interface SimulatorOptions extends SimulationOptions {
  * the real build and the app itself. It is a tool for making the product and no part of it.
  */
 export async function startSimulator({ port = 8790, appPort = 8791, ...options }: SimulatorOptions) {
-  const simulation = await Simulation.open(options), pages = new Pages(simulation);
+  const simulation = await Simulation.open(options),
+    pages = new Pages(simulation);
   await pages.listen(port, appPort);
   return {
-    url: pages.origin, appUrl: (number: number) => pages.appUrl(number),
+    url: pages.origin,
+    appUrl: (number: number) => pages.appUrl(number),
     /** The address to open. Only this one lets a browser in. */
     entry: pages.entry,
     /** For code on this computer that asks without a browser, such as a test. */

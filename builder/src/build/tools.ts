@@ -31,23 +31,41 @@ export function buildTools(about: About): HostTool[] {
     ...(options.plan ? [] : [ownPlanTool(about)]),
     ...(first?.tools ?? []),
     // With a plan that the person has agreed to, these are the only ways to say that it promises too much.
-    ...(options.plan ? refusalTools(() => options.plan!, uses, (plan) => { report.plan = plan; stop(); }) : []),
+    ...(options.plan
+      ? refusalTools(
+          () => options.plan!,
+          uses,
+          (plan) => {
+            report.plan = plan;
+            stop();
+          },
+        )
+      : []),
     checkTool(about),
-    ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; })),
+    ...(options.widget === false || ownWidget
+      ? []
+      : worldTools(options.worlds ?? [], (world) => {
+          report.world = world;
+        })),
   ];
 }
 
 /** For a request without a plan that somebody agreed to: the agent makes one before it writes a file. */
 function ownPlanTool({ options, report, uses, stop }: About): HostTool {
-  const asksFor = usesLines(uses).length ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}`
+  const asksFor = usesLines(uses).length
+    ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}`
     : `The app uses ${NOTHING_OUTSIDE}, so app.json has no "access".`;
-  return planTool(`${asksFor} Write the app, then call check_app.`, (plan: Plan) => {
-    report.plan = plan;
-    if (plan.decision !== 'build') return stop();
-    if (options.onPlan) return options.onPlan(plan);
-    options.onProgress?.(plan.summary);
-    for (const assumption of plan.assumptions) options.onProgress?.(`Assuming: ${assumption}`);
-  }, uses);
+  return planTool(
+    `${asksFor} Write the app, then call check_app.`,
+    (plan: Plan) => {
+      report.plan = plan;
+      if (plan.decision !== 'build') return stop();
+      if (options.onPlan) return options.onPlan(plan);
+      options.onProgress?.(plan.summary);
+      for (const assumption of plan.assumptions) options.onProgress?.(`Assuming: ${assumption}`);
+    },
+    uses,
+  );
 }
 
 function checkTool({ options, report, check, checks, first, signal }: About): HostTool {
@@ -88,13 +106,15 @@ function reply({ passed, problems, repeated, shots }: Seen): ToolReply {
   // The pictures of a result the agent has already seen would only be paid for again.
   if (repeated) {
     return {
-      text: passed ? 'Nothing has changed since the last check, which passed. It was not run again. Stop now.'
+      text: passed
+        ? 'Nothing has changed since the last check, which passed. It was not run again. Stop now.'
         : `Nothing has changed since the last check, so it was not run again. Change the app first. These problems remain:\n${said}`,
       isError: !passed,
     };
   }
   return {
     text: passed ? 'All checks passed. Look at the screenshots, fix anything that looks wrong, then stop.' : said,
-    images: shots.map((s) => s.png), isError: !passed,
+    images: shots.map((s) => s.png),
+    isError: !passed,
   };
 }

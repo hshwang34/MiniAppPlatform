@@ -119,9 +119,13 @@ class RoomStoreTest {
             receipt(app, id).copy(actor = Actor.ASSISTANT, requestId = request)
         store.transaction { tx ->
             for (one in listOf(
-                part("b", "older", "request-1"), part("b", "undone", "request-2"), part("b", "touch", null),
-                part("b", "same", "request-3"), part("a", "last", "request-3"),
-                part("b", "newer", "request-4"), part("a", "newest, undone", "request-5"),
+                part("b", "older", "request-1"),
+                part("b", "undone", "request-2"),
+                part("b", "touch", null),
+                part("b", "same", "request-3"),
+                part("a", "last", "request-3"),
+                part("b", "newer", "request-4"),
+                part("a", "newest, undone", "request-5"),
             )) tx.addReceipt(one)
             tx.markUndone("undone", 1, UndoneBy.ASSISTANT)
             tx.markUndone("newest, undone", 1)
@@ -173,7 +177,10 @@ class RoomStoreTest {
 
     private suspend fun rowsOf(appId: String): List<Int> = TABLES.map { table ->
         platform.database.useReaderConnection { connection ->
-            connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") { it.step(); it.getInt(0) }
+            connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") {
+                it.step()
+                it.getInt(0)
+            }
         }
     }
 
@@ -202,7 +209,11 @@ class RoomStoreTest {
         val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
         val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
         val added = RecordChange(
-            ChangeKind.CREATE, "1", item.type, "Note", after = Snapshot(item.version, item.createdAt, item.data),
+            ChangeKind.CREATE,
+            "1",
+            item.type,
+            "Note",
+            after = Snapshot(item.version, item.createdAt, item.data),
         )
         // Version 1 did not know who provided the tool.
         val tool = UsedTool("Add", ToolProvider.APP.takeIf { version > 1 })
@@ -333,7 +344,8 @@ class RoomStoreTest {
         assertEquals(listOf(replaced), store.read { it.receiptsNotUndone("a") })
         assertEquals(second, store.read { it.receipt("a2") })
         assertEquals(
-            replaced.sizeBytes.toLong() + second.sizeBytes, store.read { it.receiptUsage("a") }.bytes,
+            replaced.sizeBytes.toLong() + second.sizeBytes,
+            store.read { it.receiptUsage("a") }.bytes,
         )
     }
 
@@ -424,7 +436,9 @@ class RoomStoreTest {
         val app = platform.gateway.install(platform.quickLog())
         platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
         val outcome = platform.gateway.callTool(
-            app.appId, "add_entry", arguments("note" to "Once", "value" to 1),
+            app.appId,
+            "add_entry",
+            arguments("note" to "Once", "value" to 1),
         ) as ToolOutcome.NeedsConfirmation
         List(8) { async(Dispatchers.Default) { platform.gateway.confirm(outcome.change.changeId) } }.awaitAll()
         assertEquals(1, store.read { it.recordUsage(app.appId) }.count)
@@ -476,11 +490,17 @@ class RoomStoreTest {
                 tx.putNotification(notification("a", "n"))
                 tx.setCarried(setOf("health.sleep"))
             }
-            assertEquals(NEW_IN_5.map { 1 }, NEW_IN_5.map { table ->
-                upgraded.database.useReaderConnection { connection ->
-                    connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = 'a'") { it.step(); it.getInt(0) }
-                }
-            })
+            assertEquals(
+                NEW_IN_5.map { 1 },
+                NEW_IN_5.map { table ->
+                    upgraded.database.useReaderConnection { connection ->
+                        connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = 'a'") {
+                            it.step()
+                            it.getInt(0)
+                        }
+                    }
+                },
+            )
         }
     }
 
@@ -489,8 +509,17 @@ class RoomStoreTest {
         putApp("a")
         putApp("b")
         val health = Grant(
-            "a", "health", GrantState.ALLOWED, operations = setOf("sleep", "steps"), asked = setOf("sleep", "steps", "weight"),
-            choice = "precise", consent = 2, decidedAt = 7, kept = "since-2026-06-16", decided = mapOf("sleep" to 7L, "steps" to 3L),
+            "a", "health", GrantState.ALLOWED, operations = setOf("sleep", "steps"),
+            asked = setOf(
+                "sleep",
+                "steps",
+                "weight",
+            ),
+            choice = "precise", consent = 2, decidedAt = 7, kept = "since-2026-06-16",
+            decided = mapOf(
+                "sleep" to 7L,
+                "steps" to 3L,
+            ),
         )
         assertNull(store.read { it.grant("a", "health") })
         store.transaction {
@@ -500,7 +529,14 @@ class RoomStoreTest {
         }
         assertEquals(health, store.read { it.grant("a", "health") })
         assertEquals(setOf(health, grant("a", "weather")), store.read { it.grants("a") }.toSet())
-        val off = health.copy(state = GrantState.OFF, operations = emptySet(), choice = null, kept = null, decided = emptyMap())
+        val off =
+            health.copy(
+                state = GrantState.OFF,
+                operations = emptySet(),
+                choice = null,
+                kept = null,
+                decided = emptyMap(),
+            )
         store.transaction { it.putGrant(off) }
         assertEquals(off, store.read { it.grant("a", "health") })
         assertEquals(2, store.read { it.grants("a") }.size)
@@ -678,8 +714,17 @@ class RoomStoreTest {
             tx.putNotification(notification("b", "soon").copy(nextAt = "2026-07-17T09:00"))
         }
         assertEquals(listOf(notification("a", "soon"), late), store.read { it.notifications("a") })
-        assertEquals(listOf("a" to "soon", "b" to "soon", "a" to "late"), store.read { it.notifications(null) }.map { it.appId to it.id })
-        val changed = late.copy(text = "Water the plants", at = "2026-07-16T07:00", nextAt = "2026-07-16T07:00", repeat = Repeat.DAILY)
+        assertEquals(
+            listOf("a" to "soon", "b" to "soon", "a" to "late"),
+            store.read { it.notifications(null) }.map { it.appId to it.id },
+        )
+        val changed =
+            late.copy(
+                text = "Water the plants",
+                at = "2026-07-16T07:00",
+                nextAt = "2026-07-16T07:00",
+                repeat = Repeat.DAILY,
+            )
         store.transaction { it.putNotification(changed) }
         assertEquals(listOf(changed, notification("a", "soon")), store.read { it.notifications("a") })
         store.transaction { it.deleteNotification("a", "soon") }
@@ -728,16 +773,27 @@ class RoomStoreTest {
     }
 
     private suspend fun count(table: String, appId: String): Int = platform.database.useReaderConnection { connection ->
-        connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") { it.step(); it.getInt(0) }
+        connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") {
+            it.step()
+            it.getInt(0)
+        }
     }
 
     private fun grant(appId: String, block: String) = Grant(
-        appId, block, GrantState.ALLOWED, operations = setOf("forecast"), asked = setOf("forecast"), consent = 1, decidedAt = 3,
+        appId,
+        block,
+        GrantState.ALLOWED,
+        operations = setOf("forecast"),
+        asked = setOf("forecast"),
+        consent = 1,
+        decidedAt = 3,
     )
 
-    private fun cached(appId: String, key: String) = CachedAnswer(appId, "weather", key, arguments("t" to 20), fetchedAt = 4)
+    private fun cached(appId: String, key: String) =
+        CachedAnswer(appId, "weather", key, arguments("t" to 20), fetchedAt = 4)
 
-    private fun line(appId: String, id: String) = LoggedRequest(id, appId, at = 1, what = "weather.forecast", sent = null, outcome = Outcome.OK)
+    private fun line(appId: String, id: String) =
+        LoggedRequest(id, appId, at = 1, what = "weather.forecast", sent = null, outcome = Outcome.OK)
 
     private fun notification(appId: String, id: String) =
         AppNotification(appId, id, "Rain today", "2026-07-17T08:00", Repeat.NONE, "2026-07-17T08:00")

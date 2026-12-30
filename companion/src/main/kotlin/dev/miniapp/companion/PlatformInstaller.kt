@@ -1,13 +1,13 @@
 package dev.miniapp.companion
 
 import dev.miniapp.studio.AppInstaller
-import dev.miniapp.studio.Unfinished
-import dev.miniapp.studio.door.UnfinishedApp
 import dev.miniapp.studio.FinishedApp
 import dev.miniapp.studio.InstallOutcome
 import dev.miniapp.studio.InstalledApp
+import dev.miniapp.studio.Unfinished
 import dev.miniapp.studio.door.InstallResult
 import dev.miniapp.studio.door.KnownApp
+import dev.miniapp.studio.door.UnfinishedApp
 
 /** What Studio may ask, in Studio's words. An answer that never came is thrown, never turned into a "no". */
 class PlatformInstaller(private val platform: PlatformLink) : AppInstaller {

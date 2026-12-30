@@ -18,8 +18,12 @@ import kotlinx.serialization.json.putJsonArray
  * @property round how round its corners are: 0 is square, 1 a circle or a pill.
  */
 data class WidgetButton(
-    val name: String, val label: String,
-    val left: Float, val top: Float, val width: Float, val height: Float,
+    val name: String,
+    val label: String,
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
     val round: Float = 0f,
 )
 

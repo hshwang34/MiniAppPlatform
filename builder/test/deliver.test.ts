@@ -16,8 +16,15 @@ async function finished(t: TestContext) {
   const versions = new Versions(folder);
   const source = await template();
   const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: newAppId(), versionCode: 1 });
-  const web = new Map([['index.html', Buffer.from('<p>Hi</p>')], ['assets/a.js', Buffer.from('1')]]);
-  return { folder, versions, version: await versions.add({ source, description: app!, manifest: manifest!, web } satisfies CheckedApp) };
+  const web = new Map([
+    ['index.html', Buffer.from('<p>Hi</p>')],
+    ['assets/a.js', Buffer.from('1')],
+  ]);
+  return {
+    folder,
+    versions,
+    version: await versions.add({ source, description: app!, manifest: manifest!, web } satisfies CheckedApp),
+  };
 }
 
 test('a finished version becomes a signed package holding exactly the checked files', async (t) => {
@@ -28,13 +35,27 @@ test('a finished version becomes a signed package holding exactly the checked fi
   const file = await packageVersion(versions, version, root);
   assert.ok(file.endsWith(`${version.manifest.id}-1.miniapp`));
   const files = unzipSync(await readFile(file));
-  assert.deepEqual(Object.keys(files).sort(), ['hashes.json', 'hashes.sig', 'manifest.json', 'web/assets/a.js', 'web/index.html']);
+  assert.deepEqual(Object.keys(files).sort(), [
+    'hashes.json',
+    'hashes.sig',
+    'manifest.json',
+    'web/assets/a.js',
+    'web/index.html',
+  ]);
   assert.deepEqual(JSON.parse(Buffer.from(files['manifest.json']!).toString()), version.manifest);
   const { files: listed } = JSON.parse(Buffer.from(files['hashes.json']!).toString());
-  for (const path of ['manifest.json', 'web/assets/a.js', 'web/index.html']) assert.equal(listed[path], createHash('sha256').update(files[path]!).digest('hex'));
+  for (const path of ['manifest.json', 'web/assets/a.js', 'web/index.html'])
+    assert.equal(listed[path], createHash('sha256').update(files[path]!).digest('hex'));
   const x = Buffer.from(await readFile(join(root, '.keys/dev-signing.pub'), 'utf8'), 'base64').toString('base64url');
   const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x }, format: 'jwk' });
-  assert.ok(verify(null, Buffer.concat([Buffer.from('miniapp-package-v1\n'), files['hashes.json']!]), key, files['hashes.sig']!));
+  assert.ok(
+    verify(
+      null,
+      Buffer.concat([Buffer.from('miniapp-package-v1\n'), files['hashes.json']!]),
+      key,
+      files['hashes.sig']!,
+    ),
+  );
 
   await writeFile(join(folder, version.manifest.id, '1/web/assets/a.js'), '2');
   await assert.rejects(packageVersion(versions, version, root), /changed after it passed/);
@@ -42,9 +63,13 @@ test('a finished version becomes a signed package holding exactly the checked fi
 
 test('a package goes to the one connected phone, or to the one that was named', async (t) => {
   const folder = await tempFolder(t);
-  const adb = join(folder, 'adb'), log = join(folder, 'log');
+  const adb = join(folder, 'adb'),
+    log = join(folder, 'log');
   const devices = async (...names: string[]) => {
-    await writeFile(adb, `#!/bin/sh\necho "$@" >> ${log}\n[ "$1" = devices ] && printf 'List of devices attached\\n${names.map((n) => `${n}\\n`).join('')}'\nexit 0\n`);
+    await writeFile(
+      adb,
+      `#!/bin/sh\necho "$@" >> ${log}\n[ "$1" = devices ] && printf 'List of devices attached\\n${names.map((n) => `${n}\\n`).join('')}'\nexit 0\n`,
+    );
     await chmod(adb, 0o755);
   };
   await devices();

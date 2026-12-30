@@ -11,31 +11,81 @@ import { closeSandbox } from '../src/system/sandbox.ts';
 import { startSimulator, type State } from '../src/simulator/simulator.ts';
 import { openBrowser, standIn } from './fixtures.ts';
 
-const APP = { summary: 'Books.', statements: ['Books can be added.', 'Each shows its day.', 'The list stays.'], assumptions: ['One reader.'] };
-const HOME = { id: 'home', title: 'Home', html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>' };
-const ADD = { id: 'add', title: 'Add', html: '<h1 id="title">Add a book</h1><button id="save" data-go="home">Save</button>' };
-const reply = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
-const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }] });
+const APP = {
+  summary: 'Books.',
+  statements: ['Books can be added.', 'Each shows its day.', 'The list stays.'],
+  assumptions: ['One reader.'],
+};
+const HOME = {
+  id: 'home',
+  title: 'Home',
+  html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>',
+};
+const ADD = {
+  id: 'add',
+  title: 'Add',
+  html: '<h1 id="title">Add a book</h1><button id="save" data-go="home">Save</button>',
+};
+const reply = (name: string, input: object) =>
+  fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
+const show = () =>
+  reply('show_mockups', {
+    say: 'One idea.',
+    mockups: [
+      { name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' },
+    ],
+  });
 const LEARNED = ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' }));
-const ready = (more: object = {}) => reply('propose_build', { say: 'Everything is clear.', app: APP, learned: LEARNED, ...more });
-const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.' });
+const ready = (more: object = {}) =>
+  reply('propose_build', { say: 'Everything is clear.', app: APP, learned: LEARNED, ...more });
+const edit = (title: string, from = 'v1') =>
+  reply('change_mockup', {
+    from,
+    say: 'Renamed.',
+    parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }],
+    description: 'Clearer.',
+  });
 
 async function start(t: { after: (done: () => Promise<void>) => void }, responses: FauxResponseStep[]) {
   const faux = standIn();
   faux.setResponses(responses);
   const folder = await mkdtemp(join(tmpdir(), 'simulator-'));
-  const simulator = await startSimulator({ ai: new Ai(new Map([['one', 'secret']]), [faux.provider]), agent: demoAgent(), guard: null, folder, draftModel: 'one/m', buildModel: 'one/m', port: 0, appPort: 0 });
+  const simulator = await startSimulator({
+    ai: new Ai(new Map([['one', 'secret']]), [faux.provider]),
+    agent: demoAgent(),
+    guard: null,
+    folder,
+    draftModel: 'one/m',
+    buildModel: 'one/m',
+    port: 0,
+    appPort: 0,
+  });
   // As a browser does after the printed address was opened: every request here carries the cookie it got there.
   const entered = await fetch(simulator.entry, { redirect: 'manual' });
   const cookie = entered.headers.get('set-cookie')!.split(';')[0]!;
   const plain = globalThis.fetch;
-  globalThis.fetch = (input, init = {}) => plain(input, String(input).startsWith(simulator.url) ? { ...init, headers: { cookie, ...init.headers as Record<string, string> } } : init);
-  t.after(async () => { globalThis.fetch = plain; await simulator.close(); await closeSandbox(); await rm(folder, { recursive: true, force: true }); });
+  globalThis.fetch = (input, init = {}) =>
+    plain(
+      input,
+      String(input).startsWith(simulator.url)
+        ? { ...init, headers: { cookie, ...(init.headers as Record<string, string>) } }
+        : init,
+    );
+  t.after(async () => {
+    globalThis.fetch = plain;
+    await simulator.close();
+    await closeSandbox();
+    await rm(folder, { recursive: true, force: true });
+  });
   const post = async (path: string, body: object = {}) => {
-    const answer = await fetch(simulator.url + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: simulator.url }, body: JSON.stringify(body) });
-    return { status: answer.status, body: await answer.json() as Record<string, never> };
+    const answer = await fetch(simulator.url + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: simulator.url },
+      body: JSON.stringify(body),
+    });
+    return { status: answer.status, body: (await answer.json()) as Record<string, never> };
   };
-  const state = async () => await (await fetch(`${simulator.url}/state`)).json() as State;
+  const state = async () => (await (await fetch(`${simulator.url}/state`)).json()) as State;
   const until = async (ready: (s: State) => boolean) => {
     for (;;) {
       const now = await state();
@@ -48,11 +98,15 @@ async function start(t: { after: (done: () => Promise<void>) => void }, response
 
 test('only its own page can use it, and what the AI drew is kept apart', async (t) => {
   const { url, appUrl, post, until, cookie } = await start(t, [show()]);
-  const send = (headers: Record<string, string>, path = '/say') => new Promise<number>((done, failed) => {
-    const sent = request(url + path, { method: 'POST', headers }, (answer) => { answer.resume(); done(answer.statusCode!); });
-    sent.on('error', failed);
-    sent.end('{"text":"x"}');
-  });
+  const send = (headers: Record<string, string>, path = '/say') =>
+    new Promise<number>((done, failed) => {
+      const sent = request(url + path, { method: 'POST', headers }, (answer) => {
+        answer.resume();
+        done(answer.statusCode!);
+      });
+      sent.on('error', failed);
+      sent.end('{"text":"x"}');
+    });
   const json = { 'content-type': 'application/json', cookie };
   assert.equal(await send({ ...json, origin: 'https://other.example' }), 403);
   assert.equal(await send({ ...json, origin: appUrl(1) }), 403, 'an app that was built is another site');
@@ -68,12 +122,20 @@ test('only its own page can use it, and what the AI drew is kept apart', async (
 
 test('nothing is shown or done without the key of the printed address', async (t) => {
   const { url, entry, plain, cookie } = await start(t, [show()]);
-  const status = async (path: string, init: RequestInit = {}) => (await plain(url + path, { redirect: 'manual', ...init })).status;
-  for (const path of ['/', '/state', '/events', '/page.js', '/draft/v1', '/photo/1-0.jpg', '/?key=', '/?key=guess']) assert.equal(await status(path), 403, path);
+  const status = async (path: string, init: RequestInit = {}) =>
+    (await plain(url + path, { redirect: 'manual', ...init })).status;
+  for (const path of ['/', '/state', '/events', '/page.js', '/draft/v1', '/photo/1-0.jpg', '/?key=', '/?key=guess'])
+    assert.equal(await status(path), 403, path);
   const say = { method: 'POST', body: '{"text":"A book list"}' };
   assert.equal(await status('/say', { ...say, headers: { 'content-type': 'application/json', origin: url } }), 403);
-  assert.equal(await status('/say', { ...say, headers: { 'content-type': 'application/json', origin: url, cookie: 'simulator=guess' } }), 403);
-  const spent = await (await fetch(`${url}/state`)).json() as State;
+  assert.equal(
+    await status('/say', {
+      ...say,
+      headers: { 'content-type': 'application/json', origin: url, cookie: 'simulator=guess' },
+    }),
+    403,
+  );
+  const spent = (await (await fetch(`${url}/state`)).json()) as State;
   assert.equal(spent.log.length, 0, 'nothing was said, so nothing was paid for');
 
   const entered = await plain(entry, { redirect: 'manual' });
@@ -88,7 +150,13 @@ test('nothing is shown or done without the key of the printed address', async (t
 
 test('the AI hears which screen and part someone means', async (t) => {
   let sent = '';
-  const { post, until, state } = await start(t, [show(), (context) => { sent = JSON.stringify(context.messages.at(-1)); return edit('New book'); }]);
+  const { post, until, state } = await start(t, [
+    show(),
+    (context) => {
+      sent = JSON.stringify(context.messages.at(-1));
+      return edit('New book');
+    },
+  ]);
   await post('/say', { text: 'A book list' });
   await until((s) => s.versions.length === 1);
   assert.equal((await post('/say', { text: 'Rename this', at: 'v1', screen: 'add', part: 'title' })).status, 202);
@@ -97,7 +165,10 @@ test('the AI hears which screen and part someone means', async (t) => {
   assert.match(sent, /point at the part \\"title\\"/);
   assert.equal(now.current, 'v2');
   const { log } = await state();
-  assert.deepEqual(log.map((l) => l.who), ['you', 'ai', 'you', 'ai']);
+  assert.deepEqual(
+    log.map((l) => l.who),
+    ['you', 'ai', 'you', 'ai'],
+  );
   assert.ok(log[3]!.seconds! >= 0 && log[3]!.usd! > 0);
   assert.deepEqual(log[3]!.versions, ['v2']);
   assert.equal((await post('/say', { text: 'x', at: 'v9' })).status, 400);
@@ -115,7 +186,10 @@ test('pressing Build it twice pays for one build', async (t) => {
 });
 
 test('looks change without the AI, and the person can build when the designer fails', async (t) => {
-  const { url, post, until } = await start(t, [show(), fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'x' })]);
+  const { url, post, until } = await start(t, [
+    show(),
+    fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'x' }),
+  ]);
   await post('/say', { text: 'A book list' });
   await until((s) => !s.drawing && s.versions.length === 1);
   const before = await (await fetch(`${url}/draft/v1`)).text();
@@ -135,7 +209,18 @@ test('a note is kept with what was on the screen', async (t) => {
 });
 
 test('a photo from the camera goes along, and suggestions and the way on are one tap away', async (t) => {
-  const { entry, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
+  const { entry, until } = await start(t, [
+    reply('show_mockups', {
+      say: 'One idea.',
+      mockups: [
+        { name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' },
+      ],
+      app: APP,
+      ideas: ['Show the cover'],
+    }),
+    edit('New book'),
+    ready(),
+  ]);
   const browser = await openBrowser({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
@@ -145,7 +230,11 @@ test('a photo from the camera goes along, and suggestions and the way on are one
   await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#lens')!.videoWidth > 0);
   await page.getByRole('button', { name: 'Take it' }).click();
   await page.locator('#added img').waitFor();
-  assert.equal(await page.evaluate(() => document.querySelector<HTMLVideoElement>('#lens')!.srcObject), null, 'the camera is off again');
+  assert.equal(
+    await page.evaluate(() => document.querySelector<HTMLVideoElement>('#lens')!.srcObject),
+    null,
+    'the camera is off again',
+  );
   await page.getByRole('button', { name: 'Remove photo 1' }).click();
   assert.ok(await page.getByRole('button', { name: 'Send' }).isDisabled());
   await page.getByRole('textbox', { name: 'Message' }).fill('A book list');
@@ -161,9 +250,41 @@ test('a photo from the camera goes along, and suggestions and the way on are one
 test('in the browser: answer, pick a look, point, agree, build, and change the real app', async (t) => {
   let photo = false;
   const { entry, until } = await start(t, [
-    reply('ask', { question: 'Which books?', options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }], learned: LEARNED.slice(0, 1) }),
-    reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', design: 'A shelf.', css: '', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', design: 'A shelf.', css: '', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
-    (context) => { photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg'); return show(); }, edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
+    reply('ask', {
+      question: 'Which books?',
+      options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }],
+      learned: LEARNED.slice(0, 1),
+    }),
+    reply('offer_directions', {
+      say: 'Which is closest?',
+      directions: [
+        {
+          name: 'The pile',
+          design: 'A shelf.',
+          css: '',
+          theme: 'notebook',
+          html: '<h1>Next to my bed</h1>',
+          idea: 'The next book is on top.',
+        },
+        {
+          name: 'The race',
+          design: 'A shelf.',
+          css: '',
+          theme: 'poster',
+          color: 'teal',
+          html: '<b class="big">212</b><p>pages to go</p>',
+          idea: 'You see how far you are.',
+        },
+      ],
+    }),
+    (context) => {
+      photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg');
+      return show();
+    },
+    edit('New book'),
+    ready(),
+    edit('Newer book', 'v2'),
+    ready({ changes: ['The title is new.'] }),
   ]);
   const browser = await openBrowser();
   t.after(() => browser.close());
@@ -172,7 +293,9 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   page.setDefaultTimeout(30_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   await page.goto(entry);
   const message = page.getByRole('textbox', { name: 'Message' });
   await message.fill('A book list');
@@ -183,10 +306,14 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   assert.ok(await page.getByRole('button', { name: 'Books I own' }).isDisabled(), 'an answered question is closed');
   // Any picture the browser can read will do, and it can go without words.
   await page.locator('#photos').setInputFiles([
-    { name: 'dot.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAIBRAA7', 'base64') },
+    {
+      name: 'dot.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+    },
     { name: 'broken.heic', mimeType: 'image/heic', buffer: Buffer.from('no') },
   ]);
-  await page.getByText('“broken.heic” can\'t be read here').waitFor();
+  await page.getByText("“broken.heic” can't be read here").waitFor();
   assert.equal(await page.locator('#added img').count(), 1);
   await page.getByRole('button', { name: 'Send' }).click();
   await page.getByRole('img', { name: 'Your photo 1' }).waitFor();

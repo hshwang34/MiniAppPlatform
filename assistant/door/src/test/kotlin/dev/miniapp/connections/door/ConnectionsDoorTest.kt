@@ -15,7 +15,14 @@ import org.junit.Test
 class ConnectionsDoorTest {
     @Test
     fun `a request for a block is the three fields the door names, and nothing about the app`() {
-        val request = BlockRequest("weather", "forecast", buildJsonObject { put("latitude", 52.52); put("days", 2) })
+        val request = BlockRequest(
+            "weather",
+            "forecast",
+            buildJsonObject {
+                put("latitude", 52.52)
+                put("days", 2)
+            },
+        )
         val text = Door.json.encodeToString(BlockRequest.serializer(), request)
         assertEquals(setOf("block", "operation", "params"), Door.json.parseToJsonElement(text).jsonObject.keys)
         assertEquals(request, Door.json.decodeFromString(BlockRequest.serializer(), text))
@@ -32,9 +39,15 @@ class ConnectionsDoorTest {
     @Test
     fun `replies are written as the door says`() {
         val ok = ConnectionReply(ConnectionStatus.OK, JsonObject(mapOf("days" to JsonPrimitive(1))))
-        assertEquals("""{"status":"ok","data":{"days":1}}""", Door.json.encodeToString(ConnectionReply.serializer(), ok))
+        assertEquals(
+            """{"status":"ok","data":{"days":1}}""",
+            Door.json.encodeToString(ConnectionReply.serializer(), ok),
+        )
         val limited = ConnectionReply(ConnectionStatus.LIMITED, retryAfterSeconds = 60)
-        assertEquals("""{"status":"limited","retryAfterSeconds":60}""", Door.json.encodeToString(ConnectionReply.serializer(), limited))
+        assertEquals(
+            """{"status":"limited","retryAfterSeconds":60}""",
+            Door.json.encodeToString(ConnectionReply.serializer(), limited),
+        )
         for (status in ConnectionStatus.entries) {
             val reply = ConnectionReply(status)
             val text = Door.json.encodeToString(ConnectionReply.serializer(), reply)
@@ -44,11 +57,13 @@ class ConnectionsDoorTest {
 
     @Test
     fun `a field from a newer app is ignored`() {
-        val reply = Door.json.decodeFromString(ConnectionReply.serializer(), """{"status":"offline","since":12,"data":null}""")
+        val reply =
+            Door.json.decodeFromString(ConnectionReply.serializer(), """{"status":"offline","since":12,"data":null}""")
         assertEquals(ConnectionStatus.OFFLINE, reply.status)
         assertNull(reply.data)
         val request = Door.json.decodeFromString(
-            BlockRequest.serializer(), """{"block":"weather","operation":"forecast","params":{},"priority":"high"}""",
+            BlockRequest.serializer(),
+            """{"block":"weather","operation":"forecast","params":{},"priority":"high"}""",
         )
         assertEquals("forecast", request.operation)
     }

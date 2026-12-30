@@ -9,7 +9,11 @@ internal typealias Points = Map<String, Double>
 internal fun Points.ranked(): List<String> = entries.sortedWith(compareBy({ -it.value }, { it.key })).map { it.key }
 
 /** One request, with what came before it, newest first. */
-internal class Asked(val said: String, val saidBefore: List<String> = emptyList(), val calledBefore: List<String> = emptyList())
+internal class Asked(
+    val said: String,
+    val saidBefore: List<String> = emptyList(),
+    val calledBefore: List<String> = emptyList(),
+)
 
 /**
  * Ranked keyword search (BM25). A tool scores for each word it shares with the request, and rare words count more.

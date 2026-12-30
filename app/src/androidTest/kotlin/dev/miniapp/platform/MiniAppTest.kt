@@ -154,7 +154,10 @@ class MiniAppTest {
         val received = CopyOnWriteArrayList<String>()
         withContext(Dispatchers.Main) {
             val page = MiniAppPage.open(
-                platform.context, app.appId, platform.folder(app), app.appId,
+                platform.context,
+                app.appId,
+                platform.folder(app),
+                app.appId,
                 handler = object : MessageHandler {
                     override suspend fun onMessage(text: String): String? {
                         received += text
@@ -278,7 +281,9 @@ class MiniAppTest {
         val found = platform.gateway.callTool(app.appId, "find-entry", arguments("value-min" to 7))
         val item = (found as ToolOutcome.Completed).found!!.items.single()
         val proposed = platform.gateway.callTool(
-            app.appId, "change-entry", arguments("_id" to item.id, "_version" to item.version, "note" to "Swim"),
+            app.appId,
+            "change-entry",
+            arguments("_id" to item.id, "_version" to item.version, "note" to "Swim"),
         ) as ToolOutcome.NeedsConfirmation
         platform.gateway.confirm(proposed.change.changeId)
         open.waitForText("Swim")
@@ -439,9 +444,11 @@ class MiniAppTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close()
         withTimeout(10_000) {
             while (Settings.Global.getInt(
-                    platform.context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0,
+                    platform.context.contentResolver,
+                    Settings.Global.AIRPLANE_MODE_ON,
+                    0,
                 ) != if (on) 1 else 0
-            ) delay(50)
+                ) delay(50)
         }
         // The setting changes before the network does, and later tests need the network.
         if (!on) withTimeout(60_000) { while (phoneAddress() == null) delay(100) }

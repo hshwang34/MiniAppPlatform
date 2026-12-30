@@ -10,7 +10,10 @@ import { directionsShape, drawingShape } from './shapes.ts';
 export type Preview = Pick<Mockup, 'name' | 'look' | 'screens' | 'css'> & { id: string; say: string };
 
 /** Directions that are whole already, while the others are still being written. */
-export interface Offering { say: string; directions: Direction[] }
+export interface Offering {
+  say: string;
+  directions: Direction[];
+}
 
 /** Who is told about an answer while it is still being written. */
 export interface Eyes {
@@ -66,7 +69,10 @@ export class Glimpse {
       if (!read.success || !read.data.length || this.shown.get('directions') === String(all.length)) return;
       this.shown.set('directions', String(all.length));
       const names = new Set(read.data.map((d) => d.name.toLowerCase()));
-      this.eyes.onOffer?.({ say, directions: [...now.ideas.filter((d) => !names.has(d.name.toLowerCase())), ...read.data.map(directionOf)] });
+      this.eyes.onOffer?.({
+        say,
+        directions: [...now.ideas.filter((d) => !names.has(d.name.toLowerCase())), ...read.data.map(directionOf)],
+      });
     } else if (tool === 'show_mockups' && Array.isArray(args.mockups)) {
       this.mockups(say, args.mockups as (Partial<Mockup> | undefined)[], last !== 'mockups', now);
     } else if (tool === 'change_mockup' && DRAWING.some((field) => field in args) && !DRAWING.includes(last ?? '')) {
@@ -75,13 +81,15 @@ export class Glimpse {
       const changed = base && read.success ? change(base, { ...read.data, description: base.description }) : [];
       // Later fields may still bring the first real difference.
       const drawn = (m: Mockup) => JSON.stringify([m.screens, m.css, m.look]);
-      if (!Array.isArray(changed) && drawn(changed) !== drawn(base!)) this.show(now, { id: `v${now.next}`, say, ...changed });
+      if (!Array.isArray(changed) && drawn(changed) !== drawn(base!))
+        this.show(now, { id: `v${now.next}`, say, ...changed });
     }
   }
 
   private mockups(say: string, mockups: (Partial<Mockup> | undefined)[], more: boolean, now: Now) {
     for (const [i, m] of mockups.entries()) {
-      if (!m || typeof m.name !== 'string' || !Array.isArray(m.screens) || (m.css && typeof m.css !== 'string')) continue;
+      if (!m || typeof m.name !== 'string' || !Array.isArray(m.screens) || (m.css && typeof m.css !== 'string'))
+        continue;
       const { theme, color } = m as { theme?: unknown; color?: unknown };
       const written = more || i < mockups.length - 1;
       const fields = Object.keys(m);
@@ -93,14 +101,22 @@ export class Glimpse {
       const look = lookOf(theme as ThemeName | undefined, color as ColorName | undefined);
       if (theme !== undefined && !isLook(look)) continue;
       this.show(now, {
-        id: `v${now.next + i}`, say, name: m.name, look, screens: after('screens') ? m.screens : m.screens.slice(0, -1),
+        id: `v${now.next + i}`,
+        say,
+        name: m.name,
+        look,
+        screens: after('screens') ? m.screens : m.screens.slice(0, -1),
         ...(m.css && after('css') ? { css: m.css } : {}),
       });
     }
   }
 
   private show(now: Now, { id, say, name, look, screens: written, css: rules }: Preview) {
-    if (!written.length || !written.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string')) return;
+    if (
+      !written.length ||
+      !written.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string')
+    )
+      return;
     const { screens, css } = tidied({ screens: written, css: rules, look }, now.limits);
     if (mistakes({ screens, css, look }).length) return;
     const preview: Preview = { id, say, name, look, screens, ...(css ? { css } : {}) };

@@ -96,7 +96,9 @@ internal data class Project(
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
         steps = when {
-            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
+            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(
+                MAX_STEPS,
+            )
             event.endsWork -> emptyList()
             else -> steps
         },
@@ -266,7 +268,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     private suspend fun loaded(): Map<String, Project> = projects.value ?: withContext(Dispatchers.IO) {
         root.listFiles().orEmpty().mapNotNull { folder ->
             try {
-                ContractJson.decodeFromString<Project>(File(folder, PROJECT).readText()).takeIf { it.key == folder.name }
+                ContractJson.decodeFromString<Project>(File(folder, PROJECT).readText()).takeIf {
+                    it.key == folder.name
+                }
             } catch (_: IOException) {
                 null // Closed before anything was written.
             } catch (_: IllegalArgumentException) {
@@ -276,7 +280,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     }.also { projects.value = it }
 
     private fun removeOldPhotos(project: Project) {
-        val used = project.draft.photos + project.returned?.photos.orEmpty() + project.outbox.flatMap { (it.action as? Action.Say)?.photos.orEmpty() }
+        val used = project.draft.photos + project.returned?.photos.orEmpty() + project.outbox.flatMap {
+            (it.action as? Action.Say)?.photos.orEmpty()
+        }
         val old = System.currentTimeMillis() - PHOTO_GRACE_MILLIS
         folder(project.key).listFiles { file -> photoName.matches(file.name) && file.name !in used }.orEmpty()
             // A photo is written just before it is added to the draft.

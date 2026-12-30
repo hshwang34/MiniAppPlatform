@@ -40,23 +40,51 @@ export class Signing {
       // against what the person had written by then. What they wrote since is about something else, so it is not
       // held against it. An app held from before this was noted is compared with what was said up to its preview.
       const shown = events.findLast((e) => e.type === 'preview' && e.version === work.held!.version)?.id ?? 0;
-      const listed = work.held!.listed ?? !!listingOf(app, saidBy({ events: events.filter((e) => e.id <= shown) })).listing;
+      const listed =
+        work.held!.listed ?? !!listingOf(app, saidBy({ events: events.filter((e) => e.id <= shown) })).listing;
       const listing = listed ? listingOf(app, []).listing : undefined;
-      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest
-        : await versions.add(app, { after: project.version, ...(listing ? { listing } : {}), pictures: await runs.firstScreens(id, work) });
+      const kept =
+        latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web))
+          ? latest
+          : await versions.add(app, {
+              after: project.version,
+              ...(listing ? { listing } : {}),
+              pictures: await runs.firstScreens(id, work),
+            });
       const bytes = await readFile(await this.about.sign(kept));
       const drawn = work.held?.drawn ?? work.drawn;
       if (drawn) await conversation?.delivered(id, kept.number, drawn);
       const fileId = await store.putFile(bytes);
-      const name = app.manifest.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app';
+      const name =
+        app.manifest.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40) || 'app';
       const preview = events.findLast((e) => e.type === 'preview')!;
       await store.change(id, (entry) => {
         Object.assign(entry.project, { step: 'ready', running: false, appId: app.manifest.id, version: kept.number });
         // The limit for one app holds for its later versions too, so the total is kept.
-        entry.work = { next: 'build', said: [], runs: work.runs, spentUsd: 0, appId: app.manifest.id, ...(work.totalUsd === undefined ? {} : { totalUsd: work.totalUsd }) };
+        entry.work = {
+          next: 'build',
+          said: [],
+          runs: work.runs,
+          spentUsd: 0,
+          appId: app.manifest.id,
+          ...(work.totalUsd === undefined ? {} : { totalUsd: work.totalUsd }),
+        };
         emit(entry, {
-          type: 'ready', name: project.name, appId: app.manifest.id, version: kept.number, resetsAccess: preview.resetsAccess,
-          package: { fileId, fileName: `${name}-${kept.number}.miniapp`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') },
+          type: 'ready',
+          name: project.name,
+          appId: app.manifest.id,
+          version: kept.number,
+          resetsAccess: preview.resetsAccess,
+          package: {
+            fileId,
+            fileName: `${name}-${kept.number}.miniapp`,
+            bytes: bytes.length,
+            sha256: createHash('sha256').update(bytes).digest('hex'),
+          },
         });
       });
     } catch (error) {

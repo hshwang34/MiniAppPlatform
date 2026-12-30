@@ -39,10 +39,16 @@ class RealDatabaseTest {
 
     /** As [PlatformModule.database] does. Nothing here may throw data away: there is no fallback to a new database. */
     private fun open(name: String): PlatformDatabase =
-        Room.databaseBuilder<PlatformDatabase>(context, name).setDriver(BundledSQLiteDriver()).build().also { opened = it }
+        Room.databaseBuilder<PlatformDatabase>(context, name).setDriver(BundledSQLiteDriver()).build().also {
+            opened = it
+        }
 
-    private suspend fun PlatformDatabase.number(query: String): Long =
-        useReaderConnection { connection -> connection.usePrepared(query) { it.step(); it.getLong(0) } }
+    private suspend fun PlatformDatabase.number(query: String): Long = useReaderConnection { connection ->
+        connection.usePrepared(query) {
+            it.step()
+            it.getLong(0)
+        }
+    }
 
     /** Says only where it went wrong. What a row holds is somebody's own data, so none of it is ever put in a message. */
     private inline fun <T> row(table: String, id: String, read: () -> T): T = try {
@@ -75,7 +81,10 @@ class RealDatabaseTest {
         val tables = listOf("apps", "access", "records", "receipts", "tiles")
         val plain = BundledSQLiteDriver().open(copy.path)
         val before = try {
-            fun number(query: String) = plain.prepare(query).use { it.step(); it.getLong(0) }
+            fun number(query: String) = plain.prepare(query).use {
+                it.step()
+                it.getLong(0)
+            }
             assertEquals("the version of the real database", 3L, number("PRAGMA user_version"))
             tables.associateWith { number("SELECT COUNT(*) FROM $it") }
         } finally {
@@ -84,11 +93,18 @@ class RealDatabaseTest {
 
         val database = open(REAL_NAME)
         assertEquals(5L, database.number("PRAGMA user_version"))
-        for (table in tables) assertEquals(table, before.getValue(table), database.number("SELECT COUNT(*) FROM $table"))
+        for (table in tables) assertEquals(
+            table,
+            before.getValue(table),
+            database.number("SELECT COUNT(*) FROM $table"),
+        )
 
         val store = RoomStore(database)
         val gateway = Gateway(
-            store, DiskAppFiles(File(context.cacheDir, "migration-test")), { error("Nothing runs here") }, PhoneClock,
+            store,
+            DiskAppFiles(File(context.cacheDir, "migration-test")),
+            { error("Nothing runs here") },
+            PhoneClock,
         )
         val apps = row("apps", "all") { gateway.apps() }
         assertEquals("apps", before.getValue("apps"), apps.size.toLong())
@@ -110,7 +126,10 @@ class RealDatabaseTest {
         }
         row("tiles", "all") { store.read { it.tiles() } }
         for ((appId, id) in database.ids("SELECT appId, id FROM records")) {
-            assertTrue("records $appId/$id", row("records", "$appId/$id") { store.read { it.record(appId, id) } } != null)
+            assertTrue(
+                "records $appId/$id",
+                row("records", "$appId/$id") { store.read { it.record(appId, id) } } != null,
+            )
         }
         for ((changeId) in database.ids("SELECT changeId FROM receipts")) {
             assertTrue("receipts $changeId", row("receipts", changeId) { store.read { it.receipt(changeId) } } != null)
@@ -120,7 +139,11 @@ class RealDatabaseTest {
         row("receipts", "the last request") { store.read { it.lastRequested() } }
         row("access", "all") { store.read { it.changesTurnedOff() } }
         // Reading left everything as it was.
-        for (table in tables) assertEquals(table, before.getValue(table), database.number("SELECT COUNT(*) FROM $table"))
+        for (table in tables) assertEquals(
+            table,
+            before.getValue(table),
+            database.number("SELECT COUNT(*) FROM $table"),
+        )
     }
 
     private companion object {

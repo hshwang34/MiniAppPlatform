@@ -11,7 +11,12 @@ class OwnAddressTest {
 
     @Test
     fun `an address may be approved only in its one plain form`() {
-        val good = listOf("https://data.example.org/", "https://data.example.org/v1/", "https://xn--bcher-kva.example/a.b/c_d~e-f/")
+        val good =
+            listOf(
+                "https://data.example.org/",
+                "https://data.example.org/v1/",
+                "https://xn--bcher-kva.example/a.b/c_d~e-f/",
+            )
         assertEquals(emptyList<String>(), good.filterNot(::isOwnAddress))
         val bad = listOf(
             "http://data.example.org/v1/", "HTTPS://data.example.org/v1/", "https://data.example.org", "https://data.example.org/v1",
@@ -42,8 +47,12 @@ class OwnAddressTest {
 
     @Test
     fun `any of the approved addresses will do`() {
-        val several = listOf("https://one.example.org/", "https://two.example.org/feed/", "https://data.example.org/v1/")
-        assertEquals("https://two.example.org/feed/today", addressToRead("https://two.example.org/feed/today", several)?.toString())
+        val several =
+            listOf("https://one.example.org/", "https://two.example.org/feed/", "https://data.example.org/v1/")
+        assertEquals(
+            "https://two.example.org/feed/today",
+            addressToRead("https://two.example.org/feed/today", several)?.toString(),
+        )
         assertNull(addressToRead("https://two.example.org/other", several))
     }
 
@@ -78,8 +87,12 @@ class OwnAddressTest {
     fun `an approved address that is not plain approves nothing`() {
         val url = "https://data.example.org/v1/items"
         val notPlain = listOf(
-            "https://data.example.org/v1", "https://data.example.org/v1/?key=1", "http://data.example.org/v1/",
-            "https://data.example.org:443/v1/", "https://user@data.example.org/v1/", "https://data.example.org/v1/../",
+            "https://data.example.org/v1",
+            "https://data.example.org/v1/?key=1",
+            "http://data.example.org/v1/",
+            "https://data.example.org:443/v1/",
+            "https://user@data.example.org/v1/",
+            "https://data.example.org/v1/../",
         )
         for (address in notPlain) assertNull(address, addressToRead(url, listOf(address)))
         // One that is not plain spoils the rest: the platform would never have sent it.
@@ -94,7 +107,12 @@ class OwnAddressTest {
         assertTrue(isOwnAddress("https://data.example.org/" + "a/".repeat(1_000)))
         val long = "https://data.example.org/v1/" + "a".repeat(60_000)
         assertNull(addressToRead(long, approved))
-        assertNull(addressToRead("https://data.example.org/v1/items", approved + ("https://data.example.org/" + "a/".repeat(30_000))))
+        assertNull(
+            addressToRead(
+                "https://data.example.org/v1/items",
+                approved + ("https://data.example.org/" + "a/".repeat(30_000)),
+            ),
+        )
     }
 
     @Test
@@ -109,7 +127,10 @@ class OwnAddressTest {
         val below = "https://data.example.org/v1/"
         val read = mutableListOf<Boolean>()
         val thread = Thread(null, {
-            for (query in listOf("x".repeat(2000), "%41".repeat(600))) read += addressToRead("${below}items?q=$query", approved) != null
+            for (query in listOf("x".repeat(2000), "%41".repeat(600))) read += addressToRead(
+                "${below}items?q=$query",
+                approved,
+            ) != null
         }, "small stack", 192 * 1024)
         thread.start()
         thread.join()

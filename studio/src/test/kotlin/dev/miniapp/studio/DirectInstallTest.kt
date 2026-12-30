@@ -16,7 +16,13 @@ class DirectInstallTest {
     )
 
     private fun ready(id: Int, version: Int = 1) = BuilderEvent.Ready(
-        id, Step.READY, "Year", "a.b", version, BuilderEvent.PackageFile("f_1", "a", 1, "00"), false,
+        id,
+        Step.READY,
+        "Year",
+        "a.b",
+        version,
+        BuilderEvent.PackageFile("f_1", "a", 1, "00"),
+        false,
     )
 
     private val approval = BuilderEvent.Answered(3, Step.APPROVED, 2, BuilderEvent.Preview.APPROVE)
@@ -24,7 +30,9 @@ class DirectInstallTest {
 
     /** As the phone keeps it once the person has tapped Approve on the preview with number 2. */
     private fun project(vararg events: BuilderEvent, approved: Set<Int> = setOf(2)) =
-        events.fold(Project("key", serverId = "p_1")) { project, event -> project.receive(event) }.copy(approved = approved)
+        events.fold(Project("key", serverId = "p_1")) { project, event -> project.receive(event) }.copy(
+            approved = approved,
+        )
 
     @Test
     fun `the app that was approved in the open chat goes straight to the platform, once`() {
@@ -82,7 +90,9 @@ class DirectInstallTest {
         }
         // Also in the chat that installed it, when the phone has moved on.
         val own = made.copy(installed = InstalledApp("a.b", "Year", 1))
-        assertTrue(beforeInstall(own, ready(5), InstalledApp("a.b", "Year", 1), replace = false) is InstallState.AlreadyThere)
+        assertTrue(
+            beforeInstall(own, ready(5), InstalledApp("a.b", "Year", 1), replace = false) is InstallState.AlreadyThere,
+        )
     }
 
     @Test
@@ -91,7 +101,10 @@ class DirectInstallTest {
         val next = project(said, preview(2, version = 2), approval, ready(5, version = 2))
         assertTrue(beforeInstall(next, ready(5, version = 2), older, replace = false) is InstallState.Replaces)
         assertNull("the person said yes", beforeInstall(next, ready(5, version = 2), older, replace = true))
-        assertNull("this chat installed it", beforeInstall(next.copy(installed = older), ready(5, version = 2), older, replace = false))
+        assertNull(
+            "this chat installed it",
+            beforeInstall(next.copy(installed = older), ready(5, version = 2), older, replace = false),
+        )
         assertNull("nothing is there", beforeInstall(next, ready(5, version = 2), null, replace = false))
         val other = beforeInstall(next.copy(approved = emptySet()), ready(5, version = 2), null, replace = false)
         assertTrue("not what was approved", other is InstallState.Failed)

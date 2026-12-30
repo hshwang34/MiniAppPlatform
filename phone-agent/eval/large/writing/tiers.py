@@ -46,7 +46,10 @@ def table(title: str, recipe: compare.Recipe, requests, model, new) -> None:
     for tier in (*TIERS, "direct + in conversation", "all"):
         got = rows.get(tier, [])
         if got:
-            print(f"  {tier:<26}{len(got):>9}" + "".join(f"{sum(m[key] for m in got) / len(got):>10.1%}" for key in KEYS), flush=True)
+            print(
+                f"  {tier:<26}{len(got):>9}" + "".join(f"{sum(m[key] for m in got) / len(got):>10.1%}" for key in KEYS),
+                flush=True,
+            )
 
 
 def main() -> None:
@@ -55,12 +58,24 @@ def main() -> None:
         sys.exit("Set MINIAPP_SEARCH.")
     needing = [r for r in dataset.requests("dev") if r.needed]
     three = ("does", "when", "tags")
-    table("All 100 apps, the default: does / when / tags each a vector, and the 3 example requests as vectors",
-          compare.Recipe(fields=three, split=True), needing, model, {})
-    table("All 100 apps, does / when / tags each a vector, no example requests",
-          compare.Recipe(asks="none", fields=three, split=True), needing, model, {})
+    table(
+        "All 100 apps, the default: does / when / tags each a vector, and the 3 example requests as vectors",
+        compare.Recipe(fields=three, split=True),
+        needing,
+        model,
+        {},
+    )
+    table(
+        "All 100 apps, does / when / tags each a vector, no example requests",
+        compare.Recipe(asks="none", fields=three, split=True),
+        needing,
+        model,
+        {},
+    )
     table("All 100 apps, before: the old descriptions with 3 example requests", compare.Recipe(), needing, model, {})
-    table("All 100 apps, the old descriptions without example requests", compare.Recipe(asks="none"), needing, model, {})
+    table(
+        "All 100 apps, the old descriptions without example requests", compare.Recipe(asks="none"), needing, model, {}
+    )
     if "--all" not in sys.argv:
         return
 
@@ -71,7 +86,9 @@ def main() -> None:
     some = [r for r in needing if r.group in mine]
     for title, recipe in {
         "35 apps alone, no examples, descriptions as the test set has them": compare.Recipe(asks="none"),
-        "35 apps alone, no examples, does / when / tags each a vector": compare.Recipe(asks="none", fields=three, split=True),
+        "35 apps alone, no examples, does / when / tags each a vector": compare.Recipe(
+            asks="none", fields=three, split=True
+        ),
         "35 apps alone, 3 example requests, old descriptions": compare.Recipe(),
         "35 apps alone, 8 example requests, old descriptions": compare.Recipe(asks="new"),
     }.items():

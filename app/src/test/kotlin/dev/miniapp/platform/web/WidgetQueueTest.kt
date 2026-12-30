@@ -1,8 +1,8 @@
 package dev.miniapp.platform.web
 
-import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.core.Pressed
 import dev.miniapp.core.WidgetFacts
+import dev.miniapp.platform.data.WidgetKey
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -36,26 +36,39 @@ class WidgetQueueTest {
     /** What a try at an app's widget does. Without an entry it is drawn at once. */
     private val acts = HashMap<String, suspend (WidgetKey) -> Drawing>()
 
-    private fun key(app: String, stamp: String = "s1", wide: Boolean = false, revision: String = "r1", dark: Boolean = false) =
-        WidgetKey(app, revision, stamp, "2026-12-25", dark, 100, wide, 400, 360)
+    private fun key(
+        app: String,
+        stamp: String = "s1",
+        wide: Boolean = false,
+        revision: String = "r1",
+        dark: Boolean = false,
+    ) = WidgetKey(app, revision, stamp, "2026-12-25", dark, 100, wide, 400, 360)
 
-    private fun TestScope.queue(keep: suspend (WidgetKey, Drawing.Drawn) -> Unit = { key, _ -> kept += key }) = WidgetQueue(
-        // Not the background scope: advanceUntilIdle does not wait for what runs there.
-        this, free,
-        draw = { key, press ->
-            if (press != null) pressed += press.name
-            tried += key
-            (if (press != null) onPress(key, press) else acts[key.appId]?.invoke(key)) ?: drawn()
-        },
-        keep = keep,
-        rest = { rests++ },
-    )
+    private fun TestScope.queue(keep: suspend (WidgetKey, Drawing.Drawn) -> Unit = { key, _ -> kept += key }) =
+        WidgetQueue(
+            // Not the background scope: advanceUntilIdle does not wait for what runs there.
+            this,
+            free,
+            draw = { key, press ->
+                if (press != null) pressed += press.name
+                tried += key
+                (if (press != null) onPress(key, press) else acts[key.appId]?.invoke(key)) ?: drawn()
+            },
+            keep = keep,
+            rest = { rests++ },
+        )
 
     @Test
     fun widgetsAreDrawnOneAfterTheOtherInTheOrderTheyWereAskedFor() = runTest {
         val queue = queue()
         var drawing = 0
-        acts["a"] = { drawing++; delay(100); check(drawing == 1); drawing--; drawn() }
+        acts["a"] = {
+            drawing++
+            delay(100)
+            check(drawing == 1)
+            drawing--
+            drawn()
+        }
         acts["b"] = acts.getValue("a")
         queue.request(key("a"))
         queue.request(key("b"))
@@ -87,7 +100,10 @@ class WidgetQueueTest {
     @Test
     fun askingAgainForWhatWaitsOrIsBeingDrawnAddsNothing() = runTest {
         val queue = queue()
-        acts["a"] = { delay(100); drawn() }
+        acts["a"] = {
+            delay(100)
+            drawn()
+        }
         queue.request(key("a"))
         queue.request(key("b"))
         queue.request(key("b"))
@@ -128,7 +144,10 @@ class WidgetQueueTest {
         var ways = 0
         acts["a"] = {
             // An app opened while this one was drawn.
-            if (ways++ < 3) { free.value = false; Drawing.GaveWay } else drawn()
+            if (ways++ < 3) {
+                free.value = false
+                Drawing.GaveWay
+            } else drawn()
         }
         queue.request(key("a"))
         queue.request(key("b"))
@@ -147,7 +166,11 @@ class WidgetQueueTest {
     fun aWidgetThatGaveWayIsNotDrawnAgainIfANewerStateCameInTheMeantime() = runTest {
         lateinit var queue: WidgetQueue
         acts["a"] = { key ->
-            if (key.stamp == "s1") { free.value = false; queue.request(key("a", "s2")); Drawing.GaveWay } else drawn()
+            if (key.stamp == "s1") {
+                free.value = false
+                queue.request(key("a", "s2"))
+                Drawing.GaveWay
+            } else drawn()
         }
         queue = queue()
         queue.request(key("a"))
@@ -335,7 +358,10 @@ class WidgetQueueTest {
     @Test
     fun whatWasSavedStaysSavedWhenTheNewPictureFails() = runTest {
         val queue = queue()
-        onPress = { _, press -> press.outcome.complete(Pressed.SAVED); awaitCancellation() }
+        onPress = { _, press ->
+            press.outcome.complete(Pressed.SAVED)
+            awaitCancellation()
+        }
         val press = queue.press(key("a"), "add")
         queue.request(key("b"))
         advanceUntilIdle()

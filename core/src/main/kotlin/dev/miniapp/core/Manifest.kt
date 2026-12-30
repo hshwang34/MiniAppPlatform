@@ -65,7 +65,11 @@ data class Manifest(
 
     /** True when the app can get text that someone outside wrote: from an operation that returns text, or from its own address. */
     fun holdsOutsideText(catalog: Catalog = Catalog.standard): Boolean = webAddresses.isNotEmpty() ||
-        access.any { asked -> asked.capability == BLOCK && asked.operations.any { catalog.operation(asked.name.orEmpty(), it)?.text == true } }
+        access.any { asked ->
+            asked.capability == BLOCK && asked.operations.any {
+                catalog.operation(asked.name.orEmpty(), it)?.text == true
+            }
+        }
 
     /** The search words that the app wrote for one of its [offeredTools]. */
     fun searchWords(tool: Tool): SearchWords {
@@ -78,9 +82,8 @@ data class Manifest(
      * Whether a tool can delete something that was saved. An app's own tool that changes something always can, whatever
      * the app says about it: nothing stops it from staging a deletion.
      */
-    fun canDelete(tool: Tool): Boolean =
-        if (tool.provider == ToolProvider.APP) !tool.readOnly
-        else basicTools.any { it.action == BasicAction.DELETE && it.tool.name == tool.name }
+    fun canDelete(tool: Tool): Boolean = if (tool.provider == ToolProvider.APP) !tool.readOnly
+    else basicTools.any { it.action == BasicAction.DELETE && it.tool.name == tool.name }
 
     /**
      * True when nothing the person agreed to has changed. The name and the search words count too. They give an app no
@@ -94,7 +97,11 @@ data class Manifest(
         access.map { it.copy(operations = it.operations.sorted(), addresses = it.addresses.sorted()) }.toSet()
 
     private fun everySearchText(): List<String> = listOfNotNull(about) + dataTypes.flatMap { it.alsoCalled } +
-        (dataTypes.flatMap { it.search.values } + tools.mapNotNull { it.search }).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
+        (
+            dataTypes.flatMap {
+                it.search.values
+            } + tools.mapNotNull { it.search }
+            ).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
 
     companion object {
         const val RECORDS = "records"
@@ -146,7 +153,8 @@ data class Manifest(
             val name = type["name"].textOrNull() ?: return null
             val properties = ((type["schema"] as? JsonObject)?.get("properties") as? JsonObject).orEmpty()
             return DataType(
-                name, title = visibleText(type["title"].textOrNull() ?: name),
+                name,
+                title = visibleText(type["title"].textOrNull() ?: name),
                 schema = JsonObject(mapOf("properties" to JsonObject(properties.filterValues { it is JsonObject }))),
                 unique = (type["unique"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }.toSet(),
             )
@@ -168,12 +176,16 @@ data class Manifest(
                 asked.operations.find { block.operation(it) == null }?.let { tooNew("$name.$it") }
                 val longest = block.maxDays
                 if (asked.days != null && longest == null) invalid("$name has no period, so it can't have days")
-                if (asked.days != null && longest != null && asked.days > longest) invalid("$name allows $longest days at most")
+                if (asked.days != null && longest != null && asked.days > longest) invalid(
+                    "$name allows $longest days at most",
+                )
             }
             // Switched off in the catalog until it is finished and tested. It is refused like a block that isn't there.
             if (!catalog.ownAddresses && access.any { it.capability == WEB }) tooNew(WEB)
             for (web in access.filter { it.capability == WEB }) {
-                web.addresses.forEach { address -> webAddressProblem(address)?.let { invalid("the address $address $it") } }
+                web.addresses.forEach { address ->
+                    webAddressProblem(address)?.let { invalid("the address $address $it") }
+                }
             }
         }
 

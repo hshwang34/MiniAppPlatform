@@ -129,7 +129,10 @@ class WidgetQueue(
     /** Nothing is drawn any more for an app that isn't here. */
     fun keepOnly(appIds: Set<String>) {
         waiting.removeAll { it.appId !in appIds }
-        presses.filter { it.first.appId !in appIds }.forEach { presses.remove(it); it.second.outcome.complete(Pressed.FAILED) }
+        presses.filter { it.first.appId !in appIds }.forEach {
+            presses.remove(it)
+            it.second.outcome.complete(Pressed.FAILED)
+        }
         failedOnce.keys.retainAll { it.appId in appIds }
         _stopped.value = _stopped.value.filterKeys { it.appId in appIds }
     }

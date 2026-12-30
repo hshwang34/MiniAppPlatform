@@ -96,7 +96,13 @@ sealed interface BuilderEvent {
 
     /** @property appId only for asking the platform about it. */
     @Serializable
-    data class SimilarApp(val appId: String, val name: String, val about: String, val same: String, val different: String)
+    data class SimilarApp(
+        val appId: String,
+        val name: String,
+        val about: String,
+        val same: String,
+        val different: String,
+    )
 
     /**
      * A drawing of the app, as pictures. It is not an app, and nothing in it runs. The newest one is in front, and an
@@ -120,12 +126,22 @@ sealed interface BuilderEvent {
     ) : BuilderEvent
 
     @Serializable
-    data class DraftScreen(val id: String, val title: String, val picture: Picture, val parts: List<DraftPart> = emptyList())
+    data class DraftScreen(
+        val id: String,
+        val title: String,
+        val picture: Picture,
+        val parts: List<DraftPart> = emptyList(),
+    )
 
     /** A rectangle in the picture's own pixels, and the screen that a tap on it opens. */
     @Serializable
     data class DraftPart(
-        val id: String, val x: Int, val y: Int, val width: Int, val height: Int, val leadsTo: String? = null,
+        val id: String,
+        val x: Int,
+        val y: Int,
+        val width: Int,
+        val height: Int,
+        val leadsTo: String? = null,
         /** For example what is written on a button. Null for a part without words, and from an older builder. */
         val name: String? = null,
     )
@@ -133,7 +149,12 @@ sealed interface BuilderEvent {
     /** What the designer knows about the app so far. Each one replaces the one before. */
     @Serializable
     @SerialName("notes")
-    data class Notes(override val id: Int, override val step: Step = Step.OTHER, val notes: List<Note>, override val yourTurn: Boolean = false) : BuilderEvent
+    data class Notes(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val notes: List<Note>,
+        override val yourTurn: Boolean = false,
+    ) : BuilderEvent
 
     @Serializable
     data class Note(val title: String, val text: String, /** True when the person never said it. */ val guess: Boolean)
@@ -188,7 +209,12 @@ sealed interface BuilderEvent {
 
     @Serializable
     @SerialName("progress")
-    data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String, override val yourTurn: Boolean = false) : BuilderEvent
+    data class Progress(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val text: String,
+        override val yourTurn: Boolean = false,
+    ) : BuilderEvent
 
     /**
      * The app passed its checks. Nothing is signed until the person chooses [APPROVE].
@@ -289,7 +315,11 @@ sealed interface BuilderEvent {
     /** From a newer builder. Kept only for its number. */
     @Serializable
     @SerialName("unknown")
-    data class Unknown(override val id: Int, override val step: Step = Step.OTHER, override val yourTurn: Boolean = false) : BuilderEvent
+    data class Unknown(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        override val yourTurn: Boolean = false,
+    ) : BuilderEvent
 }
 
 /** Reads and writes the contract. New fields, event types and values from a newer builder do no harm. */

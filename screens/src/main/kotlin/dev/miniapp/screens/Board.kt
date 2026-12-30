@@ -115,7 +115,8 @@ internal fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable 
                     if (leaves) Modifier.graphicsLayer { alpha = shown.value }.onlyAPicture()
                     else if (still) Modifier
                     else Modifier.animateBounds(
-                        this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
+                        this@LookaheadScope,
+                        boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
                     ),
                     propagateMinConstraints = true,
                 ) { tile(item, Modifier) }

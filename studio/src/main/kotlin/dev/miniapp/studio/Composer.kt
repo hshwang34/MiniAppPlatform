@@ -120,7 +120,8 @@ internal fun Composer(
             above = {
                 about?.invoke()
                 if (photos.isNotEmpty() || adding || photoProblem != null) Column(
-                    Modifier.padding(Space.S.dp), Arrangement.spacedBy(Space.S.dp),
+                    Modifier.padding(Space.S.dp),
+                    Arrangement.spacedBy(Space.S.dp),
                 ) {
                     DraftPhotos(model, photos, conversation.photos, adding, hasWords, scripted)
                     photoProblem?.let { Support(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -169,7 +170,11 @@ private fun MessageField(model: StudioModel, hint: String, modifier: Modifier) =
     decorator = { field ->
         Box(Modifier.fillMaxWidth().heightIn(min = Size.TOUCH.dp).padding(Space.M.dp), Alignment.CenterStart) {
             if (model.message.text.isEmpty()) {
-                Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             field()
         }

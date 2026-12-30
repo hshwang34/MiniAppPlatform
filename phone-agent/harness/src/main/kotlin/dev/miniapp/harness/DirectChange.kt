@@ -26,11 +26,23 @@ internal object DirectChange {
         val which = buildJsonObject {
             put("type", "string")
         }
-        val required = (tool.inputs["required"] as? JsonArray).orEmpty().filter { (it as? JsonPrimitive)?.contentOrNull !in setOf(ItemNumbers.ID, ItemNumbers.VERSION) }
+        val required =
+            (tool.inputs["required"] as? JsonArray).orEmpty().filter {
+                (it as? JsonPrimitive)?.contentOrNull !in setOf(ItemNumbers.ID, ItemNumbers.VERSION)
+            }
         return tool.copy(
-            description = tool.description.replace("Fields that are left out stay as they are.", "Give only what is new."),
-            inputs = JsonObject(tool.inputs + ("properties" to JsonObject(mapOf(WHICH to which) + (fields - ItemNumbers.ID - ItemNumbers.VERSION))) +
-                ("required" to JsonArray(listOf(JsonPrimitive(WHICH)) + required))),
+            description = tool.description.replace(
+                "Fields that are left out stay as they are.",
+                "Give only what is new.",
+            ),
+            inputs = JsonObject(
+                tool.inputs + (
+                    "properties" to JsonObject(
+                        mapOf(WHICH to which) + (fields - ItemNumbers.ID - ItemNumbers.VERSION),
+                    )
+                    ) +
+                    ("required" to JsonArray(listOf(JsonPrimitive(WHICH)) + required)),
+            ),
         )
     }
 
@@ -44,20 +56,33 @@ internal object DirectChange {
         val words = said.words()
         return given.any { (name, value) ->
             value is JsonArray && (item[name] as? JsonArray).orEmpty().isNotEmpty() &&
-                (partly.containsMatchIn(said) || relative.containsMatchIn(said) || with(LeftOut) { value.texts() }.flatMap { it.words() }.any { word -> words.none { it.isLike(word) } })
+                (
+                    partly.containsMatchIn(said) || relative.containsMatchIn(said) || with(LeftOut) {
+                        value.texts()
+                    }.flatMap { it.words() }.any { word -> words.none { it.isLike(word) } }
+                    )
         } ||
-            given.any { (name, value) -> value.isNumberOrText() && item[name] != null } && relative.containsMatchIn(said) ||
+            given.any { (name, value) -> value.isNumberOrText() && item[name] != null } && relative.containsMatchIn(
+                said,
+            ) ||
             // "Add that it likes shade to the notes" keeps what the notes say.
-            given.any { (name, value) -> (value as? JsonPrimitive)?.isString == true && !(item[name] as? JsonPrimitive)?.contentOrNull.isNullOrBlank() } && further.containsMatchIn(said)
+            given.any { (name, value) ->
+                (value as? JsonPrimitive)?.isString == true && !(item[name] as? JsonPrimitive)?.contentOrNull.isNullOrBlank()
+            } && further.containsMatchIn(said)
     }
 
     private val further = Regex("""\b(add|append|include|extend|remove|delete|without)\b""", RegexOption.IGNORE_CASE)
 
-    private val partly = Regex("""\b(add|include|remove|delete|drop|without|swap|replace|instead|(take|leave) .{1,40} (off|out)|not)\b""", RegexOption.IGNORE_CASE)
+    private val partly =
+        Regex(
+            """\b(add|include|remove|delete|drop|without|swap|replace|instead|(take|leave) .{1,40} (off|out)|not)\b""",
+            RegexOption.IGNORE_CASE,
+        )
     private val relative = Regex(
         """\b(more|less|fewer|another|extra|additional|double|twice|halve|half of|same|as well|too|also|later|earlier|sooner|(up|down) by|by (\d+|an?|one|two|three))\b""",
         RegexOption.IGNORE_CASE,
     )
 
-    private fun JsonElement.isNumberOrText() = this is JsonPrimitive && (isString || contentOrNull?.toDoubleOrNull() != null)
+    private fun JsonElement.isNumberOrText() =
+        this is JsonPrimitive && (isString || contentOrNull?.toDoubleOrNull() != null)
 }

@@ -17,8 +17,17 @@ class UpdateChangesTest {
     private val records = """{"capability":"records","reason":"Save your days."}"""
     private val weather = """{"capability":"block","name":"weather","operations":["forecast"],"reason":"Shows the weather."}"""
 
-    private fun manifest(types: List<String>, tools: List<String> = emptyList(), access: List<String> = listOf(records), reason: String? = null) = Manifest.parse(
-        """{"formatVersion":2,"id":"test.a","name":"A","version":"1","versionCode":1,"access":${(reason?.let { listOf(records.replace("Save your days.", it)) } ?: access)},
+    private fun manifest(
+        types: List<String>,
+        tools: List<String> = emptyList(),
+        access: List<String> = listOf(records),
+        reason: String? = null,
+    ) = Manifest.parse(
+        """{"formatVersion":2,"id":"test.a","name":"A","version":"1","versionCode":1,"access":${(
+            reason?.let {
+                listOf(records.replace("Save your days.", it))
+            } ?: access
+            )},
             "dataTypes":$types,"tools":$tools}""",
         everything,
     )

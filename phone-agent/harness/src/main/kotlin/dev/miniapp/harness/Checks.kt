@@ -18,11 +18,15 @@ object Checks {
     val knownTool = Check { call, situation ->
         if (call.tool.isEmpty()) Checked.Wrong("The call was not complete. Write one whole call, with each value once.")
         else if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
-        else situation.changeOfShown(call)?.let { Checked.Fine(Call(it.name, call.values), listOf("${call.tool} became ${it.name}")) } ?: run {
+        else situation.changeOfShown(call)?.let {
+            Checked.Fine(Call(it.name, call.values), listOf("${call.tool} became ${it.name}"))
+        } ?: run {
             // Tools that do the same come first: for a change that doesn't exist, the other changes.
             val verb = call.tool.substringAfter('/').substringBefore('-')
             val useful = situation.tools.sortedBy { it.name.substringAfter('/').substringBefore('-') != verb }.take(8)
-            Checked.Wrong("There is no tool with that name. Use one of these: ${useful.joinToString { it.name.asToolWord() }}.")
+            Checked.Wrong(
+                "There is no tool with that name. Use one of these: ${useful.joinToString { it.name.asToolWord() }}.",
+            )
         }
     }
 
@@ -50,7 +54,10 @@ object Checks {
         val inputs = situation.tool(call).inputs
         val fields = inputs.fields()
         val named = call.inTitle(inputs)
-        if (named != null) return@Check Checked.Fine(named, listOf("${(call.values.keys - fields.keys).single()}: searched in the title"))
+        if (named != null) return@Check Checked.Fine(
+            named,
+            listOf("${(call.values.keys - fields.keys).single()}: searched in the title"),
+        )
         val unknown = call.values.keys - fields.keys
         if (unknown.isNotEmpty()) return@Check Checked.Wrong("The tool has no input called ${unknown.joinToString()}.")
         val repairs = mutableListOf<String>()
@@ -95,12 +102,16 @@ object Checks {
         }
         val app = call.tool.substringBefore('/')
         val lastShown = situation.talk.indexOfLast {
-            it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name && it.call.tool.substringBefore('/') != app
+            it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name && it.call.tool.substringBefore(
+                '/',
+            ) != app
         }
         val others = lastShown >= 0
         // Naming it in the present sentence always counts, also when something was looked up for that sentence.
         val named = tool.appName in situation.tools.namedIn(situation.said) ||
-            situation.talk.drop(lastShown + 1).any { it is Turn.Person && tool.appName in situation.tools.namedIn(it.said) }
+            situation.talk.drop(lastShown + 1).any {
+                it is Turn.Person && tool.appName in situation.tools.namedIn(it.said)
+            }
         if (!tool.changes || tool.appName.isEmpty() || named || !others) Checked.Fine(call)
         else Checked.Ask("Which app should I change? Please say its name.")
     }
@@ -117,34 +128,50 @@ object Checks {
         if (!adds || given.isEmpty() || !changing.containsMatchIn(situation.said)) return@Check Checked.Fine(call)
         val app = call.tool.substringBefore('/')
         val shown = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>()
-            .filter { it.call.tool == "$app/find-${call.tool.substringAfter("/add-")}" }.flatMap { it.result?.items().orEmpty() }
+            .filter { it.call.tool == "$app/find-${call.tool.substringAfter("/add-")}" }.flatMap {
+                it.result?.items().orEmpty()
+            }
         if (shown.none { it[title]?.text()?.words() == given }) Checked.Fine(call)
         else Checked.Wrong("That is saved already. Change the saved one.")
     }
 
     /** The person speaks of something that is there already. English so far, like the numbers. */
-    internal val changing: Regex = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""", RegexOption.IGNORE_CASE)
+    internal val changing: Regex =
+        Regex(
+            """\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""",
+            RegexOption.IGNORE_CASE,
+        )
 
     /** The person gives something a new name. */
-    private fun naming(said: String) = Regex("""\b(renam|call|name|title|spell)""", RegexOption.IGNORE_CASE).containsMatchIn(said)
+    private fun naming(said: String) =
+        Regex("""\b(renam|call|name|title|spell)""", RegexOption.IGNORE_CASE).containsMatchIn(said)
 
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
         val id = call.values["_id"] ?: return@Check Checked.Fine(call)
         val given = call.values.filterKeys { !it.startsWith("_") }
-        val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
+        val item =
+            situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull {
+                it["_id"] == id
+            }
         if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
         // "The charger for the Lisbon trip": the trip is Lisbon, as it was, and not "Lisbon trip" from now on.
         fun repeats(name: String, value: JsonElement): Boolean {
             val new = value.text() ?: return false
             val old = item[name]?.text()?.words().orEmpty()
-            return old.isNotEmpty() && new.words() - name.replace('_', ' ').words().toSet() == old && !situation.said.contains("to $new", ignoreCase = true)
+            return old.isNotEmpty() && new.words() - name.replace('_', ' ').words().toSet() == old && !situation.said.contains(
+                "to $new",
+                ignoreCase = true,
+            )
         }
         val equal = given.filter { (name, value) -> item[name] == value || repeats(name, value) }.keys
         // "The ocean blue glaze is empty" names the glaze Ocean Blue. It doesn't say that its color is "ocean blue".
         val title = situation.tools.find { it.name == call.tool }?.inputs?.titleField()
         val called = title?.let { item[it] }?.text()?.words().orEmpty()
-        val naming = given.filter { (name, value) -> name != title && value.text()?.words().orEmpty().let { it.isNotEmpty() && it == called } }.keys
+        val naming =
+            given.filter { (name, value) ->
+                name != title && value.text()?.words().orEmpty().let { it.isNotEmpty() && it == called }
+            }.keys
         // "The dripping tap is waiting, they order a part" gives no new name. The model wrote more into the name that was said.
         val longer = title?.let { given[it] }?.text()?.takeIf { new ->
             val words = situation.said.words()
@@ -153,8 +180,15 @@ object Checks {
         }?.let { setOf(title) }.orEmpty()
         val extra = equal + naming + longer
         val same = if (extra.size < given.size) extra else equal
-        if (same.size == given.size) Checked.Wrong("These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(200)}\"")
-        else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same or only names the item" })
+        if (same.size == given.size) Checked.Wrong(
+            "These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(
+                200,
+            )}\"",
+        )
+        else Checked.Fine(
+            Call(call.tool, JsonObject(call.values - same)),
+            same.map { "$it: left out, because it stays the same or only names the item" },
+        )
     }
 
     /**
@@ -166,19 +200,27 @@ object Checks {
         if (!tool.changes) return@Check Checked.Fine(call)
         val fields = tool.inputs.fields()
         val said = situation.said.words()
-        fun isSaid(name: String) = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+        fun isSaid(name: String) =
+            (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word ->
+                said.any { it.isLike(word) }
+            }
         val yesNo = fields.filterValues { it["type"]?.text() == "boolean" }.keys
         val repairs = mutableListOf<String>()
         val values = call.values.toMutableMap()
         for ((name, value) in call.values) {
             if (name.startsWith("_")) continue
-            val meant = value.text()?.words()?.takeIf { it.isNotEmpty() }?.let { words -> yesNo.singleOrNull { it.replace('_', ' ').words() == words } }
+            val meant = value.text()?.words()?.takeIf {
+                it.isNotEmpty()
+            }?.let { words -> yesNo.singleOrNull { it.replace('_', ' ').words() == words } }
             if (meant != null && meant !in call.values && name !in tool.inputs.required() && !isSaid(name)) {
                 values -= name
                 values[meant] = JsonPrimitive(true)
                 repairs += "$name: \"${value.text()}\" became a yes for $meant"
             }
-            if ("_id" !in call.values && name in yesNo && value == JsonPrimitive(false) && name !in tool.inputs.required() && !isSaid(name)) {
+            if ("_id" !in call.values && name in yesNo && value == JsonPrimitive(false) && name !in tool.inputs.required() && !isSaid(
+                    name,
+                )
+            ) {
                 values -= name
                 repairs += "$name: left out, because nobody said it"
             }
@@ -197,14 +239,23 @@ object Checks {
         val extra = call.values.filterKeys { !it.startsWith("_") }.entries
             .groupBy { (_, value) -> with(LeftOut) { value.texts() }.flatMap { it.words() }.toSet() }
             // A single short value, such as a yes or a 5, is often right twice.
-            .filter { (words, same) -> same.size > 1 && words.any { word -> word.any { it.isLetter() } } && words.none { it in setOf("true", "false") } }
+            .filter { (words, same) ->
+                same.size > 1 && words.any { word -> word.any { it.isLetter() } } && words.none {
+                    it in setOf("true", "false")
+                }
+            }
             .values.flatMap { same ->
                 val spoken = same.filter { (name, _) ->
-                    (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+                    (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word ->
+                        said.any { it.isLike(word) }
+                    }
                 }
                 if (spoken.isEmpty()) emptyList() else same - spoken.toSet()
             }.map { it.key }.toSet()
-        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because the value was meant for another field" })
+        Checked.Fine(
+            Call(call.tool, JsonObject(call.values - extra)),
+            extra.map { "$it: left out, because the value was meant for another field" },
+        )
     }
 
     private val digits = Regex("""\d+(\.\d+)?""")
@@ -219,18 +270,33 @@ object Checks {
         val required = (tool.inputs["required"] as? JsonArray).orEmpty().map { it.text() }
         val said = situation.said.words()
         val app = tool.appName.words()
-        val namedOnce = tool.appName.isNotEmpty() && Regex.fromLiteral(tool.appName.lowercase()).findAll(situation.said.lowercase()).count() == 1
-        val numbers = call.values.filter { (name, value) -> !name.startsWith("_") && fields[name]?.get("type")?.text() in setOf("integer", "number") && value.number() != null }
-            .values.mapNotNull { it.number() }
+        val namedOnce = tool.appName.isNotEmpty() && Regex.fromLiteral(tool.appName.lowercase()).findAll(
+            situation.said.lowercase(),
+        ).count() == 1
+        val numbers =
+            call.values.filter { (name, value) ->
+                !name.startsWith("_") && fields[name]?.get("type")?.text() in setOf("integer", "number") && value.number() != null
+            }
+                .values.mapNotNull { it.number() }
         val extra = call.values.filter { (name, value) ->
             val given = value.text()
             if (name.startsWith("_") || name in required || fields[name]?.get("type")?.text() != "string" || given == null) return@filter false
-            val spoken = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+            val spoken =
+                (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word ->
+                    said.any { it.isLike(word) }
+                }
             val number = given.trim().toDoubleOrNull()
-            !spoken && (namedOnce && given.words() == app ||
-                number != null && numbers.any { Numbers.sameAmount(it, number) } && digits.findAll(situation.said).count { it.value.toDouble() == number } <= 1)
+            !spoken && (
+                namedOnce && given.words() == app ||
+                    number != null && numbers.any {
+                        Numbers.sameAmount(it, number)
+                    } && digits.findAll(situation.said).count { it.value.toDouble() == number } <= 1
+                )
         }.keys
-        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because it was said about something else" })
+        Checked.Fine(
+            Call(call.tool, JsonObject(call.values - extra)),
+            extra.map { "$it: left out, because it was said about something else" },
+        )
     }
 
     /**
@@ -246,7 +312,9 @@ object Checks {
             if (fields[name]?.get("format")?.text() != "date") continue
             val given = value.text().orEmpty()
             val day = given.toDay() ?: situation.dates.meantBy(given, name)
-                ?: return@Check Checked.Wrong("$name must be one day such as 2026-01-31. ${situation.dates.asFacts()}".trim())
+                ?: return@Check Checked.Wrong(
+                    "$name must be one day such as 2026-01-31. ${situation.dates.asFacts()}".trim(),
+                )
             if (day.toString() != given) {
                 values[name] = JsonPrimitive(day.toString())
                 repairs += "$name: \"$given\" became $day"
@@ -254,7 +322,9 @@ object Checks {
             val moved = situation.movedDays(call, name)
             if (moved.isNotEmpty()) {
                 if (day in moved) continue
-                return@Check Checked.Wrong("$name was ${situation.savedDay(call, name)}, so now it is ${moved.joinToString(" or ")}.")
+                return@Check Checked.Wrong(
+                    "$name was ${situation.savedDay(call, name)}, so now it is ${moved.joinToString(" or ")}.",
+                )
             }
             if (situation.dates.isEmpty() || situation.dates.any { said -> said.options.any { day in it } }) continue
             // For something new, a day that only another item has was copied from there, if the person named days now.
@@ -273,7 +343,10 @@ object Checks {
     val unsaidToday = Check { call, situation ->
         val today = situation.today?.toString() ?: return@Check Checked.Fine(call)
         val fields = situation.tool(call).inputs.fields()
-        val days = call.values.filter { (name, value) -> fields[name]?.get("format")?.text() == "date" && value.text() == today }.keys
+        val days =
+            call.values.filter { (name, value) ->
+                fields[name]?.get("format")?.text() == "date" && value.text() == today
+            }.keys
         val others = call.values.filterKeys { !it.startsWith("_") && it !in days }
         if ("_id" !in call.values || days.isEmpty() || others.isEmpty() || situation.saysDays() || situation.said.isInAnotherScript())
             return@Check Checked.Fine(call)
@@ -282,18 +355,31 @@ object Checks {
             if (value == JsonPrimitive(true)) name.replace('_', ' ').words() else value.text().orEmpty().words()
         }
         val unsaid = days.filter { name ->
-            val about = listOf(name.replace('_', ' '), fields[name]?.get("title")?.text().orEmpty(), fields[name]?.get("description")?.text().orEmpty())
+            val about =
+                listOf(
+                    name.replace('_', ' '),
+                    fields[name]?.get("title")?.text().orEmpty(),
+                    fields[name]?.get("description")?.text().orEmpty(),
+                )
             about.flatMap { it.words() }.none { word -> told.any { it.isLike(word) } }
         }.toSet()
-        Checked.Fine(Call(call.tool, JsonObject(call.values - unsaid)), unsaid.map { "$it: left out, because nobody said a day" })
+        Checked.Fine(
+            Call(call.tool, JsonObject(call.values - unsaid)),
+            unsaid.map { "$it: left out, because nobody said a day" },
+        )
     }
 
     /** "I lent it to Marco" was saved with "I" as the person who has it. So that is no value while a name is missing. */
     val nobodyIsI = Check { call, situation ->
         val field = call.values.entries.find { (name, value) -> !name.startsWith("_") && value.text()?.trim() == "I" }?.key
         if (field == null || !situation.tool(call).changes) return@Check Checked.Fine(call)
-        val used = with(LeftOut) { call.values.values.flatMap { it.texts() } }.flatMap { it.words() } + situation.tool(call).appName.words()
-        val missing = LeftOut.names(situation.said).filter { name -> name.words().let { it.isNotEmpty() && it.none { word -> used.any { it.isLike(word) } } } }
+        val used = with(LeftOut) {
+            call.values.values.flatMap { it.texts() }
+        }.flatMap { it.words() } + situation.tool(call).appName.words()
+        val missing =
+            LeftOut.names(situation.said).filter { name ->
+                name.words().let { it.isNotEmpty() && it.none { word -> used.any { it.isLike(word) } } }
+            }
         if (missing.isEmpty()) Checked.Fine(call)
         else Checked.Wrong("$field can't be \"I\". The person also said ${missing.distinct().joinToString()}.")
     }
@@ -365,7 +451,9 @@ internal object Numbers {
             sum?.let { found += it }
         }
         // "Five in the afternoon" is hour 17.
-        if (AFTERNOON.containsMatchIn(text)) found += found.filter { it in 1.0..11.0 && it % 1.0 == 0.0 }.map { it + 12 }
+        if (AFTERNOON.containsMatchIn(text)) found += found.filter { it in 1.0..11.0 && it % 1.0 == 0.0 }.map {
+            it + 12
+        }
         // "One and a half" and "2 and a half".
         if ("half" in text.lowercase()) found += found.map { it + 0.5 }
         return found
@@ -396,7 +484,9 @@ private fun Call.inTitle(inputs: JsonObject): Call? {
 
 private fun Situation.savedDay(call: Call, field: String): LocalDate? {
     val id = call.values["_id"] ?: return null
-    return talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }?.get(field)?.text()?.toDay()
+    return talk.filterIsInstance<Turn.Used>().flatMap {
+        it.result?.objects().orEmpty()
+    }.lastOrNull { it["_id"] == id }?.get(field)?.text()?.toDay()
 }
 
 /** "A week later" counts from the saved day and not from today. Empty if the person said nothing like it. */
@@ -437,7 +527,8 @@ private fun List<SaidDate>.meantBy(words: String, field: String): LocalDate? {
 private fun List<AgentTool>.namedIn(said: String): Set<String> =
     NamedApps.find(said, map { it.appName }.filter { it.isNotEmpty() }.distinct().associateWith(NamedApps::name))
 
-private fun String.isInAnotherScript() = any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }
+private fun String.isInAnotherScript() =
+    any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }
 
 private fun JsonObject.fields() = (this["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
 private fun JsonObject.required() = (this["required"] as? JsonArray).orEmpty().mapNotNull { it.text() }.toSet()
@@ -454,13 +545,17 @@ private fun JsonElement.fittedTo(field: JsonObject): JsonElement? {
     val options = (field["enum"] as? JsonArray).orEmpty()
     val fitting: JsonElement? = when (field["type"]?.text()) {
         "string" -> takeIf { text() != null }
-        "boolean" -> (this as? JsonPrimitive)?.let { it.booleanOrNull ?: it.content.lowercase().toBooleanStrictOrNull() }
+        "boolean" -> (this as? JsonPrimitive)?.let {
+            it.booleanOrNull ?: it.content.lowercase().toBooleanStrictOrNull()
+        }
             ?.let { JsonPrimitive(it) }
         "number", "integer" -> (this as? JsonPrimitive)?.content?.trim()?.let { text ->
             val whole = text.toLongOrNull() ?: text.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 && abs(it) < 1e15 }?.toLong()
             when {
                 whole != null -> JsonPrimitive(whole)
-                field["type"]?.text() == "number" -> text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { JsonPrimitive(it) }
+                field["type"]?.text() == "number" -> text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let {
+                    JsonPrimitive(it)
+                }
                 else -> null
             }
         }
@@ -500,8 +595,13 @@ private val undoing = Regex(
         """(didn't|did not) (mean|want|ask|say)|not what I (meant|said|wanted|asked)|shouldn't have)\b""",
     RegexOption.IGNORE_CASE,
 )
-private val keeping = Regex("""\b(don't|do not|never) (undo|revert|take|delete|remove|reverse|roll)\b""", RegexOption.IGNORE_CASE)
-private val agreeing = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please|do it|do that|go ahead)\b(?!.*\b(no|not|don't)\b)""", RegexOption.IGNORE_CASE)
+private val keeping =
+    Regex("""\b(don't|do not|never) (undo|revert|take|delete|remove|reverse|roll)\b""", RegexOption.IGNORE_CASE)
+private val agreeing =
+    Regex(
+        """^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please|do it|do that|go ahead)\b(?!.*\b(no|not|don't)\b)""",
+        RegexOption.IGNORE_CASE,
+    )
 
 /**
  * The model wants to change an item that it was shown, but calls it another kind of thing. After a search only the
@@ -510,7 +610,10 @@ private val agreeing = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct
 private fun Situation.changeOfShown(call: Call): AgentTool? {
     val change = call.tool.substringBefore('/') + "/change-"
     val id = call.values["_id"] ?: return null
-    val shown = talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().any { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+    val shown =
+        talk.takeLastWhile {
+            it !is Turn.Person
+        }.filterIsInstance<Turn.Used>().any { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
     return if (shown && call.tool.startsWith(change)) tools.singleOrNull { it.name.startsWith(change) } else null
 }
 
@@ -523,10 +626,9 @@ private fun Situation.words() = talk.joinToString(" ") {
     }
 }
 
-private fun Situation.shows(value: JsonElement) =
-    talk.filterIsInstance<Turn.Used>().any {
-        value in it.result?.everything().orEmpty() || value in it.call.values.values
-    }
+private fun Situation.shows(value: JsonElement) = talk.filterIsInstance<Turn.Used>().any {
+    value in it.result?.everything().orEmpty() || value in it.call.values.values
+}
 
 private fun JsonElement.everything(): Sequence<JsonElement> = sequence {
     yield(this@everything)

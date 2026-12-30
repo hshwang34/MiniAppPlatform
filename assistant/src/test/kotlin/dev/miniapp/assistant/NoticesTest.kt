@@ -22,7 +22,8 @@ class NoticesTest {
 
     private fun TestScope.notices() = Notices(
         CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-        door::undoShown, { atLeast(it) },
+        door::undoShown,
+        { atLeast(it) },
     )
 
     @Test fun `an addition goes after ten seconds and a deletion stays`() = runTest {

@@ -76,7 +76,10 @@ class BrokerDoorTest {
         door.call(platform, "1", weather, reply)
         workers.runAll()
         assertEquals(listOf("""{"status":"ok","data":{"days":3}}"""), replies)
-        assertEquals(listOf<Any>(BlockRequest("weather", "forecast", JsonObject(mapOf("days" to JsonPrimitive(3))))), broker.asked)
+        assertEquals(
+            listOf<Any>(BlockRequest("weather", "forecast", JsonObject(mapOf("days" to JsonPrimitive(3))))),
+            broker.asked,
+        )
     }
 
     @Test
@@ -159,7 +162,8 @@ class BrokerDoorTest {
 
     @Test
     fun `whatever goes wrong in the broker is one failed reply`() {
-        val problems = listOf(IllegalStateException("something of the request"), OutOfMemoryError(), StackOverflowError(), Error())
+        val problems =
+            listOf(IllegalStateException("something of the request"), OutOfMemoryError(), StackOverflowError(), Error())
         for ((at, problem) in problems.withIndex()) {
             broker.problem = problem
             door.call(platform, "$at", weather, reply)

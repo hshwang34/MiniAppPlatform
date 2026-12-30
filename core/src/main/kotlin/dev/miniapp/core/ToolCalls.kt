@@ -50,7 +50,12 @@ internal class ToolCalls(
         }
         val scope = AppScope(chosen.app, chosen.manifest, forAssistant = true)
         val writer = if (tool.readOnly) null else StagingWriter(
-            scope, newId, clock, store.readOnly, chosen.needsRead, platformTool = chosen.basic != null,
+            scope,
+            newId,
+            clock,
+            store.readOnly,
+            chosen.needsRead,
+            platformTool = chosen.basic != null,
         )
         val session = AppSession(scope, RecordReader(scope, store.readOnly), writer, report)
         val completed = run(chosen, session, arguments).let {
@@ -143,7 +148,10 @@ internal class ToolCalls(
 
     /** Access may have been turned off, or the app updated, while the tool ran. So everything is checked again. */
     private suspend fun finish(
-        chosen: Chosen, before: Before, completed: ToolOutcome.Completed, changes: List<RecordChange>,
+        chosen: Chosen,
+        before: Before,
+        completed: ToolOutcome.Completed,
+        changes: List<RecordChange>,
     ): ToolOutcome = store.transaction { tx ->
         val app = chosen.app
         val tool = chosen.tool

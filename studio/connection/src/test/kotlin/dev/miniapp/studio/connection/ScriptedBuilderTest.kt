@@ -68,7 +68,10 @@ class ScriptedBuilderTest {
 
     private suspend fun ScriptedBuilder.untilLast(project: String): List<BuilderEvent> {
         val last = project(project).lastEventId
-        return events(project, 0).transformWhile { emit(it); it.id < last }.toList()
+        return events(project, 0).transformWhile {
+            emit(it)
+            it.id < last
+        }.toList()
     }
 
     @Test

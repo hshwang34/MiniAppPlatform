@@ -45,39 +45,68 @@ import dev.miniapp.design.rememberHaptics
 
 /** @param paints each has a name and two colors to show. */
 data class RemixState(
-    val name: String, val from: String, val about: List<String>, val aboutAt: Int,
-    val looks: List<String>, val lookAt: Int, val paints: List<Triple<String, Color, Color>>, val paintAt: Int,
+    val name: String,
+    val from: String,
+    val about: List<String>,
+    val aboutAt: Int,
+    val looks: List<String>,
+    val lookAt: Int,
+    val paints: List<Triple<String, Color, Color>>,
+    val paintAt: Int,
 )
 
 class RemixActions(val back: () -> Unit, val about: (Int) -> Unit, val look: (Int) -> Unit, val paint: (Int) -> Unit, val keep: () -> Unit, val talk: () -> Unit)
 
 /** A few things to change. Each one shows in the picture at once. */
 @Composable
-fun RemixScreen(state: RemixState, actions: RemixActions, canvas: @Composable () -> Unit, look: @Composable (Int) -> Unit) = Frame(
-    "Remix", actions.back,
+fun RemixScreen(
+    state: RemixState,
+    actions: RemixActions,
+    canvas: @Composable () -> Unit,
+    look: @Composable (Int) -> Unit,
+) = Frame(
+    "Remix",
+    actions.back,
     bottom = {
         MainButton("Make it mine", actions.keep)
         QuietButton("Change more", actions.talk, Modifier.padding(top = Space.S.dp))
     },
 ) {
-    Box(Modifier.padding(horizontal = Space.XL.dp, vertical = Space.M.dp).fillMaxWidth().height(200.dp).draftFrame()) { canvas() }
+    Box(Modifier.padding(horizontal = Space.XL.dp, vertical = Space.M.dp).fillMaxWidth().height(200.dp).draftFrame()) {
+        canvas()
+    }
     Scrolling {
         AnimatedContent(state.name, label = "name") { Heading(it, style = MaterialTheme.typography.headlineLarge) }
         Support("Made from ${state.from}")
-        Heading("What's it for?", Modifier.padding(top = Space.L.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
+        Heading(
+            "What's it for?",
+            Modifier.padding(top = Space.L.dp, bottom = Space.XS.dp),
+            MaterialTheme.typography.titleSmall,
+        )
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
             state.about.forEachIndexed { i, name -> ChoiceChip(name, i == state.aboutAt) { actions.about(i) } }
         }
-        Heading("How should it look?", Modifier.padding(top = Space.L.dp, bottom = Space.S.dp), MaterialTheme.typography.titleSmall)
+        Heading(
+            "How should it look?",
+            Modifier.padding(top = Space.L.dp, bottom = Space.S.dp),
+            MaterialTheme.typography.titleSmall,
+        )
         PictureChoices(state.looks, state.lookAt, actions.look, look)
         Heading("Colors", Modifier.padding(top = Space.L.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
             val ink = LocalPlatformColors.current.ink
             val haptics = rememberHaptics()
             state.paints.forEachIndexed { i, (name, ground, main) ->
-                val ring by animateColorAsState(if (i == state.paintAt) ink else ink.copy(alpha = 0f), Motion.tap(), label = "ring")
+                val ring by animateColorAsState(
+                    if (i == state.paintAt) ink else ink.copy(alpha = 0f),
+                    Motion.tap(),
+                    label = "ring",
+                )
                 Box(
-                    Modifier.size(52.dp).clip(CircleShape).selectable(i == state.paintAt, role = Role.RadioButton) { if (i != state.paintAt) haptics.tick(); actions.paint(i) }
+                    Modifier.size(52.dp).clip(CircleShape).selectable(i == state.paintAt, role = Role.RadioButton) {
+                        if (i != state.paintAt) haptics.tick()
+                        actions.paint(i)
+                    }
                         .semantics { contentDescription = name }
                         .border(2.5.dp, ring, CircleShape)
                         .padding(6.dp).background(ground, CircleShape),
@@ -91,33 +120,58 @@ fun RemixScreen(state: RemixState, actions: RemixActions, canvas: @Composable ()
 /** Answers to look at. None is chosen while [at] is -1. */
 @Composable
 internal fun PictureChoices(names: List<String>, at: Int, onPick: (Int) -> Unit, art: @Composable (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp),
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    Arrangement.spacedBy(Space.S.dp),
 ) {
     val colors = LocalPlatformColors.current
     val haptics = rememberHaptics()
     names.forEachIndexed { i, name ->
         // The ring is always there and only changes its tone, so the picture in it never changes size.
-        val ring by animateColorAsState(if (i == at) colors.ink else colors.ink.copy(alpha = 0f), Motion.tap(), label = "ring")
+        val ring by animateColorAsState(
+            if (i == at) colors.ink else colors.ink.copy(alpha = 0f),
+            Motion.tap(),
+            label = "ring",
+        )
         Column(
-            Modifier.width(112.dp).clip(SmallPicture).selectable(i == at, role = Role.RadioButton) { if (i != at) haptics.tick(); onPick(i) },
+            Modifier.width(112.dp).clip(SmallPicture).selectable(i == at, role = Role.RadioButton) {
+                if (i != at) haptics.tick()
+                onPick(i)
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(Modifier.fillMaxWidth().height(84.dp), shape = SmallPicture, color = colors.sheet, border = BorderStroke(3.dp, ring)) { art(i) }
+            Surface(
+                Modifier.fillMaxWidth().height(84.dp),
+                shape = SmallPicture,
+                color = colors.sheet,
+                border = BorderStroke(3.dp, ring),
+            ) { art(i) }
             Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 /** @param picks apps to choose from, each with an ID and a name. */
-data class CombineState(val picks: List<Pair<String, String>>, val first: String, val second: String, val name: String, val about: String)
+data class CombineState(
+    val picks: List<Pair<String, String>>,
+    val first: String,
+    val second: String,
+    val name: String,
+    val about: String,
+)
 
 /** Two apps go in. What comes out changes shape in front of you. */
 @Composable
 fun CombineScreen(
-    state: CombineState, onBack: () -> Unit, onPick: (first: Boolean, id: String) -> Unit, onAnother: () -> Unit, onMake: () -> Unit,
-    canvas: @Composable () -> Unit, art: @Composable (String) -> Unit,
+    state: CombineState,
+    onBack: () -> Unit,
+    onPick: (first: Boolean, id: String) -> Unit,
+    onAnother: () -> Unit,
+    onMake: () -> Unit,
+    canvas: @Composable () -> Unit,
+    art: @Composable (String) -> Unit,
 ) = Frame(
-    "Combine two apps", onBack,
+    "Combine two apps",
+    onBack,
     bottom = {
         SideBySide(
             first = { QuietButton("Another idea", onAnother, it) },
@@ -126,15 +180,27 @@ fun CombineScreen(
     },
 ) {
     Scrolling {
-        Box(Modifier.padding(horizontal = Space.S.dp, vertical = Space.S.dp).fillMaxWidth().height(230.dp).draftFrame()) { Box(Modifier.fillMaxSize()) { canvas() } }
-        Column(Modifier.padding(top = Space.M.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Box(Modifier.padding(horizontal = Space.S.dp, vertical = Space.S.dp).fillMaxWidth().height(230.dp).draftFrame()) {
+            Box(Modifier.fillMaxSize()) { canvas() }
+        }
+        Column(
+            Modifier.padding(top = Space.M.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        ) {
             AnimatedContent(state.name, label = "name") { Heading(it, style = MaterialTheme.typography.headlineLarge) }
             Text(state.about, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         for (first in listOf(true, false)) {
-            Heading(if (first) "Take this app" else "Add this one", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp), MaterialTheme.typography.titleSmall)
+            Heading(
+                if (first) "Take this app" else "Add this one",
+                Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp),
+                MaterialTheme.typography.titleSmall,
+            )
             val picks = state.picks.filter { it.first != if (first) state.second else state.first }
-            PictureChoices(picks.map { it.second }, picks.indexOfFirst { it.first == if (first) state.first else state.second }, { onPick(first, picks[it].first) }) { art(picks[it].first) }
+            PictureChoices(
+                picks.map { it.second },
+                picks.indexOfFirst { it.first == if (first) state.first else state.second },
+                { onPick(first, picks[it].first) },
+            ) { art(picks[it].first) }
         }
     }
 }

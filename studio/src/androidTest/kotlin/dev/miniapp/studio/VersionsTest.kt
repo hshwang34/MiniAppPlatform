@@ -53,7 +53,9 @@ class VersionsTest {
         }
         CompositionLocalProvider(LocalConfiguration provides light) {
             PlatformTheme {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) { content() }
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) {
+                    content()
+                }
             }
         }
     }
@@ -89,7 +91,9 @@ class VersionsTest {
         for (color in listOf(Color.Black, Color.White)) {
             drawing = color
             for (i in 0..1) {
-                compose.onNodeWithContentDescription("Version ${i + 1}").performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithContentDescription("Version ${i + 1}").performSemanticsAction(
+                    SemanticsActions.OnClick,
+                )
                 compose.waitForIdle()
                 compose.onNodeWithContentDescription("Version ${i + 1}").assertIsSelected()
                 assertTrue("$color, chosen", changes("Version ${i + 1}") >= 1)

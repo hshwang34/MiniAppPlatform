@@ -22,8 +22,13 @@ TIERS = (*score.TIERS, "direct + in conversation")
 
 def row(label: str, ranker, requests: list) -> None:
     tiers, sizes = score.tier_scores(ranker, requests), score.short_list_scores(ranker, requests)["all"]
-    print(f"{label:<38}" + "".join(f"{100 * tiers[t][0] / tiers[t][1]:>9.1f}" for t in TIERS) + "  |"
-          + "".join(f"{sizes[k][0] / sizes[k][1]:>6.0%}" for k in (3, 5, 8, 12)), flush=True)
+    print(
+        f"{label:<38}"
+        + "".join(f"{100 * tiers[t][0] / tiers[t][1]:>9.1f}" for t in TIERS)
+        + "  |"
+        + "".join(f"{sizes[k][0] / sizes[k][1]:>6.0%}" for k in (3, 5, 8, 12)),
+        flush=True,
+    )
 
 
 def of(search):
@@ -69,14 +74,22 @@ def main() -> None:
     plain = new(head_start=0.2)
     row("  without examples: meaning", of(plain), requests)
     row("  without examples: meaning and words", both(plain, without), requests)
-    for title, how in {"closest of all": {}, "half example, half text": {"ask_share": 0.5},
-                       "60% example": {"ask_share": 0.6}, "30% example": {"ask_share": 0.3}}.items():
+    for title, how in {
+        "closest of all": {},
+        "half example, half text": {"ask_share": 0.5},
+        "60% example": {"ask_share": 0.6},
+        "30% example": {"ask_share": 0.3},
+    }.items():
         design = new(head_start=0.2, examples=True, **how)
         row(f"  {title}: meaning", of(design), requests)
         row(f"  {title}: and words", both(design), requests)
     row("  closest, examples only in meaning", both(new(head_start=0.2, examples=True), without), requests)
     row("  closest, examples only in words", both(plain), requests)
-    row("  closest, without conversation", of(Combined({"words": once(alone), "m": new(head_start=0.0, examples=True)}, k=10)), requests)
+    row(
+        "  closest, without conversation",
+        of(Combined({"words": once(alone), "m": new(head_start=0.0, examples=True)}, k=10)),
+        requests,
+    )
 
 
 if __name__ == "__main__":

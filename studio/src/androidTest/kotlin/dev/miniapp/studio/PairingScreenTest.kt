@@ -33,7 +33,9 @@ class PairingScreenTest {
     private var host: StudioHost? = null
 
     private fun show(fontScale: Float = 1f) = StudioHost(
-        compose, fontScale, pair = { builder -> Pairing(FakeDoor(builder).also { door = it }, tokens) },
+        compose,
+        fontScale,
+        pair = { builder -> Pairing(FakeDoor(builder).also { door = it }, tokens) },
     ).also {
         host = it
         it.show(home = true)
@@ -90,7 +92,9 @@ class PairingScreenTest {
         waitFor("Nothing answers yet.")
         tap("Setup steps")
         waitFor("Connect this phone to the computer with a USB cable.")
-        for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "makes only a prepared app")) waitFor(first)
+        for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "makes only a prepared app")) waitFor(
+            first,
+        )
         door.instead = DoorAnswer.SomethingElse
         enter("first-ok")
         waitFor("Something else answered, so your code was not sent.")
@@ -137,7 +141,10 @@ class PairingScreenTest {
             compose.waitUntil(StudioHost.TIMEOUT) { tokens.kept == null }
             back()
             waitFor("Try the demo")
-            assertTrue("there is nowhere to write", compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
+            assertTrue(
+                "there is nowhere to write",
+                compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty(),
+            )
         }
     }
 

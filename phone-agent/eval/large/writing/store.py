@@ -68,7 +68,11 @@ def main() -> None:
     lines = {a: app_lines(every[a], v1.get(a)) for a in sorted(set(tool_app))}
     app_ids = sorted(lines)
     app_at = np.array([app_ids.index(a) for a in tool_app])
-    stores = {"purpose": ("purpose",), "purpose, things": ("purpose", "things"), "purpose, things, can": ("purpose", "things", "can")}
+    stores = {
+        "purpose": ("purpose",),
+        "purpose, things": ("purpose", "things"),
+        "purpose, things, can": ("purpose", "things", "can"),
+    }
     app_vectors = {}
     for label, parts in stores.items():
         rows = [(n, text) for n, a in enumerate(app_ids) for part in parts for text in lines[a][part]]
@@ -97,8 +101,8 @@ def main() -> None:
         before = np.zeros(len(deck))
         for back, used in enumerate(turn["call"]["tool"] for turn in reversed(r.before) if "call" in turn):
             if used in place:
-                before += 0.5 ** back * (tool_app == deck[place[used]].app)
-                before[place[used]] += 0.5 ** back
+                before += 0.5**back * (tool_app == deck[place[used]].app)
+                before[place[used]] += 0.5**back
         said = compare.said_with_last_turn(r)
         parts.append((r, ok, tool, app, hits, before, words(r), rich.ranked(said, among)))
 
@@ -110,7 +114,7 @@ def main() -> None:
             meaning = [names[i] for i in np.argsort(-np.where(ok, total, -np.inf), kind="stable") if ok[i]]
             keyword = with_things if keywords == "things" else plain
             points: dict[str, float] = {}
-            for order in ((meaning,) if keywords == "none" else (meaning, keyword)):
+            for order in (meaning,) if keywords == "none" else (meaning, keyword):
                 for at, name in enumerate(order):
                     points[name] = points.get(name, 0.0) + 1 / (10 + at)
             order = sorted(points, key=lambda name: (-points[name], name))
@@ -120,7 +124,11 @@ def main() -> None:
             m["app in 3"] = float(any({t.partition("/")[0] for t in tools} <= set(apps_found) for tools in r.needed))
             m["complete"] = float(score.is_found(r, shown))
             worst = max(min(max(order.index(t) for t in tools) for tools in r.needed), 0)
-            mine_only = [name for name in order if name.partition("/")[0] in {t.partition("/")[0] for tools in r.needed for t in tools}]
+            mine_only = [
+                name
+                for name in order
+                if name.partition("/")[0] in {t.partition("/")[0] for tools in r.needed for t in tools}
+            ]
             m["place"] = worst
             m["place in its apps"] = min(max(mine_only.index(t) for t in tools) for tools in r.needed)
             rows.append((r, m))
@@ -149,8 +157,12 @@ def main() -> None:
     for label, design in designs.items():
         rows = run(*design)
         kinds = {kind: [m["complete"] for r, m in rows if r.kind == kind] for kind in ("several", "follow_up")}
-        print(f"{label:<58}" + "".join(f"{sum(m[key] for _, m in rows) / len(rows):>10.1%}" for key in keys)
-              + "".join(f"{int(sum(v)):>7}/{len(v)}" for v in kinds.values()), flush=True)
+        print(
+            f"{label:<58}"
+            + "".join(f"{sum(m[key] for _, m in rows) / len(rows):>10.1%}" for key in keys)
+            + "".join(f"{int(sum(v)):>7}/{len(v)}" for v in kinds.values()),
+            flush=True,
+        )
 
     rows = [(r, m) for r, m in run("purpose, things", 0.25, 0.25) if not m["complete"]]
     print(f"\nThe {len(rows)} requests the chosen design (app lines 0.25, hits 0.25) misses:")

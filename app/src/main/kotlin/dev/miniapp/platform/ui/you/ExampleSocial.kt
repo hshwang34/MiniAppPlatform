@@ -35,13 +35,20 @@ internal fun ProfileState.withExamples(today: LocalDate = LocalDate.now()): Prof
         val seed = app.name.fold(17) { sum, letter -> (sum * 31 + letter.code) and 0xFFFF }
         val downloads = 40 + seed % 460
         val stars = downloads * (15 + seed % 20) / 100
-        app.copy(stars = stars, downloads = downloads, measures = listOf(lately("downloads", downloads, seed), lately("stars", stars, seed + 5)))
+        app.copy(
+            stars = stars,
+            downloads = downloads,
+            measures = listOf(lately("downloads", downloads, seed), lately("stars", stars, seed + 5)),
+        )
     }
     fun app(at: Int): MadeHere = shown[at % shown.size]
     return copy(
         apps = shown,
         social = Social(
-            downloads = shown.sumOf { it.downloads!! }, stars = shown.sumOf { it.stars!! }, followers = 214, known = listOf(MIA, LEO, KAI),
+            downloads = shown.sumOf { it.downloads!! },
+            stars = shown.sumOf { it.stars!! },
+            followers = 214,
+            known = listOf(MIA, LEO, KAI),
             news = listOf(
                 News(MIA, NewsKind.STAR, app(0).id, "starred ${app(0).name}", "2 min"),
                 News(ANA, NewsKind.FOLLOW, null, "follows you", "1 h"),
@@ -58,7 +65,8 @@ internal fun ProfileState.withExamples(today: LocalDate = LocalDate.now()): Prof
     )
 }
 
-private fun review(by: Person, app: MadeHere, stars: Int, words: String, ago: String) = Review(by, app.id, app.name, stars, words, ago)
+private fun review(by: Person, app: MadeHere, stars: Int, words: String, ago: String) =
+    Review(by, app.id, app.name, stars, words, ago)
 
 /** The same each time, and fuller towards today, as for someone who has just found out that they can. */
 private fun days(apps: List<MadeHere>, today: LocalDate): List<Day> {
@@ -71,8 +79,14 @@ private fun days(apps: List<MadeHere>, today: LocalDate): List<Day> {
         val work = mutableListOf<Work>()
         if (much > 0) {
             val new = apps.getOrNull(made.size).takeIf { made.isEmpty() || day >= made.size * (DAYS - 10) / apps.size }
-            for (app in made.shuffled(random).take(if (new == null) much else much - 1)) work += Work(app.id, "Changed ${app.name}")
-            if (new != null) { made += new; work.add(0, Work(new.id, "Made ${new.name}")) }
+            for (app in made.shuffled(random).take(if (new == null) much else much - 1)) work += Work(
+                app.id,
+                "Changed ${app.name}",
+            )
+            if (new != null) {
+                made += new
+                work.add(0, Work(new.id, "Made ${new.name}"))
+            }
         }
         Day(today.minusDays(DAYS - 1L - day).format(said), work)
     }
@@ -90,5 +104,10 @@ private fun lately(what: String, all: Int, seed: Int): Measure {
 
 private fun together(apps: List<MadeHere>, at: Int): Measure {
     val all = apps.map { it.measures[at] }
-    return Measure(all.first().title, all.sumOf { it.total }, List(LATELY) { day -> all.sumOf { it.week[day] } }, "Two weeks")
+    return Measure(
+        all.first().title,
+        all.sumOf { it.total },
+        List(LATELY) { day -> all.sumOf { it.week[day] } },
+        "Two weeks",
+    )
 }

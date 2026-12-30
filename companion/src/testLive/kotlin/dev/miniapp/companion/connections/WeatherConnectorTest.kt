@@ -39,7 +39,9 @@ class WeatherConnectorTest {
     private fun changed(answer: JsonObject, field: String, change: (JsonArray?) -> JsonElement?): JsonObject {
         val daily = answer.getValue("daily").jsonObject
         val value = change(daily[field] as JsonArray?)
-        return JsonObject(answer + ("daily" to JsonObject(if (value == null) daily - field else daily + (field to value))))
+        return JsonObject(
+            answer + ("daily" to JsonObject(if (value == null) daily - field else daily + (field to value))),
+        )
     }
 
     private fun at(place: Int, value: JsonElement): (JsonArray?) -> JsonElement =
@@ -56,7 +58,10 @@ class WeatherConnectorTest {
         assertEquals("api.open-meteo.com", address.host)
         assertTrue(address.host in Catalog.standard.block("weather")!!.hosts)
         assertEquals("/v1/forecast", address.encodedPath)
-        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"), address.queryParameterNames)
+        assertEquals(
+            setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"),
+            address.queryParameterNames,
+        )
         assertEquals("52.52", address.queryParameter("latitude"))
         assertEquals("13.41", address.queryParameter("longitude"))
         // The phone's today comes first, also where it is already tomorrow.
@@ -65,8 +70,14 @@ class WeatherConnectorTest {
         assertEquals("auto", address.queryParameter("timezone"))
         assertEquals(
             setOf(
-                "weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum",
-                "precipitation_probability_max", "wind_speed_10m_max", "sunrise", "sunset",
+                "weather_code",
+                "temperature_2m_max",
+                "temperature_2m_min",
+                "precipitation_sum",
+                "precipitation_probability_max",
+                "wind_speed_10m_max",
+                "sunrise",
+                "sunset",
             ),
             address.queryParameter("daily")!!.split(",").toSet(),
         )
@@ -85,7 +96,10 @@ class WeatherConnectorTest {
     fun `past days are asked with the phone's today as the last one`() {
         val address = WeatherConnector.address("past_days", values(days = 30), today)
         assertEquals("/v1/forecast", address.encodedPath)
-        assertEquals(setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"), address.queryParameterNames)
+        assertEquals(
+            setOf("latitude", "longitude", "timezone", "daily", "start_date", "end_date"),
+            address.queryParameterNames,
+        )
         assertEquals("2026-11-25", address.queryParameter("start_date"))
         assertEquals("2026-12-25", address.queryParameter("end_date"))
         assertFalse("precipitation_probability_max" in address.queryParameter("daily")!!)
@@ -107,7 +121,9 @@ class WeatherConnectorTest {
             put("days", 1)
         }
         assertThrows(Refused::class.java) { WeatherConnector.address("forecast", words) }
-        assertThrows(Refused::class.java) { WeatherConnector.address("forecast", JsonObject(week + ("days" to JsonPrimitive("7")))) }
+        assertThrows(Refused::class.java) {
+            WeatherConnector.address("forecast", JsonObject(week + ("days" to JsonPrimitive("7"))))
+        }
         assertThrows(Refused::class.java) { WeatherConnector.address("forecast", JsonObject(week - "days")) }
         assertThrows(Refused::class.java) { WeatherConnector.address("somewhere_else", week) }
     }
@@ -157,12 +173,22 @@ class WeatherConnectorTest {
     fun `a field that was not asked for fails the whole answer`() {
         refused("forecast", changed(forecast, "uv_index_max") { JsonArray(List(7) { JsonPrimitive(5.5) }) })
         // The chance of rain belongs to the forecast only.
-        refused("past_days", changed(pastDays, "precipitation_probability_max") { JsonArray(List(8) { JsonPrimitive(10) }) })
+        refused(
+            "past_days",
+            changed(pastDays, "precipitation_probability_max") { JsonArray(List(8) { JsonPrimitive(10) }) },
+        )
     }
 
     @Test
     fun `a missing field that every day needs fails the whole answer`() {
-        for (field in listOf("time", "weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum", "precipitation_probability_max")) {
+        for (field in listOf(
+            "time",
+            "weather_code",
+            "temperature_2m_max",
+            "temperature_2m_min",
+            "precipitation_sum",
+            "precipitation_probability_max",
+        )) {
             refused("forecast", changed(forecast, field) { null })
         }
         refused("forecast", JsonObject(forecast - "daily"))
@@ -188,7 +214,10 @@ class WeatherConnectorTest {
 
     @Test
     fun `a sky that is not known here fails the whole answer`() {
-        for (code in listOf(4, 42, 100, -1)) refused("forecast", changed(forecast, "weather_code", at(5, JsonPrimitive(code))))
+        for (code in listOf(4, 42, 100, -1)) refused(
+            "forecast",
+            changed(forecast, "weather_code", at(5, JsonPrimitive(code))),
+        )
     }
 
     @Test
@@ -217,8 +246,16 @@ class WeatherConnectorTest {
             changed(changed(forecast, "sunrise", at(0, JsonNull)), "sunset", at(0, JsonNull)),
             changed(changed(forecast, "sunrise") { null }, "sunset") { null },
             // Both at the same moment, or on a day that is not this one.
-            changed(changed(forecast, "sunrise", at(0, JsonPrimitive("2026-06-10T00:00"))), "sunset", at(0, JsonPrimitive("2026-06-10T00:00"))),
-            changed(changed(forecast, "sunrise", at(0, JsonPrimitive("1970-01-01T00:00"))), "sunset", at(0, JsonPrimitive("2026-06-11T00:30"))),
+            changed(
+                changed(forecast, "sunrise", at(0, JsonPrimitive("2026-06-10T00:00"))),
+                "sunset",
+                at(0, JsonPrimitive("2026-06-10T00:00")),
+            ),
+            changed(
+                changed(forecast, "sunrise", at(0, JsonPrimitive("1970-01-01T00:00"))),
+                "sunset",
+                at(0, JsonPrimitive("2026-06-11T00:30")),
+            ),
         )
         for (answer in polar) {
             val result = WeatherConnector.result("forecast", week, answer)
@@ -234,20 +271,31 @@ class WeatherConnectorTest {
         val spring = buildJsonObject {
             put("timezone", "Europe/Berlin")
             put("utc_offset_seconds", 3600)
-            put("daily", Json.parseToJsonElement(
-                """
+            put(
+                "daily",
+                Json.parseToJsonElement(
+                    """
                 {"time":["2026-03-28","2026-03-29"],"weather_code":[0,0],"temperature_2m_max":[9.0,10.0],"temperature_2m_min":[1.0,2.0],
                 "precipitation_sum":[0.0,0.0],"precipitation_probability_max":[0,0],"wind_speed_10m_max":[5.0,5.0],
                 "sunrise":["2026-03-28T05:52","2026-03-29T06:50"],"sunset":["2026-03-28T18:30","2026-03-29T19:32"]}
                 """,
-            ))
+                ),
+            )
         }
         val days = WeatherConnector.result("forecast", values(days = 2), spring).getValue("days").jsonArray
         assertEquals(JsonPrimitive("2026-03-28T05:52:00+01:00"), days[0].jsonObject["sunrise"])
         assertEquals(JsonPrimitive("2026-03-29T06:50:00+02:00"), days[1].jsonObject["sunrise"])
         // A name that this computer doesn't know leaves the distance from UTC that the service gave.
-        val unnamed = WeatherConnector.result("forecast", values(days = 2), JsonObject(spring + ("timezone" to JsonPrimitive("Mars/Olympus"))))
-        assertEquals(JsonPrimitive("2026-03-29T06:50:00+01:00"), unnamed.getValue("days").jsonArray[1].jsonObject["sunrise"])
+        val unnamed =
+            WeatherConnector.result(
+                "forecast",
+                values(days = 2),
+                JsonObject(spring + ("timezone" to JsonPrimitive("Mars/Olympus"))),
+            )
+        assertEquals(
+            JsonPrimitive("2026-03-29T06:50:00+01:00"),
+            unnamed.getValue("days").jsonArray[1].jsonObject["sunrise"],
+        )
         refused("forecast", JsonObject(spring - "timezone" - "utc_offset_seconds"), values(days = 2))
     }
 }

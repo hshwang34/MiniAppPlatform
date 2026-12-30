@@ -61,10 +61,16 @@ class WidgetTest {
 
     private suspend fun install(name: String, widget: String?, index: String = "window.isApp = true;"): InstalledApp {
         val web = buildMap {
-            put("index.html", """<!doctype html><meta charset="utf-8"><title>App</title><script src="index.js"></script>""")
+            put(
+                "index.html",
+                """<!doctype html><meta charset="utf-8"><title>App</title><script src="index.js"></script>""",
+            )
             put("index.js", index)
             if (widget != null) {
-                put("widget.html", """<!doctype html><meta charset="utf-8"><title>Widget</title><link rel="stylesheet" href="widget.css"><script src="widget.js"></script>""")
+                put(
+                    "widget.html",
+                    """<!doctype html><meta charset="utf-8"><title>Widget</title><link rel="stylesheet" href="widget.css"><script src="widget.js"></script>""",
+                )
                 put("widget.css", "html, body { margin: 0; height: 100%; background: rgb(10, 132, 255); }")
                 put("widget.js", BRIDGE + widget)
             }
@@ -77,7 +83,8 @@ class WidgetTest {
         wide = wide, width = if (wide) 640 else 320, height = 280,
     )
 
-    private suspend fun ask(key: WidgetKey, first: Boolean = false) = withContext(Dispatchers.Main) { painter.request(key, first) }
+    private suspend fun ask(key: WidgetKey, first: Boolean = false) =
+        withContext(Dispatchers.Main) { painter.request(key, first) }
 
     private suspend fun picture(key: WidgetKey, within: Long = TIMEOUT): KeptWidget = withTimeout(within) {
         var found: KeptWidget?
@@ -96,7 +103,10 @@ class WidgetTest {
 
     private suspend fun notes(app: InstalledApp): Int {
         val session = platform.gateway.openScreen(app.appId)
-        val reply = ScreenBridge(session).onMessage("""{"jsonrpc":"2.0","id":1,"method":"records/list","params":{"type":"note"}}""").orEmpty()
+        val reply =
+            ScreenBridge(session).onMessage(
+                """{"jsonrpc":"2.0","id":1,"method":"records/list","params":{"type":"note"}}""",
+            ).orEmpty()
         session.close()
         return Regex("\"text\"").findAll(reply).count()
     }
@@ -171,7 +181,10 @@ class WidgetTest {
             assertEquals("true", page.run("window.isApp === true"))
             page.run("location.replace('/widget.html?size=small')")
             delay(SETTLE_MILLIS)
-            assertEquals("\"/index.html true undefined\"", page.run("location.pathname + ' ' + window.isApp + ' ' + typeof window.isWidget"))
+            assertEquals(
+                "\"/index.html true undefined\"",
+                page.run("location.pathname + ' ' + window.isApp + ' ' + typeof window.isWidget"),
+            )
             // A reload asks for the document without asking whether the page may go there.
             page.run("history.pushState({}, '', '/widget.html?size=small'); location.reload()")
             delay(SETTLE_MILLIS)
@@ -302,7 +315,10 @@ class WidgetTest {
             assertEquals("true", withTimeout(2_000) { page.run("window.isApp === true") })
             assertFalse("giving way is no failure", withContext(Dispatchers.Main) { painter.isStopped(key) })
             delay(1_500)
-            assertFalse("nothing is drawn beside an app that is used", withContext(Dispatchers.Main) { MiniAppPage.free.value })
+            assertFalse(
+                "nothing is drawn beside an app that is used",
+                withContext(Dispatchers.Main) { MiniAppPage.free.value },
+            )
         } finally {
             page.close()
         }
@@ -347,7 +363,8 @@ class WidgetTest {
         assertTrue(picture(after).label.startsWith("small 1 "))
     }
 
-    private suspend fun press(key: WidgetKey, name: String) = withTimeout(TIMEOUT) { withContext(Dispatchers.Main) { painter.press(key, name) } }
+    private suspend fun press(key: WidgetKey, name: String) =
+        withTimeout(TIMEOUT) { withContext(Dispatchers.Main) { painter.press(key, name) } }
 
     @Test
     fun aPressIsSavedOnceAsThePersonsAndTheWidgetIsDrawnAnew() = runBlocking<Unit> {
@@ -388,7 +405,11 @@ class WidgetTest {
 
     @Test
     fun outsideItsPiecesAWidgetIsSeeThrough() = runBlocking<Unit> {
-        val app = install("Round", "post({ method: 'widget/drawn', params: { label: 'a circle', pieces: [{ left: 0, top: 0, width: 0.5, height: 1, round: 1 }] } });")
+        val app =
+            install(
+                "Round",
+                "post({ method: 'widget/drawn', params: { label: 'a circle', pieces: [{ left: 0, top: 0, width: 0.5, height: 1, round: 1 }] } });",
+            )
         val key = key(app)
         ask(key)
         val picture = picture(key).open().use(BitmapFactory::decodeStream)
@@ -406,7 +427,11 @@ class WidgetTest {
         assertFalse(picture.isOneColor())
     }
 
-    private fun near(color: Int, wanted: Int) = listOf(Color.red(color) - Color.red(wanted), Color.green(color) - Color.green(wanted), Color.blue(color) - Color.blue(wanted))
+    private fun near(color: Int, wanted: Int) = listOf(
+        Color.red(color) - Color.red(wanted),
+        Color.green(color) - Color.green(wanted),
+        Color.blue(color) - Color.blue(wanted),
+    )
         .all { kotlin.math.abs(it) <= 6 }
 
     private companion object {

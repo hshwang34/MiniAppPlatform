@@ -46,21 +46,38 @@ class PlaygroundTest {
     @Test
     fun aSentenceThatIsNotKnownIsLeftOut() = runTest {
         assertNull(ready(mapOf("a.miniapp" to pack("test.a"))).all().single().words)
-        assertNull(ready(mapOf("a.miniapp" to pack("test.a"), "words.json" to "broken".encodeToByteArray())).all().single().words)
+        assertNull(
+            ready(mapOf("a.miniapp" to pack("test.a"), "words.json" to "broken".encodeToByteArray())).all().single().words,
+        )
         assertEquals(emptyList<Ready>(), ready(emptyMap()).all())
     }
 
     @Test
     fun appsComeInTheOrderOfTheirTaglines() = runTest {
         val apps = ready(
-            mapOf("a.miniapp" to pack("test.a"), "b.miniapp" to pack("test.b"), "c.miniapp" to pack("test.c"), "taglines.json" to """{"test.c":"Plant care","test.b":" "}""".encodeToByteArray()),
+            mapOf(
+                "a.miniapp" to pack("test.a"),
+                "b.miniapp" to pack("test.b"),
+                "c.miniapp" to pack("test.c"),
+                "taglines.json" to """{"test.c":"Plant care","test.b":" "}""".encodeToByteArray(),
+            ),
         ).all()
-        assertEquals(listOf("test.c" to "Plant care", "test.b" to null, "test.a" to null), apps.map { it.pkg.manifest.id to it.tagline })
+        assertEquals(
+            listOf("test.c" to "Plant care", "test.b" to null, "test.a" to null),
+            apps.map { it.pkg.manifest.id to it.tagline },
+        )
     }
 
     @Test
     fun anAppIsFoundByItsTaglineToo() = runTest {
-        val apps = ready(mapOf("a.miniapp" to pack("test.a"), "b.miniapp" to pack("test.b"), "taglines.json" to """{"test.b":"Sleep tracking"}""".encodeToByteArray())).all()
+        val apps =
+            ready(
+                mapOf(
+                    "a.miniapp" to pack("test.a"),
+                    "b.miniapp" to pack("test.b"),
+                    "taglines.json" to """{"test.b":"Sleep tracking"}""".encodeToByteArray(),
+                ),
+            ).all()
         assertEquals(listOf("test.b"), apps.about("how did I sleep") { it.searched }.map { it.pkg.manifest.id })
     }
 
@@ -74,17 +91,30 @@ class PlaygroundTest {
 
     @Test
     fun taglinesAreShortAndNotTheSentence() {
-        for (idea in IDEAS.map { it.idea }) assertTrue(idea.name, idea.tagline.split(" ").size in 1..3 && idea.tagline != idea.words && !idea.tagline.endsWith("."))
+        for (idea in IDEAS.map {
+            it.idea
+        }) assertTrue(
+            idea.name,
+            idea.tagline.split(" ").size in 1..3 && idea.tagline != idea.words && !idea.tagline.endsWith("."),
+        )
     }
 
     @Test
     fun anAppHasThePicturesOfItsOwnId() = runTest {
-        val files = mapOf("a.miniapp" to pack("test.a"), "test.a.png" to "light".encodeToByteArray(), "test.other-dark.png" to "x".encodeToByteArray())
+        val files =
+            mapOf(
+                "a.miniapp" to pack("test.a"),
+                "test.a.png" to "light".encodeToByteArray(),
+                "test.other-dark.png" to "x".encodeToByteArray(),
+            )
         fun Ready.look(dark: Boolean) = picture(dark)?.use { it.readBytes().decodeToString() }
         val one = ready(files).all().single()
         assertEquals("light", one.look(dark = false))
         assertEquals("a light one is better than none", "light", one.look(dark = true))
-        assertEquals("dark", ready(files + ("test.a-dark.png" to "dark".encodeToByteArray())).all().single().look(dark = true))
+        assertEquals(
+            "dark",
+            ready(files + ("test.a-dark.png" to "dark".encodeToByteArray())).all().single().look(dark = true),
+        )
         val none = ready(files - "test.a.png").all().single()
         assertNull(none.look(dark = true))
     }
@@ -92,7 +122,8 @@ class PlaygroundTest {
     @Test
     fun aCardShowsTheWidgetBeforeTheFirstScreen() = runTest {
         val files = mapOf("a.miniapp" to pack("test.a"), "test.a.png" to "screen".encodeToByteArray())
-        suspend fun cover(files: Map<String, ByteArray>) = ready(files).all().single().cover(dark = false)?.use { it.readBytes().decodeToString() }
+        suspend fun cover(files: Map<String, ByteArray>) =
+            ready(files).all().single().cover(dark = false)?.use { it.readBytes().decodeToString() }
         assertEquals("screen", cover(files))
         assertEquals("widget", cover(files + ("test.a-widget.png" to "widget".encodeToByteArray())))
     }
@@ -102,14 +133,19 @@ class PlaygroundTest {
         fun find(query: String) = IDEAS.map { it.idea }.about(query) { "${it.name} ${it.words}" }.map(Idea::name)
         assertEquals("Thirsty Plants", find("water my plants").first())
         assertTrue("Hungry Pets" in find("Which pet is hungry?"))
-        assertEquals("a word that every request has says nothing", emptyList<String>(), find("show me something for every day"))
+        assertEquals(
+            "a word that every request has says nothing",
+            emptyList<String>(),
+            find("show me something for every day"),
+        )
         assertEquals(emptyList<String>(), find("who walked the dog"))
         assertEquals(emptyList<String>(), find("  "))
     }
 
     @Test
     fun aNameIsFoundByTheStartOfAnyOfItsWords() {
-        fun find(query: String) = IDEAS.map { it.idea }.about(query, { it.name }) { "${it.name} ${it.tagline} ${it.words}" }.map(Idea::name)
+        fun find(query: String) =
+            IDEAS.map { it.idea }.about(query, { it.name }) { "${it.name} ${it.tagline} ${it.words}" }.map(Idea::name)
         assertEquals(setOf("Good Days", "Guitar Days", "Laundry Day"), find("day").toSet())
         assertEquals(setOf("Good Days", "Guitar Days", "Laundry Day"), find("Days").toSet())
         assertEquals("one letter is enough", listOf("Guitar Days", "Good Days", "Eight Glasses"), find("g"))

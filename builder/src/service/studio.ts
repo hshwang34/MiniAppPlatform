@@ -67,7 +67,10 @@ export class Studio {
   private readonly options: StudioOptions;
   private readonly store: Store;
   private readonly requests: Requests;
-  private readonly queue = new Queue((id, signal) => this.turn(id, signal), (error) => this.log(error));
+  private readonly queue = new Queue(
+    (id, signal) => this.turn(id, signal),
+    (error) => this.log(error),
+  );
   private readonly spending: Spending;
   private readonly runs: Runs;
   /** Nothing when projects start with a plan and layouts. */
@@ -83,17 +86,44 @@ export class Studio {
     this.options = options;
     this.store = store;
     this.requests = new Requests(store);
-    this.cutOff = store.all().filter(({ project }) => project.running).map(({ project }) => project.id);
-    const log: Log = (error, always) => this.log(error, always), closing = () => this.queue.closing;
-    const spending = this.spending = new Spending(store, options.mostUsd);
-    const runs = this.runs = new Runs(store, versions, options.template);
+    this.cutOff = store
+      .all()
+      .filter(({ project }) => project.running)
+      .map(({ project }) => project.id);
+    const log: Log = (error, always) => this.log(error, always),
+      closing = () => this.queue.closing;
+    const spending = (this.spending = new Spending(store, options.mostUsd));
+    const runs = (this.runs = new Runs(store, versions, options.template));
     const progress = new Progress(store, log);
     const firstLook = new FirstLook({ store, guard, spending, log, closing });
-    const conversation = this.conversation = designers && new Conversation({ store, designers, firstLook, progress, spending, log });
-    const layouts = new Layouts({ store, agent, model, instructions: instructions.design, firstLook, progress, spending });
+    const conversation = (this.conversation =
+      designers && new Conversation({ store, designers, firstLook, progress, spending, log }));
+    const layouts = new Layouts({
+      store,
+      agent,
+      model,
+      instructions: instructions.design,
+      firstLook,
+      progress,
+      spending,
+    });
     const building = new Building({
-      store, versions, runs, agent, guard, model, instructions: instructions.build, conversation, firstLook, progress, spending, traces, log,
-      ownWidget: !!options.ownWidget, testsFirst: !!options.testsFirst, checker: options.checker ?? ((...about) => versions.checker(...about)),
+      store,
+      versions,
+      runs,
+      agent,
+      guard,
+      model,
+      instructions: instructions.build,
+      conversation,
+      firstLook,
+      progress,
+      spending,
+      traces,
+      log,
+      ownWidget: !!options.ownWidget,
+      testsFirst: !!options.testsFirst,
+      checker: options.checker ?? ((...about) => versions.checker(...about)),
     });
     const signing = new Signing({ store, versions, runs, sign, conversation, log, closing });
     this.doNext = {
@@ -118,12 +148,13 @@ export class Studio {
       if (work.next === 'sign') this.queue.add(id);
       else {
         const { building } = work;
-        const saved = building && await readCheckpoint(this.runs.home(project.id, building.run));
-        const before = !!building && !!await this.runs.tried({ project, work });
+        const saved = building && (await readCheckpoint(this.runs.home(project.id, building.run)));
+        const before = !!building && !!(await this.runs.tried({ project, work }));
         await this.store.change(project.id, (entry) => {
           if (saved && !building?.paid && saved.spentUsd > 0) spend(entry.work, saved.spentUsd);
           if (building && saved) keepTry(entry.work, building.run, saved);
-          if (building && (saved?.files || saved?.technical || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
+          if (building && (saved?.files || saved?.technical || before))
+            return askToGoOn(entry, 'The computer stopped before this was finished.');
           if (building) return askToGoOn(entry, 'The computer stopped before anything was made.', false);
           stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.');
         });
@@ -156,10 +187,21 @@ export class Studio {
       const now = new Date().toISOString();
       const entry: Entry = {
         project: {
-          id, name: firstWords(body.text), step: designing ? 'designing' : 'described', running: false, openEventId: null, lastEventId: 0,
-          appId: null, version: null, createdAt: now, updatedAt: now, ...(designing ? { draft: null } : {}),
+          id,
+          name: firstWords(body.text),
+          step: designing ? 'designing' : 'described',
+          running: false,
+          openEventId: null,
+          lastEventId: 0,
+          appId: null,
+          version: null,
+          createdAt: now,
+          updatedAt: now,
+          ...(designing ? { draft: null } : {}),
         },
-        events: [], requests: {}, work: { next: 'design', said: [], runs: 0, spentUsd: 0 },
+        events: [],
+        requests: {},
+        work: { next: 'design', said: [], runs: 0, spentUsd: 0 },
       };
       this.hear(entry, body, photos);
       if (designing) entry.work.talk = { text: body.text, photos: photos.map((p) => p.fileId) };
@@ -179,7 +221,8 @@ export class Studio {
       free(this.store.get(id));
       const designing = this.flow === 'design';
       const { about } = body;
-      if (about && !await this.conversation?.draftId(id, about.version)) throw new ApiError('bad_request', `There is no draft ${about.version}.`);
+      if (about && !(await this.conversation?.draftId(id, about.version)))
+        throw new ApiError('bad_request', `There is no draft ${about.version}.`);
       const photos = await this.clean(body);
       let answer!: Accepted;
       await this.store.change(id, (entry) => {
@@ -198,7 +241,8 @@ export class Studio {
         if (work.finished) work.finished = 'more';
         // What was left out belonged to the try before. It is not taken out of what they ask for now.
         delete work.left;
-        if (designing) work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
+        if (designing)
+          work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
         this.begin(entry, designing ? 'talk' : hasBase(entry) || work.layout ? 'build' : 'design');
         answer = record(entry);
       });
@@ -275,8 +319,18 @@ export class Studio {
     if (!text.trim()) throw new ApiError('bad_request', 'The text is empty.');
     if (!photos.length) return [];
     const work = this.photos.then(async () => {
-      const cleaned = await cleanPhotos(photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })), AbortSignal.timeout(45_000));
-      return Promise.all(cleaned.map(async ({ jpeg, width, height }, i) => ({ fileId: await this.store.putFile(jpeg), width, height, description: `Photo ${i + 1}` })));
+      const cleaned = await cleanPhotos(
+        photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })),
+        AbortSignal.timeout(45_000),
+      );
+      return Promise.all(
+        cleaned.map(async ({ jpeg, width, height }, i) => ({
+          fileId: await this.store.putFile(jpeg),
+          width,
+          height,
+          description: `Photo ${i + 1}`,
+        })),
+      );
     });
     this.photos = work.catch(() => {});
     return work.catch((error) => {
@@ -286,9 +340,19 @@ export class Studio {
   }
 
   private hear(entry: Entry, { text, about }: Said, photos: Picture[]) {
-    entry.work.said.push({ text, photos: photos.map((p) => p.fileId), ...(this.options.guard ? { unseen: true as const } : {}) });
+    entry.work.said.push({
+      text,
+      photos: photos.map((p) => p.fileId),
+      ...(this.options.guard ? { unseen: true as const } : {}),
+    });
     entry.work.spentUsd = 0;
-    emit(entry, { type: 'said', from: 'person', text, ...(photos.length ? { photos } : {}), ...(about ? { about } : {}) });
+    emit(entry, {
+      type: 'said',
+      from: 'person',
+      text,
+      ...(photos.length ? { photos } : {}),
+      ...(about ? { about } : {}),
+    });
   }
 
   /** Marks the project as running. The caller adds it to the queue once this is saved. */
@@ -296,34 +360,65 @@ export class Studio {
     delete entry.work.building;
     entry.work.next = next;
     entry.project.running = true;
-    if (this.queue.behind(entry.project.id)) emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
+    if (this.queue.behind(entry.project.id))
+      emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
   }
 
   private async turn(id: string, signal: AbortSignal): Promise<void> {
-    const { events: { length: before }, work: { totalUsd: paid = 0 } } = this.store.get(id);
+    const {
+      events: { length: before },
+      work: { totalUsd: paid = 0 },
+    } = this.store.get(id);
     await this.work(id, signal);
     const { events, work } = this.store.get(id);
-    const last = events.slice(before).findLast((e) => e.type !== 'progress' && !(e.type === 'said' && e.from === 'person'));
+    const last = events
+      .slice(before)
+      .findLast((e) => e.type !== 'progress' && !(e.type === 'said' && e.from === 'person'));
     await this.options.traces?.end({
-      outcome: this.queue.closing && last?.type !== 'preview' ? 'interrupted' : last?.type === 'stopped' ? last.reason : last?.type ?? 'nothing',
-      message: last?.type === 'stopped' || last?.type === 'said' ? last.text : last?.type === 'question' ? last.problem : last?.type === 'ask' ? last.question : '',
+      outcome:
+        this.queue.closing && last?.type !== 'preview'
+          ? 'interrupted'
+          : last?.type === 'stopped'
+            ? last.reason
+            : (last?.type ?? 'nothing'),
+      message:
+        last?.type === 'stopped' || last?.type === 'said'
+          ? last.text
+          : last?.type === 'question'
+            ? last.problem
+            : last?.type === 'ask'
+              ? last.question
+              : '',
       usd: (work.totalUsd ?? 0) - paid,
     });
   }
 
   /** Each build has a trace of its own. Everything before it is one conversation. */
   private async trace(id: string) {
-    const entry = this.store.get(id), { next, runs, finished, attempt } = entry.work;
+    const entry = this.store.get(id),
+      { next, runs, finished, attempt } = entry.work;
     const begins = finished || attempt !== undefined ? 'going on' : hasBase(entry) ? 'change' : 'first version';
-    await this.options.traces?.begin(this.store.home(id), next === 'build' ? `build-${runs + 1}` : DESIGN_TRACE, next === 'build' ? begins : '');
+    await this.options.traces?.begin(
+      this.store.home(id),
+      next === 'build' ? `build-${runs + 1}` : DESIGN_TRACE,
+      next === 'build' ? begins : '',
+    );
   }
 
   private async work(id: string, signal: AbortSignal): Promise<void> {
     try {
-      const { work } = this.store.get(id), { next } = work;
+      const { work } = this.store.get(id),
+        { next } = work;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       if (next !== 'sign' && !this.spending.enough(work)) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(this.options.mostUsd!)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
+        await this.store.change(id, (entry) =>
+          stop(
+            entry,
+            'limit',
+            `This app has reached its limit of ${usd(this.options.mostUsd!)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`,
+            true,
+          ),
+        );
         return;
       }
       if (next !== 'sign') await this.trace(id);
@@ -333,9 +428,11 @@ export class Studio {
       this.log(error);
     }
     if (this.queue.closing) return;
-    await this.store.change(id, (entry) => (signal.aborted
-      ? stop(entry, 'cancelled', 'You stopped this. Nothing was installed.')
-      : stop(entry, 'failed', 'Something went wrong. Nothing was installed.')));
+    await this.store.change(id, (entry) =>
+      signal.aborted
+        ? stop(entry, 'cancelled', 'You stopped this. Nothing was installed.')
+        : stop(entry, 'failed', 'Something went wrong. Nothing was installed.'),
+    );
   }
 
   private log(error: unknown, always = false) {
@@ -343,6 +440,6 @@ export class Studio {
     // it, such as a page that is closed in the middle of a drawing, fails with an error of its own and is no error either.
     if (error instanceof Error && error.name === 'AbortError') return;
     if (!always && this.queue.stopped) return;
-    this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
+    this.options.log?.(error instanceof Error ? (error.stack ?? error.message) : String(error));
   }
 }

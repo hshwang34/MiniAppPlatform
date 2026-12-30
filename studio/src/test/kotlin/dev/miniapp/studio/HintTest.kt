@@ -12,10 +12,15 @@ class HintTest {
     private val said = BuilderEvent.Said(1, Step.DESIGNING, BuilderEvent.Speaker.PERSON, "A year in days")
     private val drafts = listOf("v1", "v2").mapIndexed { i, version ->
         BuilderEvent.Draft(
-            id = 2 + i, version = version, name = "Year", description = "A year in days.",
+            id = 2 + i,
+            version = version,
+            name = "Year",
+            description = "A year in days.",
             screens = listOf(
                 BuilderEvent.DraftScreen(
-                    "year", "Your year", Picture("f_$version", 390, 844, "The year"),
+                    "year",
+                    "Your year",
+                    Picture("f_$version", 390, 844, "The year"),
                     listOf(BuilderEvent.DraftPart("p1", 10, 10, 100, 40)),
                 ),
             ),
@@ -38,7 +43,9 @@ class HintTest {
     @Test
     fun `a question can be answered in other words`() {
         val similar = BuilderEvent.Similar(
-            3, Step.DESIGNING, listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
+            3,
+            Step.DESIGNING,
+            listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
             listOf(Choice(BuilderEvent.Similar.FRESH, "Start fresh")),
         )
         assertEquals("Or say what yours should do", hintFor(conversation(said, similar), null))

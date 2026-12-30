@@ -30,7 +30,10 @@ class NothingKeptTest {
     @Test
     fun `nothing in this package can write to a file, the log or a cache`() {
         val found = sources.flatMap { file ->
-            val code = file.readLines().map { it.trim() }.filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }
+            val code =
+                file.readLines().map { it.trim() }.filterNot {
+                    it.startsWith("//") || it.startsWith("*") || it.startsWith("/*")
+                }
             writers.filter { writer -> code.any { writer in it } }.map { "${file.name}: $it" }
         }
         assertEquals(emptyList<String>(), found)

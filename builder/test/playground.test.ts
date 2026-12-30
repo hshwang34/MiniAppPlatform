@@ -6,13 +6,32 @@ import { openLocal, Playground, type Embedder, type Entry } from '../src/playgro
 /** Closeness that a person can follow: each topic is one direction. */
 const TOPICS = ['mood', 'plant', 'money'];
 const embedder = (id = 'topics'): Embedder => ({
-  id, embed: async (texts) => texts.map((t) => [...TOPICS.map((topic) => (t.toLowerCase().includes(topic) ? 1 : 0)), 0.1]),
+  id,
+  embed: async (texts) => texts.map((t) => [...TOPICS.map((topic) => (t.toLowerCase().includes(topic) ? 1 : 0)), 0.1]),
 });
 const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const card = (purpose: string, extra: Partial<Card> = {}): Card => ({ purpose, action: 'Tap once each day', keeps: 'Days with a value', words, ...extra });
+const card = (purpose: string, extra: Partial<Card> = {}): Card => ({
+  purpose,
+  action: 'Tap once each day',
+  keeps: 'Days with a value',
+  words,
+  ...extra,
+});
 const entry = (id: string, purpose: string, extra: Partial<Entry> = {}): Entry => ({
-  id, name: `App ${id}`, author: 'us', state: 'listed', mayRemix: true, version: 1, manifest: { id }, statements: ['It works.'], sha256: 'a'.repeat(64),
-  about: `About ${id}`, moment: 'Evening', feel: 'Calm', card: card(purpose), ...extra,
+  id,
+  name: `App ${id}`,
+  author: 'us',
+  state: 'listed',
+  mayRemix: true,
+  version: 1,
+  manifest: { id },
+  statements: ['It works.'],
+  sha256: 'a'.repeat(64),
+  about: `About ${id}`,
+  moment: 'Evening',
+  feel: 'Calm',
+  card: card(purpose),
+  ...extra,
 });
 const wish = (purpose: string) => ({ purpose, action: 'Tap once each day', keeps: 'Days with a value' });
 
@@ -38,8 +57,13 @@ test('the app with the closest card comes first, and one that is not close is le
 test('between two apps that are equally close, the words of the wish decide', async (t) => {
   const { store } = await playground(t);
   await store.submit(entry('a', 'See your mood'));
-  await store.submit(entry('b', 'See your mood', { card: card('See your mood', { words: ['journal', ...words.slice(1)] }) }));
-  assert.deepEqual(names(await store.similar({ ...wish('Track my mood'), keeps: 'Something like journals' })), ['b', 'a']);
+  await store.submit(
+    entry('b', 'See your mood', { card: card('See your mood', { words: ['journal', ...words.slice(1)] }) }),
+  );
+  assert.deepEqual(names(await store.similar({ ...wish('Track my mood'), keeps: 'Something like journals' })), [
+    'b',
+    'a',
+  ]);
 });
 
 test('a word that few cards have counts more than one that many have', async (t) => {
@@ -59,7 +83,7 @@ test('apps that wait or are hidden are never returned, and at most five are', as
   assert.equal((await store.similar(wish('mood'))).length, 5);
 });
 
-test('a new version replaces the card, and an older one or someone else\'s is refused', async (t) => {
+test("a new version replaces the card, and an older one or someone else's is refused", async (t) => {
   const { store } = await playground(t);
   await store.submit(entry('x', 'See your mood'));
   await store.submit(entry('x', 'Save money', { version: 2 }));
@@ -88,7 +112,8 @@ test('cards from another embedding model or an older form are never compared', a
 test('a request can hold any text without breaking the search', async (t) => {
   const { store } = await playground(t);
   await store.submit(entry('x', 'See your mood'));
-  for (const keeps of ['\'; drop table apps; --', 'a & | ! ( :*', 'the of and']) assert.deepEqual(names(await store.similar({ ...wish('mood'), keeps })), ['x'], keeps);
+  for (const keeps of ["'; drop table apps; --", 'a & | ! ( :*', 'the of and'])
+    assert.deepEqual(names(await store.similar({ ...wish('mood'), keeps })), ['x'], keeps);
 });
 
 test('the key that is in an app can neither read the tables nor write to them', async (t) => {
@@ -96,7 +121,14 @@ test('the key that is in an app can neither read the tables nor write to them', 
   await store.submit(entry('x', 'See your mood'));
   for (const role of ['anon', 'authenticated']) {
     await db.query(`set role ${role}`, []);
-    for (const sql of ['select * from apps', 'select * from versions', 'select * from cards', 'delete from apps', 'select submit_app(\'{}\'::jsonb)', 'select * from similar_apps(\'x\', \'[1,0,0,0.1]\', \'topics\', 1, 0, 5)']) {
+    for (const sql of [
+      'select * from apps',
+      'select * from versions',
+      'select * from cards',
+      'delete from apps',
+      "select submit_app('{}'::jsonb)",
+      "select * from similar_apps('x', '[1,0,0,0.1]', 'topics', 1, 0, 5)",
+    ]) {
       await assert.rejects(db.query(sql, []), /permission denied/, `${role}: ${sql}`);
     }
     await db.query('reset role', []);

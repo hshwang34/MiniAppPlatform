@@ -3,7 +3,10 @@ import type { Listing } from '../app/listing.ts';
 import type { AppDescription, Manifest } from '../app/manifest.ts';
 import type { Problem, Source } from '../app/source.ts';
 
-export interface Shot { name: string; png: Uint8Array }
+export interface Shot {
+  name: string;
+  png: Uint8Array;
+}
 
 export interface Checked {
   passed: boolean;
@@ -22,9 +25,17 @@ export interface Checked {
 }
 
 /** Scenario names. `proven`: something the scenario did changed what it then expected. `looked`: nothing did. */
-export interface Tried { proven: string[]; looked: string[] }
+export interface Tried {
+  proven: string[];
+  looked: string[];
+}
 
-export interface CheckedApp { source: Source; description: AppDescription; manifest: Manifest; web: Web }
+export interface CheckedApp {
+  source: Source;
+  description: AppDescription;
+  manifest: Manifest;
+  web: Web;
+}
 
 /**
  * How much of an app is there to check. `proof`: its code and its tests, without widget and listing. `all`: everything,
@@ -45,6 +56,7 @@ export interface Checker {
 /** The two pictures an app is shown by: its first screen with example data, as the checks saw it. */
 export function firstScreens(shots: Shot[]): { light?: Uint8Array; dark?: Uint8Array } {
   const of = (name: string) => shots.find((shot) => shot.name === name)?.png;
-  const light = of('First screen, light'), dark = of('First screen, dark');
+  const light = of('First screen, light'),
+    dark = of('First screen, dark');
   return { ...(light ? { light } : {}), ...(dark ? { dark } : {}) };
 }

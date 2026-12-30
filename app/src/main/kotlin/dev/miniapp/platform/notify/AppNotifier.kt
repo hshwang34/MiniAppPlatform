@@ -133,7 +133,9 @@ class AppNotifier internal constructor(
         )
         val open = PendingIntent.getActivity(
             // The address makes one intent for each app. The extras alone would not.
-            context, 0, Shortcuts.intent(context, appId).setData(Uri.fromParts("miniapp", appId, null)),
+            context,
+            0,
+            Shortcuts.intent(context, appId).setData(Uri.fromParts("miniapp", appId, null)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val hidden = Notification.Builder(context, channel(appId)).setSmallIcon(R.drawable.ic_app_notice)
@@ -185,6 +187,8 @@ class AppNotifier internal constructor(
 
         /** The app that a channel belongs to, or null for a channel of the platform itself. */
         fun appOf(channelId: String?): String? =
-            channelId?.takeIf { it.startsWith(CHANNEL_PREFIX) }?.removePrefix(CHANNEL_PREFIX)?.takeIf(appIdFormat::matches)
+            channelId?.takeIf { it.startsWith(CHANNEL_PREFIX) }?.removePrefix(CHANNEL_PREFIX)?.takeIf(
+                appIdFormat::matches,
+            )
     }
 }

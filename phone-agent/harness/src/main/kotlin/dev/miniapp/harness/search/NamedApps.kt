@@ -36,9 +36,15 @@ internal object NamedApps {
     fun name(name: String): Name? {
         val parts = name.split(space).filter { it.isNotEmpty() }
         if (name.codePoints().filter(Character::isLetterOrDigit).count() < 2) return null
-        val common = word.findAll(name).all { (it.value.lowercase().replace('’', '\'')).let { one -> one in everyday || one.all(Char::isDigit) } }
+        val common =
+            word.findAll(name).all {
+                (it.value.lowercase().replace('’', '\'')).let { one -> one in everyday || one.all(Char::isDigit) }
+            }
         val options = if (parts.size > 1 && !common) setOf(RegexOption.IGNORE_CASE) else emptySet()
-        return Name(Regex("(?<!$LETTER)" + parts.joinToString(SPACE) { Regex.escape(it) } + "(?!$LETTER)", options), common)
+        return Name(
+            Regex("(?<!$LETTER)" + parts.joinToString(SPACE) { Regex.escape(it) } + "(?!$LETTER)", options),
+            common,
+        )
     }
 
     /** @param names the name of each app, by app. */
@@ -57,7 +63,10 @@ internal object NamedApps {
         if (said.none(Char::isLowerCase)) return emptyList()
         return found.filter { range ->
             word.findAll(said.substring(range)).any {
-                it.value.first().isUpperCase() && !i.matches(it.value) && !startsSentence(said, range.first + it.range.first)
+                it.value.first().isUpperCase() && !i.matches(it.value) && !startsSentence(
+                    said,
+                    range.first + it.range.first,
+                )
             }
         }
     }

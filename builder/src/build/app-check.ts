@@ -14,9 +14,15 @@ import { fingerprint, type RunFolder } from './run-folder.ts';
 import { TESTS_FIRST, type TestsFirst } from './tests-first.ts';
 
 /** The files that every app starts with and has to write anew. */
-export interface Starter { app: string; tools: Buffer; widget: string }
+export interface Starter {
+  app: string;
+  tools: Buffer;
+  widget: string;
+}
 export async function readStarter(): Promise<Starter> {
-  const [app, tools, widget] = await Promise.all(['src/App.tsx', 'src/tools.ts', WIDGET].map((path) => readFile(join(TEMPLATE, path))));
+  const [app, tools, widget] = await Promise.all(
+    ['src/App.tsx', 'src/tools.ts', WIDGET].map((path) => readFile(join(TEMPLATE, path))),
+  );
   return { app: app!.toString(), tools: tools!, widget: widget!.toString() };
 }
 
@@ -38,7 +44,12 @@ interface About {
   onResult: (source: Source, result: Checked) => void;
 }
 
-const refuse = (problems: Problem[], ran: Checked['ran'] = ['rules']): Checked => ({ passed: false, problems, ran, shots: [] });
+const refuse = (problems: Problem[], ran: Checked['ran'] = ['rules']): Checked => ({
+  passed: false,
+  problems,
+  ran,
+  shots: [],
+});
 const without = (source: Source): Source => new Map([...source].filter(([path]) => path !== WIDGET));
 
 /** Checks what is in the agent's folder, and remembers what came of it. */
@@ -66,9 +77,13 @@ export class AppCheck {
     [this.part, this.calls] = ['widget', 0];
   }
 
-  get lastPassed(): boolean { return !!this.last?.result.passed; }
+  get lastPassed(): boolean {
+    return !!this.last?.result.passed;
+  }
   /** Tells one state of the files from the next. */
-  get lastFiles(): string | undefined { return this.last?.files; }
+  get lastFiles(): string | undefined {
+    return this.last?.files;
+  }
 
   /** What was found before belongs to other tests. */
   forget(): void {
@@ -80,21 +95,30 @@ export class AppCheck {
    * when the agent asks again, but the final check always runs, because a check can fail once by chance.
    */
   async run(final: boolean): Promise<Seen> {
-    const { folder, signal } = this.about, from = Date.now();
+    const { folder, signal } = this.about,
+      from = Date.now();
     const { source, problems } = await collectLive(folder.work, signal, this.part !== 'app');
     const written = new Map(source);
     if (this.part === 'app') source.delete(WIDGET);
-    const putBack = this.putBack(source), files = fingerprint(source);
+    const putBack = this.putBack(source),
+      files = fingerprint(source);
     const known = this.last?.files === files && (this.last.result.passed || !final) ? this.last.result : undefined;
-    const result = known ?? this.refusal(source, problems, files) ?? await this.look(source);
+    const result = known ?? this.refusal(source, problems, files) ?? (await this.look(source));
     this.about.onResult(source, result);
     if (!signal.aborted) {
       this.last = { files, result };
       await folder.save({ files: written, problems: result.problems.map(line) });
     }
-    this.note({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
+    this.note(
+      { final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) },
+      from,
+      !!known,
+      known ? [] : result.shots,
+    );
     return {
-      ...result, ...(known ? { repeated: true } : {}), found: result.problems,
+      ...result,
+      ...(known ? { repeated: true } : {}),
+      found: result.problems,
       ...(result.passed || !putBack.length ? {} : { problems: [...putBack, ...result.problems] }),
     };
   }
@@ -102,7 +126,7 @@ export class AppCheck {
   /** While the app is made, nobody has written its listing yet. */
   private look(source: Source): Promise<Checked> {
     const { options, first, signal } = this.about;
-    return options.checker.check(source, signal, ...(first && this.part === 'app' ? ['proof'] as const : []));
+    return options.checker.check(source, signal, ...(first && this.part === 'app' ? (['proof'] as const) : []));
   }
 
   /** Writes down a check, also one that could not run. */
@@ -116,7 +140,8 @@ export class AppCheck {
    * here, because the agent could have made a link of any part of it.
    */
   private putBack(source: Source): Problem[] {
-    const { options, first } = this.about, problems: Problem[] = [];
+    const { options, first } = this.about,
+      problems: Problem[] = [];
     const back = (files: Source | undefined, why: string) => {
       for (const [path, bytes] of files ?? []) {
         if (source.get(path)?.equals(bytes)) continue;
@@ -124,14 +149,21 @@ export class AppCheck {
         problems.push({ group: 'rules', message: `${path} was changed. ${why}` });
       }
     };
-    back(options.kept, 'The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.');
-    back(first?.files, 'It is locked with the tests, so it is put back as it was. Use correct_test if the test itself is wrong.');
+    back(
+      options.kept,
+      'The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.',
+    );
+    back(
+      first?.files,
+      'It is locked with the tests, so it is put back as it was. Use correct_test if the test itself is wrong.',
+    );
     return problems;
   }
 
   /** What can be said without building the app. */
   private refusal(source: Source, problems: Problem[], files: string): Checked | undefined {
-    const { options, first, starter, uses } = this.about, { part } = this;
+    const { options, first, starter, uses } = this.about,
+      { part } = this;
     if (first && !first.files) return refuse([{ group: 'rules', message: TESTS_FIRST }], []);
     if (problems.length) return refuse(problems);
     // The start passes every check, so only this says that no app was made.
@@ -157,11 +189,31 @@ export class AppCheck {
     const halfMade = ownWidget && options.finished === 'app' && (!options.hasEarlier || options.start.has(DRAWING));
     if (!halfMade && options.start.get(WIDGET)?.toString() === source.get(WIDGET)?.toString()) return [];
     if (ownWidget) return [...drawingProblems(source), ...widgetOfApp(source, kit)];
-    const world = worldOf(source), chosen = report.world ?? worldOf(options.start);
-    if (!world || !chosen) return [{ group: 'widget', message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';` }];
-    return sameWorld(world, chosen) ? [] : [{ group: 'widget', message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.` }];
+    const world = worldOf(source),
+      chosen = report.world ?? worldOf(options.start);
+    if (!world || !chosen)
+      return [
+        {
+          group: 'widget',
+          message: `${WIDGET} doesn't say what the widget is, or it was never chosen. Call choose_world with three ideas, and write the one you draw into the file: export const world = 'a departure board';`,
+        },
+      ];
+    return sameWorld(world, chosen)
+      ? []
+      : [
+          {
+            group: 'widget',
+            message: `The widget says it is ${world}, and you chose ${chosen}. Draw what you chose, or choose again with choose_world.`,
+          },
+        ];
   }
 }
 
-const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
-const NO_WIDGET: Problem = { group: 'widget', message: `${WIDGET} is still the one that every app starts with. Write this app's own widget, as "The widget" in your instructions says, then call check_app.` };
+const UNCHANGED: Problem = {
+  group: 'build',
+  message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.',
+};
+const NO_WIDGET: Problem = {
+  group: 'widget',
+  message: `${WIDGET} is still the one that every app starts with. Write this app's own widget, as "The widget" in your instructions says, then call check_app.`,
+};

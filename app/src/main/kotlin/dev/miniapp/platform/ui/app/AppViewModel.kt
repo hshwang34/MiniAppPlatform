@@ -1,13 +1,8 @@
 package dev.miniapp.platform.ui.app
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import dev.miniapp.platform.data.NORMAL_TEXT
-import dev.miniapp.platform.ui.home.TileFaces
-import dev.miniapp.platform.ui.decode
-import dev.miniapp.platform.ui.home.lastChange
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.Actor
@@ -18,8 +13,13 @@ import dev.miniapp.platform.PhoneClock
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.LastScreens
+import dev.miniapp.platform.data.NORMAL_TEXT
+import dev.miniapp.platform.ui.decode
+import dev.miniapp.platform.ui.home.TileFaces
+import dev.miniapp.platform.ui.home.lastChange
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,7 +62,12 @@ class AppViewModel @Inject constructor(
                 val shown = app.session.app
                 val now = gateway.app(shown.appId)
                 if (now.revision != shown.revision || changedOutside(gateway.activity(shown.appId), since)) return@launch
-                screens.keep(app.session.app.appId, look.isNightModeActive, at, (look.fontScale * NORMAL_TEXT).roundToInt()) {
+                screens.keep(
+                    app.session.app.appId,
+                    look.isNightModeActive,
+                    at,
+                    (look.fontScale * NORMAL_TEXT).roundToInt(),
+                ) {
                     picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it)
                 }
             } catch (_: IOException) {
@@ -98,7 +103,9 @@ class AppViewModel @Inject constructor(
      */
     internal suspend fun lastPicture(appId: String, dark: Boolean, textSize: Int): ImageBitmap? = try {
         val app = gateway.app(appId)
-        screens.find(appId, dark, lastChange(app, gateway.activity(appId)), textSize)?.takeIf { it.exact }?.let { decode { it.file.inputStream() } }
+        screens.find(appId, dark, lastChange(app, gateway.activity(appId)), textSize)?.takeIf {
+            it.exact
+        }?.let { decode { it.file.inputStream() } }
     } catch (_: Refusal) {
         null
     }

@@ -71,7 +71,10 @@ class VisibleTextTest {
     @Test
     fun `a preview shows each field apart, with safe names and kinds`() {
         val change = RecordChange(
-            ChangeKind.UPDATE, "1", "note", "Note",
+            ChangeKind.UPDATE,
+            "1",
+            "note",
+            "Note",
             before = snapshot("a" to JsonPrimitive("1"), "same" to JsonPrimitive("x")),
             after = snapshot("a" to JsonPrimitive(1), "same" to JsonPrimitive("x"), "b\n" to JsonPrimitive("y")),
         )

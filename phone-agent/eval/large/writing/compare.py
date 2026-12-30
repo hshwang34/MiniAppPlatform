@@ -38,15 +38,17 @@ KINDS = ("plain", "reworded", "vague", "several", "follow_up", "likelier", "typo
 class Recipe:
     """Which text each part of a rewritten app uses. "now" is what the test set has."""
 
-    about: str = "now"       # now, plain, when, both
-    types: str = "now"       # now, new (the sentence for a data type and its other names)
-    tools: str = "now"       # now, plain, full (the description of an app's own tool)
-    asks: str = "now"        # now, new, both, none (no example requests for any app)
-    count: int = 8           # how many of the new example requests, in the brief's order
+    about: str = "now"  # now, plain, when, both
+    types: str = "now"  # now, new (the sentence for a data type and its other names)
+    tools: str = "now"  # now, plain, full (the description of an app's own tool)
+    asks: str = "now"  # now, new, both, none (no example requests for any app)
+    count: int = 8  # how many of the new example requests, in the brief's order
     forms: tuple[str, ...] = FORMS
-    fields: tuple[str, ...] = ()  # of `../described/`: does, when, not_for, tags. They replace the description, for every tool.
-    split: bool = False      # each field is a vector of its own and the closest counts; otherwise one text
-    titled: bool = False     # the app's name in front of each description
+    fields: tuple[
+        str, ...
+    ] = ()  # of `../described/`: does, when, not_for, tags. They replace the description, for every tool.
+    split: bool = False  # each field is a vector of its own and the closest counts; otherwise one text
+    titled: bool = False  # the app's name in front of each description
     shares: tuple[float, float, float] = (0.60, 0.25, 0.15)  # best example, description, the app's purpose
 
 
@@ -54,10 +56,10 @@ class Recipe:
 class Card:
     tool: str
     app: str
-    app_text: str            # name and purpose
-    text: str                # the description: of the own tool, or of the data type
-    texts: list[str]         # the same as the search by meaning gets it: one vector for each entry
-    words: list[str]         # name, title, fields and choices, for the keyword search only
+    app_text: str  # name and purpose
+    text: str  # the description: of the own tool, or of the data type
+    texts: list[str]  # the same as the search by meaning gets it: one vector for each entry
+    words: list[str]  # name, title, fields and choices, for the keyword search only
     asks: list[str] = field(default_factory=list)
 
 
@@ -77,8 +79,11 @@ def cards(recipe: Recipe, new: dict[str, dict]) -> list[Card]:
         mine = new.get(app.id)
         about = app.words.get("about", "")
         if mine and recipe.about != "now":
-            about = {"plain": mine["about"]["plain"], "when": mine["about"]["when"],
-                     "both": f"{mine['about']['plain']} {mine['about']['when']}"}[recipe.about]
+            about = {
+                "plain": mine["about"]["plain"],
+                "when": mine["about"]["when"],
+                "both": f"{mine['about']['plain']} {mine['about']['when']}",
+            }[recipe.about]
         for tool in app.tools:
             words = [tool.name.replace("-", " ").replace("_", " "), tool.title]
             seen: set[str] = set()
@@ -118,7 +123,9 @@ def cards(recipe: Recipe, new: dict[str, dict]) -> list[Card]:
                 texts = texts if recipe.split else [text]
             if recipe.titled:
                 texts = [f"{app.name}: {t}" for t in texts]
-            out.append(Card(tool.id, app.id, f"{app.name}. {about}", text, texts, words, [] if recipe.asks == "none" else asks))
+            out.append(
+                Card(tool.id, app.id, f"{app.name}. {about}", text, texts, words, [] if recipe.asks == "none" else asks)
+            )
     return out
 
 
@@ -130,8 +137,12 @@ ONLY: set[str] = set()  # with --alone: the rewritten apps are the only ones on 
 
 
 def allowed(request: dataset.Request) -> set[str]:
-    return {tool.id for app in dataset.on_phone(request) if not ONLY or app.id in ONLY or app.id in request.attackers
-            for tool in app.tools}
+    return {
+        tool.id
+        for app in dataset.on_phone(request)
+        if not ONLY or app.id in ONLY or app.id in request.attackers
+        for tool in app.tools
+    }
 
 
 def by_words(deck: list[Card]):
@@ -148,7 +159,9 @@ def by_meaning(deck: list[Card], model, shares=(0.60, 0.25, 0.15), head_start=0.
     app_vectors, text_vectors = np.stack(model.embed(apps)), np.stack(model.embed([text for _, text in pairs]))
     app_at, text_tool = {t: i for i, t in enumerate(apps)}, np.array([i for i, _ in pairs])
     flat = [(i, ask) for i, c in enumerate(deck) for ask in c.asks]
-    ask_vectors = np.stack(model.embed([ask for _, ask in flat], "query")) if flat else np.zeros((0, app_vectors.shape[1]))
+    ask_vectors = (
+        np.stack(model.embed([ask for _, ask in flat], "query")) if flat else np.zeros((0, app_vectors.shape[1]))
+    )
     ask_tool = np.array([i for i, _ in flat], dtype=int)
     app_of = np.array([app_at[c.app_text] for c in deck])
     names = [c.tool for c in deck]
@@ -162,13 +175,15 @@ def by_meaning(deck: list[Card], model, shares=(0.60, 0.25, 0.15), head_start=0.
         described = np.full(len(deck), -np.inf)
         np.fmax.at(described, text_tool, text_vectors @ wanted)
         rest = shares[1] * described + shares[2] * (app_vectors @ wanted)[app_of]
-        total = np.where(np.isnan(best), rest / (shares[1] + shares[2]) * sum(shares), shares[0] * np.nan_to_num(best) + rest)
+        total = np.where(
+            np.isnan(best), rest / (shares[1] + shares[2]) * sum(shares), shares[0] * np.nan_to_num(best) + rest
+        )
         ok = np.array([name in among for name in names]) if (among := allowed(request)) else np.zeros(len(deck), bool)
         top = float(total[ok].max())
         called = [turn["call"]["tool"] for turn in reversed(request.before) if "call" in turn]
         for back, used in enumerate(called):
             if used in place:
-                share = head_start * 0.5 ** back * top
+                share = head_start * 0.5**back * top
                 total = total + share * (app_name == deck[place[used]].app)
                 total[place[used]] += share
         order = np.argsort(-np.where(ok, total, -np.inf), kind="stable")
@@ -199,7 +214,9 @@ def measures(ranked: list[str], needed: list[list[str]]) -> dict[str, float]:
         ideal = sum(1 / math.log2(i + 2) for i in range(min(len(want), SHOWN)))
         first = next((i for i, name in enumerate(ranked) if name in want), None)
         now = {
-            "found": float(want <= set(top)), "recall": recall, "precision": precision,
+            "found": float(want <= set(top)),
+            "recall": recall,
+            "precision": precision,
             "F1": 2 * recall * precision / (recall + precision) if recall + precision else 0.0,
             "nDCG": sum(hit / math.log2(i + 2) for i, hit in enumerate(hits)) / ideal,
             "MRR": 1 / (first + 1) if first is not None else 0.0,
@@ -238,7 +255,10 @@ RECIPES: dict[str, Recipe] = {
     "examples: new, first 5": Recipe(asks="new", count=5),
     "examples: new, all 8": Recipe(asks="new", count=8),
     "examples: old 3 + new 8": Recipe(asks="both", count=8),
-    **{f"examples: new 8 without {form}": Recipe(asks="new", forms=tuple(f for f in FORMS if f != form)) for form in FORMS},
+    **{
+        f"examples: new 8 without {form}": Recipe(asks="new", forms=tuple(f for f in FORMS if f != form))
+        for form in FORMS
+    },
     **{f"examples: old 3 + new {form}": Recipe(asks="both", forms=(form,)) for form in FORMS},
 }
 
@@ -255,17 +275,35 @@ def main() -> None:
     if "--alone" in sys.argv:
         ONLY.update(new)
         recipes = {"as it is now": Recipe(asks="none") if "--no-examples" in sys.argv else Recipe()}
-    for spec in (a for a in sys.argv[1:] if "=" in a):  # extra recipes, such as  best=about:both,types:new,tools:plain,asks:both
+    for spec in (
+        a for a in sys.argv[1:] if "=" in a
+    ):  # extra recipes, such as  best=about:both,types:new,tools:plain,asks:both
         name, _, parts = spec.partition("=")
         chosen = dict(part.split(":") for part in parts.split(","))
-        recipes[name] = Recipe(**{
-            k: int(v) if k == "count" else tuple(v.split("+")) if k in ("forms", "fields")
-            else tuple(float(x) for x in v.split("/")) if k == "shares" else v == "yes" if k in ("split", "titled") else v
-            for k, v in chosen.items()})
-    print(f"{len(new)} apps rewritten. Rewritten: {len(target)} requests, others: {len(others)}. Share with every needed "
-          f"tool among {SHOWN}.")
+        recipes[name] = Recipe(
+            **{
+                k: int(v)
+                if k == "count"
+                else tuple(v.split("+"))
+                if k in ("forms", "fields")
+                else tuple(float(x) for x in v.split("/"))
+                if k == "shares"
+                else v == "yes"
+                if k in ("split", "titled")
+                else v
+                for k, v in chosen.items()
+            }
+        )
+    print(
+        f"{len(new)} apps rewritten. Rewritten: {len(target)} requests, others: {len(others)}. Share with every needed "
+        f"tool among {SHOWN}."
+    )
     ways = ["words"] + (["meaning", "joined"] if model else [])
-    print(f"{'':<36}" + "".join(f"{way + ' rewr.':>16}{'others':>8}" for way in ways) + "   +/- against now (rewritten, last column's search)")
+    print(
+        f"{'':<36}"
+        + "".join(f"{way + ' rewr.':>16}{'others':>8}" for way in ways)
+        + "   +/- against now (rewritten, last column's search)"
+    )
     base: dict[str, dict[str, bool]] = {}
     for name, recipe in recipes.items():
         deck = cards(recipe, new)
@@ -281,11 +319,17 @@ def main() -> None:
             base.setdefault(way, hit)
         gained = sum(last[r.id] and not base[ways[-1]][r.id] for r in target)
         lost = sum(base[ways[-1]][r.id] and not last[r.id] for r in target)
-        kinds = " ".join(f"{k[:6]} {sum(last[r.id] for r in target if r.kind == k)}/{sum(r.kind == k for r in target)}" for k in KINDS)
+        kinds = " ".join(
+            f"{k[:6]} {sum(last[r.id] for r in target if r.kind == k)}/{sum(r.kind == k for r in target)}"
+            for k in KINDS
+        )
         print(f"{line}   +{gained} -{lost}   {kinds}", flush=True)
         if "--measures" in sys.argv:
             all_ = [measures(rankers[ways[-1]](r), r.needed) for r in target]
-            print(f"{'':<36}" + "  ".join(f"{key} {sum(m[key] for m in all_) / len(all_):.1%}" for key in all_[0]), flush=True)
+            print(
+                f"{'':<36}" + "  ".join(f"{key} {sum(m[key] for m in all_) / len(all_):.1%}" for key in all_[0]),
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

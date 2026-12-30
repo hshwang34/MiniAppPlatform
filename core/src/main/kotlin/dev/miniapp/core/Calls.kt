@@ -315,7 +315,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
      * @param live for an operation that keeps sending.
      */
     private fun start(
-        outside: Outside, from: PageLoad?, block: String, live: Boolean, phone: Boolean = false,
+        outside: Outside,
+        from: PageLoad?,
+        block: String,
+        live: Boolean,
+        phone: Boolean = false,
         work: suspend (ticket: String) -> Fetched?,
     ): JsonObject {
         val page = checkNotNull(from) { "The page host gave no page load, so a late answer has no way back." }
@@ -325,13 +329,16 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             when {
                 scope.closed -> Refusal(RefusalCode.SESSION_CLOSED, "${scope.app.name} was closed.")
                 page !== load -> Refusal(
-                    RefusalCode.SESSION_CLOSED, "This page was loaded again, so the old one gets no more answers.",
+                    RefusalCode.SESSION_CLOSED,
+                    "This page was loaded again, so the old one gets no more answers.",
                 )
                 waiting.size >= MAX_WAITING -> Refusal(
-                    RefusalCode.LIMIT_REACHED, "${scope.app.name} is waiting for $MAX_WAITING answers already.",
+                    RefusalCode.LIMIT_REACHED,
+                    "${scope.app.name} is waiting for $MAX_WAITING answers already.",
                 )
                 live && watches.size >= MAX_LIVE -> Refusal(
-                    RefusalCode.LIMIT_REACHED, "${scope.app.name} can follow only $MAX_LIVE things at once.",
+                    RefusalCode.LIMIT_REACHED,
+                    "${scope.app.name} can follow only $MAX_LIVE things at once.",
                 )
                 else -> {
                     val call = Call(job, block, page, phone)

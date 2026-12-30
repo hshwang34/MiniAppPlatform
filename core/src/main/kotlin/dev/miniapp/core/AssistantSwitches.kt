@@ -26,7 +26,10 @@ internal class AssistantSwitches(
 
     /** @param decided a yes or no to changes, also if it changes nothing. A switch for reading is neither. */
     private suspend fun set(
-        tx: Transaction, appId: String, decided: Boolean = false, update: (AssistantAccess) -> AssistantAccess,
+        tx: Transaction,
+        appId: String,
+        decided: Boolean = false,
+        update: (AssistantAccess) -> AssistantAccess,
     ) {
         tx.requireApp(appId)
         val before = tx.access(appId)

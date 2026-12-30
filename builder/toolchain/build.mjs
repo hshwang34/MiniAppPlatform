@@ -25,17 +25,28 @@ const imports = {
     this.error(`"${source}" can't be imported. Use your own files in src/ or: ${[...LIBRARIES].join(', ')}.`);
   },
   transform(code, id) {
-    if (id.startsWith(src) && /\.tsx?$/.test(id) && /\bimport\s*\.\s*meta\b/.test(code)) this.error("import.meta can't be used in a mini-app.");
+    if (id.startsWith(src) && /\.tsx?$/.test(id) && /\bimport\s*\.\s*meta\b/.test(code))
+      this.error("import.meta can't be used in a mini-app.");
   },
 };
 
 try {
   await build({
-    root, cacheDir, base: './', configFile: false, envFile: false, publicDir: false, logLevel: 'error',
+    root,
+    cacheDir,
+    base: './',
+    configFile: false,
+    envFile: false,
+    publicDir: false,
+    logLevel: 'error',
     plugins: [...(process.env.APP_RULES === 'off' ? [] : [imports]), react(), tailwind()],
     css: { postcss: { plugins: [] } },
     build: {
-      outDir, emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, reportCompressedSize: false,
+      outDir,
+      emptyOutDir: true,
+      target: 'es2022',
+      assetsInlineLimit: 0,
+      reportCompressedSize: false,
       // The preload helper uses fetch, which mini-apps cannot use.
       modulePreload: false,
       // The default name starts with a dot, which packages refuse.
@@ -44,7 +55,10 @@ try {
     },
   });
   // The font's license must travel with the font.
-  appendFileSync(join(outDir, 'licenses.md'), '\n## Instrument Sans\n\n' + readFileSync(join(src, 'kit/instrument-sans-OFL.txt'), 'utf8'));
+  appendFileSync(
+    join(outDir, 'licenses.md'),
+    '\n## Instrument Sans\n\n' + readFileSync(join(src, 'kit/instrument-sans-OFL.txt'), 'utf8'),
+  );
 } catch (error) {
   console.error(error.message);
   process.exit(1);

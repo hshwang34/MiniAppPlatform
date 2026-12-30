@@ -2,11 +2,10 @@ package dev.miniapp.platform.ui.playground
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import dev.miniapp.design.LocalPlatformColors
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -16,6 +15,7 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.visibleText
+import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.Trials
 import dev.miniapp.platform.ui.AppRoute
@@ -54,12 +54,23 @@ class TryViewModel @Inject constructor(
         _isNewer.value = installed.value?.let { it.versionCode < ready.pkg.manifest.versionCode } == true
         val trial = trials.start(ready.pkg)
         // A web address of its own, so nothing is shared with the installed app or with an earlier try.
-        return Prepared(trial.session, trial.folder, profile = "trial", host = "trial-" + UUID.randomUUID(), trial.close)
+        return Prepared(
+            trial.session,
+            trial.folder,
+            profile = "trial",
+            host = "trial-" + UUID.randomUUID(),
+            trial.close,
+        )
     }
 }
 
 @Composable
-fun TryAppScreen(packageId: String, navigation: NavController, add: AddViewModel, model: TryViewModel = hiltViewModel()) {
+fun TryAppScreen(
+    packageId: String,
+    navigation: NavController,
+    add: AddViewModel,
+    model: TryViewModel = hiltViewModel(),
+) {
     val name by model.name.collectAsStateWithLifecycle()
     val installed by model.installed.collectAsStateWithLifecycle()
     val isNewer by model.isNewer.collectAsStateWithLifecycle()
@@ -69,6 +80,10 @@ fun TryAppScreen(packageId: String, navigation: NavController, add: AddViewModel
     top?.let { ClockOn(it) }
     TryScreen(
         name, onHome = installed != null, isNewer, onAdd = { add.fromPlayground(packageId) },
-        onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking, above = top ?: LocalPlatformColors.current.sheetInset,
+        onOpen = {
+            installed?.let {
+                navigation.open(AppRoute(it.appId))
+            }
+        }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking, above = top ?: LocalPlatformColors.current.sheetInset,
     ) { Page(model, packageId, { start, _ -> top = start }) }
 }

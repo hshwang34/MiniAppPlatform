@@ -1,6 +1,5 @@
 package dev.miniapp.platform.playground
 
-import dev.miniapp.platform.connections.everything
 import dev.miniapp.core.GrantState
 import dev.miniapp.core.testing.FakePageLoad
 import dev.miniapp.platform.connections.FORECAST
@@ -10,6 +9,7 @@ import dev.miniapp.platform.connections.STEPS
 import dev.miniapp.platform.connections.TestPhone
 import dev.miniapp.platform.connections.WEATHER
 import dev.miniapp.platform.connections.WEB
+import dev.miniapp.platform.connections.everything
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -64,8 +64,14 @@ class TrialOutsideTest {
     fun `a notification is refused as switched off, and nothing is scheduled`() = runTest {
         val phone = trial(backgroundScope)
         val app = phone.gateway.installForTrial(phone.pack(RECORDS))
-        val answer = phone.send(app, "notifications/set", """{"id":"a","text":"Rain today","at":"2026-07-18T08:00","repeat":"daily"}""")
-        val reason = answer.getValue("error").jsonObject.getValue("data").jsonObject.getValue("reason").jsonPrimitive.content
+        val answer =
+            phone.send(
+                app,
+                "notifications/set",
+                """{"id":"a","text":"Rain today","at":"2026-07-18T08:00","repeat":"daily"}""",
+            )
+        val reason =
+            answer.getValue("error").jsonObject.getValue("data").jsonObject.getValue("reason").jsonPrimitive.content
         assertEquals("ACCESS_OFF", reason)
         assertTrue(phone.store.read { it.notifications(app.appId) }.isEmpty())
         assertFalse(phone.store.read { it.facts(app.appId) }.notificationsOn)

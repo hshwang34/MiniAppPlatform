@@ -63,7 +63,10 @@ internal object WeatherConnector : Connector {
                 .addQueryParameter("start_date", "$today").addQueryParameter("end_date", "${today.plusDays(days - 1L)}")
             // Today is asked for too, and left out of the result.
             PAST_DAYS -> address.addQueryParameter("daily", past.joinToString(","))
-                .addQueryParameter("start_date", "${today.minusDays(days.toLong())}").addQueryParameter("end_date", "$today")
+                .addQueryParameter("start_date", "${today.minusDays(days.toLong())}").addQueryParameter(
+                    "end_date",
+                    "$today",
+                )
             else -> throw Refused("Not an operation of this block.")
         }
         return address.build()
@@ -96,7 +99,10 @@ internal object WeatherConnector : Connector {
                 put("low", number(columns, LOW, at) ?: throw Refused("A day has no coldest."))
                 put("rain", number(columns, RAIN, at) ?: throw Refused("A day has no rain."))
                 if (operation == FORECAST) {
-                    put("rainChance", whole(columns.getValue(RAIN_CHANCE)[at]) ?: throw Refused("A day has no chance of rain."))
+                    put(
+                        "rainChance",
+                        whole(columns.getValue(RAIN_CHANCE)[at]) ?: throw Refused("A day has no chance of rain."),
+                    )
                 }
                 number(columns, WIND, at)?.let { put("wind", it) }
                 val sunrise = text(columns, SUNRISE, at)

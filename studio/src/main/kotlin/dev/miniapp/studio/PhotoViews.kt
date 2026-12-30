@@ -54,7 +54,9 @@ internal fun DraftPhotos(
             photos.forEachIndexed { index, name ->
                 key(name) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Loaded(name, "Photo ${index + 1}", Modifier.size(64.dp), photo = true) { model.pictures.own(name) }
+                        Loaded(name, "Photo ${index + 1}", Modifier.size(64.dp), photo = true) {
+                            model.pictures.own(name)
+                        }
                         IconAction(R.drawable.ic_studio_close, "Remove photo ${index + 1}") { model.removePhoto(name) }
                     }
                 }
@@ -65,8 +67,9 @@ internal fun DraftPhotos(
                 adding -> "Adding photos"
                 model.isOnPhone -> "Photos stay on this phone, because this is a demo."
                 scripted -> "Photos go to your computer. No AI sees them, because this is a demo."
-                else -> "Photos go to your computer, and from there to the AI service it uses." +
-                    " They are made smaller, and the place and time are taken out."
+                else ->
+                    "Photos go to your computer, and from there to the AI service it uses." +
+                        " They are made smaller, and the place and time are taken out."
             } + if (hasWords || adding) "" else " Write a few words to send them.",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )

@@ -60,7 +60,9 @@ class ChangeNotices @Inject constructor(
     fun show(requestId: String, changes: List<SavedChanges>) {
         if (changes.isEmpty()) return
         post(requestId, "Saved by the assistant", changes.joinToString(". ") { it.inWords() }, changes.map { it.appId }) {
-            addAction(Notification.Action.Builder(null, "Undo", undoIntent(requestId)).setAuthenticationRequired(true).build())
+            addAction(
+                Notification.Action.Builder(null, "Undo", undoIntent(requestId)).setAuthenticationRequired(true).build(),
+            )
         }
     }
 
@@ -68,7 +70,13 @@ class ChangeNotices @Inject constructor(
     fun showUndone(changes: List<SavedChanges>) {
         val words = changes.asNotice(undone = true) { true }
         // Never a name that the assistant chose. It could use one twice, and the second notice would replace the first.
-        post(UUID.randomUUID().toString(), "Undone", "${words.title}, ${words.place}", changes.map { it.appId }, UNDONE_ID) {}
+        post(
+            UUID.randomUUID().toString(),
+            "Undone",
+            "${words.title}, ${words.place}",
+            changes.map { it.appId },
+            UNDONE_ID,
+        ) {}
     }
 
     fun undo(requestId: String) = scope.launch {
@@ -103,10 +111,18 @@ class ChangeNotices @Inject constructor(
 
     /** @param apps those that the words are about. */
     private fun post(
-        requestId: String, title: String, text: String, apps: List<String>, id: Int = ID, more: Notification.Builder.() -> Unit,
+        requestId: String,
+        title: String,
+        text: String,
+        apps: List<String>,
+        id: Int = ID,
+        more: Notification.Builder.() -> Unit,
     ) {
         val open = PendingIntent.getActivity(
-            context, 0, Shortcuts.activityIntent(context), PendingIntent.FLAG_IMMUTABLE,
+            context,
+            0,
+            Shortcuts.activityIntent(context),
+            PendingIntent.FLAG_IMMUTABLE,
         )
         val hidden = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_activity)
             .setContentTitle("The assistant changed something").build()
@@ -130,7 +146,9 @@ class ChangeNotices @Inject constructor(
 
     private fun undoIntent(requestId: String) = PendingIntent.getBroadcast(
         // The address makes one intent for each request. Otherwise the newest would replace all others.
-        context, 0, Intent(context, UndoReceiver::class.java).setData(Uri.fromParts("undo", requestId, null)),
+        context,
+        0,
+        Intent(context, UndoReceiver::class.java).setData(Uri.fromParts("undo", requestId, null)),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT,
     )
 

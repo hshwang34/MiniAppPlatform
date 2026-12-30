@@ -71,7 +71,8 @@ class WidgetCall(val session: AppSession, private val save: (suspend () -> Boole
         }
     }
 
-    private fun JsonObject?.saysFailed() = (this?.get("failed") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
+    private fun JsonObject?.saysFailed() =
+        (this?.get("failed") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
 
     companion object {
         /** Sent by the page once what it shows is its app's state now. */

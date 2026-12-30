@@ -54,7 +54,8 @@ class LiveServiceTest {
     fun pair() = runBlocking {
         val pairing = System.getenv("BUILDER_PAIRING")
         assumeTrue("The service isn't running", pairing != null)
-        val code = Json.parseToJsonElement(File(pairing!!).readText()).jsonObject.getValue("token").jsonPrimitive.content
+        val code =
+            Json.parseToJsonElement(File(pairing!!).readText()).jsonObject.getValue("token").jsonPrimitive.content
         val door = HttpBuilderDoor()
         val token = door.read(code)!!
         val known = (door.meet(token) as DoorAnswer.Proven).builder
@@ -97,7 +98,9 @@ class LiveServiceTest {
             check(!project.gone && project.returned == null) { "Something was not taken" }
             val there = project.serverId?.let { connection.project(it) }
             if (there != null && !there.running && there.lastEventId == project.lastEventId && project.outbox.isEmpty()) {
-                return Conversation(project).also { assertTrue("the phone knows that it is the person's turn", it.canWrite) }
+                return Conversation(project).also {
+                    assertTrue("the phone knows that it is the person's turn", it.canWrite)
+                }
             }
             delay(50)
         }
@@ -120,7 +123,9 @@ class LiveServiceTest {
         choose<BuilderEvent.Ask>("a1")
         val ideas = choose<BuilderEvent.Layouts>("d2")
         assertEquals(Step.DESIGNING, ideas.step)
-        for (idea in ideas.layouts) assertTrue(idea.picture.fits(connection.file(idea.picture.fileId, PictureLimits.BYTES)))
+        for (idea in ideas.layouts) assertTrue(
+            idea.picture.fits(connection.file(idea.picture.fileId, PictureLimits.BYTES)),
+        )
     }
 
     private suspend fun finish() {
@@ -157,7 +162,10 @@ class LiveServiceTest {
 
         finish()
         choose<BuilderEvent.Proposal>(BuilderEvent.Proposal.NOT_YET)
-        assertNull("nothing is built", settled().items.firstOrNull { it is ChatItem.FromBuilder && it.event is BuilderEvent.Preview })
+        assertNull(
+            "nothing is built",
+            settled().items.firstOrNull { it is ChatItem.FromBuilder && it.event is BuilderEvent.Preview },
+        )
         finish()
         val proposal = choose<BuilderEvent.Proposal>(BuilderEvent.Proposal.BUILD)
         assertTrue(proposal.statements.isNotEmpty())
@@ -166,13 +174,21 @@ class LiveServiceTest {
 
         val ready = store.project(key).first { it.events.last() is BuilderEvent.Ready }.events.last() as BuilderEvent.Ready
         assertTrue("it is what was approved here", store.read(key).allows(ready))
-        val reader = PackageReader(listOf(Base64.getMimeDecoder().decode(File(System.getProperty("studio.key")!!).readText())))
+        val reader =
+            PackageReader(listOf(Base64.getMimeDecoder().decode(File(System.getProperty("studio.key")!!).readText())))
         val manifest = reader.read(connection.file(ready.file.fileId, 10L * 1024 * 1024).inputStream()).manifest
         assertEquals(ready.appId to ready.version, manifest.id to manifest.versionCode)
         assertFalse(Conversation(store.read(key)).canFinish)
 
-        val words = store.read(key).events.filterIsInstance<BuilderEvent.Said>().filter { it.from == BuilderEvent.Speaker.PERSON }.map { it.text }
-        assertEquals("only what the person wrote", listOf("A shelf for my books", "Larger titles", "The first one was better"), words)
+        val words =
+            store.read(key).events.filterIsInstance<BuilderEvent.Said>().filter {
+                it.from == BuilderEvent.Speaker.PERSON
+            }.map { it.text }
+        assertEquals(
+            "only what the person wrote",
+            listOf("A shelf for my books", "Larger titles", "The first one was better"),
+            words,
+        )
 
         say("Count the pages too")
         assertEquals(4, settled().drafts.size)
@@ -190,7 +206,10 @@ class LiveServiceTest {
         val question = settled().open as BuilderEvent.Question
         assertTrue(question.choices.size >= 2)
         act(Action.Cancel)
-        val stopped = store.project(key).first { it.outbox.isEmpty() && it.events.last() is BuilderEvent.Stopped }.let(::Conversation)
+        val stopped =
+            store.project(key).first { it.outbox.isEmpty() && it.events.last() is BuilderEvent.Stopped }.let(
+                ::Conversation,
+            )
         assertTrue(stopped.showsDraft)
         finish()
         assertTrue(settled().open is BuilderEvent.Proposal)
@@ -202,7 +221,10 @@ class LiveServiceTest {
         toTheFirstDraft("A shelf")
         settled()
         val project = store.read(key)
-        val refused = runCatching { connection.say(project.serverId!!, ProjectStore.newKey(), "Bigger", about = About("v99")) }.exceptionOrNull()
+        val refused =
+            runCatching {
+                connection.say(project.serverId!!, ProjectStore.newKey(), "Bigger", about = About("v99"))
+            }.exceptionOrNull()
         assertTrue("$refused", refused is BuilderProblem.Refused)
         assertEquals(project.lastEventId, connection.project(project.serverId!!).lastEventId)
     }

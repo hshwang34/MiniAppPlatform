@@ -17,9 +17,11 @@ internal class Duplicate(private val type: DataType, private val saved: Record?)
     /** @param mayRead whether the assistant may know that this item exists. */
     fun refusal(mayRead: Boolean): Refusal {
         val message = "$reason Nothing was saved."
-        val which = saved?.let { " It is the item ${it.id}, version ${it.version}. Offer to change that one." }.orEmpty()
+        val which =
+            saved?.let { " It is the item ${it.id}, version ${it.version}. Offer to change that one." }.orEmpty()
         return Refusal(
-            RefusalCode.ITEM_EXISTS, message,
+            RefusalCode.ITEM_EXISTS,
+            message,
             forAssistant = if (mayRead) message + which else Refusal.NOT_SAVED,
         )
     }

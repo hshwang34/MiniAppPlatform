@@ -32,7 +32,8 @@ import org.junit.rules.TemporaryFolder
 class ToolSearchTest {
     @get:Rule val folder = TemporaryFolder()
     private val signer = TestSigner()
-    private val gateway = Gateway(InMemoryStore(), FakeFiles(), { throw AssertionError("The app's code ran") }, FakeClock())
+    private val gateway =
+        Gateway(InMemoryStore(), FakeFiles(), { throw AssertionError("The app's code ran") }, FakeClock())
     private val tools = GatewayTools(gateway, { true }) { _, _ -> }
     private val both = AssistantAccess(read = true, change = true)
 
@@ -40,7 +41,8 @@ class ToolSearchTest {
     private class Meanings(override val name: String = "test") : Embedder {
         val asked = mutableListOf<String>()
         var broken = false
-        private val topics = listOf(listOf("walk", "stroll"), listOf("tea", "sencha"), listOf("find", "show"), listOf("add", "save"))
+        private val topics =
+            listOf(listOf("walk", "stroll"), listOf("tea", "sencha"), listOf("find", "show"), listOf("add", "save"))
 
         override suspend fun embed(texts: List<String>, kind: Kind): List<FloatArray> {
             if (broken) throw IllegalStateException("The model is gone")
@@ -57,15 +59,25 @@ class ToolSearchTest {
     private val average = floatArrayOf(0.1f, 0.1f, 0.1f, 0.1f, 1f)
     private val search = ToolSearch(tools, { loaded }, vectors, average)
 
-    private fun manifest(app: String, type: String, words: String, code: Int) = """{"formatVersion": 1, "id": "dev.miniapp.$app",
+    private fun manifest(app: String, type: String, words: String, code: Int) =
+        """{"formatVersion": 1, "id": "dev.miniapp.$app",
         "name": "${app.replaceFirstChar { it.uppercase() }}", "version": "1.0", "versionCode": $code,
         "access": [{"capability": "records", "reason": "Saves them."}], "tools": [], "dataTypes": [{"name": "${type.lowercase()}", "title": "$type",
         $words "schema": {"type": "object", "properties": {"note": {"type": "string", "title": "Note", "maxLength": 100}},
         "required": ["note"], "additionalProperties": false}}]}"""
 
-    private suspend fun install(app: String, type: String, words: String = "", code: Int = 1, access: AssistantAccess? = both): InstalledApp =
-        gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest(app, type, words, code)).build(signer).inputStream()))
-            .also { if (access != null) gateway.setAssistantAccess(it.appId, access) }
+    private suspend fun install(
+        app: String,
+        type: String,
+        words: String = "",
+        code: Int = 1,
+        access: AssistantAccess? = both,
+    ): InstalledApp = gateway.install(
+        PackageReader(listOf(signer.publicKey)).read(
+            TestPackage(manifest(app, type, words, code)).build(signer).inputStream(),
+        ),
+    )
+        .also { if (access != null) gateway.setAssistantAccess(it.appId, access) }
 
     @Test fun `an app without search words is found by its titles`() = runTest {
         install("steps", "Walk")
@@ -74,7 +86,10 @@ class ToolSearchTest {
         assertEquals("cups/delete-tea", search.rank("remove that tea").first())
         assertEquals("steps/add-walk", search.rank("save a new walk").first())
         // What the model gets ends with undo, and holds only the tools for what was asked.
-        assertEquals(listOf("cups/change-tea", "assistant/undo_last"), search.find("Cups: correct the tea", emptyList()).map { it.name })
+        assertEquals(
+            listOf("cups/change-tea", "assistant/undo_last"),
+            search.find("Cups: correct the tea", emptyList()).map { it.name },
+        )
     }
 
     @Test fun `search words find a tool and the model never sees them`() = runTest {
@@ -93,7 +108,10 @@ class ToolSearchTest {
         install("cups", "Tea")
         suspend fun walkTools(): Set<String> {
             assertTrue(search.learn())
-            val ranked = search.rank("Steps: add, find, change or delete a walk") + search.rank("a stroll", listOf(used("steps/add-walk")))
+            val ranked = search.rank("Steps: add, find, change or delete a walk") + search.rank(
+                "a stroll",
+                listOf(used("steps/add-walk")),
+            )
             val listed = search.find("Steps: walk", emptyList()).map { it.name }
             assertTrue(ranked.containsAll(listed - "assistant/undo_last"))
             return ranked.filter { it.startsWith("steps/") }.toSet()
@@ -134,7 +152,13 @@ class ToolSearchTest {
         model.asked.clear()
 
         // Changed words turn the access off. Allowed again, only they are new.
-        install("steps", "Walk", """"search": {"add": {"when": "For when you were out.", "asks": ["been out"]}},""", code = 2, access = null)
+        install(
+            "steps",
+            "Walk",
+            """"search": {"add": {"when": "For when you were out.", "asks": ["been out"]}},""",
+            code = 2,
+            access = null,
+        )
         assertEquals(AssistantAccess(), gateway.assistantAccess(walks.appId))
         gateway.setAssistantAccess(walks.appId, AssistantAccess(read = true, change = true))
         assertTrue(search.learn())
@@ -188,7 +212,10 @@ class ToolSearchTest {
             }
         }
         var answered = false
-        val request = launch { search.rank("a walk"); answered = true }
+        val request = launch {
+            search.rank("a walk")
+            answered = true
+        }
         waiting.await()
         request.cancelAndJoin()
         assertFalse(answered)

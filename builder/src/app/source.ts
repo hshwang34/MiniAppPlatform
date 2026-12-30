@@ -11,7 +11,19 @@ import { prepareSandbox } from '../system/sandbox.ts';
 export type Source = Map<string, Buffer>;
 
 export interface Problem {
-  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'access' | 'layout' | 'widget' | 'compatibility' | 'listing';
+  group:
+    | 'rules'
+    | 'types'
+    | 'build'
+    | 'start'
+    | 'data'
+    | 'tools'
+    | 'scenario'
+    | 'access'
+    | 'layout'
+    | 'widget'
+    | 'compatibility'
+    | 'listing';
   message: string;
 }
 
@@ -32,15 +44,32 @@ export const isAppFile = (path: string) => APP_FILES.includes(path) || path === 
  * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
  * two steps, so a sandboxed copy is made first by a program that can read nothing else.
  */
-export async function collectLive(folder: string, signal?: AbortSignal, needsWidget = true): Promise<{ source: Source; problems: Problem[] }> {
+export async function collectLive(
+  folder: string,
+  signal?: AbortSignal,
+  needsWidget = true,
+): Promise<{ source: Source; problems: Problem[] }> {
   const safe = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-copy-'));
   try {
-    const copy = join(safe, 'copy'), tmp = join(safe, 'tmp');
+    const copy = join(safe, 'copy'),
+      tmp = join(safe, 'tmp');
     await mkdir(copy);
     await mkdir(tmp);
     const sandboxed = await prepareSandbox({ read: [folder], write: [copy, tmp] }, tmp);
-    const done = await run(sandboxed({ argv: ['/bin/cp', '-RP', `${folder}/.`, copy], cwd: copy, env: { PATH: '/usr/bin:/bin' } }), { timeoutMs: 20_000, signal });
-    if (done.code !== 0) return { source: new Map(), problems: [{ group: 'rules', message: 'The app folder could not be read. Wait until every file is written, then check again.' }] };
+    const done = await run(
+      sandboxed({ argv: ['/bin/cp', '-RP', `${folder}/.`, copy], cwd: copy, env: { PATH: '/usr/bin:/bin' } }),
+      { timeoutMs: 20_000, signal },
+    );
+    if (done.code !== 0)
+      return {
+        source: new Map(),
+        problems: [
+          {
+            group: 'rules',
+            message: 'The app folder could not be read. Wait until every file is written, then check again.',
+          },
+        ],
+      };
     return await collect(copy, false, needsWidget);
   } finally {
     await rm(safe, { recursive: true, force: true });
@@ -48,7 +77,11 @@ export async function collectLive(folder: string, signal?: AbortSignal, needsWid
 }
 
 /** Reads an app folder that nothing is changing. It follows no links and reads nothing outside `folder`. */
-export async function collect(folder: string, stored = false, needsWidget = !stored): Promise<{ source: Source; problems: Problem[] }> {
+export async function collect(
+  folder: string,
+  stored = false,
+  needsWidget = !stored,
+): Promise<{ source: Source; problems: Problem[] }> {
   const root = await realpath(folder);
   const source: Source = new Map();
   const problems: Problem[] = [];
@@ -68,14 +101,19 @@ export async function collect(folder: string, stored = false, needsWidget = !sto
     }
     if (!info.isFile()) return refuse(`${path} is a link or a special file. Only ordinary files are allowed.`);
     if (!isAppFile(path)) {
-      return refuse(`${path} is not allowed. Use .ts, .tsx, .css, .svg, .png, .jpg or .webp files in src/ with simple names.`);
+      return refuse(
+        `${path} is not allowed. Use .ts, .tsx, .css, .svg, .png, .jpg or .webp files in src/ with simple names.`,
+      );
     }
     // A folder on the way could be a link, which NOFOLLOW does not cover.
-    if (await realpath(full) !== full) return refuse(`${path} leads outside the app folder.`);
+    if ((await realpath(full)) !== full) return refuse(`${path} leads outside the app folder.`);
     const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
       const { size } = await file.stat();
-      if (bytes + size > MAX_BYTES) { bytes = MAX_BYTES + 1; return; }
+      if (bytes + size > MAX_BYTES) {
+        bytes = MAX_BYTES + 1;
+        return;
+      }
       const content = await file.readFile();
       bytes += content.length;
       source.set(path, content);
@@ -92,7 +130,10 @@ export async function collect(folder: string, stored = false, needsWidget = !sto
   }
   // Every app that is written now has a widget. A version without one stays readable: from before there were widgets,
   // or one whose widget never passed.
-  if (needsWidget && !source.has(WIDGET)) refuse(`${WIDGET} is missing. Every app has a widget for Home: export \`load\` and \`Widget\` from it, as "The widget" in your instructions says.`);
+  if (needsWidget && !source.has(WIDGET))
+    refuse(
+      `${WIDGET} is missing. Every app has a widget for Home: export \`load\` and \`Widget\` from it, as "The widget" in your instructions says.`,
+    );
   // The rules for how code is written hold for what an agent has just written. A version that passed the checks of
   // its day is read as it is, or a new rule would make every older app unreadable for good.
   for (const [path, content] of stored ? [] : source) {
@@ -101,7 +142,10 @@ export async function collect(folder: string, stored = false, needsWidget = !sto
     else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) {
       insideField(path, content.toString(), refuse);
       // The rules for style files are checked in style files. Rules that code adds to the page would pass unseen.
-      if (/\b(?:CSSStyleSheet|adoptedStyleSheets|insertRule|replaceSync)\b/.test(content.toString())) refuse(`${path} makes a style sheet in code. Write the rules in a .css file and import it, and change the look with class names or the style of one element.`);
+      if (/\b(?:CSSStyleSheet|adoptedStyleSheets|insertRule|replaceSync)\b/.test(content.toString()))
+        refuse(
+          `${path} makes a style sheet in code. Write the rules in a .css file and import it, and change the look with class names or the style of one element.`,
+        );
     }
   }
   if (!stored) for (const problem of unsafeCode(source)) refuse(problem);
@@ -130,15 +174,24 @@ function checkCss(path: string, css: string, refuse: (message: string) => void) 
   }
   insideField(path, css, refuse);
   // An address can be spelled with escapes, and it can stand in a plain string, as in image-set().
-  const plain = css.replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (_, hex: string | undefined, char: string) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : char));
-  if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\/|['"]\s*(?:[a-z][a-z0-9+.-]*:)?\/\/\w/i.test(plain)) refuse(`${path} loads something from the internet.`);
+  const plain = css.replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (_, hex: string | undefined, char: string) =>
+    hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : char,
+  );
+  if (
+    /url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\/|['"]\s*(?:[a-z][a-z0-9+.-]*:)?\/\/\w/i.test(
+      plain,
+    )
+  )
+    refuse(`${path} loads something from the internet.`);
 }
 
 function insideField(path: string, text: string, refuse: (message: string) => void) {
   const inside = fieldInside(text);
   if (!inside) return;
-  refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
-    + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
+  refuse(
+    `${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. ` +
+      'Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.',
+  );
 }
 
 export async function writeSource(source: Source, folder: string) {
@@ -149,6 +202,9 @@ export async function writeSource(source: Source, folder: string) {
 }
 
 export function hashes(files: Map<string, Uint8Array>): Record<string, string> {
-  return Object.fromEntries([...files].sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([path, content]) => [path, createHash('sha256').update(content).digest('hex')]));
+  return Object.fromEntries(
+    [...files]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([path, content]) => [path, createHash('sha256').update(content).digest('hex')]),
+  );
 }

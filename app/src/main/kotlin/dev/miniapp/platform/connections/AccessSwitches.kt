@@ -52,7 +52,14 @@ internal class AccessSwitches(private val gateway: Gateway, private val asker: A
             // "Keep them apart" leaves on what was on, and this switch off.
             if (sending != null && !asker.ask(sending).allowed) return false
             try {
-                gateway.setBlockAccess(appId, block, on = true, operations = wanted, sendPrivate = sending, shown = first)
+                gateway.setBlockAccess(
+                    appId,
+                    block,
+                    on = true,
+                    operations = wanted,
+                    sendPrivate = sending,
+                    shown = first,
+                )
                 return true
             } catch (e: Refusal) {
                 if (e.code != RefusalCode.ACCESS_OFF) throw e

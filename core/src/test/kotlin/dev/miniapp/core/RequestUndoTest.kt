@@ -21,7 +21,10 @@ class RequestUndoTest {
     private val signer = TestSigner()
     private val store = InMemoryStore()
     private var toolCode: suspend (ToolCall) -> Unit = {}
-    private val gateway = Gateway(store, FakeFiles(), { toolCode(it); JsonObject(emptyMap()) }, clock)
+    private val gateway = Gateway(store, FakeFiles(), {
+        toolCode(it)
+        JsonObject(emptyMap())
+    }, clock)
 
     @Test
     fun `one undo restores twenty deleted items exactly`() = runTest {
@@ -328,15 +331,19 @@ class RequestUndoTest {
         fun change(kind: ChangeKind, title: String, name: String?) =
             SavedChange(kind, title, name, JsonObject(emptyMap()))
         val saved = SavedChanges(
-            "a", "Log",
+            "a",
+            "Log",
             listOf(
-                change(ChangeKind.CREATE, "Entry", "x"), change(ChangeKind.CREATE, "Entry", "y"),
-                change(ChangeKind.DELETE, "Day", "2026-12-22"), change(ChangeKind.UPDATE, "日", null),
+                change(ChangeKind.CREATE, "Entry", "x"),
+                change(ChangeKind.CREATE, "Entry", "y"),
+                change(ChangeKind.DELETE, "Day", "2026-12-22"),
+                change(ChangeKind.UPDATE, "日", null),
                 change(ChangeKind.UPDATE, "日", null),
             ),
         )
         assertEquals(
-            "Deleted Day “2026-12-22” from Log. Changed 2 items (日) in Log. Added 2 Entries to Log", saved.inWords(),
+            "Deleted Day “2026-12-22” from Log. Changed 2 items (日) in Log. Added 2 Entries to Log",
+            saved.inWords(),
         )
     }
 
@@ -349,7 +356,9 @@ class RequestUndoTest {
         assertEquals(NoticeWords("3 Days are back", "in Mood Year", false), listOf(days).asNotice(true) { true })
 
         val log = SavedChanges(
-            "b", "Log", listOf(change(ChangeKind.CREATE, "Entry", "tea"), change(ChangeKind.DELETE, "Tag", "old")),
+            "b",
+            "Log",
+            listOf(change(ChangeKind.CREATE, "Entry", "tea"), change(ChangeKind.DELETE, "Tag", "old")),
         )
         assertEquals(
             NoticeWords("Deleted 3 Days. Deleted Tag “old”. Added Entry “tea”", "in Mood Year and Log", true),
@@ -446,7 +455,9 @@ class RequestUndoTest {
     fun `at most forty deletions in a short time, also when they are undone`() = runTest {
         val app = install()
         val ids = List(45) { touch(app, "note $it") }
-        for (part in ids.take(40).chunked(20)) request(app, "request-${part[0]}") { w -> for (id in part) w.delete(id, 1) }
+        for (part in ids.take(40).chunked(20)) request(app, "request-${part[0]}") { w ->
+            for (id in part) w.delete(id, 1)
+        }
         assertRefused(RefusalCode.LIMIT_REACHED) { request(app, "request-over") { it.delete(ids[40], 1) } }
         assertEquals(5, records(app).size)
         gateway.undoLastRequest()
@@ -465,9 +476,14 @@ class RequestUndoTest {
         request(app, "request-1") { it.create("note", text("snow")) }
         val undone = gateway.undoLastRequest().single()
         val read = undone.forAssistant(mayRead = true)
-        assertEquals("Changed Note “Good, pancakes” in Notes. Added Note “snow” to Notes", read["takenBack"]!!.jsonPrimitive.content)
         assertEquals(
-            Json.parseToJsonElement("""[{"type":"Note","now":{"text":"Okay, soup"}},{"type":"Note","now":"not there any more"}]"""),
+            "Changed Note “Good, pancakes” in Notes. Added Note “snow” to Notes",
+            read["takenBack"]!!.jsonPrimitive.content,
+        )
+        assertEquals(
+            Json.parseToJsonElement(
+                """[{"type":"Note","now":{"text":"Okay, soup"}},{"type":"Note","now":"not there any more"}]""",
+            ),
             read["items"],
         )
         assertEquals("Okay, soup", records(app)[kept])
@@ -480,7 +496,10 @@ class RequestUndoTest {
         store.transaction { it.putApp(app.copy(manifestText = manifestText)) }
 
     private suspend fun install(
-        id: String = "dev.miniapp.notes", name: String = "Notes", unique: Boolean = false, maxLength: Int = 100,
+        id: String = "dev.miniapp.notes",
+        name: String = "Notes",
+        unique: Boolean = false,
+        maxLength: Int = 100,
     ): InstalledApp {
         var manifest = manifestText(id, name, 1).replace("\"maxLength\": 100", "\"maxLength\": $maxLength")
         if (unique) manifest = manifest.replace("\"schema\":", "\"unique\": [\"text\"], \"schema\":")
@@ -519,7 +538,10 @@ class RequestUndoTest {
 
         /** Stricter rules, a part that is missing or has another shape, and no JSON at all. */
         val BROKEN = listOf(
-            manifestText().replace("\"tools\":", "\"notAllowedAnyMore\": 1, \"tools\":"), "{}", "", """{"dataTypes": 1}""",
+            manifestText().replace("\"tools\":", "\"notAllowedAnyMore\": 1, \"tools\":"),
+            "{}",
+            "",
+            """{"dataTypes": 1}""",
             """{"dataTypes": [1, {"name": 2}, {"name": "note", "schema": {"properties": {"text": 3}}, "unique": 4}]}""",
         )
     }

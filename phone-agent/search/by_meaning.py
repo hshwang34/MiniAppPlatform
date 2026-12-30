@@ -61,8 +61,14 @@ class Meaning:
         nothing is learned from the requests that are searched for. Needs a model that gives arrays.
     """
 
-    def __init__(self, cards: dict[str, Card], embedder: Embedder, parts: tuple[str, ...] = WHOLE, turns: int = 0,
-                 centred: bool = False):
+    def __init__(
+        self,
+        cards: dict[str, Card],
+        embedder: Embedder,
+        parts: tuple[str, ...] = WHOLE,
+        turns: int = 0,
+        centred: bool = False,
+    ):
         self.embedder, self.turns = embedder, turns
         self.phrases: list[tuple[str, str]] = [
             (name, p) for name, card in cards.items() for p in card.phrases(parts if "summary" in card.parts else PARTS)

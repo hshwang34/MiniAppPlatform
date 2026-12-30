@@ -5,8 +5,9 @@ import org.junit.Test
 
 class HomeDraftTest {
     /** Lowercase is a small tile and uppercase a wide one. The draft is "+". */
-    private fun order(tiles: String, across: Int = 2) =
-        tiles.map { HomeTile("$it", "", "", wide = it.isUpperCase()) }.withDraft(HomeTile("+", "", ""), across).joinToString("") { it.id }
+    private fun order(tiles: String, across: Int = 2) = tiles.map {
+        HomeTile("$it", "", "", wide = it.isUpperCase())
+    }.withDraft(HomeTile("+", "", ""), across).joinToString("") { it.id }
 
     @Test
     fun `the draft takes the first place that would stay open, or the end`() {

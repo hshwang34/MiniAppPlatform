@@ -9,7 +9,12 @@ class WebAddressTest {
         val address = "https://data.example.org/v1/"
         val read = mutableListOf<Boolean>()
         val thread = Thread(null, {
-            for (below in listOf("a?q=" + "x".repeat(2000), "a?q=" + "%41".repeat(600), "a/".repeat(1000), "a/".repeat(1000) + "end")) {
+            for (below in listOf(
+                "a?q=" + "x".repeat(2000),
+                "a?q=" + "%41".repeat(600),
+                "a/".repeat(1000),
+                "a/".repeat(1000) + "end",
+            )) {
                 read += webUrlBelow(address + below, listOf(address)) == address + below
             }
         }, "small stack", 192 * 1024)

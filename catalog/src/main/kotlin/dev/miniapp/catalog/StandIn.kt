@@ -60,7 +60,9 @@ class StandIn private constructor(
         /** @throws IllegalArgumentException when the text is not a stand-in file. */
         fun parse(text: String): StandIn {
             val element = json.parseToJsonElement(text)
-            Schemas.standIn.firstProblem(element)?.let { throw IllegalArgumentException("The stand-in is not valid: $it") }
+            Schemas.standIn.firstProblem(element)?.let {
+                throw IllegalArgumentException("The stand-in is not valid: $it")
+            }
             return json.decodeFromJsonElement(element)
         }
 

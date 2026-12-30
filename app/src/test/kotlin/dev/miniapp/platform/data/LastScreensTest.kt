@@ -5,9 +5,9 @@ import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -38,7 +38,10 @@ class LastScreensTest {
         keep("a", 10, "light")
         keep("a", 30, "dark", dark = true)
         assertEquals("light", find("a", changedAt = 10))
-        assertNull("neither the older one nor the one in the other look is shown in its place", find("a", changedAt = 11))
+        assertNull(
+            "neither the older one nor the one in the other look is shown in its place",
+            find("a", changedAt = 11),
+        )
         assertEquals("dark", find("a", changedAt = 11, dark = true))
         assertNull(find("a", changedAt = 31))
         assertNull(find("a", changedAt = 31, dark = true))
@@ -74,14 +77,25 @@ class LastScreensTest {
     /** Which picture a tile shows, or none: then it says in words what is saved. */
     @Test
     fun theFaceIsAPictureOnlyWhileItIsTrue() {
-        fun taken(dark: Boolean, at: Long, textSize: Int = 100) = LastScreen(File("$dark-$at-$textSize"), dark, at, textSize)
+        fun taken(dark: Boolean, at: Long, textSize: Int = 100) =
+            LastScreen(File("$dark-$at-$textSize"), dark, at, textSize)
         val light = taken(false, 10)
         val dark = taken(true, 20)
         assertNull("no picture yet", choose(emptyList(), dark = false, textSize = 100, changedAt = 0))
-        assertNull("undone in Activity, or changed by the assistant", choose(listOf(light, dark), false, 100, changedAt = 21))
-        assertEquals("only the newer one is still true", dark.file, choose(listOf(light, dark), true, 100, changedAt = 15)?.file)
+        assertNull(
+            "undone in Activity, or changed by the assistant",
+            choose(listOf(light, dark), false, 100, changedAt = 21),
+        )
+        assertEquals(
+            "only the newer one is still true",
+            dark.file,
+            choose(listOf(light, dark), true, 100, changedAt = 15)?.file,
+        )
         assertNull("and it is in the other look", choose(listOf(light, dark), false, 100, changedAt = 15))
-        assertNull("one from the other look is never shown", choose(listOf(light), dark = true, textSize = 100, changedAt = 10))
+        assertNull(
+            "one from the other look is never shown",
+            choose(listOf(light), dark = true, textSize = 100, changedAt = 10),
+        )
         // Only the text size has changed: the old picture stays.
         assertEquals(light.file, choose(listOf(light), dark = false, textSize = 130, changedAt = 10)?.file)
         assertFalse(choose(listOf(light), dark = false, textSize = 130, changedAt = 10)!!.exact)
@@ -128,7 +142,9 @@ class LastScreensTest {
     @Test
     fun aPictureThatCouldNotBeWrittenLeavesTheOldOne() = runTest {
         keep("a", 10, "old")
-        assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { screens.keep("a", false, 20) { throw IOException("Full") } } }
+        assertThrows(IOException::class.java) {
+            kotlinx.coroutines.runBlocking { screens.keep("a", false, 20) { throw IOException("Full") } }
+        }
         assertEquals("old", find("a"))
     }
 }

@@ -25,7 +25,8 @@ class Conversation(
         // Which tool ran decides, because an app can put any name into its own result.
         val undone = outcome.ran.any { it.call.tool == GatewayTools.UNDO.name && TAKEN_BACK in it.result.orEmpty() }
         // Everything the model could read for this answer: what earlier sentences left in the talk, and what ran now.
-        val fromOutside = (talk + outcome.ran).any { it is Turn.Used && GatewayTools.FROM_OUTSIDE_KEY in it.result.orEmpty() }
+        val fromOutside =
+            (talk + outcome.ran).any { it is Turn.Used && GatewayTools.FROM_OUTSIDE_KEY in it.result.orEmpty() }
         if (undone) dropSaved()
         talk += Turn.Person(said)
         talk += outcome.ran
@@ -66,7 +67,11 @@ class Conversation(
             val result = turn.takeIf { it is Turn.Used }?.let { (it as Turn.Used).result.orEmpty() }
             if (result == null || SAVED !in result) turn
             // That the model read text from outside in this turn stays true after the items are gone.
-            else (turn as Turn.Used).copy(result = JsonObject(result.filterKeys { it == GatewayTools.FROM_OUTSIDE_KEY } + (SAVED to JsonPrimitive(false))))
+            else (turn as Turn.Used).copy(
+                result = JsonObject(
+                    result.filterKeys { it == GatewayTools.FROM_OUTSIDE_KEY } + (SAVED to JsonPrimitive(false)),
+                ),
+            )
         }
     }
 

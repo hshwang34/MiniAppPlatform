@@ -13,15 +13,25 @@ import org.junit.Test
 class ConversationTest {
     private val said = BuilderEvent.Said(1, Step.DESCRIBED, BuilderEvent.Speaker.PERSON, "My year\nas a picture")
     private val question = BuilderEvent.Question(
-        3, Step.BUILDING, "Too small", "What now?", null, listOf(Choice("fix-1", "Try again")),
+        3,
+        Step.BUILDING,
+        "Too small",
+        "What now?",
+        null,
+        listOf(Choice("fix-1", "Try again")),
     )
 
     private fun project(vararg events: BuilderEvent) =
         events.fold(Project("key", serverId = "p_1")) { project, event -> project.receive(event) }
 
     private fun file(version: Int) = BuilderEvent.Ready(
-        9 + version, Step.READY, "Year", "a.b", version,
-        BuilderEvent.PackageFile("f_1", "a", 1, "00"), false,
+        9 + version,
+        Step.READY,
+        "Year",
+        "a.b",
+        version,
+        BuilderEvent.PackageFile("f_1", "a", 1, "00"),
+        false,
     )
 
     @Test
@@ -46,7 +56,9 @@ class ConversationTest {
     @Test
     fun `an app like it waits for the person, and words answer it too`() {
         val similar = BuilderEvent.Similar(
-            3, Step.DESIGNING, listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
+            3,
+            Step.DESIGNING,
+            listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
             listOf(Choice(BuilderEvent.Similar.FRESH, "Start fresh")),
         )
         val waiting = project(said, similar)
@@ -156,7 +168,16 @@ class ConversationTest {
         assertEquals(emptyList<String>(), first.finished)
 
         // The same line twice is one step. What isn't progress leaves the list as it is.
-        val later = project(said, answered, writing, writing.copy(id = 4), checking.copy(id = 5), BuilderEvent.Unknown(6, Step.BUILDING), fixing.copy(id = 7))
+        val later =
+            project(
+                said,
+                answered,
+                writing,
+                writing.copy(id = 4),
+                checking.copy(id = 5),
+                BuilderEvent.Unknown(6, Step.BUILDING),
+                fixing.copy(id = 7),
+            )
         assertEquals(listOf("Writing", "Checking", "Fixing"), later.steps)
         assertEquals("Fixing", Conversation(later).working)
         assertEquals(listOf("Writing", "Checking"), Conversation(later).finished)
@@ -175,7 +196,10 @@ class ConversationTest {
         assertEquals(emptyList<String>(), asked.steps)
         assertEquals(emptyList<String>(), Conversation(asked).finished)
 
-        val goesOn = asked.receive(BuilderEvent.Answered(5, Step.BUILDING, 4, "fix-1")).receive(BuilderEvent.Progress(6, Step.BUILDING, "Fixing"))
+        val goesOn =
+            asked.receive(BuilderEvent.Answered(5, Step.BUILDING, 4, "fix-1")).receive(
+                BuilderEvent.Progress(6, Step.BUILDING, "Fixing"),
+            )
         assertEquals(listOf("Fixing"), goesOn.steps)
         assertEquals(emptyList<String>(), Conversation(goesOn).finished)
 
@@ -198,7 +222,8 @@ class ConversationTest {
 
     @Test
     fun `signing can't be stopped`() {
-        val signing = Conversation(project(said, preview(3, version = 1), BuilderEvent.Answered(4, Step.APPROVED, 3, "approve")))
+        val signing =
+            Conversation(project(said, preview(3, version = 1), BuilderEvent.Answered(4, Step.APPROVED, 3, "approve")))
         assertEquals("Working", signing.working)
         assertFalse(signing.canStop)
     }
@@ -246,13 +271,23 @@ class ConversationTest {
         val words = project(said).copy(firstWords = "A list of small habits that I can tick off every single evening")
         assertEquals("the first words, cut to one line", "A list of small habits that I can tick o…", words.title)
         // A drawing alone names nothing yet.
-        val draft = BuilderEvent.Draft(2, Step.DESIGNING, "v1", name = "Habit year", description = "", screens = emptyList())
+        val draft =
+            BuilderEvent.Draft(2, Step.DESIGNING, "v1", name = "Habit year", description = "", screens = emptyList())
         assertEquals("My year", project(said, draft).copy(firstWords = "My year").title)
-        val proposal = BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.", emptyList(), emptyList(), emptyList(), emptyList())
-        assertEquals("the name from the check before the build", "Habit year", project(said, draft, proposal).copy(firstWords = "My year").title)
+        val proposal =
+            BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.", emptyList(), emptyList(), emptyList(), emptyList())
+        assertEquals(
+            "the name from the check before the build",
+            "Habit year",
+            project(said, draft, proposal).copy(firstWords = "My year").title,
+        )
         val ready = project(said, file(1)).copy(firstWords = "My year")
         assertEquals("Year", ready.title)
-        assertEquals("the platform's checked name comes first", "Checked name", ready.copy(installed = InstalledApp("a.b", "Checked name", 1)).title)
+        assertEquals(
+            "the platform's checked name comes first",
+            "Checked name",
+            ready.copy(installed = InstalledApp("a.b", "Checked name", 1)).title,
+        )
     }
 
     @Test
@@ -268,8 +303,13 @@ class ConversationTest {
         assertEquals("Ready to install", ready.copy(elsewhere = InstalledApp("c.d", "Other", 1)).status)
         // What the platform says now counts: removed there, it can be installed from here again.
         assertEquals("Ready to install", same.withInstalled(mapOf("a.b" to null)).status)
-        assertEquals("the platform wasn't asked about it", "Already on this phone", same.withInstalled(emptyMap()).status)
-        val installed = same.copy(handedOver = HandedOver("a.b", 2)).withInstalled(mapOf("a.b" to InstalledApp("a.b", "Year", 2)))
+        assertEquals(
+            "the platform wasn't asked about it",
+            "Already on this phone",
+            same.withInstalled(emptyMap()).status,
+        )
+        val installed =
+            same.copy(handedOver = HandedOver("a.b", 2)).withInstalled(mapOf("a.b" to InstalledApp("a.b", "Year", 2)))
         assertNull("this chat's own version arrived", installed.elsewhere)
     }
 
@@ -278,7 +318,10 @@ class ConversationTest {
         val making = project(said).copy(key = "making", firstWords = "Plant check")
         val ready = project(said, file(1)).copy(key = "ready", firstWords = "Removed from home later")
         val installed = making.copy(key = "installed", installed = InstalledApp("a.b", "Shelf", 1))
-        assertEquals(Unfinished("making", "Plant check"), listOf(installed, ready, making, making.copy(key = "older")).unfinished())
+        assertEquals(
+            Unfinished("making", "Plant check"),
+            listOf(installed, ready, making, making.copy(key = "older")).unfinished(),
+        )
         assertEquals(null, listOf(installed, ready).unfinished())
         assertEquals(null, emptyList<Project>().unfinished())
     }

@@ -41,11 +41,15 @@ class DraftsTest {
 
     @Test
     fun `a part that leads to a screen that isn't there is ignored`() {
-        assertEquals(listOf("here", "nowhere"), left(part("here", 0, 0, 9, 9, "one"), part("gone", 0, 0, 9, 9, "two"), part("nowhere", 0, 0, 9, 9)))
+        assertEquals(
+            listOf("here", "nowhere"),
+            left(part("here", 0, 0, 9, 9, "one"), part("gone", 0, 0, 9, 9, "two"), part("nowhere", 0, 0, 9, 9)),
+        )
         // Also when that screen itself can't be shown.
         val huge = picture.copy(width = 1_649)
         val shown = draft(
-            DraftScreen("one", "One", picture, listOf(part("door", 0, 0, 9, 9, "two"))), DraftScreen("two", "Two", huge),
+            DraftScreen("one", "One", picture, listOf(part("door", 0, 0, 9, 9, "two"))),
+            DraftScreen("two", "Two", huge),
         ).safe()
         assertEquals(listOf("one"), shown.screens.map { it.id })
         assertTrue(shown.screens.single().parts.isEmpty())
@@ -53,13 +57,17 @@ class DraftsTest {
 
     @Test
     fun `a small part inside a large one comes after it, so that a tap finds it`() {
-        assertEquals(listOf("page", "row", "tick"), left(part("tick", 20, 20, 5, 5), part("page", 0, 0, 800, 1800), part("row", 10, 10, 700, 90)))
+        assertEquals(
+            listOf("page", "row", "tick"),
+            left(part("tick", 20, 20, 5, 5), part("page", 0, 0, 800, 1800), part("row", 10, 10, 700, 90)),
+        )
     }
 
     @Test
     fun `there is no more than the contract allows`() {
         val many = List(100) { part("p$it", 0, 0, 5, 5) }
-        val shown = draft(*Array(12) { DraftScreen("s$it", "S", picture, many) }).copy(ideas = List(9) { "Idea $it" }).safe()
+        val shown =
+            draft(*Array(12) { DraftScreen("s$it", "S", picture, many) }).copy(ideas = List(9) { "Idea $it" }).safe()
         assertEquals(8, shown.screens.size)
         assertEquals(80, shown.screens.first().parts.size)
         assertEquals(3, shown.ideas.size)
@@ -67,7 +75,11 @@ class DraftsTest {
 
     @Test
     fun `two screens or parts with one name count once`() {
-        val shown = draft(DraftScreen("one", "One", picture, listOf(part("a", 0, 0, 9, 9), part("a", 5, 5, 9, 9))), DraftScreen("one", "Other", picture)).safe()
+        val shown =
+            draft(
+                DraftScreen("one", "One", picture, listOf(part("a", 0, 0, 9, 9), part("a", 5, 5, 9, 9))),
+                DraftScreen("one", "Other", picture),
+            ).safe()
         assertEquals("One", shown.screens.single().title)
         assertEquals(1, shown.screens.single().parts.size)
     }
@@ -80,7 +92,11 @@ class DraftsTest {
         assertFalse("too short", picture.fits(png(824, 1830).copyOf(20)))
         assertFalse("nothing", picture.fits(ByteArray(0)))
         assertFalse("too many bytes", picture.fits(png(824, 1830, 4 * 1024 * 1024 + 1)))
-        for (other in listOf("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "<!doctype html><script></script>", "GIF89a")) {
+        for (other in listOf(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+            "<!doctype html><script></script>",
+            "GIF89a",
+        )) {
             assertFalse(other, picture.fits(other.padEnd(100).toByteArray()))
         }
         val jpeg = png(824, 1830).also { it[0] = 0xff.toByte() }
@@ -91,7 +107,10 @@ class DraftsTest {
     fun `a picture that is too large is never asked for`() {
         assertTrue(picture.copy(width = 1_648, height = 3_660).isUsable)
         for (wrong in listOf(
-            picture.copy(width = 1_649), picture.copy(height = 3_661), picture.copy(width = 0), picture.copy(height = -1),
+            picture.copy(width = 1_649),
+            picture.copy(height = 3_661),
+            picture.copy(width = 0),
+            picture.copy(height = -1),
             picture.copy(fileId = "../project.json"),
         )) {
             assertFalse("$wrong", wrong.isUsable)

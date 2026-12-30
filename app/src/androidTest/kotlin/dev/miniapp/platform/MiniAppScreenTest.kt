@@ -70,7 +70,8 @@ class MiniAppScreenTest : AppOnScreen() {
         val corner = IntArray(2)
         scenario!!.onActivity { view.getLocationOnScreen(corner) }
         shell("input tap ${(corner[0] + x).toInt()} ${(corner[1] + y).toInt()}")
-        fun set() = instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.firstOrNull()
+        fun set() =
+            instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.firstOrNull()
         withTimeout(TIMEOUT) { while (set() == null) delay(100) }
         assertTrue(set()!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         withTimeout(TIMEOUT) { while (view.run("document.getElementById('day').value") == "\"\"") delay(100) }
@@ -133,7 +134,9 @@ class MiniAppScreenTest : AppOnScreen() {
         launch(Shortcuts.intent(context, quickLog.appId))
         waitForPage { "Save" in pageText() }
         touchPage()
-        inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
+        inPage(
+            "addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')",
+        )
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
         waitForPage { "again" in inPage("document.title") }
@@ -170,7 +173,10 @@ class MiniAppScreenTest : AppOnScreen() {
                 val page = it.window.decorView.findWebView()!!
                 val now = SystemClock.uptimeMillis()
                 for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                    MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+                    MotionEvent.obtain(now, now, action, 1f, 1f, 0).run {
+                        page.dispatchTouchEvent(this)
+                        recycle()
+                    }
                 }
             }
             delay(50)

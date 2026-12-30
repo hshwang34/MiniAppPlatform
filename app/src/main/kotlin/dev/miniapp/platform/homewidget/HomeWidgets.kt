@@ -55,7 +55,10 @@ data class HomeWidgetSize(val widthDp: Int, val heightDp: Int) {
 
     /** The picture's size in pixels. Never more than a phone's screen is wide, whatever the home screen says. */
     fun pixels(density: Float): Pair<Int, Int> =
-        (widthDp * density).roundToInt().coerceIn(1, MOST_PIXELS) to (heightDp * density).roundToInt().coerceIn(1, MOST_PIXELS)
+        (widthDp * density).roundToInt().coerceIn(1, MOST_PIXELS) to (heightDp * density).roundToInt().coerceIn(
+            1,
+            MOST_PIXELS,
+        )
 
     companion object {
         const val WIDE_FROM_DP = 250
@@ -68,8 +71,14 @@ data class HomeWidgetSize(val widthDp: Int, val heightDp: Int) {
          * gets, and on its side the other way round.
          */
         fun of(options: Bundle, upright: Boolean): HomeWidgetSize {
-            val width = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
-            val height = options.getInt(if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val width =
+                options.getInt(
+                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+                )
+            val height =
+                options.getInt(
+                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+                )
             return if (width > 0 && height > 0) HomeWidgetSize(width, height) else USUAL
         }
     }
@@ -228,14 +237,24 @@ class HomeWidgets @Inject constructor(
                 settled = false
             }
             // An older picture stays until the new one is there. Without any, the app's name stands in.
-            show(id, app, picture, kept?.facts, kept?.label?.takeIf { it.isNotBlank() && picture != null }?.let { "$name: $it" } ?: name)
+            show(
+                id,
+                app,
+                picture,
+                kept?.facts,
+                kept?.label?.takeIf { it.isNotBlank() && picture != null }?.let { "$name: $it" } ?: name,
+            )
         }
         settled
     }
 
     private suspend fun keyFor(widgetId: Int, app: InstalledApp): WidgetKey {
         val now = context.resources.configuration
-        val size = HomeWidgetSize.of(manager.getAppWidgetOptions(widgetId), now.orientation != Configuration.ORIENTATION_LANDSCAPE)
+        val size =
+            HomeWidgetSize.of(
+                manager.getAppWidgetOptions(widgetId),
+                now.orientation != Configuration.ORIENTATION_LANDSCAPE,
+            )
         val (width, height) = size.pixels(context.resources.displayMetrics.density)
         return WidgetKey(
             app.appId, app.revision, gateway.tileStamp(app.appId), LocalDate.now().toString(),
@@ -267,7 +286,9 @@ class HomeWidgets @Inject constructor(
         views.setOnClickPendingIntent(
             android.R.id.background,
             PendingIntent.getActivity(
-                context, widgetId, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                context,
+                widgetId,
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ),
         )
@@ -278,18 +299,28 @@ class HomeWidgets @Inject constructor(
         val wide = picture.width * button.width
         val high = picture.height * button.height
         views.setViewPadding(
-            place, (picture.width * button.left).roundToInt(), (picture.height * button.top).roundToInt(),
-            (picture.width * (1 - button.left) - wide).roundToInt(), (picture.height * (1 - button.top) - high).roundToInt(),
+            place,
+            (picture.width * button.left).roundToInt(),
+            (picture.height * button.top).roundToInt(),
+            (picture.width * (1 - button.left) - wide).roundToInt(),
+            (picture.height * (1 - button.top) - high).roundToInt(),
         )
         views.setViewOutlinePreferredRadius(view, button.round * minOf(wide, high) / 2, TypedValue.COMPLEX_UNIT_PX)
-        views.setInt(view, "setBackgroundResource", if (pressed[widgetId] == button.name) R.drawable.home_widget_pressed else 0)
+        views.setInt(
+            view,
+            "setBackgroundResource",
+            if (pressed[widgetId] == button.name) R.drawable.home_widget_pressed else 0,
+        )
         views.setContentDescription(view, button.label)
         views.setOnClickPendingIntent(view, HomeWidgetReceiver.press(context, widgetId, button.name))
     }
 
     private companion object {
         val PLACES = listOf(
-            R.id.place_0 to R.id.button_0, R.id.place_1 to R.id.button_1, R.id.place_2 to R.id.button_2, R.id.place_3 to R.id.button_3,
+            R.id.place_0 to R.id.button_0,
+            R.id.place_1 to R.id.button_1,
+            R.id.place_2 to R.id.button_2,
+            R.id.place_3 to R.id.button_3,
         )
         const val RECEIVER_MILLIS = 9_000L
         /** A receiver gets about ten seconds. A widget draws in about one. */

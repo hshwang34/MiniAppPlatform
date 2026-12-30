@@ -5,7 +5,15 @@ import { buildApp, WIDGET_PAGE, type Web } from '../app/bundle.ts';
 import { isOutside } from '../app/catalog.ts';
 import { incompatibilities } from '../app/compat.ts';
 import { LISTING, readListing } from '../app/listing.ts';
-import { copiesIn, describeApp, newAppProblems, type AppDescription, type DataType, type Identity, type Manifest } from '../app/manifest.ts';
+import {
+  copiesIn,
+  describeApp,
+  newAppProblems,
+  type AppDescription,
+  type DataType,
+  type Identity,
+  type Manifest,
+} from '../app/manifest.ts';
 import type { Problem, Source } from '../app/source.ts';
 import { usesOutside } from '../browser/access.ts';
 import { AppBrowser, firstLine, Stuck } from '../browser/browser.ts';
@@ -69,19 +77,38 @@ export class AppChecker implements Checker {
     signal.throwIfAborted();
     return inBrowser(signal, async (browser) => {
       signal.throwIfAborted(); // It may have been stopped while the browser started.
-      const trial = new Trial({ browser, web, manifest, examples: app.examples, list: read.scenarios, copies: copiesIn(app) });
+      const trial = new Trial({
+        browser,
+        web,
+        manifest,
+        examples: app.examples,
+        list: read.scenarios,
+        copies: copiesIn(app),
+      });
       const passing = await new ScenarioRuns(trial).passing();
       signal.throwIfAborted();
-      return passing.map((name) => `"${name}" passes on an empty app, so it shows nothing. Let it do something, and then expect what only a working app shows.`);
+      return passing.map(
+        (name) =>
+          `"${name}" passes on an empty app, so it shows nothing. Let it do something, and then expect what only a working app shows.`,
+      );
     });
   }
 
-  async check(source: Source, signal: AbortSignal = new AbortController().signal, step: Step = 'all'): Promise<Checked> {
+  async check(
+    source: Source,
+    signal: AbortSignal = new AbortController().signal,
+    step: Step = 'all',
+  ): Promise<Checked> {
     const { identity, earlier, said, only } = this.options;
     const ran: Problem['group'][] = ['rules'];
     // The listing costs nothing to check, so its problems are named with whatever else fails.
     let unlisted: Problem[] = [];
-    const failed = (problems: Problem[]): Checked => ({ passed: false, problems: [...problems, ...unlisted], ran, shots: [] });
+    const failed = (problems: Problem[]): Checked => ({
+      passed: false,
+      problems: [...problems, ...unlisted],
+      ran,
+      shots: [],
+    });
 
     const described = describeApp(source.get('app.json')?.toString() ?? '', identity);
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
@@ -107,36 +134,66 @@ export class AppChecker implements Checker {
     return inBrowser(signal, async (browser): Promise<Checked> => {
       // It may have been stopped while the browser started.
       if (signal.aborted) return failed(as('build', ['Stopped.']));
-      const time = AbortSignal.timeout(this.options.browserMs ?? (manifest.access.some(isOutside) ? OUTSIDE_MS : BROWSER_MS));
+      const time = AbortSignal.timeout(
+        this.options.browserMs ?? (manifest.access.some(isOutside) ? OUTSIDE_MS : BROWSER_MS),
+      );
       time.addEventListener('abort', () => void browser.close(), { once: true });
-      const trial = new Trial({ browser, web, manifest, examples: app.examples, list: scenarios, copies: copiesIn(app) });
-      const runs = new ScenarioRuns(trial), { shots } = trial;
+      const trial = new Trial({
+        browser,
+        web,
+        manifest,
+        examples: app.examples,
+        list: scenarios,
+        copies: copiesIn(app),
+      });
+      const runs = new ScenarioRuns(trial),
+        { shots } = trial;
       const wrong = await this.firstWrong(trial, runs, replaced, ran, { signal, time });
       if (wrong) return { ...failed(wrong), shots };
       if (this.options.groups) return { ...failed([]), shots };
       if (step === 'all') ran.push('listing');
       const checked = {
-        ran, shots: only ? shots : shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web },
-        tried: runs.whatWasTried(), ...(replaced.length ? { replaced } : {}),
+        ran,
+        shots: only ? shots : shots.slice(0, MAX_SHOTS),
+        app: { source, description: app, manifest, web },
+        tried: runs.whatWasTried(),
+        ...(replaced.length ? { replaced } : {}),
       };
       if (step !== 'all') return { passed: true, problems: [], ...checked };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
-      return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
+      return listed.listing
+        ? { passed: true, problems: [], listing: listed.listing, ...checked }
+        : { passed: false, problems: unlisted, ...checked };
     });
   }
 
   /** What can be said from the files alone. Both are read before anything is refused, so that one check names the mistakes in both. */
-  private rules(source: Source, app: AppDescription, manifest: Manifest): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
+  private rules(
+    source: Source,
+    app: AppDescription,
+    manifest: Manifest,
+  ): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
     const { earlier, agreed, only, goingBack } = this.options;
-    const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest, copiesIn(app));
-    const unknown = (goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
+    const { scenarios, replaced, problems } = readScenarios(
+      source.get('scenario.json')?.toString() ?? '',
+      manifest,
+      copiesIn(app),
+    );
+    const unknown = (goingBack ? [] : replaced)
+      .filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
     return {
-      scenarios, replaced,
+      scenarios,
+      replaced,
       problems: [
         // An example of the library is a widget with its data. It has no voice and no scenario to be judged by.
-        ...(earlier || only ? [] : newAppProblems(app)), ...(only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []),
-        ...markupProblems(source, manifest), ...effectProblems(source), ...widgetProblems(source, manifest),
+        ...(earlier || only ? [] : newAppProblems(app)),
+        ...(only ? [] : problems),
+        ...unknown,
+        ...(agreed ? designProblems(source, agreed) : []),
+        ...markupProblems(source, manifest),
+        ...effectProblems(source),
+        ...widgetProblems(source, manifest),
       ],
     };
   }
@@ -146,7 +203,11 @@ export class AppChecker implements Checker {
    * that fails found, and nothing when all pass.
    */
   private async firstWrong(
-    trial: Trial, runs: ScenarioRuns, replaced: Replaced, ran: Problem['group'][], { signal, time }: { signal: AbortSignal; time: AbortSignal },
+    trial: Trial,
+    runs: ScenarioRuns,
+    replaced: Replaced,
+    ran: Problem['group'][],
+    { signal, time }: { signal: AbortSignal; time: AbortSignal },
   ): Promise<Problem[] | undefined> {
     const { earlier, agreed, only, groups: wanted } = this.options;
     const outside = () => usesOutside(trial.manifest, runs.reached);
@@ -163,8 +224,9 @@ export class AppChecker implements Checker {
     for (const [group, work, applies] of groups) {
       if ((only && group !== only) || (wanted && !wanted.includes(group)) || (applies && !applies())) continue;
       ran.push(group);
-      const messages = await work()
-        .catch((error: unknown) => [error instanceof Stuck ? 'The page stopped answering. It may be in an endless loop.' : firstLine(error)]);
+      const messages = await work().catch((error: unknown) => [
+        error instanceof Stuck ? 'The page stopped answering. It may be in an endless loop.' : firstLine(error),
+      ]);
       if (signal.aborted) return as(group, ['Stopped.']);
       if (time.aborted) return as(group, ['The checks took too long and were stopped.']);
       if (messages.length) return as(group, [...new Set(messages)].slice(0, 12));
@@ -179,13 +241,20 @@ export class AppChecker implements Checker {
     if (problems.length) return problems;
     const lost = earlier?.scenarios ? await runs.stillWorks(earlier.scenarios, replaced) : [];
     if (lost.length) return lost;
-    const proof = [...await copyProblems(trial, runs.seen), ...(trial.own.length ? await savingProblems(trial, runs.seen) : [])];
+    const proof = [
+      ...(await copyProblems(trial, runs.seen)),
+      ...(trial.own.length ? await savingProblems(trial, runs.seen) : []),
+    ];
     return proof.length || !agreed ? proof : drawnProblems(agreed, runs.seen);
   }
 }
 
 /** Builds the app in a folder that is gone afterwards. */
-async function build(source: Source, manifest: Manifest, signal: AbortSignal): Promise<{ web?: Web; problems: Problem[] }> {
+async function build(
+  source: Source,
+  manifest: Manifest,
+  signal: AbortSignal,
+): Promise<{ web?: Web; problems: Problem[] }> {
   const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-build-'));
   try {
     return await buildApp(source, manifest, folder, { signal });

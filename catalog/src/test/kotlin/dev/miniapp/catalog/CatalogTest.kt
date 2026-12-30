@@ -62,16 +62,24 @@ class CatalogTest {
     @Test
     fun `what is not released is checked like the rest`() {
         assertThrows(IllegalArgumentException::class.java) {
-            Catalog.parse(operation("health", "steps") { it.with("positions", json.parseToJsonElement("""{"from":2}""")) })
+            Catalog.parse(
+                operation("health", "steps") { it.with("positions", json.parseToJsonElement("""{"from":2}""")) },
+            )
         }
-        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(block("health") { it.with("title", JsonPrimitive("weather")) }) }
+        assertThrows(IllegalArgumentException::class.java) {
+            Catalog.parse(block("health") { it.with("title", JsonPrimitive("weather")) })
+        }
     }
 
     @Test
     fun `names are unique`() {
         val blocks = everything.blocks
         assertEquals(blocks.size, blocks.map { it.name }.toSet().size)
-        for (block in blocks) assertEquals(block.name, block.operations.size, block.operations.map { it.name }.toSet().size)
+        for (block in blocks) assertEquals(
+            block.name,
+            block.operations.size,
+            block.operations.map { it.name }.toSet().size,
+        )
     }
 
     @Test
@@ -98,7 +106,10 @@ class CatalogTest {
         assertEquals(listOf("forecast", "past_days", "find_place"), weather.operations.map { it.name })
         val forecast = weather.operation("forecast")!!
         assertEquals(mapOf("latitude" to 2, "longitude" to 2), forecast.positions)
-        assertEquals(listOf(1800, 86400, 30, 200), listOf(forecast.freshFor, forecast.usableFor, forecast.perHour, forecast.perDay))
+        assertEquals(
+            listOf(1800, 86400, 30, 200),
+            listOf(forecast.freshFor, forecast.usableFor, forecast.perHour, forecast.perDay),
+        )
     }
 
     @Test
@@ -111,7 +122,11 @@ class CatalogTest {
         assertEquals(emptyList<String>(), health.hosts)
         assertEquals(listOf("steps", "heart_rate", "weight", "sleep", "exercise"), health.operations.map { it.name })
         // What the phone answers is never kept.
-        for (operation in health.operations) assertEquals(operation.name, listOf(null, null), listOf(operation.freshFor, operation.usableFor))
+        for (operation in health.operations) assertEquals(
+            operation.name,
+            listOf(null, null),
+            listOf(operation.freshFor, operation.usableFor),
+        )
     }
 
     @Test
@@ -128,8 +143,14 @@ class CatalogTest {
         assertTrue(search.says.contains("sends the name you search for"))
         assertEquals(emptyMap<String, Int>(), search.positions)
         // Fresh for a day, usable for 30 days.
-        assertEquals(listOf(86400, 2592000, 30, 200), listOf(search.freshFor, search.usableFor, search.perHour, search.perDay))
-        val berlin = schema("""{"name":"Berlin","region":"State of Berlin","country":"Germany","latitude":52.52,"longitude":13.41}""")
+        assertEquals(
+            listOf(86400, 2592000, 30, 200),
+            listOf(search.freshFor, search.usableFor, search.perHour, search.perDay),
+        )
+        val berlin =
+            schema(
+                """{"name":"Berlin","region":"State of Berlin","country":"Germany","latitude":52.52,"longitude":13.41}""",
+            )
         fun places(vararg place: JsonObject) = JsonObject(mapOf("places" to JsonArray(place.toList())))
         assertNull(search.problemWithAnswer(places(berlin, berlin, berlin, berlin, berlin)))
         assertNull(search.problemWithAnswer(places()))
@@ -179,45 +200,103 @@ class CatalogTest {
             "a title twice" to block("health") { it.with("title", JsonPrimitive("weather")) },
             "a service without hosts" to block("weather") { it.with("hosts", null) },
             "a service without a credit" to block("weather") { it.with("credit", null) },
-            "an address as a host" to block("weather") { it.with("hosts", json.parseToJsonElement("""["https://api.open-meteo.com/v1/"]""")) },
-            "a credit link with http" to block("weather") { it.with("creditUrl", JsonPrimitive("http://open-meteo.com/")) },
-            "a credit link with another scheme" to block("weather") { it.with("creditUrl", JsonPrimitive("intent://open-meteo.com/")) },
-            "a credit link with a query" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/?ref=1")) },
-            "a credit link with a hash" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/#a")) },
-            "a credit link with a port" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com:8443/")) },
-            "a credit link with a name before the host" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com@evil.example/")) },
-            "a credit link to a number" to block("weather") { it.with("creditUrl", JsonPrimitive("https://203.0.113.7/")) },
-            "a credit link to a name without a dot" to block("weather") { it.with("creditUrl", JsonPrimitive("https://localhost/")) },
-            "a credit link without a path" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com")) },
-            "a credit link with capitals in the host" to block("weather") { it.with("creditUrl", JsonPrimitive("https://Open-Meteo.com/")) },
-            "a credit link that goes up" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/a/../b/")) },
-            "a phone block with a credit link" to block("health") { it.with("creditUrl", JsonPrimitive("https://example.org/")) },
+            "an address as a host" to block("weather") {
+                it.with("hosts", json.parseToJsonElement("""["https://api.open-meteo.com/v1/"]"""))
+            },
+            "a credit link with http" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("http://open-meteo.com/"))
+            },
+            "a credit link with another scheme" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("intent://open-meteo.com/"))
+            },
+            "a credit link with a query" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com/?ref=1"))
+            },
+            "a credit link with a hash" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com/#a"))
+            },
+            "a credit link with a port" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com:8443/"))
+            },
+            "a credit link with a name before the host" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com@evil.example/"))
+            },
+            "a credit link to a number" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://203.0.113.7/"))
+            },
+            "a credit link to a name without a dot" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://localhost/"))
+            },
+            "a credit link without a path" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com"))
+            },
+            "a credit link with capitals in the host" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://Open-Meteo.com/"))
+            },
+            "a credit link that goes up" to block("weather") {
+                it.with("creditUrl", JsonPrimitive("https://open-meteo.com/a/../b/"))
+            },
+            "a phone block with a credit link" to block("health") {
+                it.with("creditUrl", JsonPrimitive("https://example.org/"))
+            },
             "a key, which this version can't keep" to block("weather") { it.with("auth", JsonPrimitive("key")) },
             "a phone block with a service" to block("health") { it.with("service", JsonPrimitive("Someone")) },
-            "a phone block with hosts" to block("health") { it.with("hosts", json.parseToJsonElement("""["example.org"]""")) },
+            "a phone block with hosts" to block("health") {
+                it.with("hosts", json.parseToJsonElement("""["example.org"]"""))
+            },
             "a phone block that is cached" to
-                operation("health", "steps") { it.with("freshFor", JsonPrimitive(60)).with("usableFor", JsonPrimitive(60)) },
+                operation("health", "steps") {
+                    it.with("freshFor", JsonPrimitive(60)).with("usableFor", JsonPrimitive(60))
+                },
             "a service that is not cached" to operation("weather", "forecast") { it.with("freshFor", null) },
-            "usable for less time than fresh" to operation("weather", "forecast") { it.with("usableFor", JsonPrimitive(60)) },
-            "an operation twice" to block("weather") { it.with("operations", JsonArray(it.operations() + it.operations())) },
+            "usable for less time than fresh" to operation("weather", "forecast") {
+                it.with("usableFor", JsonPrimitive(60))
+            },
+            "an operation twice" to block("weather") {
+                it.with("operations", JsonArray(it.operations() + it.operations()))
+            },
             "no limit" to operation("weather", "forecast") { it.with("perDay", null) },
             "not said whether it is private" to block("health") { it.with("private", null) },
             "not said whether it returns text" to operation("weather", "forecast") { it.with("text", null) },
             "values that are not closed" to
-                operation("weather", "forecast") { it.with("params", JsonObject(it.getValue("params").jsonObject - "additionalProperties")) },
-            "an answer that is not an object" to operation("weather", "forecast") { it.with("result", schema("""{"type":"array"}""")) },
+                operation("weather", "forecast") {
+                    it.with("params", JsonObject(it.getValue("params").jsonObject - "additionalProperties"))
+                },
+            "an answer that is not an object" to operation("weather", "forecast") {
+                it.with("result", schema("""{"type":"array"}"""))
+            },
             "an open object inside the answer" to operation("weather", "forecast") { it.with("result", schema(open)) },
             "a list of any length" to operation("weather", "forecast") { it.with("result", schema(endless)) },
             "a number of any size" to operation("weather", "forecast") { it.with("result", schema(anyNumber)) },
-            "a text of any length" to operation("weather", "forecast") { it.with("result", place("""{"type":"string"}""")).with("text", JsonPrimitive(true)) },
-            "text that is not marked" to operation("weather", "forecast") { it.with("result", place("""{"type":"string","maxLength":80}""")) },
+            "a text of any length" to operation("weather", "forecast") {
+                it.with("result", place("""{"type":"string"}""")).with("text", JsonPrimitive(true))
+            },
+            "text that is not marked" to operation("weather", "forecast") {
+                it.with("result", place("""{"type":"string","maxLength":80}"""))
+            },
             "marked as text without any" to operation("weather", "forecast") { it.with("text", JsonPrimitive(true)) },
             "a keyword outside the subset" to
-                operation("weather", "forecast") { it.with("result", place("""{"type":"string","maxLength":80,"pattern":"(a+)+"}""")).with("text", JsonPrimitive(true)) },
-            "a reference" to operation("weather", "forecast") { it.with("result", schema("""{"type":"object","additionalProperties":false,"properties":{},"${'$'}ref":"#"}""")) },
-            "a position that is no value" to operation("weather", "forecast") { it.with("positions", json.parseToJsonElement("""{"altitude":2}""")) },
-            "a position that is not a number" to operation("weather", "forecast") { it.with("positions", json.parseToJsonElement("""{"days":2}""")) },
-            "a position on a phone's days" to operation("health", "steps") { it.with("positions", json.parseToJsonElement("""{"from":2}""")) },
+                operation("weather", "forecast") {
+                    it.with("result", place("""{"type":"string","maxLength":80,"pattern":"(a+)+"}""")).with(
+                        "text",
+                        JsonPrimitive(true),
+                    )
+                },
+            "a reference" to operation("weather", "forecast") {
+                it.with(
+                    "result",
+                    schema("""{"type":"object","additionalProperties":false,"properties":{},"${'$'}ref":"#"}"""),
+                )
+            },
+            "a position that is no value" to operation("weather", "forecast") {
+                it.with("positions", json.parseToJsonElement("""{"altitude":2}"""))
+            },
+            "a position that is not a number" to operation("weather", "forecast") {
+                it.with("positions", json.parseToJsonElement("""{"days":2}"""))
+            },
+            "a position on a phone's days" to operation("health", "steps") {
+                it.with("positions", json.parseToJsonElement("""{"from":2}"""))
+            },
         )
         for ((reason, text) in wrong) assertThrows(reason, IllegalArgumentException::class.java) { Catalog.parse(text) }
     }
@@ -229,7 +308,11 @@ class CatalogTest {
         // A catalog with a link in a folder is fine, and a service needs no link at all.
         Catalog.parse(block("weather") { it.with("creditUrl", JsonPrimitive("https://www.example.org/en/about/")) })
         Catalog.parse(block("weather") { it.with("creditUrl", null) })
-        for (good in listOf("https://open-meteo.com/", "https://www.example.org/en/about", "https://a-b.example.co.uk/x_y/~z/1.0/")) {
+        for (good in listOf(
+            "https://open-meteo.com/",
+            "https://www.example.org/en/about",
+            "https://a-b.example.co.uk/x_y/~z/1.0/",
+        )) {
             assertTrue(good, Catalog.isPlainLink(good))
         }
         val bad = listOf(
@@ -254,13 +337,15 @@ class CatalogTest {
 
     private fun schema(text: String) = json.parseToJsonElement(text).jsonObject
 
-    private fun place(field: String) = schema("""{"type":"object","additionalProperties":false,"properties":{"place":$field}}""")
+    private fun place(field: String) =
+        schema("""{"type":"object","additionalProperties":false,"properties":{"place":$field}}""")
 
     private fun JsonObject.blocks() = getValue("blocks").jsonArray
 
     private fun JsonObject.operations() = getValue("operations").jsonArray
 
-    private fun JsonObject.with(name: String, value: JsonElement?) = JsonObject(if (value == null) this - name else this + (name to value))
+    private fun JsonObject.with(name: String, value: JsonElement?) =
+        JsonObject(if (value == null) this - name else this + (name to value))
 
     private fun named(name: String, change: (JsonObject) -> JsonObject): (JsonElement) -> JsonElement =
         { if (it.jsonObject.getValue("name").jsonPrimitive.content == name) change(it.jsonObject) else it }

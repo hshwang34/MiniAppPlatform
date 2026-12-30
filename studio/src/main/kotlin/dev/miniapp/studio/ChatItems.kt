@@ -4,8 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,8 +108,15 @@ private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = 
     is BuilderEvent.Said -> FromBuilder(event) {
         Arriving(event.text)
         // An app that isn't ready yet, only to look at.
-        if (event.photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
-            for (picture in event.photos.take(4)) BuilderPicture(picture, scene.model, Modifier.height(UNPROVEN_PICTURE.dp))
+        if (event.photos.isNotEmpty()) Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            Arrangement.spacedBy(Space.S.dp),
+        ) {
+            for (picture in event.photos.take(4)) BuilderPicture(
+                picture,
+                scene.model,
+                Modifier.height(UNPROVEN_PICTURE.dp),
+            )
         }
     }
     is BuilderEvent.Ask -> Ask(event, item, scene.model)
@@ -132,15 +139,25 @@ private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = 
 
 @Composable
 private fun FromPerson(item: ChatItem.FromPerson, model: StudioModel) = Column(
-    Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.XS.dp), Alignment.End,
+    Modifier.fillMaxWidth(),
+    Arrangement.spacedBy(Space.XS.dp),
+    Alignment.End,
 ) {
     Mine {
         Column(Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp), Arrangement.spacedBy(Space.S.dp)) {
             if (item.photos.isNotEmpty() || item.ownPhotos.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
                     val place = Modifier.width(96.dp).aspectRatio(1f).clip(SmallPicture)
-                    for (photo in item.photos) Loaded(photo.fileId, "Your photo", place, ContentScale.Crop, photo = true) { model.pictures.sent(photo) }
-                    for (name in item.ownPhotos) Loaded(name, "Your photo", place, ContentScale.Crop, photo = true) { model.pictures.own(name) }
+                    for (photo in item.photos) Loaded(
+                        photo.fileId,
+                        "Your photo",
+                        place,
+                        ContentScale.Crop,
+                        photo = true,
+                    ) { model.pictures.sent(photo) }
+                    for (name in item.ownPhotos) Loaded(name, "Your photo", place, ContentScale.Crop, photo = true) {
+                        model.pictures.own(name)
+                    }
                 }
             }
             item.about?.let { Support(it) }
@@ -168,13 +185,18 @@ private fun FromBuilder(event: BuilderEvent, content: @Composable ColumnScope.()
 }
 
 @Composable
-private fun Arriving(text: String) = remember(text) { plain(text) }.let { ArrivingWords(it, LocalScene.current.fresh, Modifier.padding(end = Space.XL.dp)) }
+private fun Arriving(text: String) = remember(text) { plain(text) }.let {
+    ArrivingWords(it, LocalScene.current.fresh, Modifier.padding(end = Space.XL.dp))
+}
 
 @Composable
 private fun Ask(event: BuilderEvent.Ask, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
     val haptics = rememberHaptics()
     Arriving(event.question)
-    if (item.open) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+    if (item.open) FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.S.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S.dp),
+    ) {
         for (choice in event.choices.take(4)) SmallButton(plainLine(choice.label), {
             haptics.tick()
             model.choose(event, choice.id)
@@ -188,7 +210,9 @@ private fun Ask(event: BuilderEvent.Ask, item: ChatItem.FromBuilder, model: Stud
 @Composable
 private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
     val apps = event.apps.take(2)
-    val onPhone by produceState(emptySet<String>(), event.id, item.open) { if (item.open) value = model.onPhone(apps.map { it.appId }) }
+    val onPhone by produceState(emptySet<String>(), event.id, item.open) {
+        if (item.open) value = model.onPhone(apps.map { it.appId })
+    }
     val opening = rememberCoroutineScope()
     val haptics = rememberHaptics()
     var problem by remember { mutableStateOf(false) }
@@ -198,7 +222,11 @@ private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, mod
         PlainText(plainLine(app.about, 300))
         PlainText("Same: ${plainLine(app.same, 120)}")
         PlainText("Different: ${plainLine(app.different, 120)}")
-        if (item.open && app.appId in onPhone) SmallButton("Open it", { opening.launch { problem = !model.openOther(app.appId) } }, "Open $name")
+        if (item.open && app.appId in onPhone) SmallButton(
+            "Open it",
+            { opening.launch { problem = !model.openOther(app.appId) } },
+            "Open $name",
+        )
     }
     if (problem) Support("It couldn't be opened. Try again.")
     if (item.open && event.choices.any { it.id == BuilderEvent.Similar.FRESH }) {
@@ -320,7 +348,11 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
     if (!item.open || layouts.isEmpty()) {
         val name = layouts.find { it.choice == item.chosen }?.name
         val what = if (designing) "idea" else "layout"
-        Text(if (name == null) "These ${what}s were not used." else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(name)}")
+        Text(
+            if (name == null) "These ${what}s were not used." else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(
+                name,
+            )}",
+        )
         return@FromBuilder
     }
     val haptics = rememberHaptics()
@@ -345,7 +377,8 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected, onClick = null)
                     PlainText(
-                        plainLine(layout.name), Modifier.padding(start = 8.dp),
+                        plainLine(layout.name),
+                        Modifier.padding(start = 8.dp),
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
@@ -359,37 +392,38 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
 }
 
 @Composable
-private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
-    PlainText(event.problem, style = MaterialTheme.typography.titleMedium)
-    if (!item.open) {
-        val label = event.choices.find { it.id == item.chosen }?.label
-        Text(if (label == null) "You didn't pick an answer." else "You picked: ${plainLine(label)}")
-        return@FromBuilder
-    }
-    event.stillWorks?.let { PlainText(it) }
-    PlainText(event.question)
-    val haptics = rememberHaptics()
-    var picked by rememberSaveable(event.id) { mutableStateOf<String?>(null) }
-    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        for (choice in event.choices.take(3)) {
-            val selected = choice.id == picked
-            val colors = MaterialTheme.colorScheme
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .clip(SmallPicture).background(colors.surfaceContainer)
-                    .selectable(selected, role = Role.RadioButton) {
-                        if (!selected) haptics.tick()
-                        picked = choice.id
-                    }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected, onClick = null)
-                PlainText(plainLine(choice.label), Modifier.padding(start = 12.dp))
+private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, model: StudioModel) =
+    FromBuilder(event) {
+        PlainText(event.problem, style = MaterialTheme.typography.titleMedium)
+        if (!item.open) {
+            val label = event.choices.find { it.id == item.chosen }?.label
+            Text(if (label == null) "You didn't pick an answer." else "You picked: ${plainLine(label)}")
+            return@FromBuilder
+        }
+        event.stillWorks?.let { PlainText(it) }
+        PlainText(event.question)
+        val haptics = rememberHaptics()
+        var picked by rememberSaveable(event.id) { mutableStateOf<String?>(null) }
+        Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+            for (choice in event.choices.take(3)) {
+                val selected = choice.id == picked
+                val colors = MaterialTheme.colorScheme
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .clip(SmallPicture).background(colors.surfaceContainer)
+                        .selectable(selected, role = Role.RadioButton) {
+                            if (!selected) haptics.tick()
+                            picked = choice.id
+                        }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected, onClick = null)
+                    PlainText(plainLine(choice.label), Modifier.padding(start = 12.dp))
+                }
             }
         }
+        MainButton("Do this", onClick = { picked?.let { model.choose(event, it) } }, enabled = picked != null)
     }
-    MainButton("Do this", onClick = { picked?.let { model.choose(event, it) } }, enabled = picked != null)
-}
 
 @Composable
 private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
@@ -448,7 +482,8 @@ private fun Ready(
     var arrived by rememberSaveable { mutableStateOf(false) }
     if (installed != null && installed.version >= event.version) {
         ArrivedPanel(
-            arrives = install is InstallState.Done && !arrived, onArrives = { arrived = true },
+            arrives = install is InstallState.Done && !arrived,
+            onArrives = { arrived = true },
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             // The newest look that the builder showed of this version. It is real now, so it has no frame of a draft.
@@ -456,9 +491,16 @@ private fun Ready(
                 ?.pictures?.firstOrNull()?.let { picture ->
                     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
                     Loaded(
-                        picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
+                        picture.fileId,
+                        "Picture: ${plainLine(picture.description, 300)}",
                         Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture)
-                            .then(if (isSystemInDarkTheme()) Modifier.border(1.dp, LocalPlatformColors.current.line, SmallPicture) else Modifier),
+                            .then(
+                                if (isSystemInDarkTheme()) Modifier.border(
+                                    1.dp,
+                                    LocalPlatformColors.current.line,
+                                    SmallPicture,
+                                ) else Modifier,
+                            ),
                         // The check before the install showed it, so the card is whole when it turns into this one.
                         have = remember(picture) { model.pictures.kept(picture) },
                     ) { model.pictures.drawn(picture) }
@@ -478,7 +520,9 @@ private fun Ready(
     if (there != null) {
         SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Heading(there.name)
-            Text(if (there.version > event.version) "A newer version is already on this phone." else "Already on this phone.")
+            Text(
+                if (there.version > event.version) "A newer version is already on this phone." else "Already on this phone.",
+            )
             if (install is InstallState.Failed) Text(install.message)
             MainButton("Open ${there.name}", onClick = { model.openThere(there) })
         }
@@ -517,7 +561,8 @@ private fun Ready(
 private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modifier) {
     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
     Loaded(
-        picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
+        picture.fileId,
+        "Picture: ${plainLine(picture.description, 300)}",
         modifier.aspectRatio(ratio).draftFrame(),
     ) { model.pictures.drawn(picture) }
 }
@@ -546,14 +591,23 @@ internal fun <T : Any> loaded(id: String, again: Any?, have: T? = null, load: su
  */
 @Composable
 internal fun Loaded(
-    id: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
-    photo: Boolean = false, have: ImageBitmap? = null, load: suspend () -> ImageBitmap?,
+    id: String,
+    description: String?,
+    modifier: Modifier,
+    scale: ContentScale = ContentScale.Fit,
+    again: Any? = null,
+    photo: Boolean = false,
+    have: ImageBitmap? = null,
+    load: suspend () -> ImageBitmap?,
 ) {
     val result = loaded(id, again, have, load)
     val image = result?.getOrNull()
     val still = reducedMotion()
     // A drawing is mostly white paper. In the dark it is turned down a little, so that it doesn't glare. Its colors stay.
-    val dimmed = if (!photo && isSystemInDarkTheme()) ColorFilter.tint(Color.Black.copy(alpha = DARK_SCRIM), BlendMode.SrcAtop) else null
+    val dimmed = if (!photo && isSystemInDarkTheme()) ColorFilter.tint(
+        Color.Black.copy(alpha = DARK_SCRIM),
+        BlendMode.SrcAtop,
+    ) else null
     // Its place is there from the start. A picture that is there at once came with what is around it, and one that
     // took a while fades in.
     val shown = key(id) {
@@ -569,10 +623,17 @@ internal fun Loaded(
         when {
             // What is cut off is at the bottom, because an app says at the top what it is.
             image != null -> Image(
-                image, description, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value },
-                if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale, colorFilter = dimmed,
+                image,
+                description,
+                Modifier.fillMaxSize().graphicsLayer { alpha = shown.value },
+                if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center,
+                scale,
+                colorFilter = dimmed,
             )
-            result != null && description != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
+            result != null && description != null -> Support(
+                "$description. It couldn't be loaded.",
+                Modifier.padding(8.dp),
+            )
         }
     }
 }

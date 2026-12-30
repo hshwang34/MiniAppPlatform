@@ -18,11 +18,13 @@ import org.junit.rules.TemporaryFolder
 class WidgetPicturesTest {
     @get:Rule val folder = TemporaryFolder()
     private val pictures by lazy { WidgetPictures(folder.root) }
-    private val key = WidgetKey("a", "r1", "s1", "2026-12-25", dark = false, textSize = 100, wide = false, width = 400, height = 360)
+    private val key =
+        WidgetKey("a", "r1", "s1", "2026-12-25", dark = false, textSize = 100, wide = false, width = 400, height = 360)
 
     private suspend fun keep(key: WidgetKey, picture: String, label: String = "") =
         pictures.keep(key, WidgetFacts(label)) { it.write(picture.encodeToByteArray()) }
-    private suspend fun shown(key: WidgetKey) = pictures.find(key)?.let { it.open().use { input -> input.readBytes().decodeToString() } to it.current }
+    private suspend fun shown(key: WidgetKey) =
+        pictures.find(key)?.let { it.open().use { input -> input.readBytes().decodeToString() } to it.current }
     private fun files() = folder.root.walk().filter(File::isFile).count()
 
     @Test
@@ -32,13 +34,22 @@ class WidgetPicturesTest {
         val kept = pictures.find(key)!!
         assertTrue(kept.current)
         assertEquals("3 notes", kept.label)
-        assertEquals("only the picture, without the words", "drawn", kept.open().use { it.readBytes().decodeToString() })
+        assertEquals(
+            "only the picture, without the words",
+            "drawn",
+            kept.open().use { it.readBytes().decodeToString() },
+        )
         assertEquals(1, pictures.version.value)
     }
 
     @Test
     fun theButtonsAndPiecesStayWithTheirPicture() = runTest {
-        val facts = WidgetFacts("5 of 8", listOf(WidgetButton("drink", "Add a glass", 0.5f, 0.5f, 0.25f, 0.25f, 1f)), listOf(WidgetPiece(0f, 0f, 0.5f, 1f, 0.5f)))
+        val facts =
+            WidgetFacts(
+                "5 of 8",
+                listOf(WidgetButton("drink", "Add a glass", 0.5f, 0.5f, 0.25f, 0.25f, 1f)),
+                listOf(WidgetPiece(0f, 0f, 0.5f, 1f, 0.5f)),
+            )
         pictures.keep(key, facts) { it.write("drawn".encodeToByteArray()) }
         assertEquals(facts, pictures.find(key)!!.facts)
         assertEquals("drawn" to true, shown(key))
@@ -49,7 +60,9 @@ class WidgetPicturesTest {
     fun aPictureFromBeforeThereWereButtonsIsDrawnAgain() = runTest {
         keep(key, "drawn")
         val old = "3 notes".encodeToByteArray()
-        folder.root.walk().first(File::isFile).writeBytes(byteArrayOf(0, 0, 0, old.size.toByte()) + old + byteArrayOf(1))
+        folder.root.walk().first(File::isFile).writeBytes(
+            byteArrayOf(0, 0, 0, old.size.toByte()) + old + byteArrayOf(1),
+        )
         assertNull(pictures.find(key))
     }
 
@@ -169,6 +182,9 @@ class WidgetPicturesTest {
         )
         assertEquals(all.size, all.map { it.fileName }.toSet().size)
         assertFalse(key.fileName.contains("s1") || key.fileName.contains("r1"))
-        assertEquals(key.state, key.copy(date = "2026-12-26", dark = true, textSize = 130, wide = true, width = 1, height = 1).state)
+        assertEquals(
+            key.state,
+            key.copy(date = "2026-12-26", dark = true, textSize = 130, wide = true, width = 1, height = 1).state,
+        )
     }
 }

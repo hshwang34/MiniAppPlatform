@@ -18,7 +18,10 @@ class AssistantRightsTest {
     private fun text(value: String) = JsonObject(mapOf("text" to JsonPrimitive(value)))
 
     private suspend fun Phone.propose(app: InstalledApp, value: String): PendingChange {
-        toolCode = { it.session.writer!!.create("note", text(value)); empty }
+        toolCode = {
+            it.session.writer!!.create("note", text(value))
+            empty
+        }
         return (gateway.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change
     }
 
@@ -35,8 +38,13 @@ class AssistantRightsTest {
         val app = phone.install(RECORDS, WEB)
         phone.allowAssistant(app)
         var ran = false
-        phone.toolCode = { ran = true; it.session.writer!!.create("note", text("copied")); empty }
-        val refusal = assertRefusal(RefusalCode.ASSISTANT_CHANGE_OFF) { phone.gateway.callTool(app.appId, "add", text("copied")) }
+        phone.toolCode = {
+            ran = true
+            it.session.writer!!.create("note", text("copied"))
+            empty
+        }
+        val refusal =
+            assertRefusal(RefusalCode.ASSISTANT_CHANGE_OFF) { phone.gateway.callTool(app.appId, "add", text("copied")) }
         assertTrue("address" in refusal.message.orEmpty())
         // The app's code did not even run.
         assertFalse(ran)
@@ -100,19 +108,20 @@ class AssistantRightsTest {
     }
 
     @Test
-    fun `a change that was proposed while the assistant held private data marks the app, whenever it is saved`() = runTest {
-        val phone = Phone(backgroundScope)
-        val diary = phone.install(RECORDS, HEALTH, id = "dev.miniapp.diary", name = "Diary")
-        val notes = phone.install(RECORDS)
-        for (app in listOf(diary, notes)) phone.allowAssistant(app)
-        phone.allow(diary, "health")
-        phone.toolCode = { empty }
-        phone.gateway.callTool(diary.appId, "read", empty)
-        val change = phone.propose(notes, "8421 steps")
-        phone.gateway.assistantConversationEnded()
-        phone.gateway.confirm(change.changeId)
-        assertEquals(kinds, phone.facts(notes).privateKinds)
-    }
+    fun `a change that was proposed while the assistant held private data marks the app, whenever it is saved`() =
+        runTest {
+            val phone = Phone(backgroundScope)
+            val diary = phone.install(RECORDS, HEALTH, id = "dev.miniapp.diary", name = "Diary")
+            val notes = phone.install(RECORDS)
+            for (app in listOf(diary, notes)) phone.allowAssistant(app)
+            phone.allow(diary, "health")
+            phone.toolCode = { empty }
+            phone.gateway.callTool(diary.appId, "read", empty)
+            val change = phone.propose(notes, "8421 steps")
+            phone.gateway.assistantConversationEnded()
+            phone.gateway.confirm(change.changeId)
+            assertEquals(kinds, phone.facts(notes).privateKinds)
+        }
 
     @Test
     fun `the end of the conversation ends what the assistant carries`() = runTest {
@@ -154,8 +163,13 @@ class AssistantRightsTest {
         // The conversation goes on in a new process.
         val after = phone.restarted()
         suspend fun add(app: InstalledApp, value: String) {
-            phone.toolCode = { it.session.writer!!.create("note", text(value)); empty }
-            after.confirm((after.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change.changeId)
+            phone.toolCode = {
+                it.session.writer!!.create("note", text(value))
+                empty
+            }
+            after.confirm(
+                (after.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change.changeId,
+            )
         }
         add(notes, "8421 steps")
         assertEquals(kinds, phone.facts(notes).privateKinds)
@@ -195,7 +209,8 @@ class AssistantRightsTest {
         val withAddress = manifestText(access = "[$RECORDS,$WEB]", formatVersion = 2)
         phone.store.transaction { it.putApp(app.copy(manifestText = withAddress)) }
         val attempts = listOf<suspend () -> Any>(
-            { phone.gateway.undoLastRequest() }, { phone.gateway.undoLastRequest(only = "request-1") },
+            { phone.gateway.undoLastRequest() },
+            { phone.gateway.undoLastRequest(only = "request-1") },
         )
         for (attempt in attempts) {
             val refusal = assertRefusal(RefusalCode.UNDO_NOT_POSSIBLE) { attempt() }

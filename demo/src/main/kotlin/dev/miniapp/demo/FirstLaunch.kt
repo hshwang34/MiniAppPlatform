@@ -1,8 +1,5 @@
 package dev.miniapp.demo
 
-import dev.miniapp.screens.Form
-import dev.miniapp.screens.Glyph
-import dev.miniapp.screens.Stand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,11 +8,14 @@ import dev.miniapp.screens.AskState
 import dev.miniapp.screens.Asking
 import dev.miniapp.screens.FirstState
 import dev.miniapp.screens.FirstStep
-import dev.miniapp.screens.WORDS_TO_MAKE
+import dev.miniapp.screens.Form
 import dev.miniapp.screens.GalleryState
+import dev.miniapp.screens.Glyph
 import dev.miniapp.screens.Meeting
 import dev.miniapp.screens.Piece
 import dev.miniapp.screens.Reach
+import dev.miniapp.screens.Stand
+import dev.miniapp.screens.WORDS_TO_MAKE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -46,7 +46,12 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
 
     val parts = 6
     val part get() = when (demo.screen) {
-        Screen.First -> when (step) { FirstStep.ARRIVE -> 1; FirstStep.LOOK, FirstStep.FITS, FirstStep.IDEA -> 2; FirstStep.GAP -> 3; FirstStep.JOIN -> 6 }
+        Screen.First -> when (step) {
+            FirstStep.ARRIVE -> 1;
+            FirstStep.LOOK, FirstStep.FITS, FirstStep.IDEA -> 2;
+            FirstStep.GAP -> 3;
+            FirstStep.JOIN -> 6
+        }
         is Screen.Try -> 2
         is Screen.Work -> 4
         is Screen.Use, is Screen.Ask -> 5
@@ -60,7 +65,16 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
     }
     fun state(): FirstState {
         val pieces = pieces()
-        return FirstState(step, pieces, IDEAS.map { it.text }, added, words, pieces.firstOrNull { it.id == near }, app, checking = demo.made.any { it.id == app && it.reach == Reach.CHECKING })
+        return FirstState(
+            step,
+            pieces,
+            IDEAS.map { it.text },
+            added,
+            words,
+            pieces.firstOrNull { it.id == near },
+            app,
+            checking = demo.made.any { it.id == app && it.reach == Reach.CHECKING },
+        )
     }
 
     fun look() { step = FirstStep.LOOK }
@@ -91,7 +105,12 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         near = closest(text)
         step = FirstStep.GAP
     }
-    fun idea(i: Int) { idea = IDEAS[i]; near = null; words = IDEAS[i].text; step = FirstStep.GAP }
+    fun idea(i: Int) {
+        idea = IDEAS[i]
+        near = null
+        words = IDEAS[i].text
+        step = FirstStep.GAP
+    }
     fun own() { step = FirstStep.GAP }
 
     fun make() {
@@ -121,32 +140,62 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         val design = demo.designOf(id)!!
         val any = "Tap any ${design.glyph.one}"
         if (id == app) return Meeting(
-            demo.nameOf(id), null, if (touched) "That's saved. It's there the next time you open it." else "Your first app. $any to try it.", demo.lineOf(id), "Put it on my homepage", "Change something",
+            demo.nameOf(id),
+            null,
+            if (touched) "That's saved. It's there the next time you open it." else "Your first app. $any to try it.",
+            demo.lineOf(id),
+            "Put it on my homepage",
+            "Change something",
         )
         val shared = SHARED.first { it.id == id }
         val has = demo.home.tiles.orEmpty().any { it.id == id }
         return Meeting(
-            shared.name, "By ${shared.maker}. “${shared.words}”", "It works right here. ${if (design.form == Form.WHEEL) "Tap it to spin" else any}.", null,
-            if (has) "It's on your homepage" else "Put it on my homepage", "Keep looking", demo.countUse,
+            shared.name,
+            "By ${shared.maker}. “${shared.words}”",
+            "It works right here. ${if (design.form == Form.WHEEL) "Tap it to spin" else any}.",
+            null,
+            if (has) "It's on your homepage" else "Put it on my homepage",
+            "Keep looking",
+            demo.countUse,
         )
     }
     /** Goes back into the talk with the app as it is. */
     fun change() { app?.let { demo.change(it) } }
 
-    fun ask() { asking = Asking.READY; app?.let { demo.go(Screen.Ask(it)) } }
+    fun ask() {
+        asking = Asking.READY
+        app?.let { demo.go(Screen.Ask(it)) }
+    }
     fun question() { if (demo.canRead[app] == true) answer() else asking = Asking.MAY_I }
     fun allow(yes: Boolean) {
-        if (!yes) { asking = Asking.REFUSED; return }
+        if (!yes) {
+            asking = Asking.REFUSED
+            return
+        }
         app?.let { demo.canRead[it] = true }
         answer()
     }
-    private fun answer() { asking = Asking.LOOKING; scope.launch { delay(1300); asking = Asking.ANSWERED } }
+    private fun answer() {
+        asking = Asking.LOOKING
+        scope.launch {
+            delay(1300)
+            asking = Asking.ANSWERED
+        }
+    }
     fun askState(id: String): AskState {
         val open = demo.marks[id].orEmpty().sorted()
         val glyph = demo.designOf(id)!!.glyph
         val names = open.map { glyph.items.getOrNull(it) }
-        val list = if (null in names) "" else ": " + if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()
-        return AskState(demo.nameOf(id), demo.lineOf(id), questionOf(glyph, demo.nameOf(id)), if (open.isEmpty()) "Nothing. All done." else "${open.size} ${glyph.left}$list.", asking)
+        val list = if (null in names) "" else ": " + if (names.size == 1) names[0] else names.dropLast(1).joinToString(
+            ", ",
+        ) + " and " + names.last()
+        return AskState(
+            demo.nameOf(id),
+            demo.lineOf(id),
+            questionOf(glyph, demo.nameOf(id)),
+            if (open.isEmpty()) "Nothing. All done." else "${open.size} ${glyph.left}$list.",
+            asking,
+        )
     }
 
     fun share() { app?.let(demo::share) }
@@ -159,7 +208,13 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         demo.startAt(Screen.First)
     }
 
-    fun back() { when (step) { FirstStep.ARRIVE, FirstStep.JOIN -> finish(); FirstStep.LOOK -> step = FirstStep.ARRIVE; else -> look() } }
+    fun back() {
+        when (step) {
+            FirstStep.ARRIVE, FirstStep.JOIN -> finish();
+            FirstStep.LOOK -> step = FirstStep.ARRIVE;
+            else -> look()
+        }
+    }
     /** Ends the first launch at any point. What was started stays. */
     fun finish() {
         val id = app
@@ -179,7 +234,8 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
     private fun closest(text: String): String? {
         val said = text.lowercase().split(Regex("[^a-z]+")).filter { it.length > 3 && it !in SMALL }
         return SHARED.filter { app -> WALL.any { it.first == app.id } }.map { app ->
-            val about = "${app.name} ${app.words}".lowercase().split(Regex("[^a-z]+")).filter { it.length > 3 && it !in SMALL }
+            val about =
+                "${app.name} ${app.words}".lowercase().split(Regex("[^a-z]+")).filter { it.length > 3 && it !in SMALL }
             app.id to said.count { word -> about.any { it.removeSuffix("s") == word.removeSuffix("s") } }
         }.filter { it.second > 0 }.maxByOrNull { it.second }?.first
     }

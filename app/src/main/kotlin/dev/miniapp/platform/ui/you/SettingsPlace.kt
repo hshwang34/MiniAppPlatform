@@ -65,11 +65,21 @@ fun SettingsPlace(navigation: NavController, add: AddViewModel, model: SettingsV
     }
     val checking by add.checking.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val now = apps ?: return Frame("Settings", navigation::back) { problem?.let { Scrolling { Failed(it) { model.dismissProblem(); model.load() } } } }
+    val now = apps ?: return Frame("Settings", navigation::back) {
+        problem?.let {
+            Scrolling {
+                Failed(it) {
+                    model.dismissProblem()
+                    model.load()
+                }
+            }
+        }
+    }
     SettingsScreen(
         now,
         SettingsActions(
-            back = navigation::back, access = { navigation.open(AccessRoute(it)) },
+            back = navigation::back,
+            access = { navigation.open(AccessRoute(it)) },
             setUp = { context.openAssistantSetUp() },
             licenses = { navigation.open(LicensesRoute) },
             // A person has no use for either.

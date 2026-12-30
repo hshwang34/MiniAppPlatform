@@ -56,7 +56,12 @@ internal fun Settling(slim: Boolean, modifier: Modifier, content: @Composable ()
         val sprung = height.value.roundToInt()
         val now = if (!was.moving) full else if (was.begun) sprung else was.from
         if (!was.moving) was.height = full
-        layout(inside.maxOfOrNull { it.width } ?: constraints.minWidth, now.coerceIn(0, constraints.maxHeight)) { inside.forEach { it.place(0, 0) } }
+        layout(
+            inside.maxOfOrNull {
+                it.width
+            } ?: constraints.minWidth,
+            now.coerceIn(0, constraints.maxHeight),
+        ) { inside.forEach { it.place(0, 0) } }
     }
 }
 

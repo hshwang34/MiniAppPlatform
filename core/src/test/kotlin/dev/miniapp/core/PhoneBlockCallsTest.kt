@@ -67,7 +67,10 @@ class PhoneBlockCallsTest {
         runCurrent()
         val late = page.answer(ticket)
         assertEquals("PHONE_SETTING_OFF", late.reason)
-        assertEquals("Location is turned off in the phone's settings.", late.error?.get("message")?.jsonPrimitive?.content)
+        assertEquals(
+            "Location is turned off in the phone's settings.",
+            late.error?.get("message")?.jsonPrimitive?.content,
+        )
     }
 
     @Test

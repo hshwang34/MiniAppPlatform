@@ -82,10 +82,12 @@ abstract class CheckNoInternet : DefaultTask() {
         val android = "http://schemas.android.com/apk/res/android"
         val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
             .newDocumentBuilder().parse(manifest.get().asFile)
-        fun org.w3c.dom.Element.children() = (0 until childNodes.length).map(childNodes::item).filterIsInstance<org.w3c.dom.Element>()
+        fun org.w3c.dom.Element.children() =
+            (0 until childNodes.length).map(childNodes::item).filterIsInstance<org.w3c.dom.Element>()
         fun org.w3c.dom.Element.named(name: String) = children().filter { it.tagName == name }
         fun org.w3c.dom.Element.android(name: String) = getAttributeNS(android, name)
-        fun org.w3c.dom.Element.internet(name: String) = named(name).any { it.android("name") == "android.permission.INTERNET" }
+        fun org.w3c.dom.Element.internet(name: String) =
+            named(name).any { it.android("name") == "android.permission.INTERNET" }
         fun need(holds: Boolean, problem: String) {
             if (!holds) throw GradleException("$problem Mini-apps could reach the network. See D-096.")
         }
@@ -104,13 +106,24 @@ abstract class CheckNoInternet : DefaultTask() {
         )
         need(!processes.single().internet("allow-permission"), "The internet is allowed to every process.")
         val listed = processes.single().named("process").associateBy { short(it.android("process")) }
-        need(listed.keys == setOf("main", ":online"), "The processes are ${listed.keys} instead of the main one and :online.")
+        need(
+            listed.keys == setOf("main", ":online"),
+            "The processes are ${listed.keys} instead of the main one and :online.",
+        )
         need(!listed.getValue("main").internet("allow-permission"), "The main process is allowed the internet.")
-        need(listed.getValue(":online").internet("allow-permission"), "The online process has no internet, so Studio can't work.")
+        need(
+            listed.getValue(":online").internet("allow-permission"),
+            "The online process has no internet, so Studio can't work.",
+        )
 
-        val components = listOf("activity", "activity-alias", "service", "receiver", "provider").flatMap { application.named(it) }
-        val elsewhere = components.filter { it.hasAttributeNS(android, "process") && short(it.android("process")) != "main" }
-        need(elsewhere.all { short(it.android("process")) == ":online" }, "A component runs in a process that isn't listed.")
+        val components =
+            listOf("activity", "activity-alias", "service", "receiver", "provider").flatMap { application.named(it) }
+        val elsewhere =
+            components.filter { it.hasAttributeNS(android, "process") && short(it.android("process")) != "main" }
+        need(
+            elsewhere.all { short(it.android("process")) == ":online" },
+            "A component runs in a process that isn't listed.",
+        )
         val found = elsewhere.map { it.android("name") }.toSet()
         need(
             found == online.get(),
@@ -133,7 +146,9 @@ abstract class CheckLocationIsApproximate : DefaultTask() {
         val merged = manifest.get().asFile.readText()
         for (more in listOf("ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
             if ("android.permission.$more" in merged) {
-                throw GradleException("The merged manifest asks for $more. Location is approximate, and only while the app is open.")
+                throw GradleException(
+                    "The merged manifest asks for $more. Location is approximate, and only while the app is open.",
+                )
             }
         }
     }
@@ -173,7 +188,9 @@ abstract class CopyGallery : DefaultTask() {
     abstract val source: DirectoryProperty
 
     @get:InputFiles
-    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "*.png", "words.json", "taglines.json") }
+    val inputs: FileTree get() = source.asFileTree.matching {
+        include("*.miniapp", "*.png", "words.json", "taglines.json")
+    }
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -224,14 +241,21 @@ androidComponents {
     }
     onVariants(selector().all()) { variant ->
         // A release build trusts no key yet, so it could not show any of them.
-        if (variant.buildType != "release") variant.sources.assets?.addGeneratedSourceDirectory(copyGallery, CopyGallery::output)
+        if (variant.buildType != "release") variant.sources.assets?.addGeneratedSourceDirectory(
+            copyGallery,
+            CopyGallery::output,
+        )
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val approximate = tasks.register<CheckLocationIsApproximate>("check${name}LocationIsApproximate") {
             manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         }
         // Every way to an installable file goes through one of these.
         val producers = setOf(
-            "package$name", "assemble$name", "install$name", "package${name}Bundle", "bundle$name",
+            "package$name",
+            "assemble$name",
+            "install$name",
+            "package${name}Bundle",
+            "bundle$name",
             "package${name}UniversalApk",
         )
         tasks.matching { it.name in producers }.configureEach { dependsOn(approximate) }

@@ -16,8 +16,10 @@ internal object Compared : Check {
     private const val LONGER = """(?:more|longer|higher|bigger|larger|heavier|older|greater|hotter|warmer|faster|later)"""
     private const val SHORTER = """(?:less|fewer|shorter|lower|smaller|lighter|younger|cheaper|colder|cooler|slower|earlier)"""
     private val between = pattern("""between $AMOUNT and $AMOUNT""")
-    private val atLeast = pattern("""(?:at least|no $SHORTER than|not $SHORTER than|minimum of) $AMOUNT|$AMOUNT or $LONGER""")
-    private val atMost = pattern("""(?:at most|up to|no $LONGER than|not $LONGER than|maximum of) $AMOUNT|$AMOUNT or $SHORTER""")
+    private val atLeast =
+        pattern("""(?:at least|no $SHORTER than|not $SHORTER than|minimum of) $AMOUNT|$AMOUNT or $LONGER""")
+    private val atMost =
+        pattern("""(?:at most|up to|no $LONGER than|not $LONGER than|maximum of) $AMOUNT|$AMOUNT or $SHORTER""")
     private val over = pattern("""(?:over|above|$LONGER than) $AMOUNT""")
     private val under = pattern("""(?:under|below|$SHORTER than) $AMOUNT""")
 
@@ -28,15 +30,24 @@ internal object Compared : Check {
     override fun check(call: Call, situation: Situation): Checked {
         val fields = (situation.tool(call).inputs["properties"] as? JsonObject).orEmpty()
         val numbers = fields.keys.filter { "$it-min" in fields && "$it-max" in fields }
-        if (numbers.isEmpty() || numbers.any { "$it-min" in call.values || "$it-max" in call.values }) return Checked.Fine(call)
+        if (numbers.isEmpty() || numbers.any { "$it-min" in call.values || "$it-max" in call.values }) return Checked.Fine(
+            call,
+        )
         val limits = limits(situation.said) ?: return Checked.Fine(call)
-        val given = numbers.filter { name -> call.values[name]?.number()?.let { value -> limits.said.any { Numbers.sameAmount(it, value) } } == true }
+        val given =
+            numbers.filter { name ->
+                call.values[name]?.number()?.let { value -> limits.said.any { Numbers.sameAmount(it, value) } } == true
+            }
         // Without a number from the model, only an app with a single number leaves no doubt about which one is meant. And only
         // a real number counts then: "over a week ago" and "under a bridge" compare nothing that is saved.
-        val name = given.singleOrNull() ?: numbers.singleOrNull()?.takeIf { it !in call.values && limits.counted } ?: return Checked.Fine(call)
+        val name = given.singleOrNull() ?: numbers.singleOrNull()?.takeIf {
+            it !in call.values && limits.counted
+        } ?: return Checked.Fine(call)
         val isWhole = (fields.getValue(name).jsonObject["type"] as? JsonPrimitive)?.content == "integer"
         // "90 minutes" can be saved as 1.5 hours, so the limit is in the unit that the model gave.
-        val unit = call.values[name]?.number()?.let { value -> limits.said.first { Numbers.sameAmount(it, value) }.let { if (it == 0.0) 1.0 else value / it } } ?: 1.0
+        val unit = call.values[name]?.number()?.let { value ->
+            limits.said.first { Numbers.sameAmount(it, value) }.let { if (it == 0.0) 1.0 else value / it }
+        } ?: 1.0
         fun limit(value: Double, up: Boolean): JsonElement {
             val at = value * unit
             return when {
@@ -47,7 +58,8 @@ internal object Compared : Check {
             }
         }
         val values = call.values - name + listOfNotNull(
-            limits.low?.let { "$name-min" to limit(it, up = true) }, limits.high?.let { "$name-max" to limit(it, up = false) },
+            limits.low?.let { "$name-min" to limit(it, up = true) },
+            limits.high?.let { "$name-max" to limit(it, up = false) },
         )
         return Checked.Fine(Call(call.tool, JsonObject(values)), listOf("$name: compared, as it was said"))
     }
@@ -60,7 +72,11 @@ internal object Compared : Check {
             ?: under.limits(said, without = true) { null to it[0] }
 
     /** Null when one of the words is no number, as in "over the hill". */
-    private fun Regex.limits(said: String, without: Boolean, lowAndHigh: (List<Double>) -> Pair<Double?, Double?>): Limits? {
+    private fun Regex.limits(
+        said: String,
+        without: Boolean,
+        lowAndHigh: (List<Double>) -> Pair<Double?, Double?>,
+    ): Limits? {
         val words = find(said)?.groupValues?.drop(1)?.filter { it.isNotEmpty() } ?: return null
         val amounts = words.map { Numbers.inText(it).singleOrNull() ?: return null }
         val (low, high) = lowAndHigh(amounts)

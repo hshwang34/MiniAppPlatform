@@ -43,8 +43,13 @@ internal fun Block.kinds(operations: Set<String>) = operations.map { kind(it) }.
 internal fun Block.kind(operation: String) = "$name.$operation"
 
 internal fun addressGrant(appId: String, on: Boolean, now: Long) = Grant(
-    appId, Grant.WEB, if (on) GrantState.ALLOWED else GrantState.OFF, emptySet(), emptySet(),
-    consent = Grant.WEB_CONSENT, decidedAt = now,
+    appId,
+    Grant.WEB,
+    if (on) GrantState.ALLOWED else GrantState.OFF,
+    emptySet(),
+    emptySet(),
+    consent = Grant.WEB_CONSENT,
+    decidedAt = now,
 )
 
 internal suspend fun Transaction.turnAddressOff(appId: String, now: Long) {

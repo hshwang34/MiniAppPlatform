@@ -107,7 +107,10 @@ internal class LiteRtModel(
                 (this["tool_calls"] as? JsonArray).orEmpty().map {
                     val call = it.jsonObject.getValue("function").jsonObject
                     @Suppress("UNCHECKED_CAST")
-                    ToolCall(call.getValue("name").jsonPrimitive.content, call.getValue("arguments").asValue() as Map<String, Any?>)
+                    ToolCall(
+                        call.getValue("name").jsonPrimitive.content,
+                        call.getValue("arguments").asValue() as Map<String, Any?>,
+                    )
                 },
                 emptyMap(),
             )
@@ -124,7 +127,10 @@ internal class LiteRtModel(
                     when (val type = part.getValue("type").jsonPrimitive.content) {
                         "text" -> Content.Text(part.getValue("text").jsonPrimitive.content)
                         "tool_response" ->
-                            Content.ToolResponse(part.getValue("name").jsonPrimitive.content, part.getValue("response").asValue())
+                            Content.ToolResponse(
+                                part.getValue("name").jsonPrimitive.content,
+                                part.getValue("response").asValue(),
+                            )
                         else -> throw IllegalArgumentException("Unknown content: $type")
                     }
                 },

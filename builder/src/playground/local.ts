@@ -14,7 +14,11 @@ import { openLocal, Playground, type FindSimilar } from './playground.ts';
 const FOLDER = join(import.meta.dirname, '../../.playground');
 
 const alive = (pid: number) => {
-  try { return process.kill(pid, 0); } catch (error) { return (error as NodeJS.ErrnoException).code === 'EPERM'; }
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
 };
 
 /** Keeps a second process away, because two at once would damage the database. What a crash left behind is taken over. */
@@ -29,7 +33,10 @@ export async function lockFolder(folder: string): Promise<() => Promise<void>> {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
     const holder = Number(await readFile(file, 'utf8').catch(() => ''));
-    if (!again || (holder > 0 && alive(holder))) throw new Error('This computer\'s Playground is in use, probably by the builder\'s service. Stop it first, and start it again afterwards.');
+    if (!again || (holder > 0 && alive(holder)))
+      throw new Error(
+        "This computer's Playground is in use, probably by the builder's service. Stop it first, and start it again afterwards.",
+      );
     await rm(file, { force: true });
   }
 }
@@ -39,7 +46,14 @@ export async function localPlayground() {
   try {
     const embedder = await gteSmall();
     const db = await openLocal(FOLDER);
-    return { store: new Playground(db, embedder, GTE_LEAST), db, close: async () => { await db.close(); await unlock(); } };
+    return {
+      store: new Playground(db, embedder, GTE_LEAST),
+      db,
+      close: async () => {
+        await db.close();
+        await unlock();
+      },
+    };
   } catch (error) {
     await unlock();
     throw error;
@@ -47,7 +61,9 @@ export async function localPlayground() {
 }
 
 /** For the builder's service. Nothing when this computer has no Playground, and making an app then goes on without one. */
-export async function openSearch(log: (message: string) => void): Promise<{ similar: FindSimilar; close: () => Promise<void> } | undefined> {
+export async function openSearch(
+  log: (message: string) => void,
+): Promise<{ similar: FindSimilar; close: () => Promise<void> } | undefined> {
   if (!hasGte() || !existsSync(FOLDER)) return undefined;
   try {
     const { store, close } = await localPlayground();
@@ -67,11 +83,33 @@ if (import.meta.main) {
     console.log('The embedding model is on this computer.');
   } else if (action === 'list' || (action === 'find' && purpose && act && keeps)) {
     const { store, db, close } = await localPlayground();
-    const apps = action === 'find'
-      ? (await store.similar({ purpose: purpose!, action: act!, keeps: keeps! })).map((a) => ({ ...a, note: `closeness ${a.closeness.toFixed(3)}` }))
-      : ((await db.query(`select a.name, c.purpose, c.action, c.keeps, c.words as note, (select v.manifest->'access' from versions v where v.app_id = a.id order by v.number desc limit 1) as access
-          from apps a join cards c on c.app_id = a.id order by a.name`, [])) as { name: string; purpose: string; action: string; keeps: string; note: string; access: { capability: string }[] | null }[]).map(({ access, note, ...a }) => ({ ...a, note: [note, ...usesOf(access ?? []).map((u) => `Uses ${u}`)].join('\n    ') }));
-    console.log(apps.map((a) => `${a.name}\n    ${a.purpose}\n    ${a.action}\n    ${a.keeps}\n    ${a.note}`).join('\n') || 'No app is like this.');
+    const apps =
+      action === 'find'
+        ? (await store.similar({ purpose: purpose!, action: act!, keeps: keeps! })).map((a) => ({
+            ...a,
+            note: `closeness ${a.closeness.toFixed(3)}`,
+          }))
+        : (
+            (await db.query(
+              `select a.name, c.purpose, c.action, c.keeps, c.words as note, (select v.manifest->'access' from versions v where v.app_id = a.id order by v.number desc limit 1) as access
+          from apps a join cards c on c.app_id = a.id order by a.name`,
+              [],
+            )) as {
+              name: string;
+              purpose: string;
+              action: string;
+              keeps: string;
+              note: string;
+              access: { capability: string }[] | null;
+            }[]
+          ).map(({ access, note, ...a }) => ({
+            ...a,
+            note: [note, ...usesOf(access ?? []).map((u) => `Uses ${u}`)].join('\n    '),
+          }));
+    console.log(
+      apps.map((a) => `${a.name}\n    ${a.purpose}\n    ${a.action}\n    ${a.keeps}\n    ${a.note}`).join('\n') ||
+        'No app is like this.',
+    );
     await close();
   } else {
     console.error('Use model, list, or find "<purpose>" "<action>" "<keeps>".');

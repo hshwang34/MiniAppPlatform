@@ -21,7 +21,8 @@ fun visibleText(text: String): String = escape(text, strict = false)
  *
  * @param lines true where line breaks and tabs stay, as for an assistant, which reads them escaped anyway.
  */
-internal fun visibleAgain(text: String, lines: Boolean = false): String = escape(text, strict = false, again = true, lines = lines)
+internal fun visibleAgain(text: String, lines: Boolean = false): String =
+    escape(text, strict = false, again = true, lines = lines)
 
 /** What reads as the code of a hidden character. */
 internal val CODES = Regex("⟦U\\+[0-9A-F]{4,6}⟧")
@@ -103,16 +104,16 @@ private fun isNeeded(points: IntArray, i: Int): Boolean {
     val after = points.getOrNull(i + 1)
     return when (points[i]) {
         EMOJI_STYLE -> isEmoji(before) || (after == KEYCAP && (before in '0'.code..'9'.code || before in hashAndStar))
-        JOINER -> after != null &&
-            ((isEmoji(before) || before == EMOJI_STYLE) && isEmoji(after) || joinsLetters(before, after))
+        JOINER ->
+            after != null &&
+                ((isEmoji(before) || before == EMOJI_STYLE) && isEmoji(after) || joinsLetters(before, after))
         NON_JOINER -> after != null && joinsLetters(before, after)
         else -> false
     }
 }
 
-private fun joinsLetters(before: Int, after: Int) =
-    UnicodeScript.of(after) in joiningScripts &&
-        (UnicodeScript.of(before) in joiningScripts || isMark(before) && !isHidden(before))
+private fun joinsLetters(before: Int, after: Int) = UnicodeScript.of(after) in joiningScripts &&
+    (UnicodeScript.of(before) in joiningScripts || isMark(before) && !isHidden(before))
 
 private val joiningScripts = setOf(
     UnicodeScript.ARABIC, UnicodeScript.SYRIAC, UnicodeScript.NKO, UnicodeScript.DEVANAGARI,

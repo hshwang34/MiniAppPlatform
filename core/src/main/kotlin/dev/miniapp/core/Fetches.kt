@@ -123,34 +123,35 @@ internal class Fetches(
         else tx.putLogLine(LoggedRequest(newId(), appId, now, plan.what, null, Outcome.OFFLINE))
     }
 
-    private suspend fun finish(
-        plan: FetchPlan, line: LoggedRequest, block: Block?, reply: Reply,
-    ): Fetched = store.transaction { tx ->
-        plan.guard(tx)
-        val now = clock.wallMillis()
-        var end = judge(plan, reply, now)
-        if (reply == Reply.Offline) {
-            // Nothing was asked, so it neither counts nor is a request in the log.
-            tx.removeRequestTime(appId, plan.what, line.at)
-            tx.deleteLogLine(appId, line.id)
-            val old = plan.key?.let { tx.cached(appId, it) }?.takeIf { now - it.fetchedAt in 0..plan.usableFor * 1000L }
-            if (old != null) end = Fetched.Data(old.data, old.fetchedAt, stale = true)
-            offline(tx, plan, now)
-            return@transaction end
-        }
-        val outcome = when {
-            end is Fetched.Data -> {
-                // Only a good answer is ever kept, so a failure can't take the place of an older one that still helps.
-                if (plan.key != null) tx.putCached(CachedAnswer(appId, plan.block, plan.key, end.data, now))
-                if (block != null && end.keep != null) keep(tx, block, end.keep)
-                Outcome.OK
+    private suspend fun finish(plan: FetchPlan, line: LoggedRequest, block: Block?, reply: Reply): Fetched =
+        store.transaction { tx ->
+            plan.guard(tx)
+            val now = clock.wallMillis()
+            var end = judge(plan, reply, now)
+            if (reply == Reply.Offline) {
+                // Nothing was asked, so it neither counts nor is a request in the log.
+                tx.removeRequestTime(appId, plan.what, line.at)
+                tx.deleteLogLine(appId, line.id)
+                val old = plan.key?.let { tx.cached(appId, it) }?.takeIf {
+                    now - it.fetchedAt in 0..plan.usableFor * 1000L
+                }
+                if (old != null) end = Fetched.Data(old.data, old.fetchedAt, stale = true)
+                offline(tx, plan, now)
+                return@transaction end
             }
-            reply is Reply.Limited -> Outcome.LIMITED
-            else -> Outcome.FAILED
+            val outcome = when {
+                end is Fetched.Data -> {
+                    // Only a good answer is ever kept, so a failure can't take the place of an older one that still helps.
+                    if (plan.key != null) tx.putCached(CachedAnswer(appId, plan.block, plan.key, end.data, now))
+                    if (block != null && end.keep != null) keep(tx, block, end.keep)
+                    Outcome.OK
+                }
+                reply is Reply.Limited -> Outcome.LIMITED
+                else -> Outcome.FAILED
+            }
+            tx.putLogLine(line.copy(outcome = outcome))
+            end
         }
-        tx.putLogLine(line.copy(outcome = outcome))
-        end
-    }
 
     /** What a phone block chose for this app at its first answer. It is never replaced. */
     private suspend fun keep(tx: Transaction, block: Block, value: String) {

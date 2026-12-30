@@ -36,16 +36,31 @@ export class Trial {
   readonly shots: Shot[] = [];
 
   constructor({ browser, web, manifest, examples, list, copies }: About) {
-    [this.browser, this.web, this.manifest, this.examples, this.list, this.copies] = [browser, web, manifest, examples, list, copies];
+    [this.browser, this.web, this.manifest, this.examples, this.list, this.copies] = [
+      browser,
+      web,
+      manifest,
+      examples,
+      list,
+      copies,
+    ];
   }
 
   /** What the checks take for granted: all is allowed and works, and an address answers as the scenarios say. */
   get usual(): Conditions {
     const web: Record<string, WebAnswer> = {};
     for (const scenario of this.list) {
-      for (const [url, answer] of Object.entries(scenario.web ?? {})) if ('data' in answer && !(url in web)) web[url] = answer;
+      for (const [url, answer] of Object.entries(scenario.web ?? {}))
+        if ('data' in answer && !(url in web)) web[url] = answer;
     }
-    return { grants: Object.fromEntries(this.manifest.access.filter(isOutside).map((a) => [a.capability === 'web' ? 'web' : a.name, 'allowed' as const])), web };
+    return {
+      grants: Object.fromEntries(
+        this.manifest.access
+          .filter(isOutside)
+          .map((a) => [a.capability === 'web' ? 'web' : a.name, 'allowed' as const]),
+      ),
+      web,
+    };
   }
 
   conditions(scenario: Scenario): Conditions {
@@ -61,20 +76,33 @@ export class Trial {
   gateway(saved: Saved, look: Look, conditions: Conditions = this.usual): FakeGateway {
     const now = toUtc(look);
     const gateway = new FakeGateway(this.manifest, { now: () => now, zone: look.zone, conditions });
-    for (const [type, items] of Object.entries(saved)) gateway.seed(type, items, (i) => now - (items.length - i) * 60_000);
+    for (const [type, items] of Object.entries(saved))
+      gateway.seed(type, items, (i) => now - (items.length - i) * 60_000);
     return gateway;
   }
 
   many(): Saved {
-    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => [name, manyFrom(items, this.manifest.dataTypes.find((t) => t.name === name))]));
+    return Object.fromEntries(
+      Object.entries(this.examples).map(([name, items]) => [
+        name,
+        manyFrom(
+          items,
+          this.manifest.dataTypes.find((t) => t.name === name),
+        ),
+      ]),
+    );
   }
 
   /** The platform's Add and Change tools follow the data type but not the app's own habits, such as one item a day without `unique`. */
   addedByAssistant(): Saved {
-    return Object.fromEntries(this.manifest.dataTypes.filter((t) => ['add', 'change'].some((a) => t.basicTools?.includes(a as 'add') ?? true)).map((type) => {
-      const full = sampleValue(type.schema, type.unique ? 1 : 0) as JsonObject;
-      return [type.name, withoutDuplicates(type, [leastItem(type.schema), full, full])];
-    }));
+    return Object.fromEntries(
+      this.manifest.dataTypes
+        .filter((t) => ['add', 'change'].some((a) => t.basicTools?.includes(a as 'add') ?? true))
+        .map((type) => {
+          const full = sampleValue(type.schema, type.unique ? 1 : 0) as JsonObject;
+          return [type.name, withoutDuplicates(type, [leastItem(type.schema), full, full])];
+        }),
+    );
   }
 
   /** What the person saves, without copies of what a service said. */
@@ -86,14 +114,24 @@ export class Trial {
     const page = await this.browser.open(this.web, gateway.openScreen(), look);
     try {
       const found = page.problems.length ? [] : await work(page);
-      return [...page.problems, ...found, ...page.session.refusals.filter((r) => ['INVALID_INPUT', 'APP_ACCESS_MISSING'].includes(r.reason)).map((r) => `The app sent something the platform refused: ${r.message}`)];
+      return [
+        ...page.problems,
+        ...found,
+        ...page.session.refusals
+          .filter((r) => ['INVALID_INPUT', 'APP_ACCESS_MISSING'].includes(r.reason))
+          .map((r) => `The app sent something the platform refused: ${r.message}`),
+      ];
     } finally {
       await page.close();
     }
   }
 
   /** Opens a page for work that hands back something other than problems. */
-  async look<T>(saved: Saved, work: (app: AppPage, gateway: FakeGateway) => Promise<T>, scenario?: Scenario): Promise<T | undefined> {
+  async look<T>(
+    saved: Saved,
+    work: (app: AppPage, gateway: FakeGateway) => Promise<T>,
+    scenario?: Scenario,
+  ): Promise<T | undefined> {
     const gateway = this.gateway(saved, PLACES[0]!, scenario && this.conditions(scenario));
     const app = await this.browser.open(this.web, gateway.openScreen(), PLACES[0]!);
     try {
@@ -104,7 +142,12 @@ export class Trial {
   }
 
   async textOf(app: AppPage) {
-    return (await app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => '')).toLowerCase();
+    return (
+      await app.page
+        .locator('#root')
+        .innerText({ timeout: 3000 })
+        .catch(() => '')
+    ).toLowerCase();
   }
 
   async shoot(app: AppPage, name: string) {

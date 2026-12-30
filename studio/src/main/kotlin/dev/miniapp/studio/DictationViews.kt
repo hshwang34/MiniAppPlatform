@@ -28,10 +28,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.IconAction
-import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Support
 import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
+import dev.miniapp.screens.SmallButton
 
 /** Asks for the microphone only now, when the reason is clear. */
 @Composable
@@ -69,7 +69,10 @@ internal fun Listening(state: DictationState.Listening, before: String, service:
             else "This phone's speech service may send your voice to the company that makes it.",
         )
         WideButton(
-            if (state.finishing) "Finish now" else "Stop dictating", onStop, Modifier, enabled = true,
+            if (state.finishing) "Finish now" else "Stop dictating",
+            onStop,
+            Modifier,
+            enabled = true,
             buttonColors(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary),
         )
     }
@@ -98,7 +101,10 @@ internal fun DictationTrouble(kind: DictationProblem, onDismiss: () -> Unit) = R
     if (kind == DictationProblem.REFUSED) SmallButton("Settings", onClick = {
         try {
             context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                ),
             )
         } catch (_: ActivityNotFoundException) {
             // Nothing to open. The sentence still says where to look.

@@ -43,7 +43,8 @@ data class WidgetKey(
 
     internal val fileName: String
         get() {
-            val all = listOf(appId, revision, stamp, date, dark, textSize, wide, width, height, where).joinToString("\u0000")
+            val all =
+                listOf(appId, revision, stamp, date, dark, textSize, wide, width, height, where).joinToString("\u0000")
             val hash = MessageDigest.getInstance("SHA-256").digest(all.encodeToByteArray())
             return place + "-" + hash.take(16).joinToString("") { "%02x".format(it) }
         }
@@ -103,7 +104,9 @@ class WidgetPictures private constructor(private val pictures: PictureFolders) :
     suspend fun find(key: WidgetKey): KeptWidget? = pictures.inFolder(key.appId) { folder ->
         val exact = File(folder, key.fileName)
         val file = exact.takeIf { it.isFile }
-            ?: folder.listFiles().orEmpty().filter { it.name.startsWith(key.place + "-") }.maxByOrNull { it.lastModified() }
+            ?: folder.listFiles().orEmpty().filter { it.name.startsWith(key.place + "-") }.maxByOrNull {
+                it.lastModified()
+            }
             ?: return@inFolder null
         read(file, current = file == exact)
     }
@@ -125,7 +128,9 @@ class WidgetPictures private constructor(private val pictures: PictureFolders) :
     suspend fun latest(appId: String, dark: Boolean): KeptWidget? = pictures.inFolder(appId) { folder ->
         val files = folder.listFiles().orEmpty()
         val look = if (dark) "dark" else "light"
-        listOf("small-$look-", "wide-$look-").firstNotNullOfOrNull { place -> files.filter { it.name.startsWith(place) }.maxByOrNull { it.lastModified() } }
+        listOf("small-$look-", "wide-$look-").firstNotNullOfOrNull { place ->
+            files.filter { it.name.startsWith(place) }.maxByOrNull { it.lastModified() }
+        }
             ?.let { read(it, current = false) }
     }
 
@@ -135,7 +140,9 @@ class WidgetPictures private constructor(private val pictures: PictureFolders) :
     /** Deletes the pictures for the phone's home screen, except those of the widgets with [ids]. Tiles keep theirs. */
     suspend fun keepOnlyHomeWidgets(ids: Set<Int>) {
         val places = ids.map(WidgetKey::onHomeScreen)
-        pictures.delete { file -> file.name.startsWith(WidgetKey.HOME_SCREEN) && places.none { file.name.startsWith(it) } }
+        pictures.delete { file ->
+            file.name.startsWith(WidgetKey.HOME_SCREEN) && places.none { file.name.startsWith(it) }
+        }
     }
 
     internal companion object {

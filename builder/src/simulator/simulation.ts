@@ -61,7 +61,15 @@ export interface State {
   /** When the round or build that is running began. */
   drawing?: number;
   building?: number;
-  versions: { id: string; name: string; description: string; from?: string; look: Look; app?: App; screens: { id: string; title: string }[] }[];
+  versions: {
+    id: string;
+    name: string;
+    description: string;
+    from?: string;
+    look: Look;
+    app?: App;
+    screens: { id: string; title: string }[];
+  }[];
   /** Still being written. `n` goes up each time more of it can be seen. */
   early: { id: string; name: string; say: string; n: number }[];
   offering?: Offering;
@@ -95,10 +103,15 @@ class Declined extends Error {}
 
 const TEMPLATE = join(import.meta.dirname, '../../template');
 const READY = 'I like it. Is everything good to go?';
-const STILL_DRAWING = 'Wait for the current drawing, or stop it.', STILL_BUILDING = 'Wait for the current build, or stop it.';
+const STILL_DRAWING = 'Wait for the current drawing, or stop it.',
+  STILL_BUILDING = 'Wait for the current build, or stop it.';
 
 /** Where someone is while they say or note something. */
-interface Place { at?: string | undefined; screen?: string | undefined; part?: string | undefined }
+interface Place {
+  at?: string | undefined;
+  screen?: string | undefined;
+  part?: string | undefined;
+}
 export interface Words extends Place {
   text: string;
   about?: string | undefined;
@@ -106,10 +119,17 @@ export interface Words extends Place {
   photos: { type: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }[];
 }
 
-interface Running { since: number; stop: AbortController; done: Promise<void> }
+interface Running {
+  since: number;
+  stop: AbortController;
+  done: Promise<void>;
+}
 
 /** What the page hears: the new state, or a message for one of the open apps. */
-export interface Listener { state: (state: State) => void; push: (number: number, text: string) => void }
+export interface Listener {
+  state: (state: State) => void;
+  push: (number: number, text: string) => void;
+}
 
 const secondsSince = (since: number) => Math.round((Date.now() - since) / 100) / 10;
 
@@ -132,17 +152,27 @@ export class Simulation {
   /** The latest round, until what came of it is saved. */
   private talking?: Promise<void>;
   /** What can be seen of the answer that is still being written. */
-  private soon: { drafts: Map<string, Preview & { n: number }>; offering?: Offering; saying?: string } = { drafts: new Map() };
+  private soon: { drafts: Map<string, Preview & { n: number }>; offering?: Offering; saying?: string } = {
+    drafts: new Map(),
+  };
   // One at a time, because a drawing, a build and a new look can end together. The conversation was paid for.
   private keeping: Promise<void> = Promise.resolve();
 
-  private constructor(options: SimulationOptions, chat: MockupChat, versions: Versions, built: { number: number; name: string }[], old: { log: Entry[]; app: string; buildUsd: number }) {
+  private constructor(
+    options: SimulationOptions,
+    chat: MockupChat,
+    versions: Versions,
+    built: { number: number; name: string }[],
+    old: { log: Entry[]; app: string; buildUsd: number },
+  ) {
     [this.options, this.chat, this.versions, this.built] = [options, chat, versions, built];
     [this.log, this.app, this.buildUsd] = [old.log, old.app, old.buildUsd];
     [this.draftModel, this.buildModel] = [options.draftModel, options.buildModel];
     this.apps = new OpenApps((number) => versions.read(this.app, number), {
       changed: () => this.tell(),
-      push: (number, text) => { for (const listener of this.listeners) listener.push(number, text); },
+      push: (number, text) => {
+        for (const listener of this.listeners) listener.push(number, text);
+      },
     });
   }
 
@@ -152,29 +182,69 @@ export class Simulation {
     await mkdir(folder, { recursive: true, mode: 0o700 });
     const read = (name: string) => readFile(join(folder, name), 'utf8').catch(() => undefined);
     const saved = await read('conversation.json');
-    const { log = [], app = newAppId(), buildUsd = 0 } = JSON.parse(await read('simulator.json') ?? '{}') as { log?: Entry[]; app?: string; buildUsd?: number };
-    const chat = new MockupChat({ ai, model, limitUsd, ...(saved ? { saved } : {}), instructions: await designerRules() });
+    const {
+      log = [],
+      app = newAppId(),
+      buildUsd = 0,
+    } = JSON.parse((await read('simulator.json')) ?? '{}') as { log?: Entry[]; app?: string; buildUsd?: number };
+    const chat = new MockupChat({
+      ai,
+      model,
+      limitUsd,
+      ...(saved ? { saved } : {}),
+      instructions: await designerRules(),
+    });
     if (saved) chat.use(model);
     const versions = new Versions(join(folder, 'apps'));
-    const built = await Promise.all((await versions.numbers(app)).map(async (number) => ({ number, name: (await versions.read(app, number)).manifest.name })));
+    const built = await Promise.all(
+      (await versions.numbers(app)).map(async (number) => ({
+        number,
+        name: (await versions.read(app, number)).manifest.name,
+      })),
+    );
     return new Simulation(options, chat, versions, built, { log, app, buildUsd });
   }
 
   get state(): State {
-    const { chat, soon, apps: { asking } } = this;
+    const {
+      chat,
+      soon,
+      apps: { asking },
+    } = this;
     return {
-      models: this.options.ai.choices(), draftModel: this.draftModel, buildModel: this.buildModel,
-      themes: (Object.keys(THEMES) as ThemeName[]).map((id) => ({ id, name: THEMES[id].name, feels: THEMES[id].feels, color: THEMES[id].color })),
+      models: this.options.ai.choices(),
+      draftModel: this.draftModel,
+      buildModel: this.buildModel,
+      themes: (Object.keys(THEMES) as ThemeName[]).map((id) => ({
+        id,
+        name: THEMES[id].name,
+        feels: THEMES[id].feels,
+        color: THEMES[id].color,
+      })),
       colors: Object.keys(COLORS) as ColorName[],
-      brief: Object.entries(ABOUT).map(([about, name]) => ({ about: name, ...(chat.brief as Record<string, Brief['for']>)[about] })),
-      ...(this.drawing ? { drawing: this.drawing.since } : {}), ...(this.building ? { building: this.building.since } : {}),
+      brief: Object.entries(ABOUT).map(([about, name]) => ({
+        about: name,
+        ...(chat.brief as Record<string, Brief['for']>)[about],
+      })),
+      ...(this.drawing ? { drawing: this.drawing.since } : {}),
+      ...(this.building ? { building: this.building.since } : {}),
       versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({
-        id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })),
+        id,
+        name,
+        description,
+        look,
+        ...(from ? { from } : {}),
+        app,
+        screens: screens.map((s) => ({ id: s.id, title: s.title })),
       })),
       early: [...soon.drafts.values()].map(({ id, name, say, n }) => ({ id, name, say, n })),
-      ...(soon.offering ? { offering: soon.offering } : {}), ...(soon.saying ? { saying: soon.saying } : {}),
-      ...(chat.current ? { current: chat.current.id } : {}), ...(asking ? { asking } : {}),
-      built: this.built, log: this.log, usd: chat.spentUsd + this.buildUsd,
+      ...(soon.offering ? { offering: soon.offering } : {}),
+      ...(soon.saying ? { saying: soon.saying } : {}),
+      ...(chat.current ? { current: chat.current.id } : {}),
+      ...(asking ? { asking } : {}),
+      built: this.built,
+      log: this.log,
+      usd: chat.spentUsd + this.buildUsd,
     };
   }
 
@@ -192,7 +262,8 @@ export class Simulation {
 
   async wear(at: string, theme: string, color: string) {
     if (this.drawing) throw new Refused(409, STILL_DRAWING);
-    if (!this.chat.versions.some((v) => v.id === at) || !isLook({ theme, color })) throw new Refused(400, 'There is no such look or draft.');
+    if (!this.chat.versions.some((v) => v.id === at) || !isLook({ theme, color }))
+      throw new Refused(400, 'There is no such look or draft.');
     this.chat.wear(at, { theme, color });
     this.tell();
     await this.keep();
@@ -204,24 +275,37 @@ export class Simulation {
     if (this.building) throw new Refused(409, STILL_BUILDING);
     if (this.drawing) throw new Refused(409, STILL_DRAWING);
     this.face(at);
-    const changes = built.length ? log.findLast((e) => e.ready?.version === at)?.ready?.changes ?? [] : [];
-    const said = [...chat.said, ...(changes.length ? [`Agreed: this will be different in the app. ${changes.join(' ')}`] : [])];
-    const approved = await chat.submit(), { name } = chat.current!;
+    const changes = built.length ? (log.findLast((e) => e.ready?.version === at)?.ready?.changes ?? []) : [];
+    const said = [
+      ...chat.said,
+      ...(changes.length ? [`Agreed: this will be different in the app. ${changes.join(' ')}`] : []),
+    ];
+    const approved = await chat.submit(),
+      { name } = chat.current!;
     // A second press can arrive during that wait, and each build costs money.
     if (this.building) throw new Refused(409, STILL_BUILDING);
-    const entry: Entry = { who: 'build', text: built.length ? `Changing the app to ${at}, “${name}”` : `Building ${at}, “${name}”`, steps: [] };
-    const stop = new AbortController(), since = Date.now();
+    const entry: Entry = {
+      who: 'build',
+      text: built.length ? `Changing the app to ${at}, “${name}”` : `Building ${at}, “${name}”`,
+      steps: [],
+    };
+    const stop = new AbortController(),
+      since = Date.now();
     log.push(entry);
     this.building = {
-      since, stop,
-      done: this.make(said, approved, at, entry, { since, signal: stop.signal }).catch((error: unknown) => {
-        this.failed(error);
-        Object.assign(entry, { text: 'Something went wrong while making the app.', problem: true });
-      }).then(async () => {
-        delete this.building;
-        this.tell();
-        await this.keep();
-      }).catch((error) => this.failed(error)),
+      since,
+      stop,
+      done: this.make(said, approved, at, entry, { since, signal: stop.signal })
+        .catch((error: unknown) => {
+          this.failed(error);
+          Object.assign(entry, { text: 'Something went wrong while making the app.', problem: true });
+        })
+        .then(async () => {
+          delete this.building;
+          this.tell();
+          await this.keep();
+        })
+        .catch((error) => this.failed(error)),
     };
     this.tell();
   }
@@ -244,7 +328,9 @@ export class Simulation {
   /** Something the person noticed, for whoever works on the product. */
   async note({ text, at, screen, part }: Place & { text: string }) {
     const place = `${at ?? 'nothing drawn yet'}${screen ? `, screen ${screen}` : ''}${part ? `, part ${part}` : ''}`;
-    await appendFile(this.file('notes.md'), `## ${new Date().toLocaleString('en-GB')}: ${place}\n\n${text}\n\n`, { mode: 0o600 });
+    await appendFile(this.file('notes.md'), `## ${new Date().toLocaleString('en-GB')}: ${place}\n\n${text}\n\n`, {
+      mode: 0o600,
+    });
   }
 
   /** A draft, also one that is still being written. */
@@ -276,7 +362,7 @@ export class Simulation {
   }
 
   failed(error: unknown) {
-    this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
+    this.options.log?.(error instanceof Error ? (error.stack ?? error.message) : String(error));
   }
 
   private mayTalk(at: string | undefined) {
@@ -293,12 +379,17 @@ export class Simulation {
 
   /** One round with the designer. The conversation gets what the person said at once, and the answer when it is there. */
   private async round(words: Words, wantsBuild: boolean) {
-    const { log } = this, stop = new AbortController(), since = Date.now();
+    const { log } = this,
+      stop = new AbortController(),
+      since = Date.now();
     this.drawing = { since, stop };
     // The conversation as Studio keeps it, so that the check judges the same thing here.
     const before = log.map(asEvent);
     const mine: Entry = {
-      who: 'you', text: words.text, ...(words.about ? { about: words.about } : {}), ...(words.photos.length ? { photos: words.photos.length } : {}),
+      who: 'you',
+      text: words.text,
+      ...(words.about ? { about: words.about } : {}),
+      ...(words.photos.length ? { photos: words.photos.length } : {}),
     };
     log.push(mine);
     this.tell();
@@ -308,12 +399,20 @@ export class Simulation {
       if (!wantsBuild) await this.look(before, words.text, photos, stop.signal);
       entry = await this.answer(words, photos, wantsBuild, since, stop.signal);
     } catch (error) {
-      const told = error instanceof BadPhoto || error instanceof Declined ? error.message
-        : error instanceof Unchecked ? UNCHECKED : stop.signal.aborted ? 'Stopped. Nothing was changed.' : undefined;
+      const told =
+        error instanceof BadPhoto || error instanceof Declined
+          ? error.message
+          : error instanceof Unchecked
+            ? UNCHECKED
+            : stop.signal.aborted
+              ? 'Stopped. Nothing was changed.'
+              : undefined;
       if (error instanceof Unchecked) this.buildUsd += error.costUsd;
       if (!told) this.failed(error);
       entry = {
-        who: 'ai', text: told ?? 'Something went wrong. Nothing was changed.', problem: true,
+        who: 'ai',
+        text: told ?? 'Something went wrong. Nothing was changed.',
+        problem: true,
         ...(error instanceof Declined ? { declined: true as const } : {}),
       };
     }
@@ -327,14 +426,21 @@ export class Simulation {
   /** Cleans the photos, and keeps them so that the page can show them. */
   private async photos({ photos }: Words, mine: Entry, since: number, signal: AbortSignal): Promise<Uint8Array[]> {
     if (!photos.length) return [];
-    const clean = (await cleanPhotos(photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })), signal)).map((p) => p.jpeg);
+    const clean = (
+      await cleanPhotos(
+        photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })),
+        signal,
+      )
+    ).map((p) => p.jpeg);
     if (clean.length) {
       await mkdir(this.file('photos'), { recursive: true, mode: 0o700 });
-      mine.pictures = await Promise.all(clean.map(async (jpeg, i) => {
-        const name = `${since}-${i}.jpg`;
-        await writeFile(this.file(`photos/${name}`), jpeg, { mode: 0o600 });
-        return name;
-      }));
+      mine.pictures = await Promise.all(
+        clean.map(async (jpeg, i) => {
+          const name = `${since}-${i}.jpg`;
+          await writeFile(this.file(`photos/${name}`), jpeg, { mode: 0o600 });
+          return name;
+        }),
+      );
       this.tell();
     }
     return clean;
@@ -349,31 +455,54 @@ export class Simulation {
     if (no) throw new Declined(no);
   }
 
-  private async answer({ text, screen, part, usingApp }: Words, photos: Uint8Array[], wantsBuild: boolean, since: number, signal: AbortSignal): Promise<Entry> {
-    const { chat, soon, built } = this, on = chat.current?.screens.find((s) => s.id === screen);
+  private async answer(
+    { text, screen, part, usingApp }: Words,
+    photos: Uint8Array[],
+    wantsBuild: boolean,
+    since: number,
+    signal: AbortSignal,
+  ): Promise<Entry> {
+    const { chat, soon, built } = this,
+      on = chat.current?.screens.find((s) => s.id === screen);
     let first: number | undefined;
-    const round = await chat.say({
-      text: text || (photos.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos,
-      ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}),
-    }, {
-      signal,
-      onSay: (words) => { soon.saying = words; this.tell(); },
-      onOffer: (now) => {
-        first ??= secondsSince(since);
-        soon.offering = now;
-        this.tell();
+    const round = await chat.say(
+      {
+        text: text || (photos.length > 1 ? 'Look at these photos.' : 'Look at this photo.'),
+        ready: wantsBuild,
+        photos,
+        ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}),
+        ...(usingApp && built.length ? { usingApp } : {}),
       },
-      onShow: (preview) => {
-        first ??= secondsSince(since);
-        soon.drafts.set(preview.id, { ...preview, n: (soon.drafts.get(preview.id)?.n ?? 0) + 1 });
-        this.tell();
+      {
+        signal,
+        onSay: (words) => {
+          soon.saying = words;
+          this.tell();
+        },
+        onOffer: (now) => {
+          first ??= secondsSince(since);
+          soon.offering = now;
+          this.tell();
+        },
+        onShow: (preview) => {
+          first ??= secondsSince(since);
+          soon.drafts.set(preview.id, { ...preview, n: (soon.drafts.get(preview.id)?.n ?? 0) + 1 });
+          this.tell();
+        },
       },
-    });
+    );
     const failed = ['limit', 'failed'].includes(round.outcome);
     return {
-      who: 'ai', text: round.text, model: this.draftModel, usd: round.costUsd, seconds: secondsSince(since),
-      ...(first !== undefined ? { firstSeconds: first } : {}), ...shownIn(round),
-      ...(round.outcome === 'ready' ? { ready: { version: chat.current!.id, ...(round.changes ? { changes: round.changes } : {}) } } : {}),
+      who: 'ai',
+      text: round.text,
+      model: this.draftModel,
+      usd: round.costUsd,
+      seconds: secondsSince(since),
+      ...(first !== undefined ? { firstSeconds: first } : {}),
+      ...shownIn(round),
+      ...(round.outcome === 'ready'
+        ? { ready: { version: chat.current!.id, ...(round.changes ? { changes: round.changes } : {}) } }
+        : {}),
       ...(failed || round.outcome === 'stopped' ? { problem: true } : {}),
       // The designer checks first, but the person can always build, even when the designer can't be reached.
       ...(wantsBuild && failed ? { ready: { version: chat.current!.id } } : {}),
@@ -381,16 +510,42 @@ export class Simulation {
   }
 
   /** Makes the real app from a draft, or changes the one that exists. `entry` is its line in the conversation. */
-  private async make(said: string[], approved: Approved, from: string, entry: Entry, { since, signal }: { since: number; signal: AbortSignal }) {
-    const { versions, app, built } = this, { agent, guard } = this.options, model = this.buildModel;
-    const last = built.at(-1)?.number, latest = last ? await versions.read(app, last) : undefined;
+  private async make(
+    said: string[],
+    approved: Approved,
+    from: string,
+    entry: Entry,
+    { since, signal }: { since: number; signal: AbortSignal },
+  ) {
+    const { versions, app, built } = this,
+      { agent, guard } = this.options,
+      model = this.buildModel;
+    const last = built.at(-1)?.number,
+      latest = last ? await versions.read(app, last) : undefined;
     const report = await runBuilder({
-      request: requestText({ said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout }, !!latest),
+      request: requestText(
+        { said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout },
+        !!latest,
+      ),
       plan: approved.plan,
-      agent, model, instructions: await instructions('AGENT.md'), guard, checker: await versions.checker(app), hasEarlier: !!latest,
-      start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]),
-      signal, keepIn: this.file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
-      onProgress: (text) => { if (entry.steps!.at(-1) !== text) { entry.steps!.push(text); this.tell(); } },
+      agent,
+      model,
+      instructions: await instructions('AGENT.md'),
+      guard,
+      checker: await versions.checker(app),
+      hasEarlier: !!latest,
+      start: new Map([
+        ...(latest?.source ?? (await collect(TEMPLATE)).source),
+        ['src/design.css', Buffer.from(approved.design)],
+      ]),
+      signal,
+      keepIn: this.file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
+      onProgress: (text) => {
+        if (entry.steps!.at(-1) !== text) {
+          entry.steps!.push(text);
+          this.tell();
+        }
+      },
       accept: async (checked) => {
         const version = await versions.add(checked);
         entry.built = version.number;
@@ -399,7 +554,11 @@ export class Simulation {
       },
     });
     Object.assign(entry, {
-      text: report.message, seconds: report.seconds, usd: report.estimatedCostUsd, model, ...(report.outcome === 'ready' ? {} : { problem: true }),
+      text: report.message,
+      seconds: report.seconds,
+      usd: report.estimatedCostUsd,
+      model,
+      ...(report.outcome === 'ready' ? {} : { problem: true }),
     });
     this.buildUsd += report.estimatedCostUsd;
   }
@@ -415,20 +574,31 @@ export class Simulation {
   }
 
   private keep(): Promise<void> {
-    return this.keeping = this.keeping.catch(() => {}).then(async () => {
-      if (!this.drawing) await replaceFile(this.file('conversation.json'), this.chat.save(), { mode: 0o600 });
-      const { log, app, buildUsd } = this;
-      await replaceFile(this.file('simulator.json'), JSON.stringify({ log, app, buildUsd }, null, 1), { mode: 0o600 });
-    });
+    return (this.keeping = this.keeping
+      .catch(() => {})
+      .then(async () => {
+        if (!this.drawing) await replaceFile(this.file('conversation.json'), this.chat.save(), { mode: 0o600 });
+        const { log, app, buildUsd } = this;
+        await replaceFile(this.file('simulator.json'), JSON.stringify({ log, app, buildUsd }, null, 1), {
+          mode: 0o600,
+        });
+      }));
   }
 }
 
 const asEvent = ({ who, text, declined }: Entry, id: number): StudioEvent => ({
-  id, at: '', step: 'designing',
-  ...(declined ? { type: 'stopped', reason: 'declined', text, stillWorks: null } : { type: 'said', from: who === 'you' ? 'person' : 'agent', text }),
+  id,
+  at: '',
+  step: 'designing',
+  ...(declined
+    ? { type: 'stopped', reason: 'declined', text, stillWorks: null }
+    : { type: 'said', from: who === 'you' ? 'person' : 'agent', text }),
 });
 
 /** What of a round the page shows beside its words. */
 const shownIn = ({ versions, ask, directions, ideas }: Round): Partial<Entry> => ({
-  ...(versions.length ? { versions: versions.map((v) => v.id) } : {}), ...(ask ? { ask } : {}), ...(directions ? { directions } : {}), ...(ideas ? { ideas } : {}),
+  ...(versions.length ? { versions: versions.map((v) => v.id) } : {}),
+  ...(ask ? { ask } : {}),
+  ...(directions ? { directions } : {}),
+  ...(ideas ? { ideas } : {}),
 });

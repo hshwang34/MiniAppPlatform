@@ -37,7 +37,11 @@ export type BasicAction = 'find' | 'add' | 'change' | 'delete';
  * `unique` names fields whose values, taken together, only one item may have.
  */
 export interface DataType {
-  name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[]; unique?: string[];
+  name: string;
+  title: string;
+  schema: ValueSchema;
+  basicTools?: BasicAction[];
+  unique?: string[];
   /** Only in app.json: the block, or "web", whose last answer these items keep. Never in the manifest that is signed. */
   copyOf?: string;
   /** Other words for the item, for the assistant's search. */
@@ -46,14 +50,24 @@ export interface DataType {
   search?: Partial<Record<BasicAction, SearchWords>>;
 }
 /** How a person would ask for a tool. Only the assistant's search reads it, never the model. */
-export interface SearchWords { when?: string; tags?: string[]; asks?: string[] }
+export interface SearchWords {
+  when?: string;
+  tags?: string[];
+  asks?: string[];
+}
 export interface Tool {
   name: string;
   title?: string;
   description: string;
   search?: SearchWords;
   inputSchema: ValueSchema;
-  annotations: { readOnlyHint: boolean; title?: string; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
+  annotations: {
+    readOnlyHint: boolean;
+    title?: string;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+  };
 }
 export type Access = { capability: 'records'; reason: string } | Outside;
 export interface Manifest {
@@ -82,10 +96,19 @@ export interface AppDescription {
   /** Realistic saved items for each data type, used only for testing. */
   examples: Record<string, JsonObject[]>;
 }
-export interface Identity { id: string; versionCode: number }
+export interface Identity {
+  id: string;
+  versionCode: number;
+}
 
 export const outsideShape = z.discriminatedUnion('capability', [
-  z.strictObject({ capability: z.literal('block'), name: z.string(), operations: z.array(z.string()), days: z.number().optional(), reason: z.string() }),
+  z.strictObject({
+    capability: z.literal('block'),
+    name: z.string(),
+    operations: z.array(z.string()),
+    days: z.number().optional(),
+    reason: z.string(),
+  }),
   z.strictObject({ capability: z.literal('web'), addresses: z.array(z.string()), reason: z.string() }),
 ]);
 const appShape = z.strictObject({
@@ -102,11 +125,15 @@ const appShape = z.strictObject({
 export const schemaPath = join(import.meta.dirname, '../../../schema/manifest.schema.json');
 
 /** A real day such as 2026-02-28. */
-export const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && Date.parse(`${text}T00:00:00Z`) > -Infinity
-  && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+export const isDay = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  Date.parse(`${text}T00:00:00Z`) > -Infinity &&
+  new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
 /** A time with its offset, such as 2026-01-31T09:00:00Z. The usual library, ajv-formats, also allows a space instead of the T. */
 export const isMoment = (text: string) => {
-  const parts = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(text);
+  const parts = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(
+    text,
+  );
   return !!parts && isDay(parts[1]!);
 };
 const formats = { date: isDay, 'date-time': isMoment };
@@ -118,11 +145,12 @@ const compiled = new WeakMap<object, ValidateFunction>();
 /** Describes the first problem, or returns undefined when `value` fits. */
 export function firstProblem(schema: ValueSchema, value: unknown): string | undefined {
   let validate = compiled.get(schema);
-  if (!validate) compiled.set(schema, validate = new Ajv2020({ strict: false, formats }).compile(schema));
+  if (!validate) compiled.set(schema, (validate = new Ajv2020({ strict: false, formats }).compile(schema)));
   if (validate(value)) return undefined;
   return describe(validate);
 }
-const TITLE = "may have only letters, numbers, spaces and & ' . _ -, and starts with a letter or number. No brackets, commas, slashes or signs such as °.";
+const TITLE =
+  "may have only letters, numbers, spaces and & ' . _ -, and starts with a letter or number. No brackets, commas, slashes or signs such as °.";
 const describe = (validate: ValidateFunction) => {
   const error = validate.errors![0]!;
   const extra = error.params.additionalProperty ?? error.params.allowedValues;
@@ -131,16 +159,25 @@ const describe = (validate: ValidateFunction) => {
 
 /** Labels a person could take for each other. Follows VisibleText.kt. */
 export function looksTwice(labels: string[]): boolean {
-  const seen = labels.map((label) => label.normalize('NFKC')
-    .replace(/\p{Zs}/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/gu, '')
-    .toLowerCase().trim().replace(/ +/g, ' '));
+  const seen = labels.map((label) =>
+    label
+      .normalize('NFKC')
+      .replace(/\p{Zs}/gu, ' ')
+      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/gu, '')
+      .toLowerCase()
+      .trim()
+      .replace(/ +/g, ' '),
+  );
   return new Set(seen).size !== seen.length;
 }
 
 export const toolLabel = (tool: Tool) => tool.title ?? tool.annotations.title ?? tool.name;
 
 /** Turns app.json into a manifest, or explains what is wrong with it. */
-export function describeApp(text: string, identity: Identity): { app?: AppDescription; manifest?: Manifest; problems: string[] } {
+export function describeApp(
+  text: string,
+  identity: Identity,
+): { app?: AppDescription; manifest?: Manifest; problems: string[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -158,7 +195,10 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
     version: `1.${identity.versionCode - 1}`,
     versionCode: identity.versionCode,
     ...(app.about === undefined ? {} : { about: app.about }),
-    access: [...(app.dataTypes.length ? [{ capability: 'records' as const, reason: app.recordsReason ?? '' }] : []), ...(app.access ?? [])],
+    access: [
+      ...(app.dataTypes.length ? [{ capability: 'records' as const, reason: app.recordsReason ?? '' }] : []),
+      ...(app.access ?? []),
+    ],
     // `copyOf` is for the checks only. The phone knows nothing of it.
     dataTypes: app.dataTypes.map(({ copyOf: _, ...type }) => type),
     tools: app.tools,
@@ -167,7 +207,14 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   const outside = accessProblems(manifest);
   if (outside.length) return { problems: outside.map((p) => `app.json access: ${p}`) };
   if (!validateManifest(manifest)) {
-    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}${e.params.additionalProperty === undefined ? '' : `, and "${e.params.additionalProperty}" is one`}`) };
+    return {
+      problems: validateManifest
+        .errors!.slice(0, 10)
+        .map(
+          (e) =>
+            `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}${e.params.additionalProperty === undefined ? '' : `, and "${e.params.additionalProperty}" is one`}`,
+        ),
+    };
   }
 
   const problems: string[] = [];
@@ -178,40 +225,65 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   if (looksTwice(app.dataTypes.map((t) => t.title))) problems.push('Two data types have titles that look the same.');
   problems.push(...copyProblems(app));
   for (const type of app.dataTypes) {
-    problems.push(...schemaProblems(type.schema, `Data type ${type.name}`), ...sizeProblems(type.schema, `Data type ${type.name}`));
+    problems.push(
+      ...schemaProblems(type.schema, `Data type ${type.name}`),
+      ...sizeProblems(type.schema, `Data type ${type.name}`),
+    );
     const examples = app.examples[type.name] ?? [];
     for (const name of type.unique ?? []) {
       const field = Object.hasOwn(type.schema.properties ?? {}, name) ? type.schema.properties![name] : undefined;
       if (field?.type !== 'string' || field.format === 'date-time' || !type.schema.required?.includes(name)) {
-        problems.push(`Data type ${type.name}: "${name}" can only be in "unique" if it is a required text field and not a date-time.`);
+        problems.push(
+          `Data type ${type.name}: "${name}" can only be in "unique" if it is a required text field and not a date-time.`,
+        );
       }
     }
-    if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
-    if (!examples.length) problems.push(`examples.${type.name} needs a realistic item. Three or more, if there can be so many.`);
+    if (withoutDuplicates(type, examples).length < examples.length)
+      problems.push(
+        `examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`,
+      );
+    if (!examples.length)
+      problems.push(`examples.${type.name} needs a realistic item. Three or more, if there can be so many.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
       if (problem) problems.push(`examples.${type.name}[${i}] does not fit its data type. ${problem}`);
-      else if (jsonSize(example) > MAX_ITEM_BYTES) problems.push(`examples.${type.name}[${i}] is larger than 64 KB, so it could never be saved.`);
+      else if (jsonSize(example) > MAX_ITEM_BYTES)
+        problems.push(`examples.${type.name}[${i}] is larger than 64 KB, so it could never be saved.`);
     });
   }
   for (const name of Object.keys(app.examples)) {
     if (!app.dataTypes.some((t) => t.name === name)) problems.push(`examples.${name} has no data type.`);
   }
-  for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`), ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`));
+  for (const tool of app.tools)
+    problems.push(
+      ...schemaProblems(tool.inputSchema, `Tool ${tool.name}`),
+      ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`),
+    );
   problems.push(...wordProblems(app));
   return problems.length ? { problems } : { app, manifest, problems };
 }
 
 /** A data type that only keeps what a block or an address answered last. What the person wrote is never one of these. */
-export const copiesIn = ({ dataTypes }: Pick<AppDescription, 'dataTypes'>): Set<string> => new Set(dataTypes.filter((type) => type.copyOf !== undefined).map((type) => type.name));
+export const copiesIn = ({ dataTypes }: Pick<AppDescription, 'dataTypes'>): Set<string> =>
+  new Set(dataTypes.filter((type) => type.copyOf !== undefined).map((type) => type.name));
 
 function copyProblems({ dataTypes, access = [] }: AppDescription): string[] {
   const asked = access.filter(isOutside).map((a) => (a.capability === 'web' ? 'web' : a.name));
-  return dataTypes.filter((type) => type.copyOf !== undefined).flatMap((type) => [
-    ...(asked.includes(type.copyOf!) ? [] : [`Data type ${type.name}: "copyOf" names ${JSON.stringify(type.copyOf)}, which this app doesn't ask for under "access". ${asked.length ? `It asks for ${asked.join(', ')}.` : 'Leave "copyOf" out.'}`]),
-    // What the person or the assistant can write is not only a copy.
-    ...(type.basicTools?.every((action) => action === 'find' || action === 'delete') ? [] : [`Data type ${type.name} is a copy of what a service said, so nobody adds or changes it by hand: give it "basicTools": ["find"].`]),
-  ]);
+  return dataTypes
+    .filter((type) => type.copyOf !== undefined)
+    .flatMap((type) => [
+      ...(asked.includes(type.copyOf!)
+        ? []
+        : [
+            `Data type ${type.name}: "copyOf" names ${JSON.stringify(type.copyOf)}, which this app doesn't ask for under "access". ${asked.length ? `It asks for ${asked.join(', ')}.` : 'Leave "copyOf" out.'}`,
+          ]),
+      // What the person or the assistant can write is not only a copy.
+      ...(type.basicTools?.every((action) => action === 'find' || action === 'delete')
+        ? []
+        : [
+            `Data type ${type.name} is a copy of what a service said, so nobody adds or changes it by hand: give it "basicTools": ["find"].`,
+          ]),
+    ]);
 }
 
 /** The rules of format 2 that the schema can't tell. An app of format 1 was never held to them. */
@@ -219,12 +291,16 @@ export function accessProblems({ formatVersion, access }: Pick<Manifest, 'format
   if (formatVersion === 1) return [];
   return [
     ...outsideProblems(access.filter(isOutside)),
-    ...access.filter(({ reason }) => !reason.trim() || UNSEEN.test(reason)).map((a) => `The reason for ${a.capability === 'block' ? a.name : a.capability} must be one line that can be read.`),
+    ...access
+      .filter(({ reason }) => !reason.trim() || UNSEEN.test(reason))
+      .map(
+        (a) => `The reason for ${a.capability === 'block' ? a.name : a.capability} must be one line that can be read.`,
+      ),
   ];
 }
 
 const sizeProblems = (schema: ValueSchema, place: string) =>
-  (isTooLarge(schema) ? [`${place} asks for more than 64 KB in one item. Lower minItems or minLength.`] : []);
+  isTooLarge(schema) ? [`${place} asks for more than 64 KB in one item. Lower minItems or minLength.`] : [];
 
 /** What no other item of this type may also have. Undefined without such a rule, or when a value is missing. */
 export function uniqueKey(type: DataType, data: JsonObject | undefined): string | undefined {
@@ -249,10 +325,17 @@ export function sampleSize(schema: ValueSchema): number {
   if (schema.const !== undefined) return jsonSize(schema.const);
   if (schema.enum) return schema.enum.reduce<number>((most, value) => Math.max(most, jsonSize(value)), 1);
   switch (schema.type) {
-    case 'string': return Math.max(schema.minLength ?? 0, 20);
-    case 'array': return 2 + Math.max(schema.minItems ?? 0, 1) * (schema.items ? sampleSize(schema.items) : 20);
-    case 'object': return Object.entries(schema.properties ?? {}).reduce((sum, [name, child]) => sum + name.length + sampleSize(child), 2);
-    default: return 20;
+    case 'string':
+      return Math.max(schema.minLength ?? 0, 20);
+    case 'array':
+      return 2 + Math.max(schema.minItems ?? 0, 1) * (schema.items ? sampleSize(schema.items) : 20);
+    case 'object':
+      return Object.entries(schema.properties ?? {}).reduce(
+        (sum, [name, child]) => sum + name.length + sampleSize(child),
+        2,
+      );
+    default:
+      return 20;
   }
 }
 export const isTooLarge = (schema: ValueSchema) => !(sampleSize(schema) <= MAX_ITEM_BYTES);
@@ -264,9 +347,11 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
     // Without this, a field added later could clash with something already saved under its name.
     if (schema.additionalProperties !== false) problems.push(`${place}: objects need "additionalProperties": false.`);
     for (const name of schema.required ?? []) {
-      if (!Object.hasOwn(schema.properties ?? {}, name)) problems.push(`${place}: "${name}" is required but not described.`);
+      if (!Object.hasOwn(schema.properties ?? {}, name))
+        problems.push(`${place}: "${name}" is required but not described.`);
     }
-    for (const [name, child] of Object.entries(schema.properties ?? {})) problems.push(...schemaProblems(child, `${place}.${name}`));
+    for (const [name, child] of Object.entries(schema.properties ?? {}))
+      problems.push(...schemaProblems(child, `${place}.${name}`));
   }
   if (schema.items) problems.push(...schemaProblems(schema.items, `${place}[]`));
   return problems;
@@ -275,12 +360,27 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
 const ACTIONS: BasicAction[] = ['find', 'add', 'change', 'delete'];
 /** Line breaks, and characters nobody can see. Follows VisibleText.kt. */
 export const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
-export const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
+export const sameWords = (text: string) =>
+  text
+    .normalize('NFKC')
+    .replace(/\p{Zs}/gu, ' ')
+    .toLowerCase()
+    .trim()
+    .replace(/ +/g, ' ')
+    .replace(/[.?!]+$/, '');
 
 /** Every tool the assistant can find for this app, with its search words: the platform's own for each data type, then the app's. */
-function searched({ dataTypes, tools }: Pick<AppDescription, 'dataTypes' | 'tools'>): { place: string; words: SearchWords | undefined }[] {
+function searched({
+  dataTypes,
+  tools,
+}: Pick<AppDescription, 'dataTypes' | 'tools'>): { place: string; words: SearchWords | undefined }[] {
   return [
-    ...dataTypes.flatMap((type) => (type.basicTools ?? ACTIONS).map((action) => ({ place: `Data type ${type.name}, search.${action}`, words: type.search?.[action] }))),
+    ...dataTypes.flatMap((type) =>
+      (type.basicTools ?? ACTIONS).map((action) => ({
+        place: `Data type ${type.name}, search.${action}`,
+        words: type.search?.[action],
+      })),
+    ),
     ...tools.map((tool) => ({ place: `Tool ${tool.name}, search`, words: tool.search })),
   ];
 }
@@ -297,27 +397,43 @@ function wordProblems(app: AppDescription): string[] {
     ...app.tools.flatMap((tool) => wordsOf(`Tool ${tool.name}, search`, tool.search)),
   ];
   for (const [place, text] of texts) {
-    if (UNSEEN.test(text)) problems.push(`${place}: "${text.replace(UNSEEN, ' ').slice(0, 40)}" has a line break or a character that can't be seen. Each text is one plain line.`);
+    if (UNSEEN.test(text))
+      problems.push(
+        `${place}: "${text.replace(UNSEEN, ' ').slice(0, 40)}" has a line break or a character that can't be seen. Each text is one plain line.`,
+      );
     else if (!text.trim()) problems.push(`${place} has a blank text.`);
   }
   for (const type of app.dataTypes) {
-    for (const action of ACTIONS) if (type.search?.[action] && !(type.basicTools ?? ACTIONS).includes(action)) problems.push(`Data type ${type.name} has search words for "${action}", which is not in its basicTools.`);
+    for (const action of ACTIONS)
+      if (type.search?.[action] && !(type.basicTools ?? ACTIONS).includes(action))
+        problems.push(`Data type ${type.name} has search words for "${action}", which is not in its basicTools.`);
   }
   const asked = new Map<string, string>();
   for (const { place, words } of searched(app)) {
     for (const ask of new Set((words?.asks ?? []).map(sameWords))) {
       const other = asked.get(ask);
-      if (other) problems.push(`"${ask.slice(0, 60)}" is in the asks of two tools (${other} and ${place}). A request can only mean one of them.`);
+      if (other)
+        problems.push(
+          `"${ask.slice(0, 60)}" is in the asks of two tools (${other} and ${place}). A request can only mean one of them.`,
+        );
       else asked.set(ask, place);
     }
   }
   return problems;
 }
 const wordsOf = (place: string, words: SearchWords | undefined): [string, string][] =>
-  [...(words?.when === undefined ? [] : [words.when]), ...words?.tags ?? [], ...words?.asks ?? []].map((text) => [place, text]);
+  [...(words?.when === undefined ? [] : [words.when]), ...(words?.tags ?? []), ...(words?.asks ?? [])].map((text) => [
+    place,
+    text,
+  ]);
 
 const MIN_ASKS = 3;
-const VERBS: Record<BasicAction, string> = { find: 'find|list|get|search|show', add: 'add|create|new|save', change: 'change|update|edit', delete: 'delete|remove' };
+const VERBS: Record<BasicAction, string> = {
+  find: 'find|list|get|search|show',
+  add: 'add|create|new|save',
+  change: 'change|update|edit',
+  delete: 'delete|remove',
+};
 
 /**
  * Advice for a new app that can be checked. A change to an existing app is not held to it, because a field
@@ -328,9 +444,11 @@ export function newAppProblems(app: AppDescription): string[] {
   const problems: string[] = [];
   // The assistant shows a small model only the few tools its search finds, so a new app must say how people ask for each.
   // An app without data or tools has nothing the assistant could look for.
-  if (!app.about?.trim() && searched(app).length) problems.push('app.json needs "about": one sentence on what the app is for.');
+  if (!app.about?.trim() && searched(app).length)
+    problems.push('app.json needs "about": one sentence on what the app is for.');
   for (const { place, words } of searched(app)) {
-    if (!words?.when?.trim() || (words.asks ?? []).length < MIN_ASKS) problems.push(`${place} needs "when" and at least ${MIN_ASKS} "asks": ways a person would ask for it.`);
+    if (!words?.when?.trim() || (words.asks ?? []).length < MIN_ASKS)
+      problems.push(`${place} needs "when" and at least ${MIN_ASKS} "asks": ways a person would ask for it.`);
   }
   for (const type of dataTypes) {
     for (const [name, field] of Object.entries(type.schema.properties ?? {})) {
@@ -339,9 +457,12 @@ export function newAppProblems(app: AppDescription): string[] {
       const format = values.every(isDay) ? 'date' : values.every(isMoment) ? 'date-time' : undefined;
       if (format) problems.push(`Data type ${type.name}.${name} holds dates, so it needs "format": "${format}".`);
     }
-    for (const action of type.basicTools ?? Object.keys(VERBS) as BasicAction[]) {
+    for (const action of type.basicTools ?? (Object.keys(VERBS) as BasicAction[])) {
       const same = tools.find((tool) => new RegExp(`^(${VERBS[action]})_${type.name}(s|es)?$`).test(tool.name));
-      if (same) problems.push(`${same.name} does what the platform's own ${action} tool already does for ${type.name}. Remove it, or leave "${action}" out of basicTools if yours follows rules the platform can't know.`);
+      if (same)
+        problems.push(
+          `${same.name} does what the platform's own ${action} tool already does for ${type.name}. Remove it, or leave "${action}" out of basicTools if yours follows rules the platform can't know.`,
+        );
     }
   }
   return problems;

@@ -313,10 +313,15 @@ class Agent(
                 """\b(I|I've|I have|has been|have been) (just |now |also |already )*(added|saved|deleted|removed|changed|updated|logged|recorded|noted)\b""",
             RegexOption.IGNORE_CASE,
         )
-        val failing = Regex("""\b(couldn't|could not|can't|cannot|didn't find|not find|not saved|isn't saved|aren't saved|no .{1,40} found)\b""", RegexOption.IGNORE_CASE)
+        val failing =
+            Regex(
+                """\b(couldn't|could not|can't|cannot|didn't find|not find|not saved|isn't saved|aren't saved|no .{1,40} found)\b""",
+                RegexOption.IGNORE_CASE,
+            )
 
         /** The model says that it could do it. */
-        val offers = Regex("""\?|\b(let me know|if you('d| would)? (like|want)|I can|I could)\b""", RegexOption.IGNORE_CASE)
+        val offers =
+            Regex("""\?|\b(let me know|if you('d| would)? (like|want)|I can|I could)\b""", RegexOption.IGNORE_CASE)
 
         // For the model.
         const val NOT_THERE = "Nothing saved fits that. If it is something new, add it. If not, say that it isn't saved."
@@ -328,8 +333,12 @@ class Agent(
     private fun copyOfShown(call: Call, situation: Situation): Checked.Wrong? {
         if (!call.tool.substringAfter('/').startsWith("add-") || call.values.isEmpty()) return null
         val kind = call.tool.replaceFirst("/add-", "/find-")
-        val same = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().filter { it.call.tool == kind }
-            .flatMap { it.result?.items().orEmpty() }.find { item -> call.values.all { (name, value) -> item[name] == value } } ?: return null
+        val same = situation.talk.takeLastWhile {
+            it !is Turn.Person
+        }.filterIsInstance<Turn.Used>().filter { it.call.tool == kind }
+            .flatMap {
+                it.result?.items().orEmpty()
+            }.find { item -> call.values.all { (name, value) -> item[name] == value } } ?: return null
         return Checked.Wrong("That is saved already. Change the saved one: what is different now?", same["_id"])
     }
 

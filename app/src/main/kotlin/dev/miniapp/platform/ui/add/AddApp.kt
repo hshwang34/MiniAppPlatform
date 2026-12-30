@@ -1,11 +1,11 @@
 package dev.miniapp.platform.ui.add
 
-import dev.miniapp.core.Arrival
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.platform.assistant.DoorScope
@@ -77,7 +77,11 @@ class AddViewModel @Inject constructor(
         }
     }
 
-    fun fromFile(file: Uri) = check { ask("a file", Arrival.FILE, null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
+    fun fromFile(file: Uri) = check {
+        ask("a file", Arrival.FILE, null, null) {
+            context.contentResolver.openInputStream(file) ?: throw IOException("No file")
+        }
+    }
 
     fun fromPlayground(packageId: String) = check {
         val ready = readyApps.find(packageId) ?: return@check tell("This app isn't here any more.")
@@ -107,7 +111,9 @@ class AddViewModel @Inject constructor(
         _checking.value = true
         try {
             ask()
-            asked.value?.question?.run { combine(plan, answer) { asks, told -> asks != null || told != null }.first { it } }
+            asked.value?.question?.run {
+                combine(plan, answer) { asks, told -> asks != null || told != null }.first { it }
+            }
         } finally {
             _checking.value = false
         }

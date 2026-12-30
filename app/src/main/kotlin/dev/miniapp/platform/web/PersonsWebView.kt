@@ -48,7 +48,10 @@ internal class PersonsWebView(context: Context, private val history: PageHistory
             real.createAccessibilityNodeInfo(virtualViewId)
 
         override fun addExtraDataToAccessibilityNodeInfo(
-            virtualViewId: Int, info: AccessibilityNodeInfo, extraDataKey: String, arguments: Bundle?,
+            virtualViewId: Int,
+            info: AccessibilityNodeInfo,
+            extraDataKey: String,
+            arguments: Bundle?,
         ) = real.addExtraDataToAccessibilityNodeInfo(virtualViewId, info, extraDataKey, arguments)
 
         override fun findAccessibilityNodeInfosByText(text: String, virtualViewId: Int): List<AccessibilityNodeInfo>? =

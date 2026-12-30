@@ -11,10 +11,14 @@ export class Queue {
     [this.turn, this.failed] = [turn, failed];
   }
 
-  get length() { return this.waiting.length; }
+  get length() {
+    return this.waiting.length;
+  }
 
   /** The work that is running was told to stop. */
-  get stopped() { return !!this.current?.stop.signal.aborted; }
+  get stopped() {
+    return !!this.current?.stop.signal.aborted;
+  }
 
   add(id: string) {
     this.waiting.push(id);
@@ -55,10 +59,12 @@ export class Queue {
     const id = this.waiting.shift();
     if (!id) return;
     const stopper = new AbortController();
-    const done = this.turn(id, stopper.signal).catch((error) => this.failed(error)).then(() => {
-      this.current = undefined;
-      this.next();
-    });
+    const done = this.turn(id, stopper.signal)
+      .catch((error) => this.failed(error))
+      .then(() => {
+        this.current = undefined;
+        this.next();
+      });
     this.current = { id, stop: stopper, done };
   }
 }

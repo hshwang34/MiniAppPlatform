@@ -65,7 +65,8 @@ class PairingTest {
         pairing.enter("other-ok")
         assertFalse(pairing.reach(PairingStep.WRONG_CODE).hasToken)
         for ((answer, step) in listOf(
-            DoorAnswer.NotFound to PairingStep.NOT_FOUND, DoorAnswer.SomethingElse to PairingStep.SOMETHING_ELSE,
+            DoorAnswer.NotFound to PairingStep.NOT_FOUND,
+            DoorAnswer.SomethingElse to PairingStep.SOMETHING_ELSE,
         )) {
             door.instead = answer
             pairing.enter("first-ok")

@@ -40,7 +40,8 @@ class TileFaces @Inject constructor() {
      * The picture that the tile showed last, if it is still here and nothing that it was read for has changed. A tile
      * that comes back, from another place or with animations turned off, then has it in its first frame.
      */
-    internal fun unchanged(appId: String, key: Any): TilePicture? = pictures[appId]?.get()?.takeIf { readFor[appId] == key }
+    internal fun unchanged(appId: String, key: Any): TilePicture? =
+        pictures[appId]?.get()?.takeIf { readFor[appId] == key }
 
     /** The picture on the app's tile, if the app's page will look just like it. Only that one can grow into the page. */
     internal fun exact(appId: String): ImageBitmap? = pictures[appId]?.get()?.takeIf { it.exact }?.image

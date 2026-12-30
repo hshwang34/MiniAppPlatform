@@ -92,8 +92,14 @@ class MainActivity : ComponentActivity() {
 
     // Holding the power button opens the assistant in the real product. An app can't use that key.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = when (keyCode) {
-        KeyEvent.KEYCODE_VOLUME_UP -> { if (event.repeatCount == 0) demo.talk(); true }
-        KeyEvent.KEYCODE_VOLUME_DOWN -> { if (event.repeatCount == 0) demo.controls = !demo.controls; true }
+        KeyEvent.KEYCODE_VOLUME_UP -> {
+            if (event.repeatCount == 0) demo.talk()
+            true
+        }
+        KeyEvent.KEYCODE_VOLUME_DOWN -> {
+            if (event.repeatCount == 0) demo.controls = !demo.controls
+            true
+        }
         else -> super.onKeyDown(keyCode, event)
     }
 }
@@ -114,7 +120,8 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
             else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             SharedTransitionLayout(Modifier.weight(1f).then(under)) {
                 AnimatedContent(
-                    demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) },
+                    demo.screen,
+                    transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) },
                     label = "screen",
                 ) { screen ->
                     val startsAgain = screen == Screen.Discover || screen == Screen.You || screen == Screen.Make
@@ -122,7 +129,8 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
                         // An app grows out of its tile and returns to it.
                         val grow: @Composable (String) -> Modifier = { id ->
                             Modifier.sharedBounds(
-                                rememberSharedContentState(id), this@AnimatedContent,
+                                rememberSharedContentState(id),
+                                this@AnimatedContent,
                                 boundsTransform = { _, _ -> Motion.settle() },
                                 clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                             )
@@ -141,8 +149,10 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
 private fun BoxScope.OverTheScreens(demo: Demo) {
     val place = lastShown(demo.place) ?: Place.HOME
     AnimatedVisibility(
-        demo.place != null, Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(Motion.settle()) { it }, exit = slideOutVertically(Motion.settle()) { it },
+        demo.place != null,
+        Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(Motion.settle()) { it },
+        exit = slideOutVertically(Motion.settle()) { it },
     ) { PlacesBar(place, demo::goTo, waiting = Place.YOU.takeIf { demo.needs.isNotEmpty() }) }
     val answer = lastShown(demo.assistant) ?: AssistantState("", false)
     Rising(demo.assistant != null) {
@@ -153,7 +163,8 @@ private fun BoxScope.OverTheScreens(demo: Demo) {
     }
     val notice = lastShown(demo.notice) ?: Notice("", "")
     AnimatedVisibility(
-        demo.notice != null && demo.assistant == null, Modifier.align(Alignment.BottomCenter),
+        demo.notice != null && demo.assistant == null,
+        Modifier.align(Alignment.BottomCenter),
         enter = slideInVertically(Motion.settle()) { it } + fadeIn(Motion.move()),
         exit = slideOutVertically(Motion.settle()) { it } + fadeOut(Motion.move()),
     ) {
@@ -163,7 +174,9 @@ private fun BoxScope.OverTheScreens(demo: Demo) {
             else -> 12.dp
         }
         UndoNotice(
-            notice, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = under),
+            notice,
+            demo::undo,
+            Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = under),
         )
     }
     Rising(demo.controls) { Controls(demo) }
@@ -171,4 +184,5 @@ private fun BoxScope.OverTheScreens(demo: Demo) {
 
 /** Only a fade. The sheet in it rises and lowers by itself. */
 @Composable
-private fun Rising(shown: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(shown, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) { content() }
+private fun Rising(shown: Boolean, content: @Composable () -> Unit) =
+    AnimatedVisibility(shown, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) { content() }

@@ -22,8 +22,14 @@ internal class PythonSearch(json: String, numbers: ByteArray) {
     val words: Map<String, List<String>> = file.getValue("words").jsonObject.mapValues { it.value.texts() }
     val cards: List<Card> = file.getValue("cards").jsonArray.map { it.jsonObject }.map {
         Card(
-            it.text("tool"), it.text("app"), it.text("appName"), it.text("about"), it.text("name"), it.text("title"), it.text("does"),
-            it.text("when"), it.getValue("tags").texts(), it.getValue("asks").texts(), it.getValue("fields").texts(), it.getValue("alsoCalled").texts(),
+            it.text("tool"), it.text("app"), it.text("appName"), it.text("about"), it.text("name"), it.text("title"),
+            it.text(
+                "does",
+            ),
+            it.text("when"), it.getValue("tags").texts(), it.getValue("asks").texts(), it.getValue("fields").texts(),
+            it.getValue(
+                "alsoCalled",
+            ).texts(),
         )
     }
     private val ranking = Ranking(cards)
@@ -39,18 +45,26 @@ internal class PythonSearch(json: String, numbers: ByteArray) {
         meaning = ByMeaning(cards, vectors, average)
     }
 
-    val answered: Sequence<Answered> = file.getValue("requests").jsonArray.asSequence().map { it.jsonObject }.map { row ->
-        val before = row.getValue("before").jsonArray.map { it.jsonObject }.asReversed()
-        Answered(
-            Asked(row.text("said"), before.filter { "person" in it }.map { it.text("person") },
-                before.mapNotNull { it["call"]?.jsonObject?.text("tool") }),
-            cards.map { it.tool }.toSet() - row.getValue("without").texts().toSet(),
-            row.getValue("tools").texts(),
-        )
-    }
+    val answered: Sequence<Answered> =
+        file.getValue("requests").jsonArray.asSequence().map { it.jsonObject }.map { row ->
+            val before = row.getValue("before").jsonArray.map { it.jsonObject }.asReversed()
+            Answered(
+                Asked(
+                    row.text("said"),
+                    before.filter { "person" in it }.map { it.text("person") },
+                    before.mapNotNull { it["call"]?.jsonObject?.text("tool") },
+                ),
+                cards.map { it.tool }.toSet() - row.getValue("without").texts().toSet(),
+                row.getValue("tools").texts(),
+            )
+        }
 
-    fun here(answered: Answered): List<String> =
-        ranking.rank(answered.asked, meaning, vectors.getValue(ToEmbed(answered.asked.said, Kind.QUERY)), answered.among)
+    fun here(answered: Answered): List<String> = ranking.rank(
+        answered.asked,
+        meaning,
+        vectors.getValue(ToEmbed(answered.asked.said, Kind.QUERY)),
+        answered.among,
+    )
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
     private fun JsonElement.texts() = jsonArray.map { it.jsonPrimitive.content }
@@ -72,11 +86,19 @@ fun main(args: Array<String>) {
         val here = python.here(answered)
         count++
         for (n in same.keys) if (here.take(n) == answered.tools.take(n)) same.merge(n, 1, Int::plus)
-        for (n in sameSet.keys) if (here.take(n).toSet() == answered.tools.take(n).toSet()) sameSet.merge(n, 1, Int::plus)
+        for (n in sameSet.keys) if (here.take(n).toSet() == answered.tools.take(n).toSet()) sameSet.merge(
+            n,
+            1,
+            Int::plus,
+        )
         val first = here.zip(answered.tools).indexOfFirst { (a, b) -> a != b }
-        if (first in 0..9) println("Request $count differs from place ${first + 1}: ${here[first]} here, ${answered.tools[first]} in Python")
+        if (first in 0..9) println(
+            "Request $count differs from place ${first + 1}: ${here[first]} here, ${answered.tools[first]} in Python",
+        )
     }
     println("$count requests, ${(System.nanoTime() - started) / 1_000_000 / count} ms each")
-    for ((n, equal) in same) println("${if (n == Int.MAX_VALUE) "The whole list" else "The first $n"} in the same order: $equal")
+    for ((n, equal) in same) println(
+        "${if (n == Int.MAX_VALUE) "The whole list" else "The first $n"} in the same order: $equal",
+    )
     for ((n, equal) in sameSet) println("The same $n in any order: $equal")
 }

@@ -73,7 +73,10 @@ class UpdatesTest {
         val early = page.ticket(params = STEPS.replace("2026-07-10", "2026-07-09"))
         runCurrent()
         assertNotNull(page.answer(early).data)
-        assertEquals(listOf("2026-07-09", "2026-07-10", "2026-07-09"), phone.health.requests.map { it.firstDay.toString() })
+        assertEquals(
+            listOf("2026-07-09", "2026-07-10", "2026-07-09"),
+            phone.health.requests.map { it.firstDay.toString() },
+        )
     }
 
     @Test
@@ -184,6 +187,9 @@ class UpdatesTest {
         phone.allow(app, "weather", Grant.WEB)
         phone.store.transaction { it.putApp(app.copy(manifestText = "{}")) }
         val updated = phone.install(WEATHER, WEB, versionCode = 2)
-        assertEquals(mapOf("weather" to AccessState.NOT_ASKED, Grant.WEB to AccessState.NOT_ASKED), states(phone, updated))
+        assertEquals(
+            mapOf("weather" to AccessState.NOT_ASKED, Grant.WEB to AccessState.NOT_ASKED),
+            states(phone, updated),
+        )
     }
 }

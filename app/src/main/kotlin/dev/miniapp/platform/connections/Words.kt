@@ -76,7 +76,9 @@ data class Kept(val before: Manifest?, val grants: List<Grant>, val privateKinds
     /** The private kinds the app has held, by its mark, or may read, by what the person allowed. In the catalog's order. */
     internal fun reads(catalog: Catalog): List<String> {
         val allowed = grants.filter { it.state == GrantState.ALLOWED }.flatMap { grant ->
-            catalog.block(grant.block)?.takeIf { it.isPrivate }?.let { block -> grant.operations.map { "${block.name}.$it" } }.orEmpty()
+            catalog.block(grant.block)?.takeIf {
+                it.isPrivate
+            }?.let { block -> grant.operations.map { "${block.name}.$it" } }.orEmpty()
         }
         val all = privateKinds + allowed
         val order = catalog.blocks.flatMap { block -> block.operations.map { "${block.name}.${it.name}" } }
@@ -127,7 +129,10 @@ internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null)
                 what + blockStands(block, request, kept) + alsoReads(block, kept, catalog) + says
             }
             // Nothing is said about what this version holds back.
-            Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(manifest, kept) + says
+            Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(
+                manifest,
+                kept,
+            ) + says
             else -> null
         }
     }
@@ -143,7 +148,8 @@ private fun alsoReads(block: Block, kept: Kept?, catalog: Catalog): String {
 }
 
 /** The same line in the question about a service and on the update's sheet. */
-private fun readsLine(kinds: List<String>, catalog: Catalog) = "This app also reads ${groupWords(kinds, catalog)}. It can be sent there."
+private fun readsLine(kinds: List<String>, catalog: Catalog) =
+    "This app also reads ${groupWords(kinds, catalog)}. It can be sent there."
 
 private const val ASKS = ", if you allow it."
 private const val ALLOWED = ", which you allowed."
@@ -160,7 +166,9 @@ private fun blockStands(block: Block, asked: AccessRequest, kept: Kept?): String
     }
     val grant = kept.grant(block.name) ?: return notAsked
     if (grant.state == GrantState.OFF) return TURNED_OFF
-    val titles = { names: Collection<String> -> listed(block.operations.filter { it.name in names }.map { small(it.title) }) }
+    val titles = { names: Collection<String> ->
+        listed(block.operations.filter { it.name in names }.map { small(it.title) })
+    }
     val added = asked.operations.filter { it !in grant.asked }
     val allowed = asked.operations.filter { it in grant.operations }
     return when {
@@ -244,7 +252,10 @@ internal data class QuestionWords(
 internal fun words(question: Question, catalog: Catalog): QuestionWords {
     val app = visibleText(question.app.name)
     return when (question) {
-        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question, catalog) else phone(app, question)
+        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question, catalog) else phone(
+            app,
+            question,
+        )
         is Question.UseAddress -> QuestionWords(
             title = "Let $app connect to ${thisAddress(question.addresses)}?",
             addresses = question.addresses.map(::visibleText),
@@ -320,7 +331,9 @@ private fun sending(app: String, question: Question.SendPrivate, catalog: Catalo
             else "This app has read $reads before and may have saved copies.",
             // A yes from before named less. What is new is said, so that it is not agreed to unseen.
             if (question.covered.isEmpty() || fresh.isEmpty()) null
-            else "You allowed sending before. New since then: ${listed(fresh.map { "your " + kindWords(it, catalog) }.distinct())}.",
+            else "You allowed sending before. New since then: ${listed(
+                fresh.map { "your " + kindWords(it, catalog) }.distinct(),
+            )}.",
             if (question.addresses.size == 1) "We don't know who runs this address. What was sent can't be taken back."
             else "We don't know who runs these addresses. What was sent can't be taken back.",
         ),
@@ -382,7 +395,11 @@ internal fun locationSettingLine(manifest: Manifest, catalog: Catalog, grantedBy
  *
  * @param others the descriptions of the apps that stay.
  */
-internal fun locationLeftover(removed: Manifest?, others: List<Manifest?>, catalog: Catalog, grantedByAndroid: Boolean): String? =
-    if (!grantedByAndroid || catalog.block(LOCATION) == null || removed?.block(LOCATION) == null) null
-    else if (others.any { it?.block(LOCATION) != null }) null
-    else "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
+internal fun locationLeftover(
+    removed: Manifest?,
+    others: List<Manifest?>,
+    catalog: Catalog,
+    grantedByAndroid: Boolean,
+): String? = if (!grantedByAndroid || catalog.block(LOCATION) == null || removed?.block(LOCATION) == null) null
+else if (others.any { it?.block(LOCATION) != null }) null
+else "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."

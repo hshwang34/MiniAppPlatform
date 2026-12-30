@@ -30,12 +30,17 @@ export interface Version {
   listing?: Listing;
 }
 /** The first screen with example data, as the checks of that version saw it. */
-export interface FirstScreens { light?: Uint8Array; dark?: Uint8Array }
+export interface FirstScreens {
+  light?: Uint8Array;
+  dark?: Uint8Array;
+}
 const PICTURES = { light: 'first.png', dark: 'first-dark.png' } as const;
 const COMPLETED = 'listing.json';
 
 /** What a person should know about a new version before installing it. */
-export interface Notice { resetsAccess: boolean }
+export interface Notice {
+  resetsAccess: boolean;
+}
 
 /** Every finished version of the apps made on this computer: <folder>/<app>/<number>/. Nothing is ever changed or removed. */
 export class Versions {
@@ -47,7 +52,10 @@ export class Versions {
 
   async numbers(id: string): Promise<number[]> {
     const names = await readdir(this.home(id)).catch(() => []);
-    return names.filter((n) => /^[1-9]\d*$/.test(n)).map(Number).sort((a, b) => a - b);
+    return names
+      .filter((n) => /^[1-9]\d*$/.test(n))
+      .map(Number)
+      .sort((a, b) => a - b);
   }
 
   async latest(id: string): Promise<Version | undefined> {
@@ -71,21 +79,31 @@ export class Versions {
 
   /** What the widgets of all apps but one are, from the newest version of each. One that can't be read has nothing to say. */
   async worlds(except?: string): Promise<string[]> {
-    const ids = (await readdir(this.folder).catch(() => [])).filter((id) => id !== except && /^[a-z0-9]+(\.[a-z0-9]+)+$/.test(id));
-    const found = await Promise.all(ids.map(async (id) => {
-      const last = (await this.numbers(id)).at(-1);
-      const code = last === undefined ? undefined : await readFile(join(this.home(id), String(last), 'source', WIDGET)).catch(() => undefined);
-      return code ? worldOf(new Map([[WIDGET, code]])) : undefined;
-    }));
+    const ids = (await readdir(this.folder).catch(() => [])).filter(
+      (id) => id !== except && /^[a-z0-9]+(\.[a-z0-9]+)+$/.test(id),
+    );
+    const found = await Promise.all(
+      ids.map(async (id) => {
+        const last = (await this.numbers(id)).at(-1);
+        const code =
+          last === undefined
+            ? undefined
+            : await readFile(join(this.home(id), String(last), 'source', WIDGET)).catch(() => undefined);
+        return code ? worldOf(new Map([[WIDGET, code]])) : undefined;
+      }),
+    );
     return [...new Set(found.filter((world) => world !== undefined))].sort();
   }
 
   /** The built files of a version, exactly as they passed the checks. */
   async web(version: Version): Promise<Web> {
     const web: Web = new Map();
-    for (const path of Object.keys(version.web)) web.set(path, await readFile(join(this.home(version.manifest.id), String(version.number), 'web', path)));
+    for (const path of Object.keys(version.web))
+      web.set(path, await readFile(join(this.home(version.manifest.id), String(version.number), 'web', path)));
     if (Object.entries(hashes(web)).some(([path, hash]) => hash !== version.web[path])) {
-      throw new Error(`Version ${version.number} of ${version.manifest.id} was changed after it passed the checks. Make it again.`);
+      throw new Error(
+        `Version ${version.number} of ${version.manifest.id} was changed after it passed the checks. Make it again.`,
+      );
     }
     return web;
   }
@@ -93,7 +111,9 @@ export class Versions {
   /** The pictures of a version's first screen, if its checks took them. */
   async pictures(version: Version): Promise<{ light?: Buffer; dark?: Buffer }> {
     const folder = join(this.home(version.manifest.id), String(version.number));
-    const [light, dark] = await Promise.all([PICTURES.light, PICTURES.dark].map((file) => readFile(join(folder, file)).catch(() => undefined)));
+    const [light, dark] = await Promise.all(
+      [PICTURES.light, PICTURES.dark].map((file) => readFile(join(folder, file)).catch(() => undefined)),
+    );
     return { ...(light ? { light } : {}), ...(dark ? { dark } : {}) };
   }
 
@@ -103,7 +123,8 @@ export class Versions {
    */
   async complete(id: string, number: number, text: string, said: string[]): Promise<{ problems: string[] }> {
     const version = await this.read(id, number);
-    if (version.listing) return { problems: [`Version ${number} already has its listing. To change it, change the app.`] };
+    if (version.listing)
+      return { problems: [`Version ${number} already has its listing. To change it, change the app.`] };
     const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
     const { listing, problems } = readListing(text, version.manifest, { examples, said });
     if (!listing) return { problems };
@@ -124,7 +145,12 @@ export class Versions {
     try {
       const text = await readFile(join(folder, COMPLETED), 'utf8');
       const whole = JSON.parse(text) as Listing;
-      return typeof whole.tagline === 'string' && typeof whole.wish === 'string' && Array.isArray(whole.asks) && Array.isArray(whole.card?.words) ? whole : undefined;
+      return typeof whole.tagline === 'string' &&
+        typeof whole.wish === 'string' &&
+        Array.isArray(whole.asks) &&
+        Array.isArray(whole.card?.words)
+        ? whole
+        : undefined;
     } catch {
       return undefined;
     }
@@ -143,7 +169,10 @@ export class Versions {
    * `after` names the version that people have, or null for none. It is the latest one when left out, but a
    * version that could not be signed was never on a phone.
    */
-  async add(app: CheckedApp, options: { bringsBack?: number; after?: number | null; listing?: Listing; pictures?: FirstScreens } = {}): Promise<Version & Notice> {
+  async add(
+    app: CheckedApp,
+    options: { bringsBack?: number; after?: number | null; listing?: Listing; pictures?: FirstScreens } = {},
+  ): Promise<Version & Notice> {
     const { manifest, web } = app;
     const { after, pictures = {}, ...about } = options;
     // A listing that was not approved is not kept in any form, so nothing can read it from the files later.
@@ -151,9 +180,15 @@ export class Versions {
     if (about.listing) source.set(LISTING, Buffer.from(listingFile(about.listing)));
     else source.delete(LISTING);
     const before = await this.before(manifest.id, after);
-    if (manifest.versionCode !== await this.next(manifest.id)) throw new Error('Another version of this app was finished first. Start the change again.');
+    if (manifest.versionCode !== (await this.next(manifest.id)))
+      throw new Error('Another version of this app was finished first. Start the change again.');
     const version: Version = {
-      number: manifest.versionCode, manifest, source, samples: merge(before?.samples ?? {}, app.description.examples), web: hashes(web), ...about,
+      number: manifest.versionCode,
+      manifest,
+      source,
+      samples: merge(before?.samples ?? {}, app.description.examples),
+      web: hashes(web),
+      ...about,
     };
     const home = this.home(manifest.id);
     await mkdir(home, { recursive: true });
@@ -163,7 +198,8 @@ export class Versions {
       await writeWeb(web, join(draft, 'web'));
       const { source: _, ...rest } = version;
       await writeFile(join(draft, 'version.json'), JSON.stringify(rest, null, 2) + '\n');
-      for (const look of ['light', 'dark'] as const) if (pictures[look]) await writeFile(join(draft, PICTURES[look]), pictures[look]);
+      for (const look of ['light', 'dark'] as const)
+        if (pictures[look]) await writeFile(join(draft, PICTURES[look]), pictures[look]);
       await rename(draft, join(home, String(version.number)));
     } catch (error) {
       await rm(draft, { recursive: true, force: true });
@@ -173,13 +209,28 @@ export class Versions {
   }
 
   /** The checker for the next version of an app. It knows what earlier versions could save. */
-  async checker(id: string, after?: number | null, agreed?: Agreed, said?: string[], goingBack = false): Promise<AppChecker> {
+  async checker(
+    id: string,
+    after?: number | null,
+    agreed?: Agreed,
+    said?: string[],
+    goingBack = false,
+  ): Promise<AppChecker> {
     const before = await this.before(id, after);
     return new AppChecker({
       identity: { id, versionCode: await this.next(id) },
-      ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples, ...(goingBack ? {} : earlierScenarios(before)) } } : {}),
+      ...(before
+        ? {
+            earlier: {
+              dataTypes: before.manifest.dataTypes,
+              samples: before.samples,
+              ...(goingBack ? {} : earlierScenarios(before)),
+            },
+          }
+        : {}),
       ...(goingBack ? { goingBack } : {}),
-      ...(agreed ? { agreed } : {}), ...(said ? { said } : {}),
+      ...(agreed ? { agreed } : {}),
+      ...(said ? { said } : {}),
     });
   }
 
@@ -187,12 +238,19 @@ export class Versions {
    * Going back makes a new version from the old screen and tools. The data types stay as they are now, so
    * nothing saved since then is hidden. The old code must pass every check with today's data.
    */
-  async goBack(id: string, number: number, signal?: AbortSignal): Promise<{ checked: Checked; version?: Version & Notice }> {
+  async goBack(
+    id: string,
+    number: number,
+    signal?: AbortSignal,
+  ): Promise<{ checked: Checked; version?: Version & Notice }> {
     const [now, old] = await Promise.all([this.latest(id), this.read(id, number)]);
     const read = (version: Version) => JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
-    const current = read(now!), former = read(old);
+    const current = read(now!),
+      former = read(old);
     const description: AppDescription = {
-      ...former, dataTypes: current.dataTypes, examples: { ...current.examples, ...former.examples },
+      ...former,
+      dataTypes: current.dataTypes,
+      examples: { ...current.examples, ...former.examples },
       ...(current.recordsReason ? { recordsReason: current.recordsReason } : {}),
     };
     const source = new Map(old.source).set('app.json', Buffer.from(JSON.stringify(description, null, 2) + '\n'));
@@ -204,8 +262,20 @@ export class Versions {
     const judged: Checked = { ...checked, passed: true, problems: [] };
     // The old screen comes back, so what was said about it does too, if that was approved then and still fits the app.
     // Nothing is approved here for the first time, because what the person wrote is not known here.
-    const listing = old.listing ? readListing(listingFile(old.listing), checked.app.manifest, { examples: checked.app.description.examples, said: [] }).listing : undefined;
-    return { checked: judged, version: await this.add(checked.app, { bringsBack: number, pictures: firstScreens(checked.shots), ...(listing ? { listing } : {}) }) };
+    const listing = old.listing
+      ? readListing(listingFile(old.listing), checked.app.manifest, {
+          examples: checked.app.description.examples,
+          said: [],
+        }).listing
+      : undefined;
+    return {
+      checked: judged,
+      version: await this.add(checked.app, {
+        bringsBack: number,
+        pictures: firstScreens(checked.shots),
+        ...(listing ? { listing } : {}),
+      }),
+    };
   }
 
   private home(id: string) {

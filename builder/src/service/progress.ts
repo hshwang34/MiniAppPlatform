@@ -16,16 +16,23 @@ export class Progress {
 
   report(id: string, text: string) {
     // An agent may name a file by its place on this computer. The phone gets the name only.
-    const short = text.replace(/(?:\/[\w.@~+-]+){2,}\/?/g, (path) => path.split('/').filter(Boolean).at(-1)!).trim().slice(0, 300);
+    const short = text
+      .replace(/(?:\/[\w.@~+-]+){2,}\/?/g, (path) => path.split('/').filter(Boolean).at(-1)!)
+      .trim()
+      .slice(0, 300);
     return this.change(id, (entry) => {
       const last = entry.events.at(-1);
       const many = entry.events.length - (entry.events.findLast((e) => e.type === 'said')?.id ?? 0) > MAX_PROGRESS;
-      if (short && !many && !(last?.type === 'progress' && last.text === short)) emit(entry, { type: 'progress', text: short });
+      if (short && !many && !(last?.type === 'progress' && last.text === short))
+        emit(entry, { type: 'progress', text: short });
     });
   }
 
   /** For news during a run. The order is kept, and a failure to save it must not end the run. */
   change(id: string, work: (entry: Entry) => void) {
-    return this.store.change(id, work).then(() => {}, (error) => this.log(error, true));
+    return this.store.change(id, work).then(
+      () => {},
+      (error) => this.log(error, true),
+    );
   }
 }
