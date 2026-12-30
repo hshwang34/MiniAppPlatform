@@ -244,10 +244,6 @@ androidComponents {
             online = setOf(
                 "dev.miniapp.companion.StudioActivity",
                 "dev.miniapp.companion.connections.ConnectionsService",
-                "dev.miniapp.assistant.SetUpActivity",
-                "dev.miniapp.assistant.AssistantService",
-                "dev.miniapp.assistant.PanelService",
-                "dev.miniapp.assistant.NoRecognizer",
             )
             // Whoever checks the one checks the other: the gate and CI call this task by name.
             dependsOn(approximate)
@@ -259,6 +255,8 @@ androidComponents {
 room3 { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
+    // The panel. It runs in the main process and reaches the platform only through PanelDoor.
+    implementation(project(":assistant"))
     implementation(project(":assistant:door"))
     // The online part. Only PlatformApp names anything in it, to start it in its own process.
     implementation(project(":companion"))

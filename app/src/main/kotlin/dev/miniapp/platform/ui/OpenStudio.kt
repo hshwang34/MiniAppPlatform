@@ -3,6 +3,7 @@ package dev.miniapp.platform.ui
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.ActivityOptionsCompat
+import dev.miniapp.assistant.SetUpActivity
 import dev.miniapp.assistant.door.Door
 
 /**
@@ -14,7 +15,7 @@ import dev.miniapp.assistant.door.Door
  * chat made it. Only its ID and its name are sent.
  * @param goOn the key of an app that is still being made, as Studio told it. Its chat opens.
  */
-internal fun Context.openStudio(words: String? = null, change: AppToChange? = null, goOn: String? = null) = openOnline(
+internal fun Context.openStudio(words: String? = null, change: AppToChange? = null, goOn: String? = null) = openInPlace(
     studioIntent(change).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .apply { if (goOn != null) putExtra(EXTRA_GO_ON, goOn) }
         .apply { if (change == null && !words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
@@ -22,10 +23,10 @@ internal fun Context.openStudio(words: String? = null, change: AppToChange? = nu
 
 internal data class AppToChange(val appId: String, val name: String)
 
-/** The assistant is in the online process as well, and so is choosing it and who answers. Back leads here again. */
-internal fun Context.openAssistantSetUp() = openOnline(Intent().setClassName(Door.PACKAGE, Door.SET_UP_CLASS))
+/** Choosing the assistant. Back leads here again. */
+internal fun Context.openAssistantSetUp() = openInPlace(Intent(this, SetUpActivity::class.java))
 
-private fun Context.openOnline(intent: Intent) = startActivity(
+private fun Context.openInPlace(intent: Intent) = startActivity(
     // The bar there stands where the bar here stands, so the screen changes in place.
     intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION),
     ActivityOptionsCompat.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle(),

@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The online part of MiniApps, in a process of its own that may use the internet and the microphone (D-096). It never
      runs a mini-app and never saves what one says. The app's manifest says what each process may do. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To say "offline" at once when the phone has no network, without trying. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- For dictation in Studio. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- From Android 17 on, needed to reach the computer that runs the voice agent. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application>
         <activity

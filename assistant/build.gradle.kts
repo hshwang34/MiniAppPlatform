@@ -1,10 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
 }
 
-/** The assistant panel and its set-up, in the online part of MiniApps. It holds no saved mini-app data. */
+/** The assistant panel and its set-up, in the offline part of MiniApps. It holds no saved mini-app data. */
 android {
     namespace = "dev.miniapp.assistant"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -29,7 +28,6 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.livekit.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

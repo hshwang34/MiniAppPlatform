@@ -1,8 +1,5 @@
 package dev.miniapp.assistant
 
-import dev.miniapp.assistant.door.DoorNotice
-import dev.miniapp.assistant.door.DoorResult
-import dev.miniapp.assistant.door.DoorStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -40,11 +37,12 @@ object NoticeTimes {
  *
  * It must be used from one thread, and [scope] must run on it.
  *
+ * @param undoShown asks the platform to undo what the notice is about.
  * @param atLeast makes a time longer for people who asked Android for more, or null for no limit.
  */
 class Notices(
     private val scope: CoroutineScope,
-    private val openDoor: () -> PhoneDoor,
+    private val undoShown: suspend (requestId: String) -> UndoAnswer,
     private val atLeast: (millis: Long) -> Long?,
 ) {
     private val _shown = MutableStateFlow<Notice?>(null)
@@ -118,8 +116,8 @@ class Notices(
         scope.launch {
             val result = undo(request)
             val notice = result.notice
-            val failure = Notice("Couldn't undo", result.message ?: UNKNOWN, Notice.Kind.NOT_UNDONE)
-                .takeUnless { result.status == DoorStatus.DONE && notice != null }
+            val failure = Notice("Couldn't undo", result.refused ?: UNKNOWN, Notice.Kind.NOT_UNDONE)
+                .takeUnless { notice != null }
             val shown = _shown.value
             // The person may have asked for something else, or something newer may be on it by now.
             val covered = shown != null && shown.undoes != request
@@ -133,18 +131,12 @@ class Notices(
         }
     }
 
-    private suspend fun undo(request: String): DoorResult {
-        // The conversation, and its door, may be closed already.
-        val door = openDoor()
-        return try {
-            door.undoShown(request)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            DoorResult(DoorStatus.REFUSED, message = UNKNOWN)
-        } finally {
-            door.close()
-        }
+    private suspend fun undo(request: String): UndoAnswer = try {
+        undoShown(request)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        UndoAnswer(refused = UNKNOWN)
     }
 
     private companion object {

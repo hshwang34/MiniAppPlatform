@@ -1,10 +1,9 @@
 package dev.miniapp.platform.assistant
 
 import android.util.Log
-import dev.miniapp.assistant.door.PhoneAnswers
-import dev.miniapp.assistant.door.PhoneEvent
-import dev.miniapp.assistant.door.PhoneState
-import dev.miniapp.assistant.door.PhoneStep
+import dev.miniapp.assistant.PhoneAnswers
+import dev.miniapp.assistant.PhoneEvent
+import dev.miniapp.assistant.PhoneStep
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.SavedChanges
@@ -37,8 +36,7 @@ import kotlinx.coroutines.yield
 
 /**
  * The assistant that runs on this phone, next to the saved data. Its model uses the tools through [GatewayTools], with
- * the same access, limits, notices and undo as for [AssistantDoor]. The panel is in an app with internet access, so it
- * gets only the answer, and the notice about what changed.
+ * the person's access choices, limits, notices and undo. The panel gets only the answer, and the notice about what changed.
  *
  * @param isLocked nothing is changed on a locked phone, because nobody could see the notice.
  * @param notice shows what a request has changed so far.
@@ -117,14 +115,12 @@ class PhoneAssistant(
     /** All that are waiting or being answered. Guarded by this object, like [talk]. */
     private val asks = mutableMapOf<String, Job>()
 
-    fun state() = PhoneState(
-        when (model.state()) {
-            ModelState.READY -> PhoneAnswers.READY
-            ModelState.LOADING -> PhoneAnswers.LOADING
-            ModelState.MISSING -> PhoneAnswers.MISSING
-            ModelState.DAMAGED -> PhoneAnswers.DAMAGED
-        },
-    )
+    fun state() = when (model.state()) {
+        ModelState.READY -> PhoneAnswers.READY
+        ModelState.LOADING -> PhoneAnswers.LOADING
+        ModelState.MISSING -> PhoneAnswers.MISSING
+        ModelState.DAMAGED -> PhoneAnswers.DAMAGED
+    }
 
     /** Forgets what was said, and loads the model while the person is still typing. */
     fun newConversation() {

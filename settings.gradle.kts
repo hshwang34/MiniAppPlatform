@@ -10,11 +10,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // LiveKit needs one library that is only published here. Nothing else may come from it.
-        exclusiveContent {
-            forRepository { maven("https://jitpack.io") }
-            filter { includeModule("com.github.davidliu", "audioswitch") }
-        }
     }
 }
 include(":design")

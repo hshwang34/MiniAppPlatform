@@ -10,11 +10,9 @@ import androidx.room3.useWriterConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
-import dev.miniapp.assistant.door.DoorResult
-import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
-import dev.miniapp.platform.assistant.Caller
+import dev.miniapp.core.ToolOutcome
 import dev.miniapp.platform.assistant.ChangeNotices
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -26,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What the person sees after the assistant changed something, with the app's real door, store and notices. */
+/** What the person sees after the assistant changed something, with the app's real gateway, store and notices. */
 @RunWith(AndroidJUnit4::class)
 class ChangeNoticesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -107,7 +105,7 @@ class ChangeNoticesTest {
     fun anUndoByTheAssistantIsShownToo() = runBlocking<Unit> {
         val quickLog = install()
         add(quickLog, "Tea", "request-1")
-        undoLast("undoing-once")
+        undoLast()
         waitUntil { notices().singleOrNull()?.id == ChangeNotices.UNDONE_ID }
         val notice = notices().single().notification
         assertEquals("Entry “Tea” is gone again, in Quick Log", notice.extras.getString(Notification.EXTRA_TEXT))
@@ -119,8 +117,7 @@ class ChangeNoticesTest {
     fun undosNeverReplaceEachOthersNotices() = runBlocking<Unit> {
         val quickLog = install()
         repeat(5) { add(quickLog, "Tea $it", "request-$it") }
-        // An assistant can use an id again.
-        for (id in listOf("undoing-a", "undoing-b", "undoing-a", "undoing-b", "undoing-a")) undoLast(id)
+        repeat(5) { undoLast() }
         // Android adds a summary of its own when an app has several notices, so only these are counted.
         fun undone() = notices().filter { it.id == ChangeNotices.UNDONE_ID }
         waitUntil { undone().size == 5 }
@@ -133,16 +130,13 @@ class ChangeNoticesTest {
         val quickLog = install()
         add(quickLog, "Tea", "request-1")
         add(quickLog, "Milk", "request-2")
-        undoLast("undoing-before-removal")
+        undoLast()
         waitUntil { notices().any { it.id == ChangeNotices.UNDONE_ID } }
         app.remover().remove(quickLog.appId)
         waitUntil { notices().isEmpty() }
     }
 
-    private suspend fun undoLast(request: String) = app.door().undoLast(request, object : Caller {
-        override val alive = true
-        override fun result(result: DoorResult) = assertEquals("$result", DoorStatus.DONE, result.status)
-    })
+    private suspend fun undoLast() = app.changeNotices().showUndone(gateway.undoLastRequest())
 
     private suspend fun install(): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())).also {
@@ -150,15 +144,9 @@ class ChangeNoticesTest {
         }
 
     private suspend fun add(quickLog: InstalledApp, note: String, request: String = "request-0") {
-        var answer: DoorResult? = null
-        app.door().call(
-            request, quickLog.appId, "add_entry", """{"note":"$note","value":1}""",
-            object : Caller {
-                override val alive = true
-                override fun result(result: DoorResult) { answer = result }
-            },
-        )
-        assertEquals("$answer", DoorStatus.DONE, answer?.status)
+        val outcome = gateway.callTool(quickLog.appId, "add_entry", arguments("note" to note, "value" to 1))
+        gateway.confirm((outcome as ToolOutcome.NeedsConfirmation).change.changeId, request)
+        app.changeNotices().show(request, gateway.savedBy(request))
         // Posting takes a moment.
         waitUntil { notices().any { it.tag == request && note in gateway.savedBy(request).toString() } }
     }
