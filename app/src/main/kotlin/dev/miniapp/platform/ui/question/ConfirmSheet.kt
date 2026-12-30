@@ -50,13 +50,12 @@ import dev.miniapp.core.ValueKind
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
-import dev.miniapp.platform.ui.ApproveButton
-import dev.miniapp.screens.draftFrame
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
-import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
+import dev.miniapp.design.rememberHaptics
+import dev.miniapp.screens.draftFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
