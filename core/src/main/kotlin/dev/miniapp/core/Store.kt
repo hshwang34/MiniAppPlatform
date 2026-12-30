@@ -174,6 +174,17 @@ interface ReadTransaction {
     suspend fun carried(): Set<String>
 }
 
+internal suspend fun ReadTransaction.requireApp(appId: String): InstalledApp =
+    app(appId) ?: refuse(RefusalCode.APP_NOT_FOUND, "This mini-app is not installed.")
+
+internal suspend fun ReadTransaction.requireRevision(appId: String, revision: String): InstalledApp {
+    val app = requireApp(appId)
+    if (app.revision != revision) {
+        refuse(RefusalCode.APP_UPDATED, "${app.name} was updated. Open it again and retry.")
+    }
+    return app
+}
+
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
     /**

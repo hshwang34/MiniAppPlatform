@@ -13,6 +13,7 @@ import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
+import dev.miniapp.platform.logQuietly
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,7 +59,7 @@ class Trials @Inject constructor(
             val files = DiskAppFiles(root)
             val gateway = Gateway(
                 RoomStore(database), files, { error("The assistant can't use an app that is only tried") }, PhoneClock,
-                outside = trialOutside(scope, catalog),
+                outside = trialOutside(scope, catalog), report = ::logQuietly,
             )
             val app = gateway.installForTrial(pkg)
             folder = files.folder(app).parentFile

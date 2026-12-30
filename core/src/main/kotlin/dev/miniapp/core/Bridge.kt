@@ -78,7 +78,8 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
             }.toString()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            session.report("ScreenBridge", e)
             // For example a full disk. Details stay out of the reply.
             error(id, INTERNAL_ERROR, "The platform could not finish this request.")
         }
@@ -122,13 +123,10 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         }
     }
 
-    private fun JsonObject.requireText(name: String) = text(name) ?: wrong(name, "text")
+    private fun JsonObject.requireText(name: String) = text(name) ?: wrongInput(name, "text")
     private fun JsonObject.number(name: String) = (this[name] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
-    private fun JsonObject.requireNumber(name: String) = number(name) ?: wrong(name, "a whole number")
-    private fun JsonObject.requireObject(name: String) = this[name] as? JsonObject ?: wrong(name, "an object")
-
-    private fun wrong(name: String, expected: String): Nothing =
-        refuse(RefusalCode.INVALID_INPUT, "\"$name\" must be $expected.")
+    private fun JsonObject.requireNumber(name: String) = number(name) ?: wrongInput(name, "a whole number")
+    private fun JsonObject.requireObject(name: String) = this[name] as? JsonObject ?: wrongInput(name, "an object")
 
     private fun error(id: JsonElement, code: Int, message: String) = buildJsonObject {
         put("jsonrpc", "2.0")

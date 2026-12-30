@@ -417,9 +417,9 @@ class BlockAnswersTest {
         val deep = page.ticket("web/get", FIXTURES)
         runCurrent()
         assertEquals("SERVICE_FAILED", page.answer(deep).reason)
-        assertTrue(tooDeep(nested(Calls.MAX_DEPTH), Calls.MAX_DEPTH))
-        assertTrue(!tooDeep(nested(Calls.MAX_DEPTH - 1), Calls.MAX_DEPTH))
-        phone.broker.get = { Reply.Ok(nested(Calls.MAX_DEPTH - 1)) }
+        assertTrue(tooDeep(nested(Fetches.MAX_DEPTH), Fetches.MAX_DEPTH))
+        assertTrue(!tooDeep(nested(Fetches.MAX_DEPTH - 1), Fetches.MAX_DEPTH))
+        phone.broker.get = { Reply.Ok(nested(Fetches.MAX_DEPTH - 1)) }
         val fits = page.ticket("web/get", FIXTURES)
         runCurrent()
         assertNotNull(page.answer(fits).data)
