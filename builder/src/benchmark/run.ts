@@ -28,7 +28,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   model: { type: 'string' }, builder: { type: 'string', default: 'one' }, label: { type: 'string', default: 'run' }, briefs: { type: 'string', default: 'open' }, rounds: { type: 'string', default: '1' },
   /** US dollars for the whole run, and for one app. */
   limit: { type: 'string' }, most: { type: 'string', default: '3' },
-  compare: { type: 'string' }, plan: { type: 'boolean', default: false }, try: { type: 'boolean', default: false }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
+  compare: { type: 'string' }, plan: { type: 'boolean', default: false }, tests: { type: 'boolean', default: false }, try: { type: 'boolean', default: false }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
 } });
 
 /** The files that decide what a check means. */
@@ -87,7 +87,7 @@ try {
         const given = values['same-briefs'];
         await makeApps({
           folder, run, briefs: BRIEFS, agent: (note, watch) => new PiAgent(watch(counted(ai!, note))), instructions: await instructions('AGENT.md'),
-          template: await templateApp(), ownWidget: true, plansFirst: values.plan, tryOut: values.try, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
+          template: await templateApp(), ownWidget: true, plansFirst: values.plan, testsFirst: values.tests, tryOut: values.try, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }
       if (!values.report) await gradeApps(folder, run, BRIEFS, await graderHash(), { again: !!values.grade, signal: stop.signal, say: console.log });

@@ -20,13 +20,22 @@ export const buildShape = technicalShape.extend({
     holds: said(400).describe('Its parts with their names, and what each does.'),
   })).min(1).max(20).describe('Every file you will write, in the order you write them. Not the widget.'),
 });
-export type Technical = z.infer<typeof technicalShape> & Partial<Pick<z.infer<typeof buildShape>, 'files'>>;
+/** What is handed in with the tests. They show each statement themselves, so nothing about that is said twice. */
+export const firstShape = technicalShape.pick({ saves: true, edges: true }).extend({
+  untestable: z.array(z.strictObject({
+    statement: z.int().min(1).describe('The number of the statement in the agreed plan.'),
+    why: said(300).describe('Why no steps in the app can show it, such as "It says what the app can\'t do".'),
+  })).max(4).optional().describe('Only statements that no scenario can show. The person is told that they were not tried.'),
+});
+/** A plan with every part, as `submit_technical_plan` takes it. */
+export type Planned = z.infer<typeof technicalShape> & Partial<Pick<z.infer<typeof buildShape>, 'files'>>;
+export type Technical = z.infer<typeof firstShape> & Partial<z.infer<typeof buildShape>>;
 
 /**
  * Takes one technical plan, when it covers every statement that the person agreed to. With `builds`, it is for the agent
  * that then writes the app: the plan names the files. It can be handed in again when `wrongNow` says that the plan there is may be wrong.
  */
-export function technicalTool(plan: () => Plan | undefined, accept: (technical: Technical) => void, wrongNow?: () => boolean): HostTool {
+export function technicalTool(plan: () => Plan | undefined, accept: (technical: Planned) => void, wrongNow?: () => boolean): HostTool {
   const builds = !!wrongNow, shape = builds ? buildShape : technicalShape;
   let done = false;
   return {
@@ -67,8 +76,8 @@ export const agreedText = ({ summary, assumptions, statements }: Plan) => [
 
 export const technicalText = ({ saves, drawing, edges, proofs, files }: Technical) => [
   `The technical plan:\n\nWhat is saved: ${saves}`,
-  `The drawing: ${drawing}`,
+  drawing ? `The drawing: ${drawing}` : '',
   files?.length ? `The files:\n${files.map(({ path, holds }) => `- ${path}: ${holds}`).join('\n')}` : '',
   edges.length ? `Cases to think of:\n${edges.map((edge) => `- ${edge}`).join('\n')}` : '',
-  `How each statement can be seen to be true:\n${proofs.map(({ statement, how }) => `${statement}. ${how}`).join('\n')}`,
+  proofs?.length ? `How each statement can be seen to be true:\n${proofs.map(({ statement, how }) => `${statement}. ${how}`).join('\n')}` : '',
 ].filter(Boolean).join('\n\n');

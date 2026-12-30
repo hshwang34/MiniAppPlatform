@@ -16,7 +16,7 @@ import { planTool, type Plan } from './plan.ts';
 import { agreedUses, duration, LIMITS, line, notAgreed, refusalTools, safetyGate, Stop, usd, type Report, type RunOptions } from './run.ts';
 import { appParts, planParts } from './safety/material.ts';
 import { collectLive, hashes, KIT, LISTING_FILE, WIDGET, writeSource, type Problem, type Source } from './source.ts';
-import { agreedText, technicalText, technicalTool, type Technical } from './technical.ts';
+import { agreedText, technicalText, technicalTool, type Planned } from './technical.ts';
 
 const TESTS = 'scenario.json';
 /** How much of the money may be gone when a step ends, so that the early ones leave enough for the later ones. */
@@ -109,7 +109,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   const starting = (await readFile(join(TEMPLATE, WIDGET))).toString();
   const key = keyOf(options.sameAs ?? options.request, options.plan ?? null, uses, hashes(kept), hashes(options.start));
   let source = beginning;
-  let technical: Technical | undefined;
+  let technical: Planned | undefined;
   let rewrites = 0;
   const notes: string[] = [];
   /** Tests that showed something true that breaks no statement. They are taken out, and it is noted. */
@@ -253,7 +253,7 @@ export async function runSteps(options: RunOptions): Promise<Report> {
   /** Step 1, and again when the tests found something that repairs didn't solve. */
   const think = async (from: Source, findings?: string) => {
     const at = await desk('planner', from);
-    let made: Technical | undefined;
+    let made: Planned | undefined;
     const tools = [
       ...(report.plan ? refusals() : [planTool('Now call submit_technical_plan.', (plan) => {
         report.plan = plan;
