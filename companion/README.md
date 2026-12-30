@@ -1,26 +1,10 @@
 # The online part
 
-What MiniApps does with the internet and the microphone: where [Studio](../docs/product/briefs/006-studio.md) opens, the
-[assistant's panel](../assistant/README.md), and fetching from outside services. It is a library in MiniApps and runs in
-a process of its own, `:online`. The main process runs the mini-apps and holds the saved data, and Android refuses it
-the internet ([D-096](../docs/product/DECISIONS.md)). The two talk only through [the doors](../assistant/door/).
-
-The assistant that answers is either the one [on the phone](../phone-agent/README.md), which runs in the main process, or
-the [voice agent](../voice-agent/README.md) on a computer, through LiveKit. It can list the mini-apps that you allowed,
-list their tools and call one. A change is saved at once by the platform, which keeps the history and limits how much can
-change in a short time. The assistant can undo only its own last request, as a whole.
-
-## Try the assistant on the emulator
-
-1. Install MiniApps: `./gradlew :app:installDebug`
-2. Choose who answers. For the assistant on the phone, copy its [model files](../phone-agent/harness/README.md#on-the-phone).
-   For the older one, start the [voice agent](../voice-agent/README.md) on the same computer.
-3. In MiniApps, open **You**, tap **Set up the assistant** and follow the steps. The voice agent prints the address and
-   the pairing code they ask for.
-4. In **You**, let the assistant use a mini-app.
-5. In any app, swipe up from a bottom corner, then talk or type.
-
-If the panel stops opening after a reinstall, choose the assistant again in Android's settings.
+What MiniApps does with the internet and the microphone: where [Studio](../docs/product/briefs/006-studio.md) opens, and
+fetching from outside services. It is a library in MiniApps and runs in a process of its own, `:online`. The main process runs
+the mini-apps and [the assistant](../assistant/README.md) and holds the saved data, and Android refuses it the internet
+([D-096](../docs/product/DECISIONS.md)). The two talk only through [the doors](../assistant/door/), and none of them leads to
+the assistant ([D-116](../docs/product/DECISIONS.md)).
 
 ## Rules for code in this process
 

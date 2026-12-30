@@ -1,12 +1,10 @@
 package dev.miniapp.assistant
 
-import android.Manifest
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Bundle
@@ -82,17 +80,9 @@ class PanelSession(private val service: PanelService) :
     override val savedStateRegistry get() = savedState.savedStateRegistry
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val computer = Computer(service)
-    private val chosen = Chosen(service)
-    private val notices = Notices(scope, { DoorClient(service.applicationContext) }, ::atLeast)
-    private val conversation = Conversation(
-        scope,
-        openDoor = { DoorClient(service.applicationContext) },
-        lines = { answer -> LiveKitLine(service, answer) },
-        askForPass = computer::pass,
-        notices = notices,
-        onQuiet = ::leave,
-    )
+    private val door = (service.application as HasPhoneDoor).phoneDoor
+    private val notices = Notices(scope, door::undoShown, ::atLeast)
+    private val conversation = Conversation(scope, door, notices, onQuiet = ::leave)
 
     /** The panel is closed, and only the notice is left. Everything else on the screen belongs to the app behind. */
     private var noticeOnly by mutableStateOf(false)
@@ -172,7 +162,7 @@ class PanelSession(private val service: PanelService) :
         watchesScreen = true
         onlyNotice(false)
         opened++
-        conversation.shown(now())
+        conversation.shown(isLocked())
     }
 
     /**
@@ -229,7 +219,7 @@ class PanelSession(private val service: PanelService) :
         return help.getRecommendedTimeoutMillis(millis.toInt(), kinds).toLong()
     }
 
-    /** Nobody may go on listening or reading aloud on a phone that was put away. */
+    /** Nothing may go on, or stay readable, on a phone that was put away. */
     private fun end() {
         notices.clear()
         conversation.close()
@@ -260,17 +250,9 @@ class PanelSession(private val service: PanelService) :
     override fun type(text: String) = conversation.type(text)
     override fun close() = leave()
 
-    override fun retry() = conversation.start(now())
+    override fun retry() = conversation.start(isLocked())
 
-    private fun now() = Start(
-        microphone = service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-        locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
-        setUp = computer.isSetUp,
-        hears = computer.hears,
-        chosen = chosen.who,
-    )
-
-    override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))
+    private fun isLocked() = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     override fun openAccess() = leaveFor(
         Intent(Door.ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, SETTINGS),

@@ -22,6 +22,4 @@ A library that says it is only under Apache-2.0 needs nothing. For any other, th
 
 ## Known gaps
 
-- `io.github.webrtc-sdk.txt` is the newest list that the WebRTC packager publishes, and it is from 2021. The library in the app is newer, so parts may be missing.
-- LiveKit's native library (`livekit-ffi-android`) contains Rust code, and its package has no list of it.
 - LiteRT's own notices also contain GPL texts: for Autoconf's `config.guess` and for Bison, both with an exception, and for an entry called "Google Runtime Environment", with the Classpath exception. The list seems to cover its whole source tree and not only what is in the app. Somebody should ask the project before a public release.

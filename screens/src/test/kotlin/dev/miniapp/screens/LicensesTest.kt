@@ -54,11 +54,11 @@ class LicensesTest {
         assertEquals(text, parts.joinToString(""))
     }
 
-    /** The texts that the apps really carry, one of them with 788 KB. */
+    /** The texts that the app really carries. */
     @Test
     fun noWordOfARealLicenseIsLost() {
         val texts = File("../licenses").listFiles { file -> file.extension == "txt" }!!
-        assertTrue(texts.size > 5)
+        assertTrue(texts.isNotEmpty())
         for (file in texts) {
             val parts = partsOf(file.readText())
             assertTrue(file.name, parts.all { it.length <= LONGEST_PART })
