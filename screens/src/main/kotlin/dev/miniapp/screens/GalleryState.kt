@@ -7,7 +7,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -54,8 +53,10 @@ internal class Wall(val pieces: List<Piece>, val width: Float, gap: Float) {
 class GalleryState(internal val ideas: Set<String>? = null) {
     internal var offset by mutableFloatStateOf(0f)
     internal var held by mutableStateOf(false)
-    internal val drafts = mutableStateListOf<String>()
-    internal var center = 0f
+    /** The apps that are drawings now. Null until the gallery was shown, where it draws apps itself. */
+    private var drawings by mutableStateOf(ideas)
+    internal val drafts get() = drawings.orEmpty()
+    private var center = 0f
     /** The app that is made in front of the person: its sentence is written on it, then its picture is drawn. */
     internal var making by mutableStateOf<String?>(null)
     internal var written by mutableIntStateOf(0)
@@ -71,10 +72,19 @@ class GalleryState(internal val ideas: Set<String>? = null) {
     private val placed = mutableMapOf<String, LayoutCoordinates>()
     private var space: LayoutCoordinates? = null
 
-    internal fun build(pieces: List<Piece>, width: Float, gap: Float): Any {
-        if (wall == null) drafts += ideas ?: pieces.filterIndexed { i, _ -> i % 5 == 1 || i % 4 == 2 }.map { it.id }
-        return Wall(pieces, width, gap).also { wall = it }
+    /** The apps that are drawings now, also before the gallery was [shown] for the first time. */
+    internal fun draftsAmong(pieces: List<Piece>) =
+        drawings ?: pieces.filterIndexed { i, _ -> i % 5 == 1 || i % 4 == 2 }.map { it.id }.toSet()
+
+    /** The gallery stands like this now. */
+    internal fun shown(wall: Wall, center: Float) {
+        this.wall = wall
+        this.center = center
+        drawings = draftsAmong(wall.pieces)
     }
+
+    internal fun sketch(id: String) { drawings = drafts + id }
+    internal fun ink(id: String) { drawings = drafts - id }
     internal fun place(id: String, at: LayoutCoordinates) { placed[id] = at }
     internal fun placeSpace(at: LayoutCoordinates) { space = at }
 
@@ -100,6 +110,6 @@ class GalleryState(internal val ideas: Set<String>? = null) {
     /** Apps that are out of sight can be drawn again. */
     internal fun renew() {
         val w = wall?.takeIf { ideas == null } ?: return
-        for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let { it < -w.heights[i] || it > center * 2 + w.heights[i] } && w.pieces[i].id !in drafts) drafts += w.pieces[i].id
+        for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let { it < -w.heights[i] || it > center * 2 + w.heights[i] } && w.pieces[i].id !in drafts) sketch(w.pieces[i].id)
     }
 }

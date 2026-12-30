@@ -35,7 +35,7 @@ internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
             val next = state.next()
             if (next == null) { delay(500); continue }
             try {
-                if (state.ideas == null && next.id !in state.drafts) state.drafts += next.id
+                if (state.ideas == null && next.id !in state.drafts) state.sketch(next.id)
                 done = false; letters = 0; piece = next; state.last = next
                 if (moves) {
                     state.written = 0; state.drawn.snapTo(0f); state.making = next.id
@@ -47,7 +47,7 @@ internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
             } finally {
                 // Also when the person goes on in the middle of it.
                 state.making = null
-                if (state.ideas == null) state.drafts -= next.id
+                if (state.ideas == null) state.ink(next.id)
             }
             // The words of an idea stay blue, like its drawing.
             done = next.id !in state.drafts

@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,106 +97,196 @@ fun Gallery(
 ) = BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
     val density = LocalDensity.current
     val width = constraints.maxWidth.toFloat()
-    val wall = remember(pieces, width) { state.build(pieces, width, with(density) { Space.S.dp.toPx() }) as Wall }
+    val wall = remember(pieces, width) { Wall(pieces, width, with(density) { Space.S.dp.toPx() }) }
     val center = (constraints.maxHeight - covered) / 2f
-    state.center = center
+    SideEffect { state.shown(wall, center) }
     val apart = focus != null || parting != null
-    val moving = !apart && !state.held && mayMove()
-    LaunchedEffect(moving) {
-        if (!moving) return@LaunchedEffect
-        val speed = with(density) { 20.dp.toPx() } / 1000
-        var last = -1L
-        while (true) withInfiniteAnimationFrameMillis { now -> if (last >= 0) state.offset -= (now - last).coerceAtMost(48) * speed; last = now }
-    }
-    // Both stay until the wall has closed again.
-    var forward by remember { mutableStateOf(focus) }
-    var words by remember { mutableStateOf(parting) }
-    // A spring, so that another tap on the way turns it around from where it is.
-    val part by animateFloatAsState(if (apart) 1f else 0f, Motion.settle(), label = "apart") { if (it == 0f) { forward = null; words = null } }
-    if (focus != null) { forward = focus; words = null }
-    if (parting != null) { words = parting; forward = null }
+    Drift(state, moving = !apart && !state.held && mayMove())
 
-    val scope = rememberCoroutineScope()
+    // What is in the middle stays there until the wall has closed again.
+    val middle = if (parting != null) Middle(null, parting) else if (focus != null) Middle(focus, null) else null
+    var last by remember { mutableStateOf(middle) }
+    SideEffect { if (middle != null) last = middle }
+    val inMiddle = middle ?: last
+    // A spring, so that another tap on the way turns it around from where it is.
+    val part = animateFloatAsState(if (apart) 1f else 0f, Motion.settle(), label = "apart") {
+        if (it == 0f) last = null
+    }
+
+    val spread = Spread(wall, center, part)
+    val sketched = state.draftsAmong(pieces)
     val open by rememberUpdatedState(onOpen)
-    val drag = rememberDraggableState { state.offset += it }
-    Box(
-        Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                state.held = true
-                try { do { val event = awaitPointerEvent() } while (event.changes.any { it.pressed }) } finally { state.held = false }
-            }
-        }.draggable(
-            drag, Orientation.Vertical, enabled = !apart,
-            onDragStopped = { speed ->
-                scope.launch { var last = 0f; AnimationState(0f, speed).animateDecay(exponentialDecay(1.6f)) { if (state.held) cancelAnimation() else { state.offset += value - last; last = value } } }
-            },
-        ),
-    ) {
+    Box(Modifier.fillMaxSize().movedByFinger(state, enabled = !apart)) {
         pieces.forEachIndexed { i, piece ->
             key(piece.id) {
-                val front = piece.id == forward
+                val front = piece.id == inMiddle?.piece
                 val made = piece.id == state.making
-                val draft = made || piece.id in drafts || piece.id in state.drafts && (!front || state.ideas != null)
-                val corner by animateDpAsState(if (draft) 0.dp else 18.dp, Motion.inkIn(), label = "corner")
-                val shape = RoundedCornerShape(corner)
+                val draft = made || piece.id in drafts || piece.id in sketched && (!front || state.ideas != null)
                 Box(
                     Modifier.zIndex(if (front) 2f else if (piece.mine) 1f else 0f)
                         .graphicsLayer {
-                            val at = wall.at(i, state.offset)
-                            transformOrigin = TransformOrigin.Center
-                            if (front) {
-                                translationX = at.x + ((width - wall.column) / 2 - at.x) * part
-                                translationY = at.y + (center - wall.heights[i] / 2 - at.y) * part
-                                scaleX = 1 + (FOCUS_SCALE - 1) * part; scaleY = scaleX
-                            } else {
-                                val from = at.y + wall.heights[i] / 2 - center
-                                translationX = at.x + (i % COLUMNS - 1) * wall.column * 0.46f * part
-                                translationY = at.y + (if (from < 0) -1 else 1) * (if (i % COLUMNS == 1) wall.column * 1.4f else 14.dp.toPx()) * part
-                                alpha = 1 - 0.68f * part
-                            }
+                            if (front) comeForward(spread, i, state.offset) else stepBack(spread, i, state.offset)
                         }
                         .onGloballyPositioned { state.place(piece.id, it) }
                         .size(with(density) { wall.column.toDp() }, with(density) { wall.heights[i].toDp() }),
                 ) {
-                    Box(
-                        Modifier.fillMaxSize().clip(shape)
-                            .then(if (draft) Modifier.border(Size.DRAFT_STROKE.dp, LocalPlatformColors.current.draftLine, shape) else Modifier)
-                            .clickable(enabled = !apart || front && !piece.mine, onClickLabel = if (state.ideas?.contains(piece.id) == true) "See the idea" else "Try it", role = Role.Button) { open(piece.id) }
-                            .semantics { contentDescription = "${piece.name}, ${if (state.ideas?.contains(piece.id) == true) "an idea" else piece.maker?.let { "by $it" } ?: "ready to try"}." + if (piece.words.isEmpty()) "" else " “${piece.words}”" },
-                    ) {
-                        val colors = LocalPlatformColors.current
-                        val paper = MaterialTheme.colorScheme.background
-                        // While it is made, the picture is drawn from the top down, behind a pencil line.
-                        val sketch = if (!made) Modifier else Modifier.drawWithContent {
-                            val edge = size.height * state.drawn.value
-                            drawRect(paper)
-                            clipRect(bottom = edge) { this@drawWithContent.drawContent() }
-                            if (edge > 0f && edge < size.height) drawLine(colors.draftLine, Offset(0f, edge), Offset(size.width, edge), Size.DRAFT_STROKE.dp.toPx())
-                        }
-                        Box(Modifier.fillMaxSize().clearAndSetSemantics { }.then(sketch)) { art(piece.id, !draft) }
-                        if (made) Text(
-                            piece.words.take(state.written), Modifier.clearAndSetSemantics { }.graphicsLayer { alpha = 1 - state.drawn.value }.padding(10.dp),
-                            color = colors.draftText, style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                    if (piece.mine) Text(
-                        "By you", Modifier.align(Alignment.BottomCenter).offset(y = 11.dp).background(LocalPlatformColors.current.ink, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
-                        color = LocalPlatformColors.current.sheet, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                    )
+                    PieceCard(
+                        piece, state, draft, made, canOpen = !apart || front && !piece.mine, onOpen = { open(piece.id) },
+                    ) { art(piece.id, !draft) }
+                    if (piece.mine) ByYou(Modifier.align(Alignment.BottomCenter).offset(y = 11.dp))
                 }
             }
         }
-        words?.let {
-            Box(
-                Modifier.zIndex(3f).graphicsLayer {
-                    translationX = (width - size.width) / 2; translationY = center - size.height / 2
-                    alpha = part; scaleX = 0.86f + 0.14f * part; scaleY = scaleX
-                }.onGloballyPositioned(state::placeSpace).size(with(density) { (width * 0.56f).toDp() }, with(density) { (width * 0.47f).toDp() })
-                    .draftFrame().background(MaterialTheme.colorScheme.background).padding(Space.L.dp),
-                Alignment.Center,
-            ) { Text(it, color = LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 5) }
+        inMiddle?.words?.let { EmptySpace(it, state, spread) }
+    }
+}
+
+/** What the wall opens for: an app that comes forward, or words in an empty space. */
+private data class Middle(val piece: String?, val words: String?)
+
+/** Lets the wall drift by while it is [moving]. */
+@Composable
+private fun Drift(state: GalleryState, moving: Boolean) {
+    val density = LocalDensity.current
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
+        val speed = with(density) { 20.dp.toPx() } / 1000
+        var last = -1L
+        while (true) withInfiniteAnimationFrameMillis { now ->
+            if (last >= 0) state.offset -= (now - last).coerceAtMost(48) * speed
+            last = now
         }
+    }
+}
+
+/** The wall stops under the finger, can be dragged up and down, and goes on a little when it is let go. */
+@Composable
+private fun Modifier.movedByFinger(state: GalleryState, enabled: Boolean): Modifier {
+    val scope = rememberCoroutineScope()
+    val drag = rememberDraggableState { state.offset += it }
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            state.held = true
+            try {
+                do { val event = awaitPointerEvent() } while (event.changes.any { it.pressed })
+            } finally {
+                state.held = false
+            }
+        }
+    }.draggable(
+        drag, Orientation.Vertical, enabled = enabled,
+        onDragStopped = { speed ->
+            scope.launch {
+                var last = 0f
+                AnimationState(0f, speed).animateDecay(exponentialDecay(1.6f)) {
+                    if (state.held) cancelAnimation()
+                    else {
+                        state.offset += value - last
+                        last = value
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** How the wall makes room in its middle. [part] is 0 while it is closed and 1 once it stands apart. */
+private class Spread(val wall: Wall, val center: Float, part: State<Float>) {
+    val part by part
+}
+
+private fun GraphicsLayerScope.comeForward(to: Spread, i: Int, offset: Float) {
+    val wall = to.wall
+    val at = wall.at(i, offset)
+    translationX = at.x + ((wall.width - wall.column) / 2 - at.x) * to.part
+    translationY = at.y + (to.center - wall.heights[i] / 2 - at.y) * to.part
+    scaleX = 1 + (FOCUS_SCALE - 1) * to.part
+    scaleY = scaleX
+}
+
+private fun GraphicsLayerScope.stepBack(from: Spread, i: Int, offset: Float) {
+    val wall = from.wall
+    val at = wall.at(i, offset)
+    val above = at.y + wall.heights[i] / 2 < from.center
+    val far = if (i % COLUMNS == 1) wall.column * 1.4f else 14.dp.toPx()
+    translationX = at.x + (i % COLUMNS - 1) * wall.column * 0.46f * from.part
+    translationY = at.y + (if (above) -1 else 1) * far * from.part
+    alpha = 1 - 0.68f * from.part
+}
+
+/** One app on the wall. While it is [made] in front of the person, its sentence is on it and its picture is drawn. */
+@Composable
+private fun PieceCard(
+    piece: Piece, state: GalleryState, draft: Boolean, made: Boolean, canOpen: Boolean, onOpen: () -> Unit,
+    art: @Composable () -> Unit,
+) {
+    val colors = LocalPlatformColors.current
+    val corner by animateDpAsState(if (draft) 0.dp else 18.dp, Motion.inkIn(), label = "corner")
+    val shape = RoundedCornerShape(corner)
+    val idea = state.ideas?.contains(piece.id) == true
+    val from = if (idea) "an idea" else piece.maker?.let { "by $it" } ?: "ready to try"
+    Box(
+        Modifier.fillMaxSize().clip(shape)
+            .then(if (draft) Modifier.border(Size.DRAFT_STROKE.dp, colors.draftLine, shape) else Modifier)
+            .clickable(canOpen, onClickLabel = if (idea) "See the idea" else "Try it", role = Role.Button, onClick = onOpen)
+            .semantics {
+                contentDescription = "${piece.name}, $from." + if (piece.words.isEmpty()) "" else " “${piece.words}”"
+            },
+    ) {
+        val sketch = if (made) Modifier.drawnFromTheTop(state) else Modifier
+        Box(Modifier.fillMaxSize().clearAndSetSemantics { }.then(sketch)) { art() }
+        if (made) Text(
+            piece.words.take(state.written),
+            Modifier.clearAndSetSemantics { }.graphicsLayer { alpha = 1 - state.drawn.value }.padding(10.dp),
+            color = colors.draftText, style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+/** While an app is made, its picture is drawn from the top down, behind a pencil line. */
+@Composable
+private fun Modifier.drawnFromTheTop(state: GalleryState): Modifier {
+    val line = LocalPlatformColors.current.draftLine
+    val paper = MaterialTheme.colorScheme.background
+    return drawWithContent {
+        val edge = size.height * state.drawn.value
+        drawRect(paper)
+        clipRect(bottom = edge) { this@drawWithContent.drawContent() }
+        if (edge > 0f && edge < size.height) {
+            drawLine(line, Offset(0f, edge), Offset(size.width, edge), Size.DRAFT_STROKE.dp.toPx())
+        }
+    }
+}
+
+@Composable
+private fun ByYou(modifier: Modifier) = Text(
+    "By you",
+    modifier.background(LocalPlatformColors.current.ink, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
+    color = LocalPlatformColors.current.sheet, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+)
+
+/** The space that opens in the middle for an app that isn't there yet. */
+@Composable
+private fun EmptySpace(words: String, state: GalleryState, spread: Spread) {
+    val width = spread.wall.width
+    val density = LocalDensity.current
+    Box(
+        Modifier.zIndex(3f).graphicsLayer {
+            translationX = (width - size.width) / 2
+            translationY = spread.center - size.height / 2
+            alpha = spread.part
+            scaleX = 0.86f + 0.14f * spread.part
+            scaleY = scaleX
+        }.onGloballyPositioned(state::placeSpace)
+            .size(with(density) { (width * 0.56f).toDp() }, with(density) { (width * 0.47f).toDp() })
+            .draftFrame().background(MaterialTheme.colorScheme.background).padding(Space.L.dp),
+        Alignment.Center,
+    ) {
+        Text(
+            words, color = LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center, maxLines = 5,
+        )
     }
 }
 
