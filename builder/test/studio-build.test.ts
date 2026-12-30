@@ -3,23 +3,23 @@
 import './everything.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { cp, readFile, writeFile } from 'node:fs/promises';
+import { cp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import type { FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
-import type { AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checker } from '../src/checks.ts';
 import type { Agreed } from '../src/check.ts';
 import { describeApp } from '../src/manifest.ts';
 import { MockupChat } from '../src/mockup/chat.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { Store } from '../src/service/store.ts';
+import { emit, Store, type Entry } from '../src/service/store.ts';
+import { hashes, writeSource, type Source } from '../src/source.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
 import { PNG, call, standIn } from './fixtures.ts';
-import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
+import { forWidget, ownWidget, tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
 type Act = (hands: Hands) => Promise<void>;
@@ -43,14 +43,14 @@ function talk(responses: FauxResponseStep[]) {
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };
 }
-async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one', testsFirst = false) {
+async function studio(t: TestContext, responses: FauxResponseStep[], testsFirst = false) {
   let home = await tempFolder(t);
   let store = await Store.open(join(home, 'studio'));
   let versions = new Versions(join(home, 'apps'));
   const { make } = talk(responses);
   let act: Act = async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); };
   let widget: Act = ownWidget;
-  const agent = new ScriptedAgent((job) => ({ act: (h) => (builder === 'one' && forWidget(job) ? widget(h) : act(h)) }));
+  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? widget(h) : act(h)) }));
   let fails: { group: 'scenario'; message: string }[] = [];
   let replaced: { scenario: string; because: string }[] = [];
   const checked: { agreed?: Agreed; said?: string[] }[] = [];
@@ -62,7 +62,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'o
     },
   });
   const start = await template();
-  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', testsFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ guard: null, store, versions, agent, model: 'x', testsFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());
@@ -410,7 +410,7 @@ const found = (h: Hands) => readFile(join(h.job.folder, 'src/App.tsx'), 'utf8');
 const testsOf = (s: { store: Store }) => JSON.stringify({ scenarios: s.store.all()[0]!.work.plan!.statements.map((name) => ({ name, data: 'empty', steps: [{ do: 'expectText', text: name }] })) });
 const forever = () => new Promise<never>(() => {});
 async function built(t: TestContext, testsFirst = false) {
-  const s = await studio(t, [show(), propose(), propose(), propose()], 'one', testsFirst);
+  const s = await studio(t, [show(), propose(), propose(), propose()], testsFirst);
   await s.say('A mood a day');
   await s.ready();
   return s;
@@ -586,59 +586,51 @@ test('going on can be tried again when it fails before anything new was made', a
   assert.match(was, /Half/);
 });
 
-// The builder that works in steps (brief 017), as the Studio runs it.
-const jobOf = (job: AgentJob) => (['submit_technical_plan', 'run_tests', 'not_possible'].find((name) => job.tools.some((tool) => tool.name === name)) ?? 'finish');
-const inSteps: Act = async (h) => {
-  const job = jobOf(h.job);
-  if (job === 'submit_technical_plan') await h.call(job, { saves: 'One mood a day.', drawing: 'The year.', edges: ['A day without a mood.'], proofs: APP.statements.map((_, i) => ({ statement: i + 1, how: 'Try it.' })) });
-  else if (job === 'not_possible') await h.write({ 'src/Drawing.tsx': 'export const Year = () => <p>A year</p>;', 'src/App.tsx': "import { Year } from './Drawing';\nexport function App() { return <Year />; }" });
-  else if (job === 'run_tests') await h.write({ 'scenario.json': JSON.stringify({ scenarios: APP.statements.map((name) => ({ name, data: 'empty', steps: [{ do: 'reload' }] })) }) });
-  else await h.write({ 'src/Widget.tsx': "import { Year } from './Drawing';\nexport const Widget = () => <Year />;", 'listing.json': JSON.stringify(LISTING) });
-};
-const jobs = (s: { agent: ScriptedAgent }, from = 0) => [...new Set(s.agent.jobs.slice(from).map(jobOf))];
-
-test('in steps: "Try again" goes on from the last checkpoint, and an app that was not proven is shown and cannot be approved', async (t) => {
-  const s = await studio(t, [show(), propose()], 'steps');
-  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
-  await s.say('A mood a day');
-  await s.ready();
-  const failed = await s.pick('build');
-  const asked = failed.events.at(-1)!;
-  assert.ok(asked.type === 'question' && asked.choices[0]!.label === 'Try again', JSON.stringify(asked));
-  const looks = failed.events.find((e) => e.type === 'said' && e.from === 'agent' && /hasn’t passed its tests/.test(e.text));
-  assert.ok(looks?.type === 'said' && looks.photos?.length, 'the person sees how far it is');
-  assert.ok(!failed.events.some((e) => e.type === 'preview'));
-  const before = s.agent.jobs.length;
-  s.fails = [];
-  s.act = inSteps;
-  assert.equal((await s.pick('fix-1')).project.step, 'preview');
-  assert.deepEqual(jobs(s, before), ['run_tests', 'finish'], 'the plan and the app are not paid for again');
-});
-
-test('in steps: after a restart in the middle, the same build goes on from its last checkpoint', async (t) => {
-  const s = await studio(t, [show(), propose(), propose()], 'steps');
-  s.act = (h) => (jobOf(h.job) === 'run_tests' ? new Promise(() => {}) : inSteps(h));
-  await s.say('A mood a day');
-  await s.ready();
-  await s.restart(async () => { await s.start('build'); await until(() => jobs(s).includes('run_tests')); });
-  const before = s.agent.jobs.length;
-  s.act = inSteps;
-  await s.ready();
-  assert.equal((await s.pick('build')).project.step, 'preview');
-  assert.deepEqual(jobs(s, before), ['run_tests', 'finish']);
-});
-
-test('in steps: another wish begins with a new plan', async (t) => {
-  const s = await studio(t, [show(), propose(), change('v1', 'Our year'), propose()], 'steps');
-  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
-  await s.say('A mood a day');
-  await s.ready();
+// Until 2026-12-29, four agents could build an app in steps (brief 017, D-118). A project from then has other files in the
+// folder of its run, and must still open. The agreement around them is the same, so an ordinary build that failed makes it.
+async function builtInSteps(t: TestContext, plant: (entry: Entry, run: string, source: Source) => Promise<void>) {
+  const s = await built(t);
+  s.act = async () => { throw new Error('The line is dead'); };
   await s.pick('build');
-  const before = s.agent.jobs.length;
-  s.fails = [];
-  s.act = inSteps;
-  await s.say('Call it Our year');
-  await s.ready();
-  assert.equal((await s.pick('build')).project.step, 'preview');
-  assert.equal(jobs(s, before)[0], 'submit_technical_plan');
+  const id = s.store.all()[0]!.project.id, run = join(s.store.home(id), 'runs/1');
+  const source = withFiles(await template(), { 'src/App.tsx': HALF['src/App.tsx'], 'src/Drawing.tsx': 'export const Year = () => <p>A year</p>;' });
+  await rm(join(run, 'checkpoint.json'));
+  await rm(join(run, 'work'), { recursive: true });
+  await writeSource(source, join(run, 'steps/02-app/source'));
+  await writeFile(join(run, 'steps/02-app/state.json'), JSON.stringify({
+    key: 'k', step: 'app', at: '2026-12-28T10:00:00.000Z', rewrites: 0, notes: [], spentUsd: 0.4, files: hashes(source),
+    technical: { saves: 'One mood a day.', drawing: 'The year.', edges: [], proofs: [{ statement: 1, how: 'Try it.' }] },
+  }));
+  const { events } = await s.restart(async () => {
+    const entry = structuredClone(s.store.get(id)) as Entry;
+    await plant(entry, run, source);
+    await s.store.change(id, (now) => Object.assign(now, entry));
+  });
+  return { s, asked: events.at(-1)! };
+}
+
+test('a build in steps that failed its tests is gone on with from the files it left', async (t) => {
+  const { s, asked } = await builtInSteps(t, async (entry, run, source) => {
+    await writeSource(source, join(run, 'work'));
+    await writeFile(join(run, 'report.json'), JSON.stringify({ outcome: 'checks-failed', steps: [{ step: 'app', seconds: 2, usd: 0.3 }], rewrites: 1, unproven: true, notes: ['It is slow.'] }));
+    Object.assign(entry.work, { attempt: 1, fix: { choice: '', problems: ['[scenario] "One mood a day." at 08:00: no.'], asked: 'It fails.' } });
+    entry.project.step = 'building';
+    emit(entry, { type: 'said', from: 'agent', text: 'This is how far it is.', photos: [] });
+    emit(entry, { type: 'question', problem: 'It fails.', question: 'What should I do?', stillWorks: null, choices: [{ id: 'fix-1', label: 'Try again' }] });
+  });
+  assert.equal(asked.type, 'question');
+  let was = '';
+  s.act = async (h) => { was = await found(h); await h.write(WHOLE); };
+  assert.equal((await s.pick('fix-1')).project.step, 'preview');
+  assert.match(was, /Half/);
+});
+
+test('a build in steps that a crash ended is offered once more', async (t) => {
+  const { s, asked } = await builtInSteps(t, async (entry) => {
+    entry.work.building = { run: 1 };
+    Object.assign(entry.project, { step: 'building', running: true, openEventId: null });
+  });
+  assert.ok(asked.type === 'question' && asked.choices.map((c) => c.label).join() === 'Try again', JSON.stringify(asked));
+  s.act = async (h) => { await h.write(WHOLE); };
+  assert.equal((await s.pick('start-over')).project.step, 'preview');
 });

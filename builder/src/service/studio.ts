@@ -5,7 +5,6 @@ import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
 import { readCheckpoint, type Checkpoint } from '../checkpoint.ts';
-import { runSteps } from '../steps.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { replaceFile } from '../files.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
@@ -52,8 +51,6 @@ export interface StudioOptions {
   designers?: Designers;
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
-  /** `steps` builds in four steps with a separate verifier (brief 017). Without it, one agent makes the whole app. */
-  builder?: 'one' | 'steps';
   /** Widgets are made from the app's own drawing, and are no world of their own. */
   ownWidget?: boolean;
   /** A new app begins with a short technical plan and its tests, which are locked before any code is written (D-117). */
@@ -109,13 +106,12 @@ export class Studio {
       else {
         const { building } = work;
         const saved = building && await readCheckpoint(this.home(project.id, building.run));
-        // A build in steps goes on from its own checkpoints when it is started again, so nothing is asked.
-        const before = !!building && this.options.builder !== 'steps' && !!await this.tried({ project, work });
+        const before = !!building && !!await this.tried({ project, work });
         await this.store.change(project.id, (entry) => {
           if (saved && !building?.paid && saved.spentUsd > 0) spend(entry.work, saved.spentUsd);
           if (building && saved) keepTry(entry.work, building.run, saved);
           if (building && (saved?.files || saved?.technical || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
-          if (building && this.options.builder !== 'steps') return askToGoOn(entry, 'The computer stopped before anything was made.', false);
+          if (building) return askToGoOn(entry, 'The computer stopped before anything was made.', false);
           stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.');
         });
       }
@@ -658,26 +654,16 @@ export class Studio {
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
-    let unproven: Shot[] | undefined;
     // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
     // draft's screens no longer say what the app must show, but its file stays.
     const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
     const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
-    const inSteps = this.options.builder === 'steps';
-    // In steps, a try that was cut off is gone on with from its last checkpoint, and not from the files it left behind.
-    const goesOn = inSteps && [undefined, '', AGAIN].includes(work.fix?.choice);
-    const { attempt: _, fix: __, ...fresh } = work;
-    const report = await (inSteps ? runSteps : runBuilder)({
-      ...(inSteps ? {
-        earlier: Array.from({ length: Math.min(work.runs - 1, MOST_TRIES) }, (_, i) => join(this.store.home(id), 'runs', String(work.runs - 1 - i), 'steps')),
-        sameAs: [work.said, work.left ?? [], work.agreed ?? '', goesOn ? '' : work.fix?.choice, project.version, work.held?.run ?? null],
-        onUnproven: (shots: Shot[]) => { unproven = shots; },
-      } : {}),
-      request: requestText(goesOn ? fresh : work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
+    const report = await runBuilder({
+      request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       testsFirst: !!this.options.testsFirst && !hasBase(started), ...(technical ? { technical } : {}),
       ownWidget: this.options.ownWidget ?? false, worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, ...(earlier ? { finished: work.finished ?? 'part' } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
@@ -692,9 +678,6 @@ export class Studio {
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
     const saved = report.saved && await readCheckpoint(run);
-    // An app that opens but wasn't proven can be looked at. It is no preview: nothing here can be approved or installed.
-    const looks = unproven && await Promise.all(Object.values(firstScreens(unproven)).map((png) => this.picture(png, 'The app so far. Not tested yet.')));
-    if (looks?.length) await this.change(id, (entry) => emit(entry, { type: 'said', from: 'agent', text: 'This is how far it is. It opens, but it hasn’t passed its tests, so it can’t be installed yet.', photos: looks }));
     if (report.outcome === 'declined' && this.flow === 'design') {
       const session = await this.session(id);
       session.leave();
@@ -712,14 +695,14 @@ export class Studio {
         return stop(entry, 'declined', report.message);
       }
       if (refused(entry, report.plan)) return;
-      if (report.technical && !inSteps) next.technical = report.technical;
+      if (report.technical) next.technical = report.technical;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
       // A run that changed nothing leaves the try before it as the place to go on from.
-      if (report.outcome === 'agent-failed' && !inSteps && (saved || report.technical || earlier)) {
+      if (report.outcome === 'agent-failed' && (saved || report.technical || earlier)) {
         if (saved) keepTry(next, next.runs, saved);
         return askToGoOn(entry, report.message.replace(' Nothing was installed.', ''));
       }
-      if (saved || (inSteps && report.outcome !== 'agent-failed' && report.checks.length)) next.attempt = next.runs;
+      if (saved) next.attempt = next.runs;
       if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
         next.fix = { choice: '', problems: lastProblems(report) };
         delete next.finished;
@@ -898,8 +881,6 @@ const hasBase = ({ project, work }: Entry) => !!work.held || project.version !==
 
 const same = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
-/** How many earlier tries are looked through for a checkpoint. */
-const MOST_TRIES = 10;
 /** Less than this is not worth starting anything with. */
 const SMALLEST_USD = 0.05;
 /** What a build needs to do something useful, beside what is kept back for its checks. Under a small limit it is a part of that. */

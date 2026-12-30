@@ -2,7 +2,7 @@
  * Builds the same apps again and again, and tries them the way a person would, to find out whether a change made the app
  * builder better, cheaper or faster.
  *
- *   npm run benchmark -- --model <id> [--builder steps] [--label <words>] [--briefs open] [--plan] [--try] [--rounds 1] [--limit 15] [--most 3] [--compare <run>]
+ *   npm run benchmark -- --model <id> [--label <words>] [--briefs open] [--tests] [--rounds 1] [--limit 15] [--most 3] [--compare <run>]
  *   npm run benchmark -- --continue <run> [--limit <usd>]     builds what is missing
  *   npm run benchmark -- --grade <run> [--compare <run>]      tries the finished apps again, for free
  *   npm run benchmark -- --report <run> [--compare <run>]     only writes the report again
@@ -25,10 +25,10 @@ import { selfTest } from './selftest.ts';
 
 const home = join(import.meta.dirname, '../../.evals/builder');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  model: { type: 'string' }, builder: { type: 'string', default: 'one' }, label: { type: 'string', default: 'run' }, briefs: { type: 'string', default: 'open' }, rounds: { type: 'string', default: '1' },
+  model: { type: 'string' }, label: { type: 'string', default: 'run' }, briefs: { type: 'string', default: 'open' }, rounds: { type: 'string', default: '1' },
   /** US dollars for the whole run, and for one app. */
   limit: { type: 'string' }, most: { type: 'string', default: '3' },
-  compare: { type: 'string' }, plan: { type: 'boolean', default: false }, tests: { type: 'boolean', default: false }, try: { type: 'boolean', default: false }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
+  compare: { type: 'string' }, tests: { type: 'boolean', default: false }, 'same-briefs': { type: 'string' }, continue: { type: 'string' }, grade: { type: 'string' }, report: { type: 'string' }, 'self-test': { type: 'boolean' },
 } });
 
 /** The files that decide what a check means. */
@@ -61,7 +61,6 @@ try {
   } else {
     const existing = values.continue ?? values.grade ?? values.report;
     if (!existing && !values.model) throw new Error('Say which model builds the apps, such as --model anthropic/claude-opus-5-6. This costs money. For a free try, use --self-test.');
-    if (!['one', 'steps'].includes(values.builder)) throw new Error('Use --builder one or --builder steps.');
     const wanted = values.briefs.split(',');
     const chosen = BRIEFS.filter((b) => wanted.includes('all') || wanted.includes(b.id) || wanted.includes(b.heldBack ? 'held-back' : 'open'));
     const unknown = wanted.filter((w) => !['all', 'open', 'held-back'].includes(w) && !BRIEFS.some((b) => b.id === w));
@@ -76,10 +75,12 @@ try {
     }
     await locked(folder, async () => {
       const run: Run = existing ? await readRun(folder) : {
-        label: values.label, at: new Date().toISOString().slice(0, 16).replace('T', ' '), agent: 'pi', model: values.model!, code: await code(), ...(values.builder === 'steps' ? { builder: 'steps' as const } : {}),
+        label: values.label, at: new Date().toISOString().slice(0, 16).replace('T', ' '), agent: 'pi', model: values.model!, code: await code(),
         limitUsd: money(values.limit, '--limit', 15), mostUsd: money(values.most, '--most', 3), briefs: chosen.map((b) => b.id), rounds, results: [],
       };
       if (values.continue || !existing) {
+        // Half of its apps would come from another builder, and the report would not say so.
+        if ('builder' in run) throw new Error('This run was begun with the builder in steps, which is gone (D-118). It can still be graded and reported.');
         if (values.continue && values.limit) run.limitUsd = money(values.limit, '--limit', run.limitUsd);
         if (values.continue && run.code !== await code()) console.log(`Careful: the code is ${await code()} now and was ${run.code} when this run began.`);
         await saveRun(folder, run);
@@ -87,7 +88,7 @@ try {
         const given = values['same-briefs'];
         await makeApps({
           folder, run, briefs: BRIEFS, agent: (note, watch) => new PiAgent(watch(counted(ai!, note))), instructions: await instructions('AGENT.md'),
-          template: await templateApp(), ownWidget: true, plansFirst: values.plan, testsFirst: values.tests, tryOut: values.try, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
+          template: await templateApp(), ownWidget: true, testsFirst: values.tests, ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }
       if (!values.report) await gradeApps(folder, run, BRIEFS, await graderHash(), { again: !!values.grade, signal: stop.signal, say: console.log });

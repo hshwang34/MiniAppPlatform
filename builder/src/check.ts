@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,8 +6,8 @@ import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './
 import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector, type WidgetLook } from './browser/layout.ts';
-import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, tryProblems, type Replaced, type Scenario, type Step, type Try } from './browser/scenario.ts';
-import type { Checked, Checker, Shot, Step as BuildStep, Tried, Tryout } from './checks.ts';
+import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
+import type { Checked, Checker, Shot, Step as BuildStep, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
 import { CATALOG, isOutside } from './catalog.ts';
@@ -31,10 +30,6 @@ const NEXT_DAY = '2026-07-16';
 const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
 const OUTSIDE_MS = 360_000;
-/** For a few steps in an unfinished app. */
-const TRY_MS = 60_000;
-/** As much of a screen's words as one answer holds. */
-const MOST_WORDS = 1200;
 /** The first screens, and the widget in its three boxes. */
 const MAX_SHOTS = 7;
 /** The boxes a widget is drawn in on Home, in CSS pixels. */
@@ -51,9 +46,8 @@ const BLANK = 0.004;
 const MAX_TAPS = 8;
 /** How many scenarios are gone through again with every service refused, to see that a copy is only a copy. */
 const MOST_COPY_TRIES = 4;
-/** How many buttons of the first screen are tapped before there are scenarios. */
-const MOST_PRESSES = 6, PRESSED_AT_ONCE = 3;
-
+/** How many tests run at a time on the empty app, each in a page of its own. */
+const TRIED_AT_ONCE = 3;
 export type Saved = Record<string, JsonObject[]>;
 
 export interface CheckerOptions {
@@ -82,11 +76,6 @@ export const DESIGN = 'src/design.css';
 
 const AS_MARKUP = /dangerouslySetInnerHTML|\b(?:innerHTML|outerHTML|insertAdjacentHTML|srcdoc)\b|\bdocument\s*\.\s*write(?:ln)?\b|\bcreateContextualFragment\b|\bDOMParser\b/;
 
-/**
- * An app that gets text someone outside wrote never puts text into its page as markup. The platform writes hidden
- * characters as codes, but it can't tell a tag from a place name: only showing it as text keeps a tag from working.
- * The kit is ours and is not read here.
- */
 /** A widget that reads nothing shows nothing true. The starting widget is one of these, and so is a drawing that never changes. */
 export function widgetProblems(source: Source, manifest: Manifest): string[] {
   // Without its comments, which may name `records` and read nothing.
@@ -104,6 +93,11 @@ export function effectProblems(source: Source): string[] {
   });
 }
 
+/**
+ * An app that gets text someone outside wrote never puts text into its page as markup. The platform writes hidden
+ * characters as codes, but it can't tell a tag from a place name: only showing it as text keeps a tag from working.
+ * The kit is ours and is not read here.
+ */
 export function markupProblems(source: Source, manifest: Manifest): string[] {
   const outside = manifest.access.some((a) => isOutside(a) && (a.capability === 'web'
     || a.operations.some((name) => CATALOG.find((b) => b.name === a.name)?.operations.find((o) => o.name === name)?.text)));
@@ -128,50 +122,6 @@ export class AppChecker implements Checker {
 
   constructor(options: CheckerOptions) {
     this.options = options;
-  }
-
-  /** The last app that was built for a try. Another look at the same files needs no new build. */
-  private built: { files: string; web: Web } | undefined;
-
-  async tryOut(source: Source, asked: Try, signal: AbortSignal): Promise<Tryout> {
-    const wrong = (problems: string[]): Tryout => ({ wrong: true, text: problems.slice(0, 12).join('\n') });
-    const { app, manifest, problems } = describeApp(source.get('app.json')?.toString() ?? '', this.options.identity);
-    if (!app || !manifest) return wrong(problems);
-    const early = tryProblems(asked, manifest);
-    if (early.length) return wrong(early);
-
-    const hash = createHash('sha256');
-    for (const [path, bytes] of [...source].sort(([a], [b]) => (a < b ? -1 : 1))) if (path !== 'scenario.json' && path !== LISTING) hash.update(`${path}\0${bytes.length}\0`).update(bytes);
-    const files = hash.digest('hex');
-    if (this.built?.files !== files) {
-      const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-build-'));
-      try {
-        const { web, problems: broken } = await buildApp(source, manifest, folder, { signal });
-        if (!web) return wrong(broken.map((p) => p.message));
-        this.built = { files, web };
-      } finally {
-        await rm(folder, { recursive: true, force: true });
-      }
-    }
-    signal.throwIfAborted();
-
-    const browser = await AppBrowser.launch();
-    const stop = () => void browser.close();
-    const time = AbortSignal.timeout(TRY_MS), either = AbortSignal.any([signal, time]);
-    either.addEventListener('abort', stop, { once: true });
-    if (either.aborted) stop();
-    try {
-      const scenario: Scenario = { name: 'Your try', ...asked, steps: asked.steps };
-      const trial = new Trial(browser, this.built.web, manifest, app.examples, [scenario], []);
-      trial.copies = copiesIn(app);
-      return await trial.tryOut(scenario, !!asked.dark);
-    } catch (error) {
-      if (signal.aborted || !(time.aborted || error instanceof Stuck)) throw error;
-      return wrong(['The page stopped answering. It may be in an endless loop.']);
-    } finally {
-      either.removeEventListener('abort', stop);
-      await browser.close();
-    }
   }
 
   async tests(source: Source, signal: AbortSignal): Promise<string[]> {
@@ -217,10 +167,10 @@ export class AppChecker implements Checker {
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
     const listed = readListing(source.get(LISTING)?.toString(), manifest, { examples: app.examples, said: said ?? [] });
-    // Until its last step, nobody has written the listing or, in the first, the tests.
+    // Until its last step, nobody has written the listing.
     if (step === 'all') unlisted = as('listing', listed.problems);
     // Both files are read before anything is refused, so that one check names the mistakes in both.
-    const { scenarios, replaced, problems } = step === 'app' ? { scenarios: [], replaced: [], problems: [] } : readScenarios(source.get('scenario.json')?.toString() ?? '', manifest, copiesIn(app));
+    const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest, copiesIn(app));
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
     // An example of the library is a widget with its data. It has no voice and no scenario to be judged by.
@@ -257,8 +207,6 @@ export class AppChecker implements Checker {
       trial.copies = copiesIn(app);
       const groups: [Problem['group'], () => Promise<string[]>, (() => boolean)?][] = [
         ['start', () => trial.starts()],
-        // Later, the scenarios do this.
-        ['start', () => trial.presses(), () => step === 'app'],
         ['data', () => trial.data(earlier?.samples)],
         ['tools', () => trial.tools()],
         ['scenario', () => trial.scenarios()],
@@ -271,8 +219,7 @@ export class AppChecker implements Checker {
         if (this.options.only && group !== this.options.only) continue;
         if (this.options.groups && !this.options.groups.includes(group)) continue;
         if (applies && !applies()) continue;
-        if (step === 'app' && (group === 'scenario' || group === 'access')) continue;
-        if (ran.at(-1) !== group) ran.push(group);
+        ran.push(group);
         let messages: string[];
         try {
           messages = await work();
@@ -382,26 +329,6 @@ class Trial {
       this.opens(`At ${place(LEAP_DAY)}`, this.examples, LEAP_DAY),
       this.opens(`At ${place(YEAR_END)}`, this.examples, YEAR_END),
     ])).flat();
-  }
-
-  /** Each button of the first screen is tapped once, in an app of its own. Nothing is expected of it but that the app goes on. */
-  async presses(): Promise<string[]> {
-    const buttons = ({ page }: AppPage) => page.locator('#root').getByRole('button', { disabled: false });
-    const names = await this.look(this.examples, async (app) => Promise.all((await buttons(app).all()).slice(0, MOST_PRESSES)
-      .map(async (button) => ((await button.getAttribute('aria-label')) ?? (await button.innerText())).replace(/\s+/g, ' ').trim().slice(0, 60)))) ?? [];
-    const found: string[] = [];
-    for (let i = 0; i < names.length; i += PRESSED_AT_ONCE) {
-      found.push(...(await Promise.all(names.slice(i, i + PRESSED_AT_ONCE).map(async (name, at) => {
-        const problems = await this.screen(this.gateway(this.examples, PLACES[0]!), PLACES[0]!, async (app) => {
-          // One that can't be tapped here is for the scenarios to find.
-          await buttons(app).nth(i + at).click({ timeout: 2000 }).catch(() => {});
-          await app.settle();
-          return /Something went wrong\. Close this app/.test(await app.page.locator('#root').innerText({ timeout: 3000 })) ? ['The app crashed.'] : [];
-        });
-        return [...new Set(problems)].map((problem) => `After tapping "${name}" on the first screen: ${problem}`);
-      }))).flat());
-    }
-    return found;
   }
 
   async data(earlier: Saved | undefined) {
@@ -527,8 +454,8 @@ class Trial {
   /** The names of the scenarios whose steps all go well. Asked of an app that does nothing. */
   async passing(): Promise<string[]> {
     const names: string[] = [];
-    for (let i = 0; i < this.list.length; i += PRESSED_AT_ONCE) {
-      const some = this.list.slice(i, i + PRESSED_AT_ONCE);
+    for (let i = 0; i < this.list.length; i += TRIED_AT_ONCE) {
+      const some = this.list.slice(i, i + TRIED_AT_ONCE);
       const found = await Promise.all(some.map((scenario) => this.runScenario(scenario, PLACES[0]!, false)));
       names.push(...some.flatMap((scenario, at) => (found[at]!.length ? [] : [scenario.name])));
     }
@@ -900,33 +827,6 @@ class Trial {
       return [];
     });
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);
-  }
-
-  /** Does the steps once, and stops at the first that can't be done. */
-  async tryOut(scenario: Scenario, dark: boolean): Promise<Tryout> {
-    const look = { ...PLACES[0]!, dark };
-    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
-    const gateway = this.gateway(saved, look, this.conditions(scenario));
-    const said: string[] = [];
-    let shows = '', failed = false;
-    const problems = await this.screen(gateway, look, async (page) => {
-      for (const [i, step] of scenario.steps.entries()) {
-        const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
-        said.push(`${i + 1}. ${showStep(step)}: ${wrong ?? 'done'}`);
-        if (wrong) failed = true;
-        if (wrong || page.problems.length) break;
-      }
-      const words = (await page.page.locator('body').innerText({ timeout: 3000 }).catch(() => '')).replace(/\s*\n\s*/g, '\n').trim();
-      shows = words ? `The screen now says:\n${words.length > MOST_WORDS ? `${words.slice(0, MOST_WORDS)}…` : words}` : 'The screen shows no text.';
-      await this.shoot(page, 'Your try').catch(() => {});
-      return [];
-    });
-    const png = this.shots.at(-1)?.png;
-    const left = scenario.steps.length - said.length;
-    return {
-      wrong: failed || problems.length > 0, ...(png ? { png } : {}),
-      text: [...said, ...(left ? [`${left} more ${left === 1 ? 'step was' : 'steps were'} not done.`] : []), ...problems.map((p) => `Problem: ${p}`), shows].filter(Boolean).join('\n'),
-    };
   }
 
   private async toolStep(gateway: FakeGateway, page: AppPage, step: Extract<Step, { do: 'callTool' }>, look: Look): Promise<string | undefined> {

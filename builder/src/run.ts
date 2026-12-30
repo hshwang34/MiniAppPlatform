@@ -16,11 +16,9 @@ import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from './safety/
 import { appParts, planParts } from './safety/material.ts';
 import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
-import type { StepName } from './step-saves.ts';
-import { technicalText, technicalTool, type Correction, type Technical } from './technical.ts';
-import { DRAWING, planningRules, testingRules, tryingRules, withOwnWidget } from './jobs.ts';
+import { technicalText, type Correction, type Technical } from './technical.ts';
+import { DRAWING, testingRules, withOwnWidget } from './jobs.ts';
 import { stillLocked, TESTS_FIRST, TestsFirst } from './tests-first.ts';
-import { tryTool } from './tryout.ts';
 import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
 import { collectLive, hashes, KIT, LISTING_FILE, WIDGET, writeSource, type Problem, type Source } from './source.ts';
@@ -67,19 +65,10 @@ export interface Report {
   replaced?: { scenario: string; because: string }[];
   /** Set when what the agent made in this run is saved, and can be gone on with. */
   saved?: true;
-  /** Only of a build in steps: what each step took. `from` says that it was done in an earlier try and not paid for again. */
-  steps?: { step: StepName; seconds: number; usd: number; from?: 'earlier' }[];
-  /** The technical plan, and how often it had to be written anew. */
+  /** What the builder handed in with its tests. */
   technical?: Technical;
-  rewrites?: number;
   /** The changes to tests that were already locked, each with the builder's reason. */
   corrections?: Correction[];
-  /** How often the builder tried a few steps in its unfinished app. */
-  tries?: number;
-  /** Found by the verifier, and true, but no statement is broken by it. */
-  notes?: string[];
-  /** The build ended before its app was proven, and there is an app that opens. */
-  unproven?: true;
   /** SHA-256 of what the agent wrote and what was built from it. */
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
@@ -124,16 +113,9 @@ export interface RunOptions {
   ownWidget?: boolean;
   /** What the widgets of the person's other apps are, so that this one is something else. */
   worlds?: string[];
-  /** A new app begins with a technical plan by the builder itself: no file is written before it. Without this, it writes at once. */
-  plansFirst?: boolean;
-  /**
-   * A new app begins with its tests, which are locked before any code is written, and its listing is made last. Takes
-   * the place of `plansFirst`.
-   */
+  /** A new app begins with its tests, which are locked before any code is written, and its listing is made last. */
   testsFirst?: boolean;
-  /** The builder may open its unfinished app and do a few steps in it, before it is checked as a whole. */
-  tryOut?: boolean;
-  /** The technical plan of an earlier try for the same request. That try may have broken off before it wrote a file. */
+  /** What an earlier try for the same request handed in with its tests. That try may have broken off before it wrote a file. */
   technical?: Technical;
   limits?: Partial<Limits>;
   signal?: AbortSignal;
@@ -144,12 +126,6 @@ export interface RunOptions {
   accept: (app: CheckedApp, report: Report, shots: Shot[]) => Promise<void>;
   /** Where to keep the report and the agent's files. */
   keepIn?: string;
-  /** Only for a build in steps: where earlier tries were kept, newest first. It goes on from the last step they finished. */
-  earlier?: string[];
-  /** Only for a build in steps: what makes an earlier try one for the same app, when the request also says other things. */
-  sameAs?: unknown;
-  /** Only for a build in steps: gets the pictures of an app that works but was not proven when the build ended. */
-  onUnproven?: (shots: Shot[]) => void;
 }
 
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
@@ -167,7 +143,7 @@ const declineShape = z.strictObject({ reason: z.string().min(1).max(400).describ
 export const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
 /** Ends a run with words for the person. */
-export class Stop extends Error {
+class Stop extends Error {
   readonly outcome: Outcome;
   constructor(outcome: Outcome, message: string) {
     super(message);
@@ -176,7 +152,7 @@ export class Stop extends Error {
 }
 
 /** Asks the safety check. What it returns throws unless the work may go on. It isn't tied to the time limit, because an app that is kept at the limit needs its look too. */
-export const safetyGate = ({ guard, onProgress, signal }: Pick<RunOptions, 'guard' | 'onProgress' | 'signal'>, report: Report, paid: (usd: number) => void) => async (stage: Stage, parts: Part[]) => {
+const safetyGate = ({ guard, onProgress, signal }: Pick<RunOptions, 'guard' | 'onProgress' | 'signal'>, report: Report, paid: (usd: number) => void) => async (stage: Stage, parts: Part[]) => {
   if (!guard) return;
   onProgress?.(stage === 'plan' ? 'Checking that it is safe to make' : 'Checking that the finished app is safe');
   try {
@@ -196,7 +172,7 @@ export const safetyGate = ({ guard, onProgress, signal }: Pick<RunOptions, 'guar
  * The only ways to say that a plan which the person agreed to can't be built. `refused` gets what they are asked or
  * told instead.
  */
-export const refusalTools = (agreed: () => Plan, uses: Uses, refused: (plan: Plan) => void): HostTool[] => [{
+const refusalTools = (agreed: () => Plan, uses: Uses, refused: (plan: Plan) => void): HostTool[] => [{
   name: 'not_possible',
   description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
   input: cantShape,
@@ -231,12 +207,11 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   // Only the very files that were locked count. Others were left by a try that broke off before it handed them in.
   const handedIn = stillLocked(options.technical, options.start, options.plan) ? options.technical : undefined;
   const testsFirst = !!options.testsFirst && !options.hasEarlier && !!options.plan && options.widget !== false && (!!handedIn || !options.finished || options.finished === 'part');
-  const plansFirst = !!options.plansFirst && !testsFirst && !options.hasEarlier && !!options.plan;
-  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : testsFirst ? `\n\n${await testingRules()}` : ''}${options.tryOut ? `\n\n${await tryingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
+  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${testsFirst ? `\n\n${await testingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
-    ...(options.plan ? { plan: options.plan } : {}), ...((plansFirst || (testsFirst && handedIn)) && options.technical ? { technical: options.technical } : {}), ...(testsFirst && handedIn?.corrections.length ? { corrections: handedIn.corrections } : {}),
+    ...(options.plan ? { plan: options.plan } : {}), ...(testsFirst && handedIn ? { technical: handedIn } : {}), ...(testsFirst && handedIn?.corrections.length ? { corrections: handedIn.corrections } : {}),
     checks: [], estimatedCostUsd: 0, startedAt: new Date(started).toISOString(), seconds: 0,
   };
   // Outside the home folder, because the agent sees this path and it would hold the person's user name.
@@ -408,10 +383,6 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     say(plan.summary);
     for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
   }, uses)]), // With a plan that the person has agreed to, these are the only ways to say that it promises too much.
-    ...(plansFirst ? [technicalTool(() => report.plan, (technical) => {
-      if (report.technical) report.rewrites = (report.rewrites ?? 0) + 1;
-      report.technical = technical;
-    }, () => !report.technical || !!last && !last.result.passed)] : []),
     ...(first?.tools ?? []),
     ...(options.plan ? refusalTools(() => options.plan!, uses, (plan) => { report.plan = plan; planned.abort(); }) : []), {
     name: 'check_app',
@@ -419,7 +390,6 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     input: z.strictObject({}),
     async run() {
       if (report.plan?.decision !== 'build') return { isError: true, text: 'Call submit_plan first.' };
-      if (plansFirst && !report.technical) return { isError: true, text: PLAN_FIRST };
       if (first && !first.files) return { isError: true, text: TESTS_FIRST };
       if (checking) return { isError: true, text: 'A check is already running.' };
       if (calls >= limits.checks) return { isError: true, text: 'No checks are left. Finish now. The final check runs by itself.' };
@@ -451,23 +421,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         checking = false;
       }
     },
-  }, ...(options.tryOut ? tryTool({
-    checker: options.checker, signal,
-    notNow: () => (report.plan?.decision !== 'build' ? 'Call submit_plan first.' : plansFirst && !report.technical ? PLAN_FIRST : first && !first.files ? TESTS_FIRST : undefined),
-    async collect() {
-      const { source, problems } = await collectLive(work, signal, false);
-      if (problems.length) return problems.map(line).join('\n');
-      for (const [path, bytes] of [...options.kept ?? [], ...first?.files ?? []]) source.set(path, bytes);
-      return without(source);
-    },
-    alone(tried) {
-      if (checking) return undefined;
-      checking = true;
-      say('Trying it out');
-      return tried().finally(() => { checking = false; });
-    },
-    onTry: (count) => { report.tries = count; },
-  }) : []), ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
+  }, ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -480,7 +434,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     await mayGoOn('plan', planParts(options.request, options.photos));
     interrupted();
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
-    let request = first && handedIn ? `${options.request}\n\nThe tests for this were locked in an earlier try that broke off. Read app.json and scenario.json, list the files, see which are written, and go on from there.\n${technicalText(options.technical!)}` : plansFirst && options.technical ? `${options.request}\n\nThis was planned for an earlier try that broke off. It is accepted, so don't hand in another one. List the files, see which are written, and go on from there.\n${technicalText(options.technical)}` : options.request;
+    let request = first && handedIn ? `${options.request}\n\nThe tests for this were locked in an earlier try that broke off. Read app.json and scenario.json, list the files, see which are written, and go on from there.\n${technicalText(handedIn)}` : options.request;
     let session: string | undefined;
     let agentUsd = 0;
     let before: { files: string | undefined; problems: string } | undefined;
@@ -510,7 +464,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (goesOn) ended = 'done';
       else for await (const event of options.agent.run({
         folder: work, instructions, request, photos, tools, model: options.model,
-        limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}), ...(first ? { mayWrite: (path: string) => first.mayWrite(path) } : plansFirst ? { mayWrite: () => !!report.technical || PLAN_FIRST } : {}),
+        limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}), ...(first ? { mayWrite: (path: string) => first.mayWrite(path) } : {}),
       }, signal)) {
         if (event.type === 'progress') {
           say(event.text);
@@ -642,7 +596,7 @@ export const usesOfApp = (source: Source): Uses => usesFrom(accessOf(source));
  * What a person agreed that the app uses: the plan they approved, or else what they already have. Never anything the
  * builder wrote in this run. A new app without an approved plan starts from the template, so it may use nothing.
  */
-export const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
+const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
 
 /** The app uses what was agreed, no more and no less: by the words a person reads, and by the operations behind them. */
 export function notAgreed(uses: Uses, source: Source): Problem[] {
@@ -662,8 +616,6 @@ export function notAgreed(uses: Uses, source: Source): Problem[] {
     ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days${OR_ADDRESS && ','}${OR_ADDRESS}.`)] : []),
   ];
 }
-
-const PLAN_FIRST = 'Hand in your technical plan with submit_technical_plan first. No file can be written before it.';
 
 const NOT_LISTED: Problem = { group: 'listing', message: 'It was not made.' };
 
@@ -689,4 +641,4 @@ const ownWidgetRequest = (has: boolean) => [
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 export const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;
-export const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);
+const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);

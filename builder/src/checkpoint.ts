@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { isAppFile, KIT, type Source } from './source.ts';
-import { buildShape, lockedShape, type Technical } from './technical.ts';
+import { firstShape, lockedShape, type Technical } from './technical.ts';
 
 /** A build as it was the last time it was saved, so that the next one goes on from there. */
 export interface Checkpoint {
@@ -10,7 +10,7 @@ export interface Checkpoint {
   files?: Source;
   /** How far these files were. `app`: the app passed its final check and only its widget was left. `whole`: both passed. */
   done?: 'app' | 'whole';
-  /** The builder's technical plan. */
+  /** What the builder handed in with its tests. */
   technical?: Technical;
   /** What the last check found. Files are also saved while they are written, so some of it may be mended already. */
   problems: string[];
@@ -26,7 +26,8 @@ export const usable = (files: Source) => NEEDED.every((path) => files.has(path))
 const shape = z.strictObject({
   files: z.record(z.string().refine((path) => isAppFile(path) && !path.startsWith(KIT)), z.base64()).optional(),
   done: z.enum(['app', 'whole']).optional(),
-  technical: z.union([buildShape, lockedShape]).optional(),
+  // One from before the tests came first (D-110) has more parts, which nobody reads any more.
+  technical: z.union([lockedShape, firstShape.strip()]).optional(),
   problems: z.array(z.string()),
   spentUsd: z.number().min(0),
 });

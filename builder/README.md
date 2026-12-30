@@ -94,13 +94,13 @@ Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, 
 - It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
 - The prices of the first real run may differ. The estimate comes from a few single builds.
 
-To build a real request from the Studio once more, exactly as the person agreed to it, and to compare both ways of building with it (this costs money, at most `--most` dollars):
+To build a real request from the Studio once more, exactly as the person agreed to it (this costs money, at most `--most` dollars):
 
 ```bash
-npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --builder steps --most 3
+npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --tests --most 3
 ```
 
-It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own. `--continue <folder>` goes on from the steps that an earlier run saved.
+It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own.
 
 ### Break a build on purpose
 
@@ -139,7 +139,7 @@ npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/clau
 
 `--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
 
-`npm run benchmark` and `npm run again` build as the Studio does when `--tests` is added: the tests come first and are locked. `--plan` is the way before that, with only a technical plan first. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
+`npm run benchmark` and `npm run again` build as the Studio does when `--tests` is added: the tests come first and are locked. Without it, the builder writes them whenever it likes.
 
 ### Read what an agent did, step by step
 
@@ -338,25 +338,6 @@ A change to an app has no such steps.
 
 The agent writes `listing.json` in the last step: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
-### In four steps
-
-This is an experiment. One agent finished the same apps for less, so it stays the default ([the numbers](../docs/product/briefs/017-builder-in-steps.md#what-we-measured)).
-
-`--builder steps`, for `npm run serve:pi`, `npm run benchmark` and `npm run again`, builds the same app another way. The order is in our code and never in the hands of an agent. Each step has an agent of its own, in a folder of its own. Only the files that belong to its job are read back, whatever it wrote.
-
-| Step | Who | Writes | Goes on when |
-|---|---|---|---|
-| 1. Plan | Planner | The technical plan: what is saved, the main drawing, what is easily missed, and how each agreed statement can be shown | It covers every statement |
-| 2. App | Builder | The logic, the drawing, the screen | It builds, opens at every hour, and its buttons work |
-| 3. Proof | Verifier, who never hears the builder's reasons | The tests, taken from what the person agreed to | Every test and every fixed check passes |
-| 4. Finish | Finisher | The widget, from the app's own drawing, and the listing | The whole app passes. If not, the app is handed over without them |
-
-- **Nobody can bend a test.** The builder can't change the tests, and the verifier can't change the app. A finding counts only when it fails again. The builder can dispute a test, and the verifier then looks at the agreed plan once more.
-- **The technical plan can be wrong.** When two repairs of the same problem fail, it is written anew, at most twice. What the person agreed to never changes without them.
-- **Each step that passes is saved** in the project's `runs/<n>/steps/`, with the hashes of its files. The next try of the same request goes on from there. So do tests that were begun.
-- **An app that opens but isn't proven** is shown to the person as pictures, after the safety check. It can't be approved or installed.
-- **No step can use up the money of a later one.** What passed before the money ran out is handed over.
-
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
@@ -366,7 +347,7 @@ This is an experiment. One agent finished the same apps for less, so it stays th
 | `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
 | `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
 | `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
-| `src/steps.ts` | The builder in four steps. `src/jobs.ts` says what each agent reads and may write, `src/technical.ts` holds the technical plan, `src/step-saves.ts` the saved steps, and `src/drawing.ts` compares the widget with its app |
+| `src/run.ts` | Builds one app with one agent. `src/jobs.ts` adds to what the agent reads, `src/tests-first.ts` locks the tests, `src/technical.ts` holds what is handed in with them, and `src/drawing.ts` compares the widget with its app |
 | `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
