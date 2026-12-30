@@ -6,7 +6,10 @@ import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
 
-/** Approves a change the assistant suggested. Nothing else on a screen may be filled with blue. */
+/**
+ * Approves a change the assistant suggested. Nothing else on a screen may be filled with blue. What stands for a decision
+ * stays in the platform, and out of the design module that the online part uses too.
+ */
 @Composable
 internal fun ApproveButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean) {
     val platform = LocalPlatformColors.current
