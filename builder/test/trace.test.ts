@@ -133,15 +133,19 @@ test('a trace changes nothing about what the agent receives', async (t) => {
 });
 
 test("people's own apps are traced only when the owner asks for it", async () => {
-  // Only the two paid trials may start a trace, and `again` and the Studio's own work when the owner asks for it. Everything else has an AI that ignores what it is shown.
+  // Only the two paid trials may start a trace, and `again`, `qa` and the Studio's own work when the owner asks for it. Everything else has an AI that ignores what it is shown.
   const src = join(import.meta.dirname, '../src'), found: string[] = [], studio: string[] = [];
   for (const [file, text] of await everything(src)) if (/startTrace|new Trace\(/.test(text.toString())) found.push(file.slice(src.length + 1));
   for (const [file, text] of await everything(src)) if (/Traces\.with\(|new Traces\(/.test(text.toString())) studio.push(file.slice(src.length + 1));
-  assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'service/traces.ts', 'trace/trace.ts']);
+  assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'quality/run.ts', 'service/traces.ts', 'trace/trace.ts']);
   const again = await readFile(join(src, 'benchmark/again.ts'), 'utf8');
   assert.match(again, /trace: \{ type: 'boolean', default: false \}/);
   assert.equal(again.match(/startTrace\(/g)!.length, 1);
   assert.match(again, /values\.trace \? await startTrace\(/);
+  const qa = await readFile(join(src, 'quality/run.ts'), 'utf8');
+  assert.match(qa, /trace: \{ type: 'boolean', default: false \}/);
+  assert.equal(qa.match(/startTrace\(/g)!.length, 1);
+  assert.match(qa, /values\.model && \(planted \|\| values\.trace\) \? await startTrace\(/, 'prepared apps always, those of people only when asked');
   assert.deepEqual(studio.sort(), ['make.ts', 'serve.ts', 'service/traces.ts']);
   const [serve, make] = await Promise.all(['serve.ts', 'make.ts'].map((file) => readFile(join(src, file), 'utf8')));
   assert.match(serve!, /trace: \{ type: 'boolean', default: false \}/);

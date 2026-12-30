@@ -47,7 +47,7 @@ const parts = {
  */
 function partOf(part) {
   const seconds = {
-    benchmark: 414, proof: 300, check: 270, access: 180, 'studio-build': 168, mockup: 158, service: 156, dialog: 110, agreed: 130, simulator: 110, versions: 108, runs: 101,
+    benchmark: 414, proof: 300, check: 270, access: 180, 'studio-build': 168, mockup: 158, service: 156, dialog: 110, agreed: 130, simulator: 110, versions: 108, runs: 101, 'quality-session': 130, 'quality-walk': 100, 'quality-faults': 60,
     copies: 85, house: 78, 'listing-build': 75, conditions: 70, worlds: 58, steps: 56, pi: 54, safety: 52, back: 36, press: 26, playground: 26, build: 25,
   };
   const cost = (file) => seconds[file.replace('.test.ts', '')] ?? 5;

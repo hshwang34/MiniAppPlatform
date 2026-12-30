@@ -2,7 +2,7 @@
 
 Makes a mini-app from a request. A coding agent writes the app in a sandbox, and the builder type checks it, builds it and tries it in a locked-down browser. Only an app that passes every check is accepted.
 
-By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on. On 2026-12-22 it made its first whole app, a mood calendar, for $1.45. The AI review of finished apps is not here yet.
+By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on. On 2026-12-22 it made its first whole app, a mood calendar, for $1.45. A separate AI checks every finished app for harm. [A quality agent](#find-out-how-good-a-finished-app-is) can judge finished apps, but is no part of a build.
 
 ## Try it
 
@@ -104,6 +104,31 @@ It changes nothing in the project. Everything is kept in `.evals/again/`. What p
 
 ### Break a build on purpose
 
+### Find out how good a finished app is
+
+The benchmark above measures the builder with prepared briefs. `npm run qa` looks at any finished app: a kept version, the newest one of an app, an app of a benchmark run, or plain files. Without `--model` it is free. It runs today's checks and compares the widget with the app in several states:
+
+```bash
+npm run qa -- .apps/<app id>
+```
+
+With `--model`, an agent first uses the app and its widget without seeing any code, and tries every promise the person agreed to. Then it reads the code and the tests, and plants a few small faults in copies to see whether the app's own tests notice. **This costs money:** at most `--most` ($1) for one app and `--limit` ($3) in all. What one app may cost is set aside before it starts.
+
+```bash
+npm run qa -- .apps/<app id> .apps/<another> --model anthropic/claude-opus-5-6 --limit 3
+```
+
+- The agent only proposes. Code repeats each finding twice from the start, and what doesn't fail both times is a note. Code also decides the verdict: works, works with problems, broken, or could not tell.
+- An older app that misses a rule of today is still tried, from the files that were built then.
+- The agreed plan is read from the Studio's projects beside the app. `--plans <builder folder>` looks in another copy of this repository, and `--plan <file>` names one. Without a plan, the names of the app's own tests stand in for it, and the report says so.
+- Everything is kept in `.evals/quality/`, with `report.html` and a page for each app. What people agreed to is private, so there is no trace of the agent's work unless you add `--trace`. The apps themselves are never changed.
+
+To find out how far the agent can be trusted, let it look for faults we know. `practice` is for trying changes, and `full` (12 broken and 4 good apps) is the measurement. **Both cost money.** A fault is found only when the agent's steps fail on the broken app and work on the good one.
+
+```bash
+npm run qa -- --measure practice --model anthropic/claude-opus-5-6 --limit 5
+```
+
 **Learning from builds.** `npm run lessons` reads the reports of all builds that were kept in `.evals`, or in the folders you name, and counts what our own checks refused, with the most common first. It uses no AI and costs nothing. The file it writes begins with a task for a reviewer who did not write the rules: a fresh agent or a person, who says for each problem whether the app, the instructions, the check or the message was at fault. Nothing is changed by itself. The file quotes apps and tests, so it stays on this computer.
 
 To see what a crash costs with real AI (at most about `--most` dollars), with one of our own briefs that a benchmark run has handed over:
@@ -126,7 +151,7 @@ Both trials keep a trace of each app or person in the run's folder, under `trace
 
 Each trace begins with what is needed to do it again: the commit, whether files were changed, the models, the instructions and the number of the format. In the builder's trace, a request is for the first version, a repair (after a failed check) or the last touches (after a passed one). In the designer's, it is for the designer, the person or the judge. An app that was stopped and made again has both tries in one file, and the summary counts the last. A request that failed without a known price is shown with the whole amount that was set aside for it, as the budget counts it.
 
-Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials, and for `npm run again` with `--trace`. Real work in the Studio is traced only when you ask for it (see "Keep a trace of the Studio's work"), because what people write there is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
+Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials and for `npm run qa -- --measure`, and with `--trace` for `npm run again` and `npm run qa`. Real work in the Studio is traced only when you ask for it (see "Keep a trace of the Studio's work"), because what people write there is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
 
 The code is small and our own (`src/trace/`), and needs no new package. Messages keep the form Pi gives them, and requests and tools are noted from Pi's own requests and events. Pi's session file belongs to its command line program, which we don't use, and has no place for our checks, budget or roles. OpenTelemetry's conventions for generative AI divide the work the same way (`chat` and `execute_tool`), so a trace could be exported later. But they are still marked as in development, and a span is written only when it ends, so a crash would lose the request that was open. Showing one would also need another program or service.
 
@@ -303,7 +328,7 @@ Run one step at a time for one name.
 
 **A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
 
-**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then every file is refused (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
+**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then the checks refuse the app, and with Pi every file is refused too (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
 
 The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
@@ -379,7 +404,7 @@ With real AI, a new app's widget is made from the app's own drawing in `src/Draw
 
 - The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.
 - The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
-- A crash before the first check loses what the agent wrote until then. What a build cost since it was last saved is not counted after a crash.
+- A crash loses the reply that was being written. What a build cost since it was last saved is not counted after a crash.
 - Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
 - `contract/bridge-examples.json` runs against both gateways. After changing it, run `npm test` here and `./gradlew :core:test`.

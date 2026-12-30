@@ -80,6 +80,8 @@ export interface WidgetLook {
   /** The role and the spoken description of the outermost element. */
   role: string | null;
   label: string | null;
+  /** The words that can be seen, piece by piece. */
+  texts: string[];
   /** Everything that is drawn, to tell two pictures apart. */
   drawn: string;
 }
@@ -92,7 +94,7 @@ function widgetLook(): WidgetLook {
   const root = document.querySelector('#root > *');
   const said = (text: string) => `"${text.trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
   const shown = (e: Element) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  if (!root) return { problems: [], role: null, label: null, drawn: '' };
+  if (!root) return { problems: [], role: null, label: null, texts: [], drawn: '' };
 
   const whole = root.getBoundingClientRect();
   if (whole.left > 2 || whole.top > 2 || whole.right < W - 2 || whole.bottom < H - 2) {
@@ -192,7 +194,7 @@ function widgetLook(): WidgetLook {
   const moving = document.getAnimations().filter((a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().endTime ?? 0) > 1000);
   if (moving.length) found.push('Something in it keeps moving. Nothing moves in a widget: its picture is taken once, and it stands still until something is saved.');
 
-  return { problems: found, role: root.getAttribute('role'), label: root.getAttribute('aria-label'), drawn: root.outerHTML };
+  return { problems: found, role: root.getAttribute('role'), label: root.getAttribute('aria-label'), texts: pieces.map((p) => p.words), drawn: root.outerHTML };
 }
 
 function overlaps(): string[] {
