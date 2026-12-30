@@ -1,6 +1,6 @@
 # Contributing
 
-[Build and run](README.md#build-and-run) says what to install. [Layout](README.md#layout) says where things are.
+[Build and run](docs/DEVELOPING.md#build-and-run) says what to install. [Layout](docs/DEVELOPING.md#layout) says where things are.
 
 ## Before you change something
 
@@ -18,6 +18,6 @@
 ## Pull requests
 
 - Branch off `develop` and open the pull request against it. `main` holds approved milestones.
-- Run `node tools/check.mjs` first, or only the parts you touched. [Test](README.md#test) lists them.
+- Run `node tools/check.mjs` first, or only the parts you touched. [Test](docs/DEVELOPING.md#test) lists them.
 - Say what you really ran. A result from an emulator is not a result from a phone.
 - Never commit keys, personal details or anything a person wrote in their own app.
