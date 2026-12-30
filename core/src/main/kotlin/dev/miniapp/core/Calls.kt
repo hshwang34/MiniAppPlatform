@@ -30,7 +30,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
     /** Only used once [requireScreen] has found that there is something outside. */
     private val fetches by lazy {
-        Fetches(scope.app, store, screens.clock, screens.newId, checkNotNull(screens.outside), rules)
+        Fetches(scope.app, store, screens.clock, screens.newId, checkNotNull(screens.outside), rules, screens.report)
     }
 
     private val lock = Any()
@@ -357,12 +357,16 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             throw e
         } catch (e: Refusal) {
             post(ticket, page, Fetched.No(e))
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            screens.report("Calls", e)
             // Also an Error, such as an answer that can't be written out. One bad answer must not end the session.
             try {
                 post(ticket, page, Fetched.No(serviceFailed()))
-            } catch (_: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 // The page can't be reached at all.
+                screens.report("Calls", e)
             }
         } finally {
             synchronized(lock) {

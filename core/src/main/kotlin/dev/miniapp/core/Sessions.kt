@@ -13,6 +13,7 @@ internal class Sessions(
     private val screens: Screens,
     private val saving: Saving,
     private val versions: Versions,
+    private val report: Report,
 ) {
     suspend fun openScreen(appId: String): AppSession {
         val scope = scope(appId)
@@ -26,13 +27,14 @@ internal class Sessions(
             tx.putFacts(appId, tx.facts(appId).copy(opened = true))
         }
         return AppSession(
-            scope, RecordReader(scope, store.readOnly), writer, versions.elsewhereIn(appId), screens.open(scope),
+            scope, RecordReader(scope, store.readOnly), writer, report,
+            versions.elsewhereIn(appId), screens.open(scope),
         )
     }
 
     suspend fun openTile(appId: String): AppSession {
         val scope = scope(appId)
-        return AppSession(scope, RecordReader(scope, store.readOnly), writer = null)
+        return AppSession(scope, RecordReader(scope, store.readOnly), writer = null, report)
     }
 
     suspend fun openPress(appId: String): AppSession {
@@ -40,6 +42,7 @@ internal class Sessions(
         return AppSession(
             scope, RecordReader(scope, store.readOnly),
             StagingWriter(scope, newId, clock, store.readOnly, byPerson = true),
+            report,
         )
     }
 

@@ -52,6 +52,7 @@ internal class Fetches(
     private val newId: () -> String,
     private val outside: Outside,
     private val rules: AccessRules,
+    private val report: Report,
 ) {
     private val appId get() = app.appId
 
@@ -207,7 +208,8 @@ internal class Fetches(
         Reply.Failed
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Throwable) {
+    } catch (e: Throwable) {
+        if (e !is Refusal) report("Fetches", e)
         Reply.Failed
     }
 

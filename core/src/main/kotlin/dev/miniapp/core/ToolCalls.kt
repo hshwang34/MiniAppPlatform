@@ -25,6 +25,7 @@ internal class ToolCalls(
     private val switches: AssistantSwitches,
     private val memory: AssistantMemory,
     private val waiting: WaitingChanges,
+    private val report: Report,
 ) {
     /** One hidden page at a time. */
     private val toolLock = Mutex()
@@ -51,7 +52,8 @@ internal class ToolCalls(
         val writer = if (tool.readOnly) null else StagingWriter(
             scope, newId, clock, store.readOnly, chosen.needsRead, platformTool = chosen.basic != null,
         )
-        val completed = run(chosen, AppSession(scope, RecordReader(scope, store.readOnly), writer), arguments).let {
+        val session = AppSession(scope, RecordReader(scope, store.readOnly), writer, report)
+        val completed = run(chosen, session, arguments).let {
             if (before.fromOutside) it.copy(result = markedFromOutside(it.result), fromOutside = true) else it
         }
         if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") {

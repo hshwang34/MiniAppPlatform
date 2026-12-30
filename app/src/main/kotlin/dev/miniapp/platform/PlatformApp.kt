@@ -137,7 +137,10 @@ object PlatformModule {
             scope = scope,
             catalog = catalog,
         )
-        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked }, outside = outside)
+        return Gateway(
+            store, files, executor, PhoneClock,
+            isLocked = { keyguard.isKeyguardLocked }, outside = outside, report = ::logQuietly,
+        )
     }
 
     @Provides

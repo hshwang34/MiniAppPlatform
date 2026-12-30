@@ -78,7 +78,8 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
             }.toString()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            session.report("ScreenBridge", e)
             // For example a full disk. Details stay out of the reply.
             error(id, INTERNAL_ERROR, "The platform could not finish this request.")
         }

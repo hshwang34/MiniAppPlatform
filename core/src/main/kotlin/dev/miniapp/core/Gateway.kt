@@ -2,6 +2,7 @@ package dev.miniapp.core
 
 import dev.miniapp.catalog.Catalog
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -31,6 +32,8 @@ class Gateway(
     outside: Outside? = null,
     /** For a gateway without [outside] that must know the same blocks as one with it, such as a trial installation. */
     known: Catalog? = null,
+    /** Hears of what the gateway goes on without. */
+    private val report: Report = { _, _ -> },
 ) {
     init {
         // One catalog only, or the gateway and what is outside it could disagree about what an app may ask for.
@@ -43,18 +46,18 @@ class Gateway(
     private val saving = Saving(clock)
     private val rules = AccessRules(catalog)
     private val questions = AccessQuestions(store, clock, rules, outside?.asker)
-    private val notifications = Notifications(store, clock, newId, outside)
-    private val screens = Screens(store, clock, newId, outside, rules, questions, notifications)
+    private val notifications = Notifications(store, clock, newId, outside, report)
+    private val screens = Screens(store, clock, newId, outside, rules, questions, notifications, report)
     private val blocks = BlockSwitches(store, clock, catalog, rules, screens, versions)
 
     private val installs = Installs(store, files, clock, newId, catalog, versions)
     private val tiles = Tiles(store, versions)
-    private val sessions = Sessions(store, clock, newId, catalog, screens, saving, versions)
+    private val sessions = Sessions(store, clock, newId, catalog, screens, saving, versions, report)
 
     private val memory = AssistantMemory(store, catalog)
     private val waiting = WaitingChanges(store, clock, newId, isLocked, catalog, saving, memory, versions)
     private val switches = AssistantSwitches(store, waiting, versions)
-    private val tools = ToolCalls(store, executor, clock, newId, isLocked, catalog, switches, memory, waiting)
+    private val tools = ToolCalls(store, executor, clock, newId, isLocked, catalog, switches, memory, waiting, report)
     private val history = History(store, clock, isLocked, catalog, saving, memory, versions)
 
     /** Goes up whenever apps, access or saved data change. */
@@ -88,7 +91,10 @@ class Gateway(
         versions.changed()
         try {
             deleteLeftFiles()
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            report("Gateway", e)
             // The app is gone all the same, and the next start tries again.
         }
     }

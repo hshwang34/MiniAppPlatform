@@ -11,6 +11,7 @@ internal class Screens(
     val rules: AccessRules,
     val questions: AccessQuestions,
     val notifications: Notifications,
+    val report: Report,
 ) {
     private val open = ConcurrentHashMap<String, MutableSet<Calls>>()
 
