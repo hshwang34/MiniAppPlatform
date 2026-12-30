@@ -75,7 +75,7 @@ The agents never talk to each other freely. What passes from the designer to the
 | `read_version` | Goes back to an earlier draft |
 | `propose_build` | What it noted about you and the app, the summary, the statements to agree to, its guesses, and what the app needs, such as the weather |
 
-**How a drawing is checked.** A draft is HTML and CSS with a small list of allowed parts, in one house style ([`DESIGN.md`](../builder/template/DESIGN.md)). Code reads it, then draws it in a locked-down Chrome.
+**How a drawing is checked.** A draft is HTML and CSS. Each app gets a design of its own, and uses ready parts for what is pressed, typed into or kept at the bottom ([`DESIGN.md`](../builder/template/DESIGN.md)). Code reads it, then draws it in a locked-down Chrome.
 
 - **Refused:** forbidden parts, dead links, screens nobody can reach, empty or invisible text.
 - **One more try:** flaws of looks, such as words that overlap. After that you may see it anyway, because you can judge that better than a rule.

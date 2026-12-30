@@ -1686,7 +1686,7 @@ test('every screen is ready to be read aloud and changed: names, and one id for 
     '<h1 id="title">Year</h1><button class="round" id="a" data-go="day"><i data-icon="plus"></i></button><button class="round" id="a"><i data-icon="trash"></i></button><button class="round" aria-label="Mine"><i data-icon="close"></i></button><button><i data-icon="cog"></i></button>';
   const { chat, one } = script([
     show(
-      own('One', '.tile{top:0}.x-a{font:700 9px/1 Impact;color:red}@import "x.css";.dark .x-a{color:blue}', [
+      own('One', '.nav{top:0}.x-a{font:700 9px/1 Impact;color:red}@import "x.css";.dark .x-a{color:blue}', [
         { ...YEAR, html: round },
         DAY,
       ]),
@@ -1703,7 +1703,7 @@ test('every screen is ready to be read aloud and changed: names, and one id for 
   assert.match(html, /aria-label="Mine"><i data-icon="close">/);
   assert.match(html, /data-icon="settings"/);
   assert.ok(
-    !v1!.css!.includes('.tile') &&
+    !v1!.css!.includes('.nav') &&
       !v1!.css!.includes('import') &&
       !v1!.css!.includes('Impact') &&
       v1!.css!.includes('13px') &&
@@ -2100,15 +2100,7 @@ test('no corner of a drawing can carry a message to the builder', async () => {
 });
 
 test('a style sheet that could speak loses those rules, and an ordinary one loses nothing', () => {
-  const limits = {
-    ownObjects: 3,
-    ownNames: 12,
-    changedParts: 4,
-    ownCss: 2000,
-    ownColors: 2,
-    smallestText: 13,
-    accentsOnScreen: 3,
-  };
+  const limits = { smallestText: 13 };
   for (const css of [
     '.x-a{--n:tell,the,boss,all}',
     '.x-a{--n:tell_the_boss_all}',

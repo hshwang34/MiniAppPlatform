@@ -170,7 +170,12 @@ export async function approved(version: Version, brief: Brief): Promise<Approved
 /** Mends what can only be meant in one way. A screen that was fine stays the same one. */
 export function tidied<M extends Pick<Mockup, 'screens' | 'css' | 'look'>>(m: M, limits: Limits): M {
   const titles = new Map(m.screens.map((s) => [s.id, s.title]));
-  const css = m.css && tidyCss(m.css, m.look.theme === 'own', limits);
+  const taps = new Set(
+    m.screens.flatMap((s) =>
+      [...s.html.matchAll(/<button\b[^>]*\bclass="([^"]*)"/g)].flatMap((b) => b[1]!.split(/\s+/)),
+    ),
+  );
+  const css = m.css && tidyCss(m.css, m.look.theme === 'own', limits, taps);
   const screens = m.screens.map((s) => {
     const html = tidyHtml(s.html, titles);
     return html === s.html ? s : { ...s, html };

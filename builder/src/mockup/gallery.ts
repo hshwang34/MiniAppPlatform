@@ -152,7 +152,7 @@ export const PARTS: [group: string, name: string, html: string][] = [
 ];
 
 export async function gallery(): Promise<string> {
-  const [style, theme, { limits }] = await Promise.all([
+  const [style, theme] = await Promise.all([
     dressed({ css: '.x-g-icon{display:inline-flex;flex-direction:column;align-items:center;gap:6px;width:64px}' }, OWN),
     readFile(join(KIT_FOLDER, 'theme.css'), 'utf8'),
     house(),
@@ -174,7 +174,7 @@ body{margin:0;background:#D9D9D9;font-family:var(--sans)}.g{max-width:1320px;mar
     )
     .join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The house style: every part</title><style>${css.replaceAll('</', '<\\/')}</style></head>
-<body><div class="g"><h1>The house style</h1><p>Every part the designer composes from, by day and by night, drawn by the same code as a draft. The values and rules are in <code>template/DESIGN.md</code>. An app may add up to ${limits.ownObjects} objects of its own.</p>${body}</div></body></html>`;
+<body><div class="g"><h1>The ready parts</h1><p>Every part a designer can use, in the values they start from, by day and by night, drawn by the same code as a draft. The values and rules are in <code>template/DESIGN.md</code>. Each app sets the values again and draws what is its own.</p>${body}</div></body></html>`;
 }
 
 if (import.meta.main) {

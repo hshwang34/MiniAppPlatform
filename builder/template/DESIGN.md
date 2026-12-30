@@ -1,11 +1,9 @@
-# The house style
+# The starting look
 
-How every app made here looks unless its owner asks for something else. This one file is read three ways: the
-values below become the style sheet, the rules are given to the designer, and the limits are checked by code
-after each drawing. Change a value here and all three follow.
-
-The style in one line: a precise, calm instrument panel. Charcoal or pale gray, three shapes, thin white lines
-and dots, a great deal of empty space, one large thing per screen, and one small red mark that means something.
+The ready parts and the values they start from. An app made here gets a design of its own: its designer sets
+these values again for that app, and draws whatever the parts can't show. This one file is read three ways: the
+values below become the style sheet of the parts, the rules are given to the designer, and the limit is applied
+by code to each drawing.
 
 ## Values
 
@@ -38,6 +36,7 @@ and dots, a great deal of empty space, one large thing per screen, and one small
   --edge: 16px;          /* page margin and tile padding */
   --corner-tile: 20px;
   --corner-card: 20px;
+  --pill: 999px;         /* buttons, chips and fields with round ends; 0 makes them square */
   --control-size: 56px;  /* height of a button or field; a round button is this wide too */
   --quick: 200ms;        /* an answer to a tap */
   --once: 500ms;         /* the one movement when a screen opens */
@@ -57,72 +56,51 @@ and dots, a great deal of empty space, one large thing per screen, and one small
 ## Limits
 
 ```json
-{ "ownObjects": 3, "ownNames": 12, "changedParts": 4, "ownCss": 2000, "ownColors": 2, "smallestText": 13, "accentsOnScreen": 3 }
+{ "smallestText": 13 }
 ```
 
 ## Rules
 
-**Four voices, each with one job.**
-- Body: the sans. Almost everything: rows, buttons, sentences. Weight 400, or 500 for the name of a thing. A
-  screen may open with one large light sentence whose counts are bold, such as "You have **4 tasks** today."
-- Title: the light serif. Titles of pages you go into, the one headline number, and any text the app wrote
-  itself, such as a summary or a suggestion. Sentence case, never bold.
-- Label: the mono, small. What a tile or a number is. Section names and tags are in capitals, widely spaced.
-- Reading: dot letters. Only on a dark screen that is one instrument to glance at, and only for one short
-  reading such as a time or a count. Never in a screen of lists and text. Never a word.
+**Each app has a look of its own.** Its colors, shapes, letters and layout come from its own world: what it is
+about, who it is for, how it should feel in the hand. Two apps made here are never mistaken for each other. A
+coffee log may be brown paper and a stamp; a game-night score may be a loud scoreboard; a countdown may be one
+enormous number on a color.
 
-**Color has jobs.** The screen is black, white and gray, and photos. Red means now, live, needs you, or delete.
-Yellow means the app is listening, thinking or suggesting. Green means connected or working. An app may choose
-one color of its own in place of red. Color appears as a mark:
-a dot, one bar, one filled toggle, one small tile. On and off are shown by light and dark, not by color.
+**Decide the design before you draw.** A ground (the page and its surfaces), an ink, one or two colors that each
+have a job, a language of shapes (sharp, round, outlined, cut, stacked), one or two families of letters, and a
+mood. Then keep to it on every screen, so the app is one thing.
 
-**Three shapes.** Circles, pills and rounded squares. Filled, with no outlines and no shadows. Nothing else.
+**One thing leads.** Each screen has one object that is clearly the most important: the app's own picture, a
+number, a sentence. The rest is quieter and smaller. Size, weight and room say what matters, not decoration.
 
-**One large thing.** Each screen has one object that is by far the largest: a number, an instrument or the
-app's own drawing. Everything else is small and quiet. Leave about a third of the screen empty.
+**Color with a reason.** Any palette is possible: dark, pale, saturated, two-tone. Few colors that each mean
+something are stronger than many. Words are always easy to read on what is behind them, and a color that stands
+for a value is told apart from its neighbors.
 
-**A tile.** Small label at the top left, one graphic or value, the value at the bottom left, at most one mark
-of color in a corner. One idea per tile.
+**Letters with character.** The phone has Geist, Instrument Sans, Nunito, IBM Plex Serif, Newsreader, Geist Mono,
+JetBrains Mono, Pixelify Sans and Doto (dot letters, for short readings). Choose for the app, at most two
+families, and let large against small and light against heavy do the work.
 
-**Two kinds of screen.** A screen to read and work in is light, quiet and mostly text: a leading sentence or a
-title, then borderless cards one step lighter than the page, with gaps between them and hairlines only inside.
-A screen to glance at is one instrument or object, often dark, with almost no words. Decide which one each
-screen is.
+**Room and order.** Things line up, gaps repeat, and something is left empty. A screen that is full from edge to
+edge of equal boxes says nothing.
 
-**Where things sit.** What you do is at the bottom, where the thumb is: a solid pill, a round button, or a
-field to type in. Moving between sections is a floating row at the bottom, with a pill of sections and, if
-needed, a round button at each end. Never a bar of icons with labels.
+**Where things sit.** What they do most is at the bottom, where the thumb is. Use a ready part for anything
+that is pressed, typed into or switched, and for whatever stays at the bottom.
 
-**What the app wrote.** A summary, a suggestion or an answer is set in the serif, with no bubble and no
-sparkles. A small line names what it is based on. Suggestions come with two pills: one to dismiss, one to take.
+**What comes from outside.** A number from the phone or a service gets one small plain line that says where it
+is from, and its age when it is old. When something is turned off or there is no internet, one quiet sentence
+stands where the number would be, with one button to try again.
 
-**Every number gets a small drawing of the thing itself.** Humidity is a cylinder that fills. Wind is a compass
-with a needle. Daylight is a curve with a dot on it. The drawing is made of thin lines, one pixel wide, with one
-red mark where the value is. Beside it: a title and one small gray value. No axes, no legends, no chart frames.
+**Motion.** A tap is answered within 200 ms. One thing may move when a screen opens, once. Nothing loops.
 
-**Pictures are built from dots.** The one picture a screen may have (a sun, a cup, a face) is a small grid of
-round dots, alone in a large empty area.
+## Worn out
 
-**Round among square.** In a grid of tiles, one or two may be circles. It breaks the grid just enough.
+Seen too often. Use one only when it is truly the idea of this app:
 
-**Motion.** A tap is answered within 200 ms. One thing may move when a screen opens, once, for half a second.
-Nothing loops.
-
-**What comes from outside.** A number from the phone or a service is drawn like any other. Its credit is one small
-plain line at the end of the screen, and so is its age when it is old: "From 3 hours ago". When something is turned
-off or there is no internet, one quiet sentence stands where the number would be, with one pill to try again.
-Everything that is saved stays in its place.
-
-**Night and day.** A screen is either light or dark as a whole. Dark suits a single object to look at; light
-suits lists and things to fill in.
-
-## Never
-
-- Gradients, shadows, glows, outlines around tiles, blurred backgrounds.
-- A second or third color used as decoration. Color-coded categories.
-- Emoji as icons. Icons with labels under them. Decorative illustrations.
-- Bold titles, capitals outside section names and tags, text smaller than 13px.
-- Dot letters for words, in more than one place, or on a screen of lists and text.
-- Charts with axes, pie charts, progress bars with percent labels beside them.
-- A screen filled edge to edge with tiles. A list where every row has an icon, a title, a subtitle and a button.
-- More than one large thing.
+- A grid of gray rounded tiles, each with a label, a number and a small chart.
+- A title, one big number and a list of rows under it.
+- Black, white, gray and one red dot, whatever the app is about.
+- The same corner, the same card and the same gap everywhere, so that nothing leads.
+- Purple gradients, glass, glows, and shadows under every card.
+- Emoji as icons. A row of icons with labels at the bottom.
+- Charts with axes and legends where a picture of the thing itself would say it.
