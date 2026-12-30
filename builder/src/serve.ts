@@ -112,7 +112,7 @@ const versions = new Versions(join(builder, '.apps'));
 const studio = new Studio({
   store, versions, agent, guard, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }), ...(inSteps ? { builder: 'steps' as const } : {}),
-  ownWidget: guard !== null, plansFirst: guard !== null, ...(traces ? { traces } : {}),
+  ownWidget: guard !== null, testsFirst: guard !== null, ...(traces ? { traces } : {}),
 });
 
 /** What is open, in the order in which it is closed. */

@@ -7,7 +7,7 @@
  *   npm run crash -- <handed.json of a benchmark run> --model <id> --at "<words of a line>" [--nth 1] [--wait 0]
  *   npm run crash -- <handed.json> --model <id> --fail 6          the service answers 6 requests, and then no more
  *
- * --at can be given more than once: each ends the next start. --fail then holds for the start after them. --no-plan leaves out the technical plan.
+ * --at can be given more than once: each ends the next start. --fail then holds for the start after them. --no-tests lets the builder write its tests whenever it likes.
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -29,7 +29,7 @@ import type { Handed } from './briefs.ts';
 const ID = 'p_0000000000000000';
 const { values, positionals: [brief] } = parseArgs({ allowPositionals: true, options: {
   model: { type: 'string' }, at: { type: 'string', multiple: true, default: [] }, nth: { type: 'string', default: '1' }, wait: { type: 'string', default: '0' }, fail: { type: 'string' },
-  most: { type: 'string', default: '2' }, label: { type: 'string', default: 'crash' }, 'no-plan': { type: 'boolean', default: false }, serve: { type: 'string' },
+  most: { type: 'string', default: '2' }, label: { type: 'string', default: 'crash' }, 'no-tests': { type: 'boolean', default: false }, serve: { type: 'string' },
 } });
 
 /** A project whose person has just agreed to the design. */
@@ -62,7 +62,7 @@ async function serve(home: string, life: number) {
   const store = await Store.open(join(home, 'studio')), versions = new Versions(join(home, 'apps'));
   const studio = new Studio({
     store, versions, agent: new PiAgent(ai), guard: null, model: values.model!, instructions: { design: '', build: await instructions('AGENT.md') }, template: await templateApp(),
-    sign: async () => { throw new Error('Nothing is signed here.'); }, log: console.log, mostUsd: 5, ownWidget: true, plansFirst: !values['no-plan'],
+    sign: async () => { throw new Error('Nothing is signed here.'); }, log: console.log, mostUsd: 5, ownWidget: true, testsFirst: !values['no-tests'],
   });
   await studio.resume();
   const { events, project } = store.get(ID), open = events.at(-1)!;
