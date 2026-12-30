@@ -61,7 +61,6 @@ const show = (more: object = {}, screens: object[] = [YEAR, DAY]) =>
   call('show_mockups', {
     say: 'Here it is.',
     mockups: [{ name: 'One', design: 'A quilt.', css: '', screens, description: 'Plain.' }],
-    learned: LEARNED,
     ...more,
   });
 const change = (from: string, t: string, more: object = {}) =>
@@ -73,7 +72,7 @@ const change = (from: string, t: string, more: object = {}) =>
     ...more,
   });
 const propose = (more: object = {}) =>
-  call('propose_build', { say: 'Good to go?', ...(more && 'lines' in more ? {} : { app: APP }), ...more });
+  call('propose_build', { say: 'Yes?', learned: LEARNED, ...('lines' in more ? {} : { app: APP }), ...more });
 
 function talk(responses: FauxResponseStep[]) {
   const faux = standIn();

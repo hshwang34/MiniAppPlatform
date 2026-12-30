@@ -81,6 +81,8 @@ export interface Saved {
   talk: Talk[];
   known: string[];
   looked?: Looked;
+  /** The ideas they can choose from, until there is a draft. */
+  offered?: Direction[];
   /** Changes since the AI last read a whole version. */
   changes: number;
   waiting: { text: string; photos: string[]; names?: string[] }[];
@@ -131,6 +133,7 @@ const savedShape = z.looseObject({
     )
     .optional(),
   looked: z.looseObject({ found: z.array(z.looseObject({ id: z.string() })) }).optional(),
+  offered: z.array(z.looseObject({ name: z.string(), html: z.string(), idea: z.string() })).optional(),
   talk: z.array(z.looseObject({ who: z.enum(['person', 'you']), text: z.string() })),
   waiting: z.array(z.looseObject({ text: z.string(), photos: z.array(z.string()) })),
 });

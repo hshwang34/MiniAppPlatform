@@ -253,7 +253,6 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
     reply('ask', {
       question: 'Which books?',
       options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }],
-      learned: LEARNED.slice(0, 1),
     }),
     reply('offer_directions', {
       say: 'Which is closest?',

@@ -55,10 +55,9 @@ const SHOW = call([
   {
     say: 'Here it is.',
     mockups: [{ name: 'One', design: 'A quilt.', css: '', screens: [YEAR, DAY], description: 'Plain.' }],
-    learned: LEARNED,
   },
 ]);
-const PROPOSE = call(['propose_build', { say: 'Good to go?', app: APP }]);
+const PROPOSE = call(['propose_build', { say: 'Good to go?', app: APP, learned: LEARNED }]);
 const app = (words: string): [string, object] => [
   'write_file',
   { path: 'src/App.tsx', content: `export function App() { return <p>${words}</p>; }` },

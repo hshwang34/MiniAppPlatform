@@ -371,13 +371,14 @@ test('the designer and the safety check', async () => {
       html: '<main class="page"><h1 id="title">My list</h1><button id="add">Add</button></main>',
     },
   ];
-  const learned = [
-    { about: 'for', text: 'A list.' },
-    { about: 'keeps', text: 'Things.', guess: true },
-  ];
+  const learned = ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({
+    about,
+    text: 'As it is.',
+    guess: true,
+  }));
   faux.setResponses(
     [
-      call('ask', { question: 'What goes on it?', options: [{ label: 'Food' }, { label: 'Tools' }], learned }),
+      call('ask', { question: 'What goes on it?', options: [{ label: 'Food' }, { label: 'Tools' }] }),
       call('find_similar', {
         purpose: 'Remember what to buy',
         action: 'Add one thing to the list',
@@ -386,7 +387,6 @@ test('the designer and the safety check', async () => {
       call('show_mockups', {
         say: 'Here it is.',
         mockups: [{ name: 'One', design: 'A shelf.', css: '', screens, description: 'Plain.' }],
-        learned,
       }),
       call('change_mockup', {
         from: 'v1',
@@ -396,7 +396,7 @@ test('the designer and the safety check', async () => {
       }),
       call('propose_build', {
         say: 'Good to go?',
-        learned: ['moment', 'does', 'feel'].map((about) => ({ about, text: 'As it is.', guess: true })),
+        learned,
         app: { summary: 'A list.', statements: AGREED.statements, assumptions: ['One list.'] },
       }),
     ].map(hears),
