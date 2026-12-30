@@ -43,7 +43,8 @@ class RemoveAppTest {
     /** As if the process ended, or the disk failed, once the files should go. */
     private var filesFail = false
     private val files = object : AppFiles by kept {
-        override suspend fun keepOnly(appIds: Set<String>) = if (filesFail) throw IOException("Stopped") else kept.keepOnly(appIds)
+        override suspend fun keepOnly(appIds: Set<String>) =
+            if (filesFail) throw IOException("Stopped") else kept.keepOnly(appIds)
     }
     private val empty = JsonObject(emptyMap())
     private var toolCode: suspend (ToolCall) -> JsonObject = { empty }
@@ -142,7 +143,10 @@ class RemoveAppTest {
         val saving = CompletableDeferred<Unit>()
         val slow = object : Store by memory {
             override suspend fun <T> transaction(block: suspend (Transaction) -> T): T =
-                memory.transaction(block).also { saving.complete(Unit); delay(100) }
+                memory.transaction(block).also {
+                    saving.complete(Unit)
+                    delay(100)
+                }
         }
         val gateway = Gateway(slow, files, { empty }, clock)
         val before = gateway.version.value
@@ -185,7 +189,8 @@ class RemoveAppTest {
                 released = true
             }
         }
-        val call = async { assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.callTool(app.appId, "add", text("late")) } }
+        val call =
+            async { assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.callTool(app.appId, "add", text("late")) } }
         started.await()
         gateway.remove(app.appId)
         assertEquals("Notes was removed. Nothing was saved.", call.await().message)
@@ -247,7 +252,9 @@ class RemoveAppTest {
             "records/get" to """{"id":"${saved.recordId}"}""",
             "records/list" to """{"type":"note"}""",
         )) {
-            val reply = bridge.onMessage("""{"jsonrpc":"2.0","id":1,"method":"${params.first}","params":${params.second}}""")!!
+            val reply = bridge.onMessage(
+                """{"jsonrpc":"2.0","id":1,"method":"${params.first}","params":${params.second}}""",
+            )!!
             assertTrue(reply, "This mini-app is not installed." in reply && "APP_NOT_FOUND" in reply)
             assertFalse(reply, "private" in reply)
         }
@@ -270,7 +277,9 @@ class RemoveAppTest {
         gateway.remove(notes.appId)
 
         val attempts = listOf<suspend () -> Any>(
-            { gateway.undo(old) }, { gateway.undoRequest("request-1") }, { gateway.undoLastRequest(only = "request-1") },
+            { gateway.undo(old) },
+            { gateway.undoRequest("request-1") },
+            { gateway.undoLastRequest(only = "request-1") },
         )
         for (undo in attempts) assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { undo() }
         assertEquals(
@@ -379,33 +388,49 @@ class RemoveAppTest {
 
     /** What is saved about one app, wherever it is. */
     private data class Everything(
-        val app: InstalledApp?, val access: AssistantAccess, val tile: Tile?, val records: List<Record>,
-        val receipts: List<Receipt>, val files: Set<String>,
+        val app: InstalledApp?,
+        val access: AssistantAccess,
+        val tile: Tile?,
+        val records: List<Record>,
+        val receipts: List<Receipt>,
+        val files: Set<String>,
     )
 
     private val nothing = Everything(null, AssistantAccess(), null, emptyList(), emptyList(), emptySet())
 
     private suspend fun everythingOf(app: InstalledApp) = memory.read { tx ->
         Everything(
-            tx.app(app.appId), tx.access(app.appId), tx.tiles().find { it.appId == app.appId },
-            tx.records(app.appId, "note", 100), tx.receiptSummaries(app.appId, 100).map { tx.receipt(it.changeId)!! },
+            tx.app(app.appId),
+            tx.access(app.appId),
+            tx.tiles().find { it.appId == app.appId },
+            tx.records(app.appId, "note", 100),
+            tx.receiptSummaries(app.appId, 100).map { tx.receipt(it.changeId)!! },
             kept.written.keys.filter { it.first == app.appId }.map { it.second }.toSet(),
         )
     }
 
     private suspend fun install(
-        id: String = "dev.miniapp.notes", name: String = "Notes", versionCode: Int = 1, by: TestSigner = signer,
+        id: String = "dev.miniapp.notes",
+        name: String = "Notes",
+        versionCode: Int = 1,
+        by: TestSigner = signer,
     ): InstalledApp = gateway.install(
-        PackageReader(listOf(by.publicKey)).read(TestPackage(manifestText(id, name, versionCode)).build(by).inputStream()),
+        PackageReader(listOf(by.publicKey)).read(
+            TestPackage(manifestText(id, name, versionCode)).build(by).inputStream(),
+        ),
     )
 
-    private suspend fun allow(app: InstalledApp) = gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+    private suspend fun allow(app: InstalledApp) =
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
 
     private suspend fun touch(app: InstalledApp, value: String) =
         gateway.openScreen(app.appId).writer!!.create("note", text(value))
 
     private suspend fun propose(app: InstalledApp, value: String): PendingChange {
-        toolCode = { it.session.writer!!.create("note", text(value)); empty }
+        toolCode = {
+            it.session.writer!!.create("note", text(value))
+            empty
+        }
         return (gateway.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change
     }
 

@@ -79,7 +79,10 @@ internal fun Tile(
     // It follows the finger, and turns back at once if the finger leaves.
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, Motion.tap(), label = "press")
     val landing = landing(arrives, haptics)
-    val hold = { haptics?.lift(); actions.arrange(tile.id) }
+    val hold = {
+        haptics?.lift()
+        actions.arrange(tile.id)
+    }
     val press = Modifier.combinedClickable(
         interactionSource = touch,
         indication = null,
@@ -97,7 +100,12 @@ internal fun Tile(
             }
         },
     ).semantics {
-        customActions = changes.map { (label, change) -> CustomAccessibilityAction(label) { change(); true } }
+        customActions = changes.map { (label, change) ->
+            CustomAccessibilityAction(label) {
+                change()
+                true
+            }
+        }
         if (selected != null) this.selected = selected
     }
     Column(
@@ -111,7 +119,10 @@ internal fun Tile(
             .then(press),
     ) {
         TilePicture(tile, largeText, selected, pictureArea, widget) {
-            TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
+            TileButtons(tile, hold) {
+                haptics?.tick()
+                actions.press(tile.id, it)
+            }
         }
         val status = when (tile.status) {
             TileStatus.STARTING -> "Starting…"
@@ -144,7 +155,11 @@ private fun landing(arrives: Boolean, haptics: Haptics?): Animatable<Float, *> {
 /** The picture is the tile. There is no card around it, and its words stand below it on the board. */
 @Composable
 private fun TilePicture(
-    tile: HomeTile, largeText: Boolean, selected: Boolean?, onArea: (IntSize) -> Unit, widget: @Composable () -> Unit,
+    tile: HomeTile,
+    largeText: Boolean,
+    selected: Boolean?,
+    onArea: (IntSize) -> Unit,
+    widget: @Composable () -> Unit,
     buttons: @Composable () -> Unit,
 ) {
     val colors = LocalPlatformColors.current
@@ -184,45 +199,71 @@ private fun pictureHeight(wide: Boolean, largeText: Boolean) = if (largeText) 18
 
 /** The name of a tile and one line about it, on the board itself. */
 @Composable
-private fun TileWords(name: String, line: String, draft: Boolean, hidden: Boolean = false) = Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
-    val colors = LocalPlatformColors.current
-    Text(name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 19.sp), color = if (draft) colors.draftText else colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    Text(
-        line, if (hidden) Modifier.drawWithContent { } else Modifier, style = MaterialTheme.typography.bodySmall,
-        color = if (draft) colors.draftText else colors.inkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis,
-    )
-}
+private fun TileWords(name: String, line: String, draft: Boolean, hidden: Boolean = false) =
+    Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 7.dp, end = 2.dp)) {
+        val colors = LocalPlatformColors.current
+        Text(
+            name,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 19.sp),
+            color = if (draft) colors.draftText else colors.ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            line,
+            if (hidden) Modifier.drawWithContent { } else Modifier,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (draft) colors.draftText else colors.inkSoft,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 
 /** An app that is still being made. It is blue, drawn in lines that run past its corners, and leads to its chat. */
 @Composable
-internal fun DraftTile(tile: HomeTile, modifier: Modifier, largeText: Boolean, onOpen: () -> Unit) = Column(modifier.tappable(onClick = onOpen)) {
-    val colors = LocalPlatformColors.current
-    Box(Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText)).draftFrame()) {
-        Icon(painterResource(R.drawable.sketch_plant), null, Modifier.align(Alignment.Center).padding(Space.L.dp).fillMaxHeight().aspectRatio(1f), tint = colors.draftText)
-        Text("Draft", Modifier.align(Alignment.BottomEnd).padding(horizontal = Space.S.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = colors.draftText)
+internal fun DraftTile(tile: HomeTile, modifier: Modifier, largeText: Boolean, onOpen: () -> Unit) =
+    Column(modifier.tappable(onClick = onOpen)) {
+        val colors = LocalPlatformColors.current
+        Box(Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText)).draftFrame()) {
+            Icon(
+                painterResource(R.drawable.sketch_plant),
+                null,
+                Modifier.align(Alignment.Center).padding(Space.L.dp).fillMaxHeight().aspectRatio(1f),
+                tint = colors.draftText,
+            )
+            Text(
+                "Draft",
+                Modifier.align(Alignment.BottomEnd).padding(horizontal = Space.S.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.draftText,
+            )
+        }
+        TileWords(tile.name, tile.line, draft = true)
     }
-    TileWords(tile.name, tile.line, draft = true)
-}
 
 /**
  * See-through buttons over the ones in the picture. The tile around them still opens the app, and holding a button is
  * holding the tile, so it never saves anything.
  */
 @Composable
-private fun TileButtons(tile: HomeTile, onHold: () -> Unit, onPress: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    for (button in tile.buttons) {
-        val wide = maxWidth * button.width
-        val high = maxHeight * button.height
-        val busy = tile.pressed == button.name
-        Box(
-            Modifier.offset(maxWidth * button.left, maxHeight * button.top).size(wide, high)
-                .clip(RoundedCornerShape(minOf(wide, high) / 2 * button.round))
-                .background(if (busy) Color.Gray.copy(alpha = 0.35f) else Color.Transparent)
-                .combinedClickable(
-                    enabled = tile.pressed == null, role = Role.Button, hapticFeedbackEnabled = false,
-                    onLongClickLabel = "Arrange", onLongClick = onHold,
-                ) { onPress(button.name) }
-                .semantics { contentDescription = button.label },
-        )
+private fun TileButtons(tile: HomeTile, onHold: () -> Unit, onPress: (String) -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        for (button in tile.buttons) {
+            val wide = maxWidth * button.width
+            val high = maxHeight * button.height
+            val busy = tile.pressed == button.name
+            Box(
+                Modifier.offset(maxWidth * button.left, maxHeight * button.top).size(wide, high)
+                    .clip(RoundedCornerShape(minOf(wide, high) / 2 * button.round))
+                    .background(if (busy) Color.Gray.copy(alpha = 0.35f) else Color.Transparent)
+                    .combinedClickable(
+                        enabled = tile.pressed == null,
+                        role = Role.Button,
+                        hapticFeedbackEnabled = false,
+                        onLongClickLabel = "Arrange",
+                        onLongClick = onHold,
+                    ) { onPress(button.name) }
+                    .semantics { contentDescription = button.label },
+            )
+        }
     }
-}

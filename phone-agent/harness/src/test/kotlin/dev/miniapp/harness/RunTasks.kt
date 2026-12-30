@@ -35,7 +35,9 @@ fun main(args: Array<String>) = runBlocking {
     val server = ProcessBuilder(command.split("\n")).redirectError(ProcessBuilder.Redirect.INHERIT).start()
     try {
         for (line in generateSequence(::readLine)) {
-            println(run(Json.parseToJsonElement(line).jsonObject, LocalDate.parse(today), think.toBoolean(), way, server))
+            println(
+                run(Json.parseToJsonElement(line).jsonObject, LocalDate.parse(today), think.toBoolean(), way, server),
+            )
             System.out.flush()
         }
     } finally {
@@ -61,7 +63,9 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
         seeds.forEachIndexed { n, item ->
             val (app, type) = item.text("in").split("/")
             val at = clock.wall - (seeds.size - n) * 3_600_000L
-            tx.putRecord(Record(apps.getValue(app), "saved-${n + 1}", type, 1, item.getValue("data").jsonObject, at, at))
+            tx.putRecord(
+                Record(apps.getValue(app), "saved-${n + 1}", type, 1, item.getValue("data").jsonObject, at, at),
+            )
         }
     }
 
@@ -81,7 +85,8 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
             prompts += prompt
             server.outputStream.write("$asked\n".toByteArray())
             server.outputStream.flush()
-            answers += Json.parseToJsonElement(server.inputReader().readLine() ?: error("The model stopped.")).jsonObject
+            answers += Json
+                .parseToJsonElement(server.inputReader().readLine() ?: error("The model stopped.")).jsonObject
             answers.last()["reply"]?.jsonPrimitive?.content ?: throw ModelFailed()
         },
         today = { task.text("today") },
@@ -90,7 +95,16 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
     var listed = emptyList<String>()
     val shown = task.getValue("shown").jsonPrimitive.content.toInt()
     val conversation = Conversation(
-        Agent(model, { said, before -> tools.listed(listed, shown, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) }, tools, DateFinder({ today }), secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT else SecondLook.ALWAYS),
+        Agent(
+            model,
+            { said, before ->
+                tools.listed(listed, shown, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said)
+            },
+            tools,
+            DateFinder({ today }),
+            secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT
+            else SecondLook.ALWAYS,
+        ),
         clock::monotonicMillis,
     )
     return buildJsonObject {
@@ -111,8 +125,12 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
                     put("ending", outcome?.ending?.name ?: "FAILED")
                     put("reply", outcome?.text.orEmpty())
                     putJsonArray("saved") {
-                        for ((app, appId) in apps) for (type in gateway.app(appId).let { dev.miniapp.core.Manifest.parse(it.manifestText).dataTypes }) {
-                            for (record in store.read { it.records(appId, type.name, 1_000, dev.miniapp.core.RecordPosition.START) }) addJsonObject {
+                        for ((app, appId) in apps) for (type in gateway.app(appId).let {
+                            dev.miniapp.core.Manifest.parse(it.manifestText).dataTypes
+                        }) {
+                            for (record in store.read {
+                                it.records(appId, type.name, 1_000, dev.miniapp.core.RecordPosition.START)
+                            }) addJsonObject {
                                 put("in", "$app/${type.name}")
                                 put("data", record.data)
                             }
@@ -143,4 +161,3 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
         }
     }
 }
-

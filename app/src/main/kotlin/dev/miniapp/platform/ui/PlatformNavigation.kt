@@ -32,7 +32,9 @@ import kotlinx.coroutines.delay
  */
 @Stable
 internal class PlatformNavigation(
-    val controller: NavHostController, private val context: Context, private val first: FirstViewModel,
+    val controller: NavHostController,
+    private val context: Context,
+    private val first: FirstViewModel,
     saved: MutableState<Boolean>,
 ) {
     var arranging by saved

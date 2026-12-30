@@ -58,7 +58,9 @@ class WidgetPainter @Inject constructor(
 ) {
     private val stage = WidgetStage(context)
     private val queue = WidgetQueue(
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), MiniAppPage.free, ::draw,
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        MiniAppPage.free,
+        ::draw,
         keep = { key, drawn -> pictures.keep(key, drawn.facts, drawn.write) },
         rest = stage::release,
     )
@@ -91,7 +93,11 @@ class WidgetPainter @Inject constructor(
         val app = session.app
         // The picture after a press is of what is saved then. Read before the page reads, so it is never too new.
         var stamp = key.stamp
-        val call = WidgetCall(session, if (press == null) null else ({ save(session, press).also { stamp = gateway.tileStamp(key.appId) } }))
+        val call =
+            WidgetCall(
+                session,
+                if (press == null) null else ({ save(session, press).also { stamp = gateway.tileStamp(key.appId) } }),
+            )
         // At once, so the person hears of it before the picture is there, and also if the page ends right after it.
         call.pressed.invokeOnCompletion { if (it == null) press?.outcome?.complete(call.pressed.getCompleted()) }
         val ended = CompletableDeferred<PageStop>()
@@ -106,7 +112,9 @@ class WidgetPainter @Inject constructor(
             }
             page = try {
                 MiniAppPage.openWidget(
-                    on, app.appId, files.folder(app),
+                    on,
+                    app.appId,
+                    files.folder(app),
                     // A new origin every time, as for a tool: nothing a widget leaves behind reaches the app's screen.
                     hostLabel = "widget-" + UUID.randomUUID(),
                     handler = call,
@@ -124,7 +132,9 @@ class WidgetPainter @Inject constructor(
             if (said.failed) return Drawing.Failed
             val picture = unless(ended) { stage.picture(page.view) } ?: return after(ended.await())
             val shown = picture.cutTo(said.facts.pieces)
-            return Drawing.Drawn(said.facts, key.copy(stamp = stamp)) { shown.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return Drawing.Drawn(said.facts, key.copy(stamp = stamp)) {
+                shown.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
         } finally {
             session.close()
             // Until its process has ended, so the next one finds no page. Also when time ran out.
@@ -172,6 +182,9 @@ internal fun Bitmap.cutTo(pieces: List<WidgetPiece>): Bitmap {
         val corner = piece.round * minOf(wide, high) / 2
         shape.addRoundRect(left, top, left + wide, top + high, corner, corner, Path.Direction.CW)
     }
-    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(this@cutTo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+    val ink =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = BitmapShader(this@cutTo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
     return createBitmap(width, height).applyCanvas { drawPath(shape, ink) }
 }

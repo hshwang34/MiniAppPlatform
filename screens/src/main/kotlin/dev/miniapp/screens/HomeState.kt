@@ -4,7 +4,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.selected
 
 /** A button in the picture of an app's widget. Where it is counts in parts of the picture, from 0 to 1. [round] 1 is a circle or a pill. */
-data class TileButton(val name: String, val label: String, val left: Float, val top: Float, val width: Float, val height: Float, val round: Float)
+data class TileButton(
+    val name: String,
+    val label: String,
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+    val round: Float,
+)
 
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
 enum class TileStatus { READY, STARTING, CHANGED, UPDATING, STOPPED, DRAFT }

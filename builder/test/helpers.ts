@@ -17,15 +17,27 @@ export const withFiles = (source: Source, files: Record<string, string>): Source
   new Map([...source, ...Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const)]);
 
 /** The second part of a build, which asks for nothing but the widget. */
-export const forWidget = (job: { request: string }) => /^(Your folder holds a finished app|The app is done)/.test(job.request);
+export const forWidget = (job: { request: string }) =>
+  /^(Your folder holds a finished app|The app is done)/.test(job.request);
 /** What an agent says before it draws OWN_WIDGET. */
-export const OWN_WORLD = { best: 1, ideas: ['a red button', 'a paper boat', 'a tin drum'].map((world) => ({ world, shows: 'It fills up with every item.' })) };
-export const ownWidget = async (h: { call(name: string, input?: unknown): Promise<unknown>; write(files: Record<string, string>): Promise<void> }) => {
+export const OWN_WORLD = {
+  best: 1,
+  ideas: ['a red button', 'a paper boat', 'a tin drum'].map((world) => ({
+    world,
+    shows: 'It fills up with every item.',
+  })),
+};
+export const ownWidget = async (h: {
+  call(name: string, input?: unknown): Promise<unknown>;
+  write(files: Record<string, string>): Promise<void>;
+}) => {
   await h.call('choose_world', OWN_WORLD);
   await h.write(OWN_WIDGET);
 };
 /** Any widget but the one that every app starts with. */
-export const OWN_WIDGET = { 'src/Widget.tsx': 'export const world = "a red button";\nexport function Widget() { return <p>Own</p>; }' };
+export const OWN_WIDGET = {
+  'src/Widget.tsx': 'export const world = "a red button";\nexport function Widget() { return <p>Own</p>; }',
+};
 
 const project = join(import.meta.dirname, '../..');
 
@@ -34,7 +46,8 @@ export async function signingTools(t: TestContext, key = true) {
   const root = await tempFolder(t);
   await mkdir(join(root, 'tools'));
   await mkdir(join(root, 'schema'));
-  for (const path of ['tools/package.mjs', 'tools/keygen.mjs', 'schema/manifest.schema.json']) await copyFile(join(project, path), join(root, path));
+  for (const path of ['tools/package.mjs', 'tools/keygen.mjs', 'schema/manifest.schema.json'])
+    await copyFile(join(project, path), join(root, path));
   await symlink(join(import.meta.dirname, '../node_modules'), join(root, 'node_modules'));
   if (key) execFileSync(process.execPath, [join(root, 'tools/keygen.mjs')], { stdio: 'ignore' });
   return root;

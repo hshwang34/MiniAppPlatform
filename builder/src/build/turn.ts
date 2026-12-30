@@ -45,7 +45,10 @@ export class Talk {
     if (plan && plan.decision !== 'build') throw refused(plan);
     const ended = reason === 'error' && costs.budget.refused ? 'cost' : reason;
     if (ended === 'error' || ended === 'stopped') {
-      throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
+      throw new Stop(
+        'agent-failed',
+        `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`,
+      );
     }
     if (ended === 'cost' || costs.totalUsd > limits.costUsd) {
       const over = overLimit(costs.totalUsd, limits.costUsd);
@@ -60,11 +63,21 @@ export class Talk {
   private async ask(request: string, photos: Uint8Array[]): Promise<Pick<Ended, 'reason' | 'detail'>> {
     const { options, limits, instructions, tools, costs, folder, first, signal } = this.about;
     let ended: Pick<Ended, 'reason' | 'detail'> = { reason: 'error' };
-    for await (const event of options.agent.run({
-      folder: folder.work, instructions, request, photos, tools, model: options.model,
-      limits: { turns: limits.turns, costUsd: costs.leftUsd }, budget: costs.budget,
-      ...(this.session ? { resume: this.session } : {}), ...(first ? { mayWrite: (path: string) => first.mayWrite(path) } : {}),
-    }, signal)) {
+    for await (const event of options.agent.run(
+      {
+        folder: folder.work,
+        instructions,
+        request,
+        photos,
+        tools,
+        model: options.model,
+        limits: { turns: limits.turns, costUsd: costs.leftUsd },
+        budget: costs.budget,
+        ...(this.session ? { resume: this.session } : {}),
+        ...(first ? { mayWrite: (path: string) => first.mayWrite(path) } : {}),
+      },
+      signal,
+    )) {
       if (event.type === 'progress') {
         options.onProgress?.(event.text);
         await folder.saveIfPaid();
@@ -78,7 +91,13 @@ export class Talk {
   }
 }
 
-const refused = ({ decision, reason, summary }: NonNullable<Report['plan']>) => (decision === 'decline' ? new Stop('declined', reason!)
-  : new Stop('not-possible', `${reason} ${summary} Shall I make that instead?`));
+const refused = ({ decision, reason, summary }: NonNullable<Report['plan']>) =>
+  decision === 'decline'
+    ? new Stop('declined', reason!)
+    : new Stop('not-possible', `${reason} ${summary} Shall I make that instead?`);
 
-const overLimit = (spentUsd: number, limitUsd: number) => new Stop('limit', `I stopped before the app was ready, because ${spentUsd > limitUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limitUsd)}. ${usd(spentUsd)} was spent. Nothing was installed.`);
+const overLimit = (spentUsd: number, limitUsd: number) =>
+  new Stop(
+    'limit',
+    `I stopped before the app was ready, because ${spentUsd > limitUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limitUsd)}. ${usd(spentUsd)} was spent. Nothing was installed.`,
+  );

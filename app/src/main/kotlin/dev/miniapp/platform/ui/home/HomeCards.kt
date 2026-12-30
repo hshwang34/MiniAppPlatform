@@ -36,12 +36,21 @@ import dev.miniapp.screens.Tool
  * @param updated true for an app that is not new: an update turned the access off that the assistant had.
  */
 @Composable
-internal fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: () -> Unit, onClose: () -> Unit) {
+internal fun NewAppCard(
+    name: String?,
+    updated: Boolean,
+    onAccess: () -> Unit,
+    onSetUp: () -> Unit,
+    onClose: () -> Unit,
+) {
     // Also while it leaves.
     val (told, isUpdate) = lastShown(name?.let { it to updated }) ?: ("" to updated)
     val card = @Composable {
         Panel(Modifier.padding(bottom = Space.XL.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     if (isUpdate) "The update turned off the assistant's access to $told."
                     else "The assistant can't use $told until you allow it.",
@@ -49,7 +58,11 @@ internal fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, o
                 )
                 Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
             }
-            FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
+            FlowRow(
+                Modifier.padding(top = Space.S.dp),
+                Arrangement.spacedBy(Space.S.dp),
+                Arrangement.spacedBy(Space.S.dp),
+            ) {
                 SmallButton("Choose access", onAccess)
                 // Someone whose assistant had access has set it up already.
                 if (!isUpdate) SmallButton("Set up the assistant", onSetUp)
@@ -78,7 +91,10 @@ internal fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = 
             "Changes stay off in ${names.inOneLine()} until you allow them.",
         Modifier.padding(vertical = Space.S.dp),
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.S.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.S.dp),
+    ) {
         SmallButton("Allow changes", { onAnswer(true) })
         SmallButton("Keep off", { onAnswer(false) })
     }

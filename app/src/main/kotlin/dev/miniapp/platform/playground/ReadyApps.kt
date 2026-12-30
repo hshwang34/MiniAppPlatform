@@ -20,14 +20,20 @@ import kotlinx.serialization.json.Json
  * @param widget its small widget with example data, as Home would show it.
  */
 class Ready(
-    val pkg: VerifiedPackage, val words: String?, val tagline: String?,
-    private val pictures: Pair<String?, String?>, private val widget: String?, private val files: ReadyApps.Files, val open: () -> InputStream,
+    val pkg: VerifiedPackage,
+    val words: String?,
+    val tagline: String?,
+    private val pictures: Pair<String?, String?>,
+    private val widget: String?,
+    private val files: ReadyApps.Files,
+    val open: () -> InputStream,
 ) {
     /** What a search looks in. It includes [words], although no card shows them. */
     val searched get() = listOfNotNull(pkg.manifest.name, tagline, words, pkg.manifest.about).joinToString(" ")
 
     /** A PNG file, or null if there is none. */
-    fun picture(dark: Boolean): InputStream? = (if (dark) pictures.second ?: pictures.first else pictures.first ?: pictures.second)?.let(files::open)
+    fun picture(dark: Boolean): InputStream? =
+        (if (dark) pictures.second ?: pictures.first else pictures.first ?: pictures.second)?.let(files::open)
 
     /** A PNG file for its card, which says the name below. A first screen has the name in it too, so it comes second. */
     fun cover(dark: Boolean): InputStream? = widget?.let(files::open) ?: picture(dark)
@@ -47,7 +53,8 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
     private val once = Mutex()
     private var known: List<Ready>? = null
 
-    suspend fun all(): List<Ready> = once.withLock { known ?: withContext(Dispatchers.IO) { read() }.also { known = it } }
+    suspend fun all(): List<Ready> =
+        once.withLock { known ?: withContext(Dispatchers.IO) { read() }.also { known = it } }
 
     suspend fun find(packageId: String): Ready? = all().find { it.pkg.manifest.id == packageId }
 
@@ -67,7 +74,14 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
                 val pkg = files.open(name).use(reader::read)
                 val id = pkg.manifest.id
                 fun picture(end: String) = "$id$end".takeIf { it in names }
-                Ready(pkg, words[id]?.takeIf(String::isNotBlank), taglines[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), picture("-widget.png"), files) { files.open(name) }
+                Ready(
+                    pkg,
+                    words[id]?.takeIf(String::isNotBlank),
+                    taglines[id]?.takeIf(String::isNotBlank),
+                    picture(".png") to picture("-dark.png"),
+                    picture("-widget.png"),
+                    files,
+                ) { files.open(name) }
             } catch (_: Refusal) {
                 null
             } catch (_: IOException) {

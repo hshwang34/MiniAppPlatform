@@ -43,8 +43,11 @@ def problems(app: dataset.App, written: dict) -> list[str]:
 def problems_v2(app: dataset.App, written: dict) -> list[str]:
     out = []
     for tool in app.tools:
-        entry = written.get("types", {}).get(tool.type, {}).get(tool.name.partition("-")[0]) if tool.type \
+        entry = (
+            written.get("types", {}).get(tool.type, {}).get(tool.name.partition("-")[0])
+            if tool.type
             else written.get("tools", {}).get(tool.name)
+        )
         if not entry or not all(entry.get(f) for f in ("does", "when", "not_for", "tags")):
             out.append(f"{tool.name}: does, when, not_for or tags is missing")
         elif not entry["when"].startswith("For when") or not entry["not_for"].startswith("Not for"):

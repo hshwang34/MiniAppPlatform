@@ -52,8 +52,7 @@ class HttpBuilderConnectionTest {
 
     private fun test(block: suspend () -> Unit) = runBlocking { block() }
 
-    private fun answer(body: String, status: Int = 200) =
-        server.enqueue(MockResponse(status, body = body))
+    private fun answer(body: String, status: Int = 200) = server.enqueue(MockResponse(status, body = body))
 
     private val accepted = """{"projectId":"p_1f0c9a7be2d43586","lastEventId":3,"later":true}"""
 
@@ -196,7 +195,10 @@ class HttpBuilderConnectionTest {
     @Test
     fun `only this device's own address is allowed`() {
         for (address in listOf(
-            "https://example.com", "https://192.168.1.2:8737", "https://127.0.0.1.example.com", "http://127.0.0.1:8737",
+            "https://example.com",
+            "https://192.168.1.2:8737",
+            "https://127.0.0.1.example.com",
+            "http://127.0.0.1:8737",
         )) {
             assertThrows(IllegalArgumentException::class.java) { HttpBuilderDoor(address) }
         }

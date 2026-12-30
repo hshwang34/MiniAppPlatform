@@ -42,7 +42,9 @@ abstract class GenerateDesignTokens : DefaultTask() {
         val colors = all["color"].group().mapValues { it.value.group() }
         fun hex(color: Map<String, Any>, mode: String) = (color.getValue(mode) as String).removePrefix("#")
         fun palette(name: String, mode: String) = colors.entries.joinToString(
-            "\n", "val $name = PlatformColors(\n", "\n)\n",
+            "\n",
+            "val $name = PlatformColors(\n",
+            "\n)\n",
         ) { (key, color) -> "    $key = Color(0xFF${hex(color, mode)})," }
         val motion = all["motion"].group().filterValues { it is Map<*, *> }.mapValues { it.value.group() }
         val type = all["font"].group().filterKeys { it != "family" }.mapValues { it.value.group() }

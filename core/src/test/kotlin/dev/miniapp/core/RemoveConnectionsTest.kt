@@ -13,15 +13,22 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoveConnectionsTest {
     private class Left(
-        val grants: List<Grant>, val facts: AppFacts, val log: List<LoggedRequest>, val times: List<Long>,
-        val notifications: List<AppNotification>, val app: InstalledApp?,
+        val grants: List<Grant>,
+        val facts: AppFacts,
+        val log: List<LoggedRequest>,
+        val times: List<Long>,
+        val notifications: List<AppNotification>,
+        val app: InstalledApp?,
     )
 
     private suspend fun left(store: Store, appId: String) = store.read { tx ->
         Left(
-            tx.grants(appId), tx.facts(appId), tx.requestLog(appId),
+            tx.grants(appId),
+            tx.facts(appId),
+            tx.requestLog(appId),
             tx.requestTimes(appId, "weather.forecast", 0) + tx.requestTimes(appId, Grant.WEB, 0),
-            tx.notifications(appId), tx.app(appId),
+            tx.notifications(appId),
+            tx.app(appId),
         )
     }
 
@@ -64,7 +71,9 @@ class RemoveConnectionsTest {
         // The first transaction of the removal already left nothing behind.
         val first = after.first()
         assertNull(first.app)
-        assertTrue(first.grants.isEmpty() && first.log.isEmpty() && first.times.isEmpty() && first.notifications.isEmpty())
+        assertTrue(
+            first.grants.isEmpty() && first.log.isEmpty() && first.times.isEmpty() && first.notifications.isEmpty(),
+        )
         assertEquals(AppFacts(), first.facts)
 
         val kept = left(inner, other.appId)

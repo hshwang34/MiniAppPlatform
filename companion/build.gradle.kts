@@ -61,6 +61,7 @@ androidComponents {
     // the debug build, so that `./gradlew test` runs them as well.
     beforeVariants(selector().withBuildType("debug")) { variant ->
         val unitTests = variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]
-        checkNotNull(unitTests) { "The debug build has no unit tests, so the web client would go untested." }.enable = true
+        checkNotNull(unitTests) { "The debug build has no unit tests, so the web client would go untested." }
+            .enable = true
     }
 }

@@ -48,8 +48,9 @@ class MigrationTest {
 
     /** Makes the database of [version] from its schema, with rows in every table it has. */
     private fun old(version: Int) {
-        val schema = Json.parseToJsonElement(File("schemas/${PlatformDatabase::class.java.name}/$version.json").readText())
-            .jsonObject.getValue("database").jsonObject
+        val schema =
+            Json.parseToJsonElement(File("schemas/${PlatformDatabase::class.java.name}/$version.json").readText())
+                .jsonObject.getValue("database").jsonObject
         assertEquals(version, schema.getValue("version").jsonPrimitive.content.toInt())
         val connection = BundledSQLiteDriver().open(file.path)
         try {
@@ -57,13 +58,16 @@ class MigrationTest {
                 val table = entity.getValue("tableName").jsonPrimitive.content
                 val indices = entity["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
                 for (made in listOf(entity) + indices) {
-                    connection.execSQL(made.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                    connection.execSQL(
+                        made.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table),
+                    )
                 }
             }
             for (query in schema.getValue("setupQueries").jsonArray) connection.execSQL(query.jsonPrimitive.content)
 
             for (app in APPS) connection.execSQL(
-                "INSERT INTO apps (appId, packageId, name, version, versionCode, revision, signerId, manifestText, installedAt) " +
+                "INSERT INTO apps (appId, packageId, name, version, versionCode, revision, signerId, " +
+                    "manifestText, installedAt) " +
                     "VALUES (${text(app.appId)}, ${text(app.packageId)}, ${text(app.name)}, ${text(app.version)}, " +
                     "${app.versionCode}, ${text(app.revision)}, ${text(app.signerId)}, ${text(app.manifestText)}, ${app.installedAt})",
             )
@@ -77,21 +81,26 @@ class MigrationTest {
                     "${if (access.appId == CLOSET) 1 else 0}, ${if (access.appId == CLOSET) 0 else 1})",
             )
             for (tile in TILES) connection.execSQL(
-                "INSERT INTO tiles (appId, position, size) VALUES (${text(tile.appId)}, ${tile.position}, ${text(tile.size)})",
+                "INSERT INTO tiles (appId, position, size) VALUES " +
+                    "(${text(tile.appId)}, ${tile.position}, ${text(tile.size)})",
             )
             for (record in RECORDS) connection.execSQL(
                 "INSERT INTO records (appId, id, type, version, data, createdAt, updatedAt, sizeBytes) VALUES " +
-                    "(${text(record.appId)}, ${text(record.id)}, ${text(record.type)}, ${record.version}, ${text(record.data)}, " +
-                    "${record.createdAt}, ${record.updatedAt}, ${record.sizeBytes})",
+                    "(${text(record.appId)}, ${text(record.id)}, ${text(record.type)}, ${record.version}, " +
+                    "${text(record.data)}, ${record.createdAt}, ${record.updatedAt}, ${record.sizeBytes})",
             )
             for (receipt in RECEIPTS) {
                 val since4 = if (version == 3) "" else ", requestId, incomplete, undoneBy"
                 val values4 = if (version == 3) "" else ", ${text(receipt.requestId)}, 0, NULL"
                 connection.execSQL(
-                    "INSERT INTO receipts (changeId, appId, appName, actor, toolLabel, toolProvider, changes, labels, " +
-                        "savedAt, undoneAt, sizeBytes$since4) VALUES (${text(receipt.changeId)}, ${text(receipt.appId)}, " +
-                        "${text(receipt.appName)}, ${text(receipt.actor)}, ${text(receipt.toolLabel)}, ${text(receipt.toolProvider)}, " +
-                        "${text(receipt.changes)}, ${text(receipt.labels)}, ${receipt.savedAt}, ${receipt.undoneAt ?: "NULL"}, " +
+                    "INSERT INTO receipts (changeId, appId, appName, actor, toolLabel, toolProvider, " +
+                        "changes, labels, " +
+                        "savedAt, undoneAt, sizeBytes$since4) VALUES (${text(receipt.changeId)}, " +
+                        "${text(receipt.appId)}, " +
+                        "${text(receipt.appName)}, ${text(receipt.actor)}, ${text(receipt.toolLabel)}, " +
+                        "${text(receipt.toolProvider)}, " +
+                        "${text(receipt.changes)}, ${text(receipt.labels)}, ${receipt.savedAt}, " +
+                        "${receipt.undoneAt ?: "NULL"}, " +
                         "${receipt.sizeBytes}$values4)",
                 )
             }
@@ -103,10 +112,16 @@ class MigrationTest {
 
     /** As [PlatformModule.database] does. Nothing here may throw data away: there is no fallback to a new database. */
     private fun open(name: String = NAME): PlatformDatabase =
-        Room.databaseBuilder<PlatformDatabase>(context, name).setDriver(BundledSQLiteDriver()).build().also { opened = it }
+        Room.databaseBuilder<PlatformDatabase>(context, name).setDriver(BundledSQLiteDriver()).build().also {
+            opened = it
+        }
 
-    private suspend fun PlatformDatabase.number(query: String): Long =
-        useReaderConnection { connection -> connection.usePrepared(query) { it.step(); it.getLong(0) } }
+    private suspend fun PlatformDatabase.number(query: String): Long = useReaderConnection { connection ->
+        connection.usePrepared(query) {
+            it.step()
+            it.getLong(0)
+        }
+    }
 
     /** What both updates must leave exactly as it was. */
     private suspend fun assertEverythingIsStillThere(database: PlatformDatabase, requestIds: Boolean) {
@@ -120,7 +135,10 @@ class MigrationTest {
         RECEIPTS.forEachIndexed { index, receipt ->
             // In the order of saving. What version 4 added is empty for a change from before it.
             val expected = receipt.copy(
-                position = index + 1L, requestId = receipt.requestId.takeIf { requestIds }, incomplete = false, undoneBy = null,
+                position = index + 1L,
+                requestId = receipt.requestId.takeIf { requestIds },
+                incomplete = false,
+                undoneBy = null,
             )
             assertEquals(expected, dao.receipt(receipt.changeId))
         }
@@ -151,7 +169,10 @@ class MigrationTest {
             assertEquals(listOf("price-change", "coat-added"), tx.receiptSummaries(CLOSET, 10).map { it.changeId })
         }
         val gateway = Gateway(
-            store, DiskAppFiles(File(context.cacheDir, "migration-test")), { error("Nothing runs here") }, FakeClock(),
+            store,
+            DiskAppFiles(File(context.cacheDir, "migration-test")),
+            { error("Nothing runs here") },
+            FakeClock(),
         )
         gateway.undo("price-change")
         store.read { tx ->
@@ -175,10 +196,19 @@ class MigrationTest {
         // Until version 3, change access meant that the person approved every change. So it is off for every app,
         // and the apps that had it are the ones to ask again. Reading stays as it was.
         val dao = database.dao()
-        assertEquals(AccessRow(CLOSET, assistantRead = true, assistantChange = false, askAgain = true), dao.access(CLOSET))
-        assertEquals(AccessRow(NOTES, assistantRead = true, assistantChange = false, askAgain = false), dao.access(NOTES))
+        assertEquals(
+            AccessRow(CLOSET, assistantRead = true, assistantChange = false, askAgain = true),
+            dao.access(CLOSET),
+        )
+        assertEquals(
+            AccessRow(NOTES, assistantRead = true, assistantChange = false, askAgain = false),
+            dao.access(NOTES),
+        )
         assertEquals(listOf(CLOSET), dao.changesTurnedOff())
-        assertTheStoreWorks(database, mapOf(CLOSET to AssistantAccess(read = true, change = false), NOTES to AssistantAccess(read = true)))
+        assertTheStoreWorks(
+            database,
+            mapOf(CLOSET to AssistantAccess(read = true, change = false), NOTES to AssistantAccess(read = true)),
+        )
     }
 
     @Test
@@ -188,10 +218,19 @@ class MigrationTest {
         assertEverythingIsStillThere(database, requestIds = true)
         // Nothing is turned off a second time: what the person decided in version 4 stands.
         val dao = database.dao()
-        assertEquals(AccessRow(CLOSET, assistantRead = true, assistantChange = true, askAgain = false), dao.access(CLOSET))
-        assertEquals(AccessRow(NOTES, assistantRead = true, assistantChange = false, askAgain = true), dao.access(NOTES))
+        assertEquals(
+            AccessRow(CLOSET, assistantRead = true, assistantChange = true, askAgain = false),
+            dao.access(CLOSET),
+        )
+        assertEquals(
+            AccessRow(NOTES, assistantRead = true, assistantChange = false, askAgain = true),
+            dao.access(NOTES),
+        )
         assertEquals(listOf(NOTES), dao.changesTurnedOff())
-        assertTheStoreWorks(database, mapOf(CLOSET to AssistantAccess(read = true, change = true), NOTES to AssistantAccess(read = true)))
+        assertTheStoreWorks(
+            database,
+            mapOf(CLOSET to AssistantAccess(read = true, change = true), NOTES to AssistantAccess(read = true)),
+        )
     }
 
     @Test
@@ -222,16 +261,30 @@ class MigrationTest {
  "tools": []}"""
 
         val APPS = listOf(
-            AppRow(CLOSET, "dev.miniapp.fixture.closet", "Closet", "1.0", 1, "revision-1", "signer-1", MANIFEST_1, 1_780_000_000_000),
-            AppRow(NOTES, "dev.miniapp.fixture.notes", "Notes", "2.1", 3, "revision-7", "signer-1", MANIFEST_NOTES, 1_780_000_100_000),
+            AppRow(
+                CLOSET, "dev.miniapp.fixture.closet", "Closet", "1.0", 1, "revision-1", "signer-1",
+                MANIFEST_1, 1_780_000_000_000,
+            ),
+            AppRow(
+                NOTES, "dev.miniapp.fixture.notes", "Notes", "2.1", 3, "revision-7", "signer-1",
+                MANIFEST_NOTES, 1_780_000_100_000,
+            ),
         )
 
         /** As version 3 has them: the first app may be read and changed, the second only read. */
-        val ACCESS = listOf(AccessRow(CLOSET, assistantRead = true, assistantChange = true), AccessRow(NOTES, true, false))
+        val ACCESS =
+            listOf(AccessRow(CLOSET, assistantRead = true, assistantChange = true), AccessRow(NOTES, true, false))
         val TILES = listOf(TileRow(CLOSET, 0, "WIDE"), TileRow(NOTES, 1, "SMALL"))
 
-        private fun record(appId: String, id: String, type: String, version: Long, data: String, at: Long, updated: Long = at) =
-            RecordRow(appId, id, type, version, data, at, updated, data.encodeToByteArray().size)
+        private fun record(
+            appId: String,
+            id: String,
+            type: String,
+            version: Long,
+            data: String,
+            at: Long,
+            updated: Long = at,
+        ) = RecordRow(appId, id, type, version, data, at, updated, data.encodeToByteArray().size)
 
         val RECORDS = listOf(
             record(CLOSET, "coat", "item", 2, """{"name":"Coat","price":120}""", 1_780_000_200_000, 1_780_000_300_000),
@@ -240,10 +293,20 @@ class MigrationTest {
         )
 
         private fun receipt(
-            changeId: String, appId: String, appName: String, actor: String, tool: String?, provider: String?, changes: String,
-            labels: String, savedAt: Long, undoneAt: Long? = null, requestId: String? = null,
+            changeId: String,
+            appId: String,
+            appName: String,
+            actor: String,
+            tool: String?,
+            provider: String?,
+            changes: String,
+            labels: String,
+            savedAt: Long,
+            undoneAt: Long? = null,
+            requestId: String? = null,
         ) = ReceiptRow(
-            changeId = changeId, appId = appId, appName = appName, actor = actor, toolLabel = tool, toolProvider = provider,
+            changeId = changeId, appId = appId, appName = appName, actor = actor, toolLabel = tool,
+            toolProvider = provider,
             changes = changes, labels = labels, savedAt = savedAt, undoneAt = undoneAt,
             sizeBytes = changes.encodeToByteArray().size, requestId = requestId,
         )

@@ -90,7 +90,10 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
                 item {
                     MainButton(
                         if (state.busy) "Working…" else "Run",
-                        onClick = { hideKeyboard(); model.run() },
+                        onClick = {
+                            hideKeyboard()
+                            model.run()
+                        },
                         enabled = !state.busy && state.waiting == null,
                     )
                 }

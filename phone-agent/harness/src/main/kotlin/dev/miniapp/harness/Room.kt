@@ -28,12 +28,15 @@ class Room(private val characters: Int = 9_000) {
             talk = talk.drop(second)
         }
         while (!fits(talk)) {
-            val longest = talk.withIndex().filter { (_, turn) -> turn is Turn.Used && turn.result?.longestList() != null }
+            val longest = talk.withIndex().filter { (_, turn) ->
+                turn is Turn.Used && turn.result?.longestList() != null
+            }
                 .maxByOrNull { it.value.size() } ?: break
             val used = longest.value as Turn.Used
             val result = used.result!!
             val (name, items) = result.longestList()!!
-            val shorter = JsonObject(result + (name to JsonArray(items.take(items.size / 2))) + ("more" to JsonPrimitive(true)))
+            val shorter =
+                JsonObject(result + (name to JsonArray(items.take(items.size / 2))) + ("more" to JsonPrimitive(true)))
             talk = talk.toMutableList().also { it[longest.index] = used.copy(result = shorter) }
         }
         return request.copy(talk = talk, tools = tools)
@@ -42,7 +45,8 @@ class Room(private val characters: Int = 9_000) {
     /** "walks/find-walk" and "walks/change-walk" are about the same kind of item. */
     private fun String.kind() = substringBefore('/') + "/" + substringAfter('/').substringAfter('-')
 
-    private fun Prompt.size() = system.length + messages.toString().length + tools.toString().length + last.toString().length
+    private fun Prompt.size() =
+        system.length + messages.toString().length + tools.toString().length + last.toString().length
 
     private companion object {
         const val LIKELIEST = 3

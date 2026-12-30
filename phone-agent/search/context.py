@@ -23,8 +23,15 @@ class InConversation:
     :param same_app: the head start of the other tools of that app.
     """
 
-    def __init__(self, keyword: Keyword, cards: dict[str, Card], turns: int = 0, fade: float = 0.5,
-                 again: float = 0.0, same_app: float = 0.0):
+    def __init__(
+        self,
+        keyword: Keyword,
+        cards: dict[str, Card],
+        turns: int = 0,
+        fade: float = 0.5,
+        again: float = 0.0,
+        same_app: float = 0.0,
+    ):
         self.keyword, self.cards = keyword, cards
         self.turns, self.fade, self.again, self.same_app = turns, fade, again, same_app
 
@@ -40,7 +47,13 @@ class InConversation:
                 if used not in self.cards:
                     continue
                 for name in among:
-                    share = self.again if name == used else self.same_app if self.cards[name].app == self.cards[used].app else 0
+                    share = (
+                        self.again
+                        if name == used
+                        else self.same_app
+                        if self.cards[name].app == self.cards[used].app
+                        else 0
+                    )
                     if share:
                         points = share * best * self.fade**back
                         hit = hits.setdefault(name, Hit(name, 0.0))

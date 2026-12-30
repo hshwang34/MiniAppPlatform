@@ -59,7 +59,8 @@ class FileModelTest {
         }
     }
 
-    private fun prompt(text: String) = Prompt(text, JsonArray(emptyList()), JsonArray(emptyList()), JsonObject(emptyMap()), think = false)
+    private fun prompt(text: String) =
+        Prompt(text, JsonArray(emptyList()), JsonArray(emptyList()), JsonObject(emptyMap()), think = false)
 
     private fun model(idleMillis: Long = 60_000, open: () -> Loaded = { FakeLoaded().also(opened::add) }): FileModel {
         ModelFiles(folder.root).path(file).writeText("a model")
@@ -112,7 +113,10 @@ class FileModelTest {
 
     @Test fun `leaving while it loads keeps the loaded model for the next one`() = runBlocking {
         val mayOpen = CountDownLatch(1)
-        val model = model { mayOpen.await(); FakeLoaded().also(opened::add) }
+        val model = model {
+            mayOpen.await()
+            FakeLoaded().also(opened::add)
+        }
         val asked = launch(Dispatchers.Default) { model.generate(prompt("one")) }
         until { model.state() == ModelState.LOADING }
         asked.cancel()
@@ -125,7 +129,10 @@ class FileModelTest {
 
     @Test fun `what may only be used while it is loaded never loads itself`() = runBlocking {
         var loads = 0
-        val kept = Kept(scope, 60_000) { loads++; FakeLoaded() }
+        val kept = Kept(scope, 60_000) {
+            loads++
+            FakeLoaded()
+        }
         assertTrue(runCatching { kept.use(mayLoad = false) { } }.exceptionOrNull() is IllegalStateException)
         assertEquals(0, loads)
         kept.use { }
@@ -138,7 +145,13 @@ class FileModelTest {
     @Test fun `room is made before the model that answers is loaded`() = runBlocking {
         ModelFiles(folder.root).path(file).writeText("a model")
         val steps = mutableListOf<String>()
-        val model = FileModel(ModelFiles(folder.root), file, scope, 60_000, makeRoom = { steps += "room" }) { steps += "open"; FakeLoaded() }
+        val model =
+            FileModel(ModelFiles(folder.root), file, scope, 60_000, makeRoom = {
+                steps += "room"
+            }) {
+                steps += "open"
+                FakeLoaded()
+            }
         model.load()
         model.load()
         assertEquals(listOf("room", "open"), steps)

@@ -1,0 +1,8 @@
+# The format of the Python code. `node tools/format.mjs` fixes it. uv gets this version of ruff (MIT) by itself.
+required-version = "==0.17.8"
+line-length = 120
+# Not the Python inside texts for people.
+extend-exclude = ["*.md"]
+
+[format]
+quote-style = "preserve"

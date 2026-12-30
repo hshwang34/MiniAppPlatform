@@ -33,16 +33,23 @@ def main() -> None:
     requests = [r for r in dataset.requests("dev") if r.needed and r.group in mine]
 
     def types(a, sentence=True):
-        return [f"{t['holds'] if sentence else kind}. Also called: {', '.join(t['alsoCalled'])}." for kind, t in v1[a]["types"].items()]
+        return [
+            f"{t['holds'] if sentence else kind}. Also called: {', '.join(t['alsoCalled'])}."
+            for kind, t in v1[a]["types"].items()
+        ]
 
     def titles(a):
         return ", ".join(tool.title for tool in apps[a].tools if not tool.type)
 
     def does(a):
-        return [entry["does"] for kind in v2[a]["types"].values() for entry in kind.values()] + [e["does"] for e in v2[a]["tools"].values()]
+        return [entry["does"] for kind in v2[a]["types"].values() for entry in kind.values()] + [
+            e["does"] for e in v2[a]["tools"].values()
+        ]
 
     def tags(a):
-        seen = dict.fromkeys(tag for kind in v2[a]["types"].values() for entry in kind.values() for tag in entry["tags"])
+        seen = dict.fromkeys(
+            tag for kind in v2[a]["types"].values() for entry in kind.values() for tag in entry["tags"]
+        )
         seen.update(dict.fromkeys(tag for e in v2[a]["tools"].values() for tag in e["tags"]))
         return ", ".join(seen)
 
@@ -52,14 +59,20 @@ def main() -> None:
         "name and purpose (as measured before)": lambda a: [now(a)],
         "name, purpose, 'use it when'": lambda a: [f"{name(a)}. {v1[a]['about']['plain']} {v1[a]['about']['when']}"],
         "purpose and what it holds, one text": lambda a: [" ".join([now(a), *types(a)])],
-        "purpose, what it holds, tool titles, one text": lambda a: [" ".join([now(a), *types(a), "It can: " + titles(a) + "."])],
+        "purpose, what it holds, tool titles, one text": lambda a: [
+            " ".join([now(a), *types(a), "It can: " + titles(a) + "."])
+        ],
         "purpose; each thing it holds apart": lambda a: [now(a), *types(a)],
         "purpose; things apart; tool titles apart": lambda a: [now(a), *types(a), f"{name(a)} can: {titles(a)}."],
         "purpose and all its tags, one text": lambda a: [f"{now(a)} {tags(a)}"],
         "purpose; one vector for each tool's 'does'": lambda a: [now(a), *does(a)],
     }
     print(f"{len(apps)} apps, {len(requests)} requests. Every needed app among the first m apps.")
-    print(f"{'':<48}{'vectors':>8}" + "".join(f"{f'meaning m={m}':>14}" for m in (1, 2, 3)) + "".join(f"{f'joined m={m}':>13}" for m in (1, 2, 3)))
+    print(
+        f"{'':<48}{'vectors':>8}"
+        + "".join(f"{f'meaning m={m}':>14}" for m in (1, 2, 3))
+        + "".join(f"{f'joined m={m}':>13}" for m in (1, 2, 3))
+    )
     for label, texts_of in ways.items():
         pairs = [(a, text) for a in apps for text in texts_of(a)]
         vectors = np.stack(model.embed([text for _, text in pairs]))
@@ -81,8 +94,12 @@ def main() -> None:
                 for m in (1, 2, 3):
                     got[way, m] += any({t.partition("/")[0] for t in tools} <= set(order[:m]) for tools in r.needed)
         per_app = len(pairs) / len(apps)
-        print(f"{label:<48}{per_app:>8.0f}" + "".join(f"{got['meaning', m] / len(requests):>14.1%}" for m in (1, 2, 3))
-              + "".join(f"{got['joined', m] / len(requests):>13.1%}" for m in (1, 2, 3)), flush=True)
+        print(
+            f"{label:<48}{per_app:>8.0f}"
+            + "".join(f"{got['meaning', m] / len(requests):>14.1%}" for m in (1, 2, 3))
+            + "".join(f"{got['joined', m] / len(requests):>13.1%}" for m in (1, 2, 3)),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

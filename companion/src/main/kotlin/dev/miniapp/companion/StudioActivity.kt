@@ -1,7 +1,5 @@
 package dev.miniapp.companion
 
-import dev.miniapp.assistant.door.Door
-import dev.miniapp.screens.Place
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Intent
@@ -13,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import dev.miniapp.assistant.door.Door
+import dev.miniapp.screens.Place
 import dev.miniapp.studio.StudioApp
 import dev.miniapp.studio.door.StudioDoor
 import kotlinx.coroutines.launch
@@ -79,7 +79,10 @@ class StudioActivity : ComponentActivity(), StudioScreen {
     /** A draft on Home that the person goes on with, or an app there that they want to change. Its chat opens, and nothing is typed or sent for them. */
     private fun change(intent: Intent): Boolean {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
-        intent.getStringExtra(EXTRA_GO_ON)?.let { studio.goOn(it); return true }
+        intent.getStringExtra(EXTRA_GO_ON)?.let {
+            studio.goOn(it)
+            return true
+        }
         val id = intent.getStringExtra(EXTRA_CHANGE) ?: return false
         studio.change(id, intent.getStringExtra(EXTRA_CHANGE_NAME).orEmpty())
         return true
@@ -104,7 +107,9 @@ class StudioActivity : ComponentActivity(), StudioScreen {
     private fun go(place: Place) {
         if (place == Place.MAKE) return
         val open = Intent(ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS)
-            .putExtra(EXTRA_PLACE, place.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            .putExtra(EXTRA_PLACE, place.name).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            )
         startActivity(open, ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle())
         still()
     }
@@ -131,10 +136,19 @@ class StudioActivity : ComponentActivity(), StudioScreen {
     override fun start(intent: PendingIntent) {
         // From Android 14 on, the platform's screen opens only if this app, which is in front, says so.
         val options = ActivityOptions.makeCustomAnimation(this, 0, 0).apply {
-            if (Build.VERSION.SDK_INT >= 34) setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            if (Build.VERSION.SDK_INT >= 34) setPendingIntentBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            )
         }.toBundle()
         // Nothing slides away.
-        startIntentSender(intent.intentSender, null, Intent.FLAG_ACTIVITY_NO_ANIMATION, Intent.FLAG_ACTIVITY_NO_ANIMATION, 0, options)
+        startIntentSender(
+            intent.intentSender,
+            null,
+            Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            0,
+            options,
+        )
         still()
     }
 

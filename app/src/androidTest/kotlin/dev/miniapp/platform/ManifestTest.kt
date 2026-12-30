@@ -28,8 +28,10 @@ class ManifestTest {
     private val installed: PackageInfo = context.packageManager.getPackageInfo(
         context.packageName,
         PackageManager.PackageInfoFlags.of(
-            (PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES or PackageManager.GET_ACTIVITIES or
-                PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS).toLong(),
+            (
+                PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES or PackageManager.GET_ACTIVITIES or
+                    PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS
+                ).toLong(),
         ),
     )
 
@@ -41,7 +43,9 @@ class ManifestTest {
         // All four are there, so this did not pass by reading nothing.
         assertEquals(
             setOf(
-                UndoReceiver::class.java.name, DueReceiver::class.java.name, SetAgainReceiver::class.java.name,
+                UndoReceiver::class.java.name,
+                DueReceiver::class.java.name,
+                SetAgainReceiver::class.java.name,
                 HomeWidgetReceiver::class.java.name,
             ),
             ours.map { it.name }.toSet(),
@@ -58,8 +62,9 @@ class ManifestTest {
 
     @Test
     fun onlyFourPartsBesideTheMainScreenAreOpenToOtherApps() {
-        val open = (installed.services.orEmpty().toList() + installed.activities.orEmpty() + installed.providers.orEmpty())
-            .filter { it.exported && it.isOurs() }.associate { it.name to (it as? ServiceInfo)?.permission }
+        val open =
+            (installed.services.orEmpty().toList() + installed.activities.orEmpty() + installed.providers.orEmpty())
+                .filter { it.exported && it.isOurs() }.associate { it.name to (it as? ServiceInfo)?.permission }
         assertEquals(
             mapOf(
                 MainActivity::class.java.name to null,
@@ -82,6 +87,10 @@ class ManifestTest {
         // Internet is not looked at here: the build check and OfflineProcessTest do that.
         assertFalse("precise location is asked for: $asked", Manifest.permission.ACCESS_FINE_LOCATION in asked)
         assertFalse("background location is asked for: $asked", Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
-        assertEquals("every permission about location: $asked", listOf(Manifest.permission.ACCESS_COARSE_LOCATION), asked.filter { "LOCATION" in it })
+        assertEquals(
+            "every permission about location: $asked",
+            listOf(Manifest.permission.ACCESS_COARSE_LOCATION),
+            asked.filter { "LOCATION" in it },
+        )
     }
 }

@@ -69,7 +69,14 @@ class ProjectStoreTest {
         val store = open()
         val other = ProjectStore.newKey()
         val photo = store.addPhoto(key, byteArrayOf(1))
-        store.update(key) { it.copy(serverId = "p_1", firstWords = "My year", draft = Draft("More", listOf(photo)), installed = InstalledApp("a.b", "Year", 1)) }
+        store.update(key) {
+            it.copy(
+                serverId = "p_1",
+                firstWords = "My year",
+                draft = Draft("More", listOf(photo)),
+                installed = InstalledApp("a.b", "Year", 1),
+            )
+        }
         store.update(other) { it.copy(draft = Draft("Another")) }
 
         store.remove(key)
@@ -96,7 +103,9 @@ class ProjectStoreTest {
                 return listOf(1).iterator()
             }
         }
-        writer = launch(start = CoroutineStart.LAZY) { store.update(key) { it.copy(firstWords = "After", approved = cancels) } }
+        writer = launch(start = CoroutineStart.LAZY) {
+            store.update(key) { it.copy(firstWords = "After", approved = cancels) }
+        }
         writer.join()
 
         assertTrue(writer.isCancelled)
@@ -144,7 +153,16 @@ class ProjectStoreTest {
         val id = "f_" + "b".repeat(32)
         var loads = 0
         val arrives = CompletableDeferred<Unit>()
-        val both = List(2) { async(UnconfinedTestDispatcher(testScheduler)) { store.file(key, id) { loads++; arrives.await(); byteArrayOf(5) } } }
+        val both =
+            List(2) {
+                async(UnconfinedTestDispatcher(testScheduler)) {
+                    store.file(key, id) {
+                        loads++
+                        arrives.await()
+                        byteArrayOf(5)
+                    }
+                }
+            }
         // Both have looked for the kept file by now.
         withContext(Dispatchers.Default) { delay(100) }
         arrives.complete(Unit)
@@ -156,7 +174,12 @@ class ProjectStoreTest {
     fun `a file is loaded once`() = runTest {
         var loads = 0
         val id = "f_" + "a".repeat(32)
-        repeat(2) { open().file(key, id) { loads++; byteArrayOf(5) } }
+        repeat(2) {
+            open().file(key, id) {
+                loads++
+                byteArrayOf(5)
+            }
+        }
         assertEquals(1, loads)
     }
 }

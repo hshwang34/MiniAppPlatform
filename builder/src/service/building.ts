@@ -55,7 +55,7 @@ export class Building {
   async build(id: string, signal: AbortSignal): Promise<boolean> {
     const { store, conversation, firstLook, progress, runs, spending } = this.about;
     // Without a design conversation, a change goes straight to the build, so its words are looked at here.
-    if (!conversation && !await firstLook.mayGoOn(id, signal)) return !signal.aborted;
+    if (!conversation && !(await firstLook.mayGoOn(id, signal))) return !signal.aborted;
     const { drawn, agree } = store.get(id).work;
     if (agree) await conversation!.submit(id); // Only a conversation ends with an agreement.
     const started = await store.change(id, ({ work }) => {
@@ -65,13 +65,17 @@ export class Building {
       work.appId ??= newAppId();
     });
     const { project, work } = started;
-    const run = runs.home(id, work.runs), earlier = await runs.tried(started);
-    if (work.plan) await progress.change(id, (entry) => { entry.project.step = 'building'; });
+    const run = runs.home(id, work.runs),
+      earlier = await runs.tried(started);
+    if (work.plan)
+      await progress.change(id, (entry) => {
+        entry.project.step = 'building';
+      });
     await progress.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     const { report, show } = await this.run(started, run, !!earlier, signal);
     await spending.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
-    const saved = report.saved && await readCheckpoint(run);
+    const saved = report.saved && (await readCheckpoint(run));
     if (report.outcome === 'declined') await conversation?.leave(id);
     await store.change(id, (entry) => {
       if (show) return show(entry);
@@ -93,36 +97,63 @@ export class Building {
   }
 
   /** Runs the builder. `show` puts the checked app before the person, and is there only when an app passed. */
-  private async run(started: Entry, run: string, goesOn: boolean, signal: AbortSignal): Promise<{ report: Report; show?: (entry: Entry) => void }> {
-    const { store, versions, runs, agent, guard, model, instructions, ownWidget, traces, progress, spending } = this.about;
-    const { project, work } = started, { id } = project, appId = work.appId!, said = saidBy(started);
+  private async run(
+    started: Entry,
+    run: string,
+    goesOn: boolean,
+    signal: AbortSignal,
+  ): Promise<{ report: Report; show?: (entry: Entry) => void }> {
+    const { store, versions, runs, agent, guard, model, instructions, ownWidget, traces, progress, spending } =
+      this.about;
+    const { project, work } = started,
+      { id } = project,
+      appId = work.appId!,
+      said = saidBy(started);
     // The person has picked nothing else since, so what was planned and drawn still says what the app must be.
     const asBefore = [undefined, '', AGAIN].includes(work.fix?.choice);
     const design: Source | undefined = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
     // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
     // draft's screens no longer say what the app must show, but its file stays.
     const agreed: Agreed | undefined = work.design
-      ? { css: work.design, ...(work.layout && !work.agreed && asBefore ? { html: work.layout.html } : {}) } : undefined;
+      ? { css: work.design, ...(work.layout && !work.agreed && asBefore ? { html: work.layout.html } : {}) }
+      : undefined;
     let show: ((entry: Entry) => void) | undefined;
     const report = await runBuilder({
-      request: requestText(work, hasBase(started)), photos: await photosOf(store, work), ...(work.plan ? { plan: work.plan } : {}),
+      request: requestText(work, hasBase(started)),
+      photos: await photosOf(store, work),
+      ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await runs.base(started, false)),
-      agent, guard, model, instructions,
-      start: new Map([...await runs.base(started), ...design ?? []]), ...(design ? { kept: design } : {}),
+      agent,
+      guard,
+      model,
+      instructions,
+      start: new Map([...(await runs.base(started)), ...(design ?? [])]),
+      ...(design ? { kept: design } : {}),
       checker: await this.about.checker(appId, project.version, agreed, said),
-      testsFirst: this.about.testsFirst && !hasBase(started), ...(asBefore && work.technical ? { technical: work.technical } : {}),
-      ownWidget, worlds: await versions.worlds(appId),
-      hasEarlier: project.version !== null, ...(goesOn ? { finished: work.finished ?? 'part' } : {}),
-      limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, spending.left(work)) }, signal, keepIn: run,
-      onPlan: (plan) => void progress.change(id, (entry) => {
-        showPlan(entry, plan);
-        entry.project.step = 'building';
-      }),
+      testsFirst: this.about.testsFirst && !hasBase(started),
+      ...(asBefore && work.technical ? { technical: work.technical } : {}),
+      ownWidget,
+      worlds: await versions.worlds(appId),
+      hasEarlier: project.version !== null,
+      ...(goesOn ? { finished: work.finished ?? 'part' } : {}),
+      limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, spending.left(work)) },
+      signal,
+      keepIn: run,
+      onPlan: (plan) =>
+        void progress.change(id, (entry) => {
+          showPlan(entry, plan);
+          entry.project.step = 'building';
+        }),
       onProgress: (text) => void progress.report(id, text),
       onCheck: (check) => traces?.check(check),
       accept: async (app, { replaced = [], withoutWidget }, shots) => {
-        show = await this.hold(run, app, shots, { delivered: project.version, said, replaced, noWidget: !!withoutWidget });
+        show = await this.hold(run, app, shots, {
+          delivered: project.version,
+          said,
+          replaced,
+          noWidget: !!withoutWidget,
+        });
       },
     });
     return { report, ...(show ? { show } : {}) };
@@ -130,10 +161,18 @@ export class Building {
 
   /** Keeps a checked app until the person decides, and hands back what shows it to them. */
   private async hold(
-    run: string, app: CheckedApp, shots: Shot[],
-    about: { delivered: number | null; said: string[]; replaced: { scenario: string; because: string }[]; noWidget: boolean },
+    run: string,
+    app: CheckedApp,
+    shots: Shot[],
+    about: {
+      delivered: number | null;
+      said: string[];
+      replaced: { scenario: string; because: string }[];
+      noWidget: boolean;
+    },
   ): Promise<(entry: Entry) => void> {
-    const { store, versions, runs } = this.about, { manifest } = app;
+    const { store, versions, runs } = this.about,
+      { manifest } = app;
     await runs.hold(run, app, shots);
     const listed = listingOf(app, about.said);
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => keepPicture(store, shot.png, shot.name)));
@@ -144,28 +183,55 @@ export class Building {
       const { work } = entry;
       for (const key of ['attempt', 'technical', 'finished', 'fix'] as const) delete work[key];
       work.held = {
-        run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web),
-        listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}),
+        run: work.runs,
+        version: manifest.versionCode,
+        source: hashes(app.source),
+        web: hashes(app.web),
+        listed: !!listed.listing,
+        ...(work.drawn ? { drawn: work.drawn } : {}),
       };
-      showPreview(entry, { manifest, listed, pictures, resetsAccess, replaced: about.replaced, noWidget: about.noWidget });
+      showPreview(entry, {
+        manifest,
+        listed,
+        pictures,
+        resetsAccess,
+        replaced: about.replaced,
+        noWidget: about.noWidget,
+      });
     };
   }
 
   private decline(entry: Entry, report: Report) {
     const { work } = entry;
-    this.about.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
+    this.about.log(
+      `The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`,
+    );
     // Neither an app that was turned away nor its half-finished files are a place to go on from.
     // The words, the plan and the drawing led here, so the next build must not be asked for them again.
     for (const key of [
-      'attempt', 'technical', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses',
-    ] as const) delete work[key];
+      'attempt',
+      'technical',
+      'finished',
+      'fix',
+      'layout',
+      'sketches',
+      'plan',
+      'agreed',
+      'agree',
+      'design',
+      'drawn',
+      'left',
+      'uses',
+    ] as const)
+      delete work[key];
     work.said = [];
     stop(entry, 'declined', report.message);
   }
 
   /** The build ended without an app and without a question. What its checks found is kept for the next message. */
   private stopShort(entry: Entry, { outcome, message, checks }: Report) {
-    const { work } = entry, { mostUsd } = this.about.spending;
+    const { work } = entry,
+      { mostUsd } = this.about.spending;
     if ((outcome === 'limit' || outcome === 'unchecked') && checks.length) {
       work.fix = { choice: '', problems: lastProblems(checks) };
       delete work.finished;
@@ -173,13 +239,19 @@ export class Building {
     }
     // Another try with this little left would only start and stop, so none is offered.
     const over = outcome === 'limit' && !this.about.spending.enoughToBuild(work);
-    const why = over ? ` Too little is left of the limit of ${usd(mostUsd!)} for this app to try again. The limit is set where the builder is started on your computer, with --most.` : '';
+    const why = over
+      ? ` Too little is left of the limit of ${usd(mostUsd!)} for this app to try again. The limit is set where the builder is started on your computer, with --most.`
+      : '';
     stop(entry, outcome === 'limit' ? 'limit' : 'failed', message + why, over);
   }
 }
 
 /** The app fails its checks, and the person says how to go on. */
-function askWhatToDo(entry: Entry, { checks }: Report, { problem, question, stillWorks, fixes }: NonNullable<Report['decision']>) {
+function askWhatToDo(
+  entry: Entry,
+  { checks }: Report,
+  { problem, question, stillWorks, fixes }: NonNullable<Report['decision']>,
+) {
   const { project, work } = entry;
   // Trying the same thing again has just failed the same way, so it is not offered a third time.
   const again = work.fix?.choice === AGAIN && work.fix.asked === problem;
@@ -188,8 +260,11 @@ function askWhatToDo(entry: Entry, { checks }: Report, { problem, question, stil
   delete work.finished;
   work.fix = { choice: '', problems: lastProblems(checks), asked: problem };
   emit(entry, {
-    type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem,
-    question: again ? 'What should I do instead?' : question, stillWorks, choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
+    type: 'question',
+    problem: again ? `It still fails after another try. ${problem}` : problem,
+    question: again ? 'What should I do instead?' : question,
+    stillWorks,
+    choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
   });
   project.running = false;
 }

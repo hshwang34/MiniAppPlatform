@@ -27,7 +27,9 @@ const val FROM_OUTSIDE =
  * app still read as they were written. A page gets the strict form.
  */
 fun outsideText(value: JsonElement, max: Int = MAX_OUTSIDE_TEXT, lines: Boolean = false): JsonElement = when (value) {
-    is JsonObject -> JsonObject(value.entries.associate { (name, inner) -> shown(name, max, lines) to outsideText(inner, max, lines) })
+    is JsonObject -> JsonObject(
+        value.entries.associate { (name, inner) -> shown(name, max, lines) to outsideText(inner, max, lines) },
+    )
     is JsonArray -> JsonArray(value.map { outsideText(it, max, lines) })
     is JsonPrimitive -> if (value.isString) JsonPrimitive(shown(value.content, max, lines)) else value
 }

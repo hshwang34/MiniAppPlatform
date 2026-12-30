@@ -1,11 +1,13 @@
 # Plan for the structure of the code
 
-**Status:** approved by the owner, being built · **Updated:** 2026-12-29
+**Status:** done, in pull requests #15, #16, #18, #19 and #21 · **Updated:** 2026-12-29
 
 The code does what it should, and its rules are tested. It is hard to read because a few files and functions do too much,
 one feature exists twice, and nothing keeps the format the same. This plan changes the shape and not what the product does.
 
-## What is wrong, measured
+What is still long is listed in `tools/sizes.json`, each with a reason. The longest is `builder/src/mockup/chat.ts`.
+
+## What was wrong, measured before the work
 
 | Where | Today | Why it is a problem |
 |---|---|---|

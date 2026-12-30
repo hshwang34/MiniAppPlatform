@@ -68,7 +68,11 @@ private fun licenseOf(file: String): License = when (file) {
     LIBRARIES -> License(file, "Libraries in this app", "Every library, its version and its license.")
     FONT -> License(file, "Instrument Sans", "The font. SIL Open Font License.")
     // The build names the others after the library's package, such as litertlm-android-0.21.0.txt.
-    else -> License(file, file.removeSuffix(".txt").replace(Regex("-(?=\\d[^-]*$)"), " "), "Notices that came with this library.")
+    else -> License(
+        file,
+        file.removeSuffix(".txt").replace(Regex("-(?=\\d[^-]*$)"), " "),
+        "Notices that came with this library.",
+    )
 }
 
 internal const val LONGEST_PART = 2_000
@@ -113,7 +117,10 @@ fun LicensesScreen(licenses: Licenses, onBack: () -> Unit) {
         LicenseText(licenses, license) { opened = null }
     } else Frame("Licenses", onBack) {
         Scrolling(state = scroll) {
-            Text("This app is built with work that other people share. These are their terms.", Modifier.padding(bottom = Space.L.dp))
+            Text(
+                "This app is built with work that other people share. These are their terms.",
+                Modifier.padding(bottom = Space.L.dp),
+            )
             Rows(licenses.all) {
                 Column(Modifier.fillMaxWidth().tappable("Read") { opened = it.file }) {
                     Text(it.title, style = MaterialTheme.typography.titleSmall)
@@ -142,8 +149,10 @@ private fun LicenseText(licenses: Licenses, license: License, onBack: () -> Unit
         Reading.Opening -> Support("Opening", said)
         Reading.Failed -> Text("This text can't be read. Installing the app again may help.", said)
         is Reading.Done -> LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().testTag("license"), place,
-            contentPadding = PaddingValues(Space.L.dp), verticalArrangement = Arrangement.spacedBy(Space.M.dp),
+            Modifier.weight(1f).fillMaxWidth().testTag("license"),
+            place,
+            contentPadding = PaddingValues(Space.L.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
             items(now.parts) { Text(it, style = MaterialTheme.typography.bodySmall) }
         }

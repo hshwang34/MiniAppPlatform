@@ -29,7 +29,11 @@ class NamedAppsTest {
 
     @Test fun `a name of everyday words doesn't catch an ordinary sentence`() {
         val greedy = arrayOf("add a", "Add a", "Add A", "I went", "i", "I", "Add", "What did I", "...", "5", "Went")
-        for (said in listOf("add a tea", "Add a tea", "Add a tea. Add a coffee", "I went for a run", "Yes: I went out", "What did I drink?", "5 km...", "ADD A TEA", "- Went home"))
+        val ordinary = listOf(
+            "add a tea", "Add a tea", "Add a tea. Add a coffee", "I went for a run", "Yes: I went out",
+            "What did I drink?", "5 km...", "ADD A TEA", "- Went home",
+        )
+        for (said in ordinary)
             assertEquals(said, emptySet<String>(), named(said, *greedy))
     }
 

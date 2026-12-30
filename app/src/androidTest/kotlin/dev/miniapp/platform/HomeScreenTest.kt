@@ -58,7 +58,12 @@ class HomeScreenTest : AppOnScreen() {
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(TIMEOUT) { pictures().size == 1 }
         val picture = BitmapFactory.decodeFile(File(kept, pictures().single()).path)
-        assertTrue("the app's own words are in it", (0 until picture.width step 3).any { x -> (0 until picture.height step 3).any { y -> picture.getColor(x, y).luminance() < 0.2f } })
+        assertTrue(
+            "the app's own words are in it",
+            (0 until picture.width step 3).any { x ->
+                (0 until picture.height step 3).any { y -> picture.getColor(x, y).luminance() < 0.2f }
+            },
+        )
         waitFor("Nothing saved yet")
 
         // As when the assistant saves something while the app is closed.
@@ -80,7 +85,10 @@ class HomeScreenTest : AppOnScreen() {
         waitFor("1 saved item")
         // Long enough for a picture, which the other test gets in this time.
         delay(3_000)
-        assertEquals(emptyList<String>(), File(context.noBackupFilesDir, "last-screens/${quickLog.appId}").list().orEmpty().filter { it != "draft" })
+        assertEquals(
+            emptyList<String>(),
+            File(context.noBackupFilesDir, "last-screens/${quickLog.appId}").list().orEmpty().filter { it != "draft" },
+        )
     }
 
     @Test
@@ -89,7 +97,10 @@ class HomeScreenTest : AppOnScreen() {
         launch()
         waitFor("Sound Diary")
         val (wide, left, right) = BOARD.map(::tile)
-        assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && abs(wide.right - right.right) <= 1)
+        assertTrue(
+            "$wide is not as wide as both of $left and $right",
+            wide.left == left.left && abs(wide.right - right.right) <= 1,
+        )
         // One name needs more lines than the other, and the tiles still match.
         assertEquals(left.top to left.bottom, right.top to right.bottom)
         assertTrue(wide.bottom < left.top && left.right < right.left)
@@ -109,7 +120,10 @@ class HomeScreenTest : AppOnScreen() {
         compose.onNodeWithText("Earlier").assertIsNotEnabled()
         click("Wide")
         waitForSaid("Sound Diary, 1 of 3, wide")
-        assertEquals(listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL), tiles())
+        assertEquals(
+            listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL),
+            tiles(),
+        )
         assertTrue(tile("Sound Diary").bottom < tile(BOARD[0]).top)
 
         // With two wide tiles above it, it is under the panel until the person scrolls.
@@ -172,7 +186,10 @@ class HomeScreenTest : AppOnScreen() {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("Access", "Move earlier", "Make wide", "Change", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(
+            listOf("Access", "Move earlier", "Make wide", "Change", "Remove"),
+            node().config[SemanticsActions.CustomActions].map { it.label },
+        )
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
@@ -184,7 +201,13 @@ class HomeScreenTest : AppOnScreen() {
         fillBoard()
         val quickLog = install("quick-log")
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
-        fixtures.save(gateway, quickLog, "entry", arguments("note" to "Tea", "value" to 1), arguments("note" to "Milk", "value" to 2))
+        fixtures.save(
+            gateway,
+            quickLog,
+            "entry",
+            arguments("note" to "Tea", "value" to 1),
+            arguments("note" to "Milk", "value" to 2),
+        )
         app.pictures().keep(quickLog.appId, dark = false, at = 1) { it.write(1) }
         val old = gateway.activity().first().changeId
         val others = tiles().dropLast(1)
@@ -221,7 +244,8 @@ class HomeScreenTest : AppOnScreen() {
         fillBoard(listOf("Sound Diary"))
         launch()
         waitFor("Sound Diary")
-        val actions = compose.onNode(hasText("Sound Diary") and hasClickAction()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        val actions = compose.onNode(hasText("Sound Diary") and hasClickAction())
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnUiThread { actions.single { it.label == "Remove" }.action() }
         waitFor("Remove Sound Diary?")
         assertTrue(
@@ -343,5 +367,6 @@ class HomeScreenTest : AppOnScreen() {
         compose.onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
 
     /** What only a screen reader is told, such as where the selected tile is now. */
-    private fun waitForSaid(text: String) = compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(text)).size() > 0 }
+    private fun waitForSaid(text: String) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(text)).size() > 0 }
 }

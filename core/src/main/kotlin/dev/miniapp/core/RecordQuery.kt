@@ -198,8 +198,11 @@ internal class RecordQuery(val type: DataType, arguments: JsonObject) {
         }
         val last = shown.lastOrNull()?.first
         val next = if (last == null || shown.size == best.size) null else Cursor(
-            fingerprint, last.key?.let { if (it is Double) JsonPrimitive(it) else JsonPrimitive(it as String) },
-            last.position.createdAt, last.position.id, cursor?.stamp ?: stamp,
+            fingerprint,
+            last.key?.let { if (it is Double) JsonPrimitive(it) else JsonPrimitive(it as String) },
+            last.position.createdAt,
+            last.position.id,
+            cursor?.stamp ?: stamp,
         ).encode()
         return RecordPage(shown.map { it.second }, next, cursor != null && cursor.stamp != stamp)
     }
@@ -232,7 +235,10 @@ internal class RecordQuery(val type: DataType, arguments: JsonObject) {
                         put("type", "string")
                         put("title", "Order")
                         put("description", "Descending is the default, so the newest or highest comes first.")
-                        putJsonArray("enum") { add(JsonPrimitive(ASCENDING)); add(JsonPrimitive("descending")) }
+                        putJsonArray("enum") {
+                            add(JsonPrimitive(ASCENDING))
+                            add(JsonPrimitive("descending"))
+                        }
                     }
                     putJsonObject(LIMIT) {
                         put("type", "integer")

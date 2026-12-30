@@ -37,7 +37,10 @@ private fun Context.openInPlace(intent: Intent) = startActivity(
 // it kept of Studio's last screen, which can be a chat that is over.
 internal fun studioIntent(change: AppToChange? = null): Intent =
     Intent("dev.miniapp.action.STUDIO").setClassName(Door.PACKAGE, Door.STUDIO_CLASS).putExtra(EXTRA_MAKE, true).apply {
-        if (change != null) putExtra(EXTRA_CHANGE, change.packageId).putExtra(EXTRA_CHANGE_NAME, change.name.take(MAX_NAME))
+        if (change != null) putExtra(EXTRA_CHANGE, change.packageId).putExtra(
+            EXTRA_CHANGE_NAME,
+            change.name.take(MAX_NAME),
+        )
     }
 
 private const val EXTRA_WORDS = "words"

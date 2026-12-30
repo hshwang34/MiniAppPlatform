@@ -12,13 +12,16 @@ type Next = Work['next'] | undefined;
 const FRESH = 'None of these. I want my own.';
 
 /** Whether a statement of the plan is the part that a failed scenario was named after. */
-const samePart = (statement: string, part: string) => bare(statement) === bare(part) || (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
+const samePart = (statement: string, part: string) =>
+  bare(statement) === bare(part) ||
+  (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
 
 /** Does what the person chose. Hands back the work that begins with it, or nothing when it is their turn again. */
 export function pick(entry: Entry, { eventId, choice }: Choose): Next {
   const { project, work, events } = entry;
   const open = events[eventId - 1];
-  if (project.openEventId !== eventId || !open || !('choices' in open)) throw new ApiError('choice_closed', 'This choice was already answered.');
+  if (project.openEventId !== eventId || !open || !('choices' in open))
+    throw new ApiError('choice_closed', 'This choice was already answered.');
   const picked = open.choices.find((c) => c.id === choice);
   if (!picked) throw new ApiError('bad_request', 'This is not one of the choices.');
   const answered = () => emit(entry, { type: 'answered', eventId, choice });
@@ -68,7 +71,8 @@ export function pick(entry: Entry, { eventId, choice }: Choose): Next {
     delete work.plan;
     return go('described', hasBase(entry) || work.layout ? 'build' : 'design');
   }
-  if (picked.id === START_OVER.id) for (const key of ['attempt', 'finished', 'fix', 'technical'] as const) delete work[key];
+  if (picked.id === START_OVER.id)
+    for (const key of ['attempt', 'finished', 'fix', 'technical'] as const) delete work[key];
   else if (picked.id !== GO_ON.id) fixWith(work, picked.label);
   work.spentUsd = 0;
   return go('building', 'build');
@@ -77,15 +81,31 @@ export function pick(entry: Entry, { eventId, choice }: Choose): Next {
 function dropAll(entry: Entry, why: string): undefined {
   const { work } = entry;
   for (const key of [
-    'held', 'attempt', 'technical', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished',
-  ] as const) delete work[key];
+    'held',
+    'attempt',
+    'technical',
+    'layout',
+    'sketches',
+    'plan',
+    'fix',
+    'agreed',
+    'talk',
+    'agree',
+    'design',
+    'drawn',
+    'left',
+    'uses',
+    'finished',
+  ] as const)
+    delete work[key];
   // The events still show what was said, but the next build must not ask for it again.
   work.said = [];
   stop(entry, 'discarded', why);
 }
 
 function dropChange(entry: Entry): undefined {
-  for (const key of ['attempt', 'technical', 'finished', 'plan', 'fix', 'agreed', 'left', 'uses'] as const) delete entry.work[key];
+  for (const key of ['attempt', 'technical', 'finished', 'plan', 'fix', 'agreed', 'left', 'uses'] as const)
+    delete entry.work[key];
   stop(entry, 'discarded', 'Nothing was changed.');
 }
 
@@ -97,5 +117,6 @@ function fixWith(work: Work, choice: string) {
   if (!part) return;
   // What is left out is no longer promised, and the person hears that it is missing.
   (work.left ??= []).push(part);
-  if (work.plan) work.plan = { ...work.plan, statements: work.plan.statements.filter((statement) => !samePart(statement, part)) };
+  if (work.plan)
+    work.plan = { ...work.plan, statements: work.plan.statements.filter((statement) => !samePart(statement, part)) };
 }

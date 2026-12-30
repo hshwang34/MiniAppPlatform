@@ -55,4 +55,8 @@ enum class ConnectionStatus {
  * @property retryAfterSeconds only with [ConnectionStatus.LIMITED], when the service said how long to wait.
  */
 @Serializable
-data class ConnectionReply(val status: ConnectionStatus, val data: JsonElement? = null, val retryAfterSeconds: Int? = null)
+data class ConnectionReply(
+    val status: ConnectionStatus,
+    val data: JsonElement? = null,
+    val retryAfterSeconds: Int? = null,
+)

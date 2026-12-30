@@ -5,7 +5,12 @@ import type { Store, Work } from './store.ts';
 
 /** The photos that came with what the person said. An AI gets the newest. */
 export async function photosOf(store: Store, work: Work): Promise<Uint8Array[]> {
-  return Promise.all(work.said.flatMap((s) => s.photos).slice(-MAX_PHOTOS).map((file) => store.file(file)));
+  return Promise.all(
+    work.said
+      .flatMap((s) => s.photos)
+      .slice(-MAX_PHOTOS)
+      .map((file) => store.file(file)),
+  );
 }
 
 /** Keeps a picture for the phone to fetch. */

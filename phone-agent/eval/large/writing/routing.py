@@ -54,7 +54,12 @@ def main() -> None:
     names = sorted(purposes)
     purpose_vectors = np.stack(model.embed([purposes[a] for a in names]))
     purpose_words = Search(purposes)
-    whole_words = Search({a: " ".join([purposes[a], *(" ".join([*c.words, c.text, *c.asks]) for c in deck if c.app == a)]) for a in names})
+    whole_words = Search(
+        {
+            a: " ".join([purposes[a], *(" ".join([*c.words, c.text, *c.asks]) for c in deck if c.app == a)])
+            for a in names
+        }
+    )
 
     def fused(*orders: list[str], k: int = 10) -> list[str]:
         points: dict[str, float] = {}
@@ -76,8 +81,12 @@ def main() -> None:
     def by_tools(_request, _on_phone: set[str], ranked: list[str]) -> list[str]:
         return list(dict.fromkeys(app_of(name) for name in ranked))
 
-    routers = {"purpose": by_purpose, "whole app": by_whole, "its tools": by_tools,
-               "whole app + its tools": lambda r, on, ranked: fused(by_whole(r, on, ranked), by_tools(r, on, ranked))}
+    routers = {
+        "purpose": by_purpose,
+        "whole app": by_whole,
+        "its tools": by_tools,
+        "whole app + its tools": lambda r, on, ranked: fused(by_whole(r, on, ranked), by_tools(r, on, ranked)),
+    }
 
     lists: dict[str, list[tuple]] = {}
     in_first: dict[tuple[str, int], int] = {}
@@ -89,18 +98,28 @@ def main() -> None:
             apps = router(request, on_phone, ranked)
             for m in (1, 2, 3):
                 first = set(apps[:m])
-                in_first[label, m] = in_first.get((label, m), 0) + any({app_of(t) for t in tools} <= first for tools in request.needed)
+                in_first[label, m] = in_first.get((label, m), 0) + any(
+                    {app_of(t) for t in tools} <= first for tools in request.needed
+                )
                 only = [name for name in ranked if app_of(name) in first]
                 rest = [name for name in ranked if app_of(name) not in first]
                 missed = not any(set(tools) <= set(only[:SHOWN]) for tools in request.needed)
                 mixed = only[:3] + [name for name in ranked if name not in only[:3]]
-                ways = {"only": (only, False), "three of theirs, two of all": (mixed, False),
-                        "or all, by rule": (ranked if app_of(ranked[0]) not in first else only + rest, app_of(ranked[0]) not in first),
-                        "or all, by the model": (ranked if missed else only, missed)}
+                ways = {
+                    "only": (only, False),
+                    "three of theirs, two of all": (mixed, False),
+                    "or all, by rule": (
+                        ranked if app_of(ranked[0]) not in first else only + rest,
+                        app_of(ranked[0]) not in first,
+                    ),
+                    "or all, by the model": (ranked if missed else only, missed),
+                }
                 for way, (order, again) in ways.items():
                     lists.setdefault(f"{label}, first {m}: {way}", []).append((request, order, again))
 
-    print(f"{len(requests)} development requests, {'no' if recipe.asks == 'none' else 'the test set`s'} example requests. Five tools shown.\n")
+    print(
+        f"{len(requests)} development requests, {'no' if recipe.asks == 'none' else 'the test set`s'} example requests. Five tools shown.\n"
+    )
     print("Every needed app among the first m apps:")
     for label in routers:
         print(f"  {label:<24}" + "".join(f"  m={m}: {in_first[label, m] / len(requests):.1%}" for m in (1, 2, 3)))
@@ -109,8 +128,11 @@ def main() -> None:
     for label, rows in lists.items():
         scores = [compare.measures(order, request.needed) for request, order, _ in rows]
         again = sum(flag for _, _, flag in rows) / len(rows)
-        print(f"{label:<52}" + "".join(f"{sum(s[key] for s in scores) / len(scores):>10.1%}" for key in keys)
-              + (f"{again:>8.0%}" if again else f"{'':>8}"))
+        print(
+            f"{label:<52}"
+            + "".join(f"{sum(s[key] for s in scores) / len(scores):>10.1%}" for key in keys)
+            + (f"{again:>8.0%}" if again else f"{'':>8}")
+        )
 
 
 if __name__ == "__main__":

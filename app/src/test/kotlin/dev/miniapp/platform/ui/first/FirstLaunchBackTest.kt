@@ -7,7 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FirstLaunchBackTest {
-    private fun back(step: FirstStep, added: Boolean = false) = FirstState(step, emptyList(), emptyList(), added = added).back()
+    private fun back(step: FirstStep, added: Boolean = false) =
+        FirstState(step, emptyList(), emptyList(), added = added).back()
 
     @Test
     fun everyStepLeadsOutInTheEnd() {

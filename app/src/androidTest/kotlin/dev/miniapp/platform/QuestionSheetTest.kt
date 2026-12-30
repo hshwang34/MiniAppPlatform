@@ -44,29 +44,41 @@ class QuestionSheetTest {
     private val service = QuestionWords(
         title = "Let Run planner use Weather?",
         lines = listOf("It asks Open-Meteo for the forecast.", "Open-Meteo also sees your internet address."),
-        yes = "Allow", no = "Not now",
+        yes = "Allow",
+        no = "Not now",
     )
     private val health = QuestionWords(
         title = "Let Sleep and weather read your health data?",
         ticks = listOf(Tick("sleep", "Sleep"), Tick("heart_rate", "Heart rate")),
         lines = listOf("This app has no way to send it anywhere."),
-        reason = "To compare your nights.", yes = "Allow", no = "Not now",
+        reason = "To compare your nights.",
+        yes = "Allow",
+        no = "Not now",
     )
     private val sending = QuestionWords(
         title = "Let Club runs send your health data to this address?",
         addresses = listOf("https://api.example.org/v1/"),
         lines = listOf("We don't know who runs this address. What was sent can't be taken back."),
-        yes = "Allow sending", no = "Keep them apart", noIsMain = true,
+        yes = "Allow sending",
+        no = "Keep them apart",
+        noIsMain = true,
     )
 
     private fun show(
-        words: QuestionWords, guard: TouchGuard? = null, keys: KeyDefenses = KeyDefenses.BOTH,
+        words: QuestionWords,
+        guard: TouchGuard? = null,
+        keys: KeyDefenses = KeyDefenses.BOTH,
         test: (ActivityScenario<MainActivity>) -> Unit,
     ) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         scenario.onActivity {
             it.setContent {
                 PlatformTheme {
-                    if (guard == null) QuestionSheet(words, { answers += it }, { closes.incrementAndGet() }, keys = keys)
+                    if (guard == null) QuestionSheet(
+                        words,
+                        { answers += it },
+                        { closes.incrementAndGet() },
+                        keys = keys,
+                    )
                     else QuestionSheet(words, { answers += it }, { closes.incrementAndGet() }, guard, keys)
                 }
             }
@@ -122,7 +134,13 @@ class QuestionSheetTest {
     fun noKeyAnswers() = show(service) {
         settle("Allow")
         // A key that was held when the question came, or that another app sent.
-        for (key in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_TAB)) {
+        for (key in listOf(
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_SPACE,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_TAB,
+        )) {
             instrumentation.sendKeyDownUpSync(key)
         }
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
@@ -136,7 +154,10 @@ class QuestionSheetTest {
     // so the tests after it would fail if their one defense were taken out of the sheet.
 
     private val pressing = listOf(
-        KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_ENTER,
+        KeyEvent.KEYCODE_NUMPAD_ENTER,
+        KeyEvent.KEYCODE_SPACE,
+        KeyEvent.KEYCODE_DPAD_CENTER,
     )
 
     private fun focusedNodes() = compose.onAllNodes(isFocused()).fetchSemanticsNodes().size
@@ -210,14 +231,29 @@ class QuestionSheetTest {
      */
     private fun touch(downAt: Long, action: Int, fingers: Map<Int, Offset>, changed: Int) {
         val ids = fingers.keys.sorted()
-        val properties = ids.map { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
-        val coords = ids.map { MotionEvent.PointerCoords().apply { x = fingers.getValue(it).x; y = fingers.getValue(it).y; pressure = 1f; size = 1f } }
+        val properties =
+            ids.map {
+                MotionEvent.PointerProperties().apply {
+                    id = it
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }
+        val coords =
+            ids.map {
+                MotionEvent.PointerCoords().apply {
+                    x = fingers.getValue(it).x
+                    y = fingers.getValue(it).y
+                    pressure = 1f
+                    size = 1f
+                }
+            }
         val masked = if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
             action or (ids.indexOf(changed) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
         } else action
         instrumentation.runOnMainSync {
             val event = MotionEvent.obtain(
-                downAt, SystemClock.uptimeMillis(), masked, ids.size, properties.toTypedArray(), coords.toTypedArray(), 0, 0, 1f, 1f,
+                downAt, SystemClock.uptimeMillis(), masked, ids.size, properties.toTypedArray(),
+                coords.toTypedArray(), 0, 0, 1f, 1f,
                 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
             sheetWindow().dispatchTouchEvent(event)
@@ -229,7 +265,9 @@ class QuestionSheetTest {
     /** Until the sheet is fully up, which is the moment from which it counts the time to settle. */
     private fun waitForTheSheet(text: String) {
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size == 1 }
-        instrumentation.runOnMainSync { check(WindowInspector.getGlobalWindowViews().size >= 2) { "The sheet has no window yet" } }
+        instrumentation.runOnMainSync {
+            check(WindowInspector.getGlobalWindowViews().size >= 2) { "The sheet has no window yet" }
+        }
     }
 
     @Test
@@ -288,7 +326,15 @@ class QuestionSheetTest {
         val screen = instrumentation.targetContext.resources.displayMetrics
         val now = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, screen.widthPixels / 2f, screen.heightPixels / 12f, 0)
+            val event =
+                MotionEvent.obtain(
+                    now,
+                    SystemClock.uptimeMillis(),
+                    action,
+                    screen.widthPixels / 2f,
+                    screen.heightPixels / 12f,
+                    0,
+                )
             instrumentation.sendPointerSync(event)
             event.recycle()
         }
@@ -322,8 +368,15 @@ class QuestionSheetTest {
     fun nothingCanBeAllowedWhileAnotherWindowIsInFront() = show(service) { scenario ->
         settle("Allow")
         lateinit var cover: Dialog
-        scenario.onActivity { cover = Dialog(it).apply { setTitle("In front"); show() } }
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().isEmpty() }
+        scenario.onActivity {
+            cover = Dialog(it).apply {
+                setTitle("In front")
+                show()
+            }
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().isEmpty()
+        }
         repeat(10) {
             compose.mainClock.advanceTimeBy(100)
             Thread.sleep(50)
@@ -341,7 +394,9 @@ class QuestionSheetTest {
         settle("Allow")
         tap("Heart rate")
         tap("Sleep")
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().isEmpty()
+        }
         compose.onNodeWithText("Allow").assertIsNotEnabled()
         tap("Allow")
         assertTrue(answers.isEmpty())

@@ -16,7 +16,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendingCoverageTest {
-    private val stepsOnly = """{"capability":"block","name":"health","operations":["steps"],"days":30,"reason":"Shows your steps."}"""
+    private val stepsOnly =
+        """{"capability":"block","name":"health","operations":["steps"],"days":30,"reason":"Shows your steps."}"""
     private val steps = setOf("health.steps")
     private val both = setOf("health.steps", "health.sleep")
 
@@ -64,7 +65,13 @@ class SendingCoverageTest {
         assertEquals(both, question.kinds)
         assertEquals(steps, question.covered)
         assertEquals(listOf(ADDRESS), question.addresses)
-        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps", "sleep"), sendPrivate = question)
+        phone.gateway.setBlockAccess(
+            app.appId,
+            "health",
+            on = true,
+            operations = setOf("steps", "sleep"),
+            sendPrivate = question,
+        )
         assertEquals(both, phone.facts(app).sendingKinds)
         assertNull(phone.gateway.sendingQuestion(app.appId, "health", setOf("steps", "sleep")))
         val ticket = page.ticket(params = SLEEP)
@@ -147,7 +154,12 @@ class SendingCoverageTest {
         phone.broker.urls.clear()
         val asked = phone.asker.asked.size
         // An assistant that had read where the person was changed this app.
-        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).let { facts -> facts.copy(privateKinds = facts.privateKinds + "location.watch") }) }
+        phone.store.transaction {
+            it.putFacts(
+                app.appId,
+                it.facts(app.appId).let { facts -> facts.copy(privateKinds = facts.privateKinds + "location.watch") },
+            )
+        }
         val ticket = page.ticket("web/get", FIXTURES)
         runCurrent()
         // The address itself was agreed to, so only the sending is asked.
@@ -186,7 +198,8 @@ class SendingCoverageTest {
 
     // A yes is for the question that was shown
 
-    private val nothingMore = """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
+    private val nothingMore =
+        """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
 
     /** Health with only steps on, the address on, and a yes to sending the steps. */
     private suspend fun stepsAndAddress(phone: Phone, vararg access: String): InstalledApp {
@@ -213,7 +226,9 @@ class SendingCoverageTest {
         assertRefusal(RefusalCode.ACCESS_OFF) {
             phone.gateway.setBlockAccess(updated.appId, "health", on = true, operations = all, sendPrivate = forSwitch)
         }
-        assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.answerAboutSending(updated.appId, Sending.BOTH, forAnswer) }
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.answerAboutSending(updated.appId, Sending.BOTH, forAnswer)
+        }
         assertRefusal(RefusalCode.ACCESS_OFF) {
             phone.gateway.setBlockAccess(updated.appId, Grant.WEB, on = true, sendPrivate = forAnswer)
         }
@@ -244,7 +259,13 @@ class SendingCoverageTest {
         assertEquals(steps, phone.facts(updated).privateKinds)
         // Even for only what the old question named: it was asked about another version of the app.
         assertRefusal(RefusalCode.ACCESS_OFF) {
-            phone.gateway.setBlockAccess(updated.appId, "health", on = true, operations = setOf("steps", "sleep"), sendPrivate = question)
+            phone.gateway.setBlockAccess(
+                updated.appId,
+                "health",
+                on = true,
+                operations = setOf("steps", "sleep"),
+                sendPrivate = question,
+            )
         }
         assertEquals(setOf("steps"), phone.grant(updated, "health")!!.operations)
     }
@@ -256,7 +277,12 @@ class SendingCoverageTest {
         val all = setOf("steps", "sleep")
         val question = phone.gateway.sendingQuestion(app.appId, "health", all)!!
         // Meanwhile an assistant that had read where the person was changed this app.
-        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).let { facts -> facts.copy(privateKinds = facts.privateKinds + "location.watch") }) }
+        phone.store.transaction {
+            it.putFacts(
+                app.appId,
+                it.facts(app.appId).let { facts -> facts.copy(privateKinds = facts.privateKinds + "location.watch") },
+            )
+        }
         assertRefusal(RefusalCode.ACCESS_OFF) {
             phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = all, sendPrivate = question)
         }
@@ -277,7 +303,9 @@ class SendingCoverageTest {
         phone.asker.answer(Answer(allowed = true))
         runCurrent()
         assertEquals(both, (phone.asker.question as Question.SendPrivate).kinds)
-        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = setOf("location.watch"))) }
+        phone.store.transaction {
+            it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = setOf("location.watch")))
+        }
         phone.asker.answer(Answer(allowed = true))
         runCurrent()
         // Nothing was decided, so nothing was read, and the next call asks again.

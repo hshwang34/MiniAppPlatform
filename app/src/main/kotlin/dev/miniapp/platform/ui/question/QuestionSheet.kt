@@ -54,12 +54,12 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
-import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
+import dev.miniapp.design.rememberHaptics
+import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.connections.QuestionWords
 import dev.miniapp.platform.connections.TouchGuard
-import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.platform.notify.NotificationPermission
 import dev.miniapp.screens.isShort
 import javax.inject.Inject
@@ -68,7 +68,9 @@ import kotlinx.coroutines.flow.collectLatest
 
 @HiltViewModel
 class AskingViewModel @Inject constructor(
-    val asker: PlatformAsker, val permission: NotificationPermission, val location: LocationPermission,
+    val asker: PlatformAsker,
+    val permission: NotificationPermission,
+    val location: LocationPermission,
 ) : ViewModel()
 
 /**
@@ -89,7 +91,8 @@ internal fun Asking(model: AskingViewModel = hiltViewModel()) {
     }
     LaunchedEffect(wanted) { if (wanted != null) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
     val where by model.location.asking.collectAsStateWithLifecycle()
-    val askWhere = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model.location::answered)
+    val askWhere =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model.location::answered)
     // Approximate only. The precise permission is not declared, so Android can't offer it either.
     LaunchedEffect(where) { if (where != null) askWhere.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 }
@@ -155,7 +158,10 @@ internal fun QuestionSheet(
             Arrangement.spacedBy(Space.L.dp),
         ) {
             // With large text the words scroll, and the buttons stay in reach.
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Arrangement.spacedBy(Space.S.dp),
+            ) {
                 Heading(words.title)
                 for (address in words.addresses) Text(address, fontFamily = FontFamily.Monospace)
                 for (tick in words.ticks) Row(
@@ -163,7 +169,8 @@ internal fun QuestionSheet(
                         .toggleable(tick.name in ticked, enabled = settled, role = Role.Checkbox) { on ->
                             ticked = if (on) ticked + tick.name else ticked - tick.name
                         },
-                    Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically,
+                    Arrangement.spacedBy(Space.M.dp),
+                    Alignment.CenterVertically,
                 ) {
                     Checkbox(tick.name in ticked, onCheckedChange = null)
                     Text(tick.title)

@@ -110,8 +110,10 @@ internal class PageHistory {
     companion object {
         const val MAX_STEPS = 8
         private val TAPS = setOf(
-            AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK,
-            AccessibilityNodeInfo.ACTION_EXPAND, AccessibilityNodeInfo.ACTION_COLLAPSE,
+            AccessibilityNodeInfo.ACTION_CLICK,
+            AccessibilityNodeInfo.ACTION_LONG_CLICK,
+            AccessibilityNodeInfo.ACTION_EXPAND,
+            AccessibilityNodeInfo.ACTION_COLLAPSE,
         )
     }
 }

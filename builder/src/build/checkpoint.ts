@@ -24,7 +24,12 @@ const NEEDED = ['app.json', 'scenario.json', 'src/App.tsx', 'src/tools.ts'];
 export const usable = (files: Source) => NEEDED.every((path) => files.has(path));
 
 const shape = z.strictObject({
-  files: z.record(z.string().refine((path) => isAppFile(path) && !path.startsWith(KIT)), z.base64()).optional(),
+  files: z
+    .record(
+      z.string().refine((path) => isAppFile(path) && !path.startsWith(KIT)),
+      z.base64(),
+    )
+    .optional(),
   done: z.enum(['app', 'whole']).optional(),
   // One from before the tests came first (D-110) has more parts, which nobody reads any more.
   technical: z.union([lockedShape, firstShape.strip()]).optional(),
@@ -45,7 +50,12 @@ export class Checkpoints {
   }
 
   save({ files, ...rest }: Checkpoint): Promise<void> {
-    const text = JSON.stringify({ ...rest, ...(files ? { files: Object.fromEntries([...files].map(([path, bytes]) => [path, bytes.toString('base64')])) } : {}) });
+    const text = JSON.stringify({
+      ...rest,
+      ...(files
+        ? { files: Object.fromEntries([...files].map(([path, bytes]) => [path, bytes.toString('base64')])) }
+        : {}),
+    });
     return this.next(async (path) => {
       await mkdir(dirname(path), { recursive: true });
       await writeFile(`${path}.new`, text, { mode: 0o600 });
@@ -61,7 +71,7 @@ export class Checkpoints {
   private next(work: (path: string) => Promise<void>): Promise<void> {
     if (this.folder === undefined) return Promise.resolve();
     const path = join(this.folder, FILE);
-    return this.last = this.last.then(() => work(path)).catch(() => {});
+    return (this.last = this.last.then(() => work(path)).catch(() => {}));
   }
 }
 
@@ -69,8 +79,13 @@ export class Checkpoints {
 export async function readCheckpoint(folder: string): Promise<Checkpoint | undefined> {
   try {
     const { files, done, technical, ...rest } = shape.parse(JSON.parse(await readFile(join(folder, FILE), 'utf8')));
-    const source: Source | undefined = files && new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text, 'base64')]));
-    return { ...rest, ...(technical ? { technical } : {}), ...(source && usable(source) ? { files: source, ...(done ? { done } : {}) } : {}) };
+    const source: Source | undefined =
+      files && new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text, 'base64')]));
+    return {
+      ...rest,
+      ...(technical ? { technical } : {}),
+      ...(source && usable(source) ? { files: source, ...(done ? { done } : {}) } : {}),
+    };
   } catch {
     return undefined;
   }

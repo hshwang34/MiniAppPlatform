@@ -314,7 +314,8 @@ internal class StagingWriter(
                 // Without read access, a different answer here would let an assistant try out what is saved
                 // without limit. Then only saving can fail, which is limited. See [PendingChange.conflict].
                 if (!byPerson && !tx.access(scope.app.appId).read) return@also
-                val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest.dataTypes, staged + change) ?: return@also
+                val duplicate =
+                    tx.findDuplicate(scope.app.appId, scope.manifest.dataTypes, staged + change) ?: return@also
                 throw duplicate.refusal(mayRead = true).also { itemExists = it }
             }
         }

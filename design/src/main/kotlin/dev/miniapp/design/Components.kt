@@ -49,11 +49,14 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** A second action. Its outline says that it can be tapped, on the background and on a card alike. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    WideButton(
-        text, onClick, modifier, enabled, buttonColors(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface),
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.run { if (enabled) outline else outlineVariant }),
-    )
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) = WideButton(
+    text,
+    onClick,
+    modifier,
+    enabled,
+    buttonColors(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface),
+    BorderStroke(1.5.dp, MaterialTheme.colorScheme.run { if (enabled) outline else outlineVariant }),
+)
 
 /** How much smaller something is under the finger. */
 const val PRESSED = 0.97f
@@ -66,7 +69,10 @@ const val PRESSED = 0.97f
 fun Modifier.pressed(touch: InteractionSource, enabled: Boolean = true, to: Float = PRESSED): Modifier {
     val down by touch.collectIsPressedAsState()
     val scale by animateFloatAsState(if (down && enabled) to else 1f, Motion.tap(), label = "press")
-    return graphicsLayer { scaleX = scale; scaleY = scale }
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 @Composable
@@ -99,8 +105,11 @@ fun WideButton(
     val focus = if (!focused) Modifier else Modifier.drawBehind {
         val gap = 4.dp.toPx()
         drawRoundRect(
-            ink, Offset(-gap, -gap), size.copy(size.width + 2 * gap, size.height + 2 * gap),
-            CornerRadius(20.dp.toPx()), Stroke(2.dp.toPx()),
+            ink,
+            Offset(-gap, -gap),
+            size.copy(size.width + 2 * gap, size.height + 2 * gap),
+            CornerRadius(20.dp.toPx()),
+            Stroke(2.dp.toPx()),
         )
     }
     Button(
@@ -124,18 +133,27 @@ fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit)
 
 /** @param maxLines where the room is fixed, the end of a long title gives way to three dots. A screen reader still gets all of it. */
 @Composable
-fun Heading(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge, maxLines: Int = Int.MAX_VALUE) =
-    Text(text, modifier.semantics { heading() }, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+fun Heading(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleLarge,
+    maxLines: Int = Int.MAX_VALUE,
+) = Text(text, modifier.semantics { heading() }, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** A line of less important text. */
 @Composable
 fun Support(text: String, modifier: Modifier = Modifier) = Text(
-    text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    text,
+    modifier,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Surface(
-    modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
+    modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainer,
 ) { Column(Modifier.padding(Space.L.dp)) { content() } }
 
 /** Says what went wrong. It is read aloud, because it can appear far from what was tapped. */

@@ -18,7 +18,19 @@ fun Modifier.draftFrame(there: Float = 1f, overrun: Dp = Size.DRAFT_OVERRUN.dp):
         if (there <= 0f) return@drawWithContent
         val over = overrun.toPx() * there
         val stroke = Size.DRAFT_STROKE.dp.toPx()
-        for (y in listOf(0f, size.height)) drawLine(color, Offset(-over, y), Offset(size.width + over, y), stroke, alpha = there)
-        for (x in listOf(0f, size.width)) drawLine(color, Offset(x, -over), Offset(x, size.height + over), stroke, alpha = there)
+        for (y in listOf(0f, size.height)) drawLine(
+            color,
+            Offset(-over, y),
+            Offset(size.width + over, y),
+            stroke,
+            alpha = there,
+        )
+        for (x in listOf(0f, size.width)) drawLine(
+            color,
+            Offset(x, -over),
+            Offset(x, size.height + over),
+            stroke,
+            alpha = there,
+        )
     }
 }

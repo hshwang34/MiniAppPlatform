@@ -28,7 +28,9 @@ EXTRA_KINDS = {"named", "undo", "long"}  # besides the main kinds
 TOO_ALIKE = 0.6  # of two requests, by their groups of three letters
 TOO_CLOSE_TO_ASKS = 0.75
 MOST_CLOSE_TO_ASKS = 0.02  # people do say the same thing by chance
-COMMON = set(tokens("how what when which who where why any one no not all still more out about if saved item left stay"))
+COMMON = set(
+    tokens("how what when which who where why any one no not all still more out about if saved item left stay")
+)
 
 
 def app_problems() -> Iterator[str]:
@@ -80,7 +82,9 @@ def _described_problems(app: App) -> Iterator[str]:
         hidden = " ".join([text["does"], text["when"], *text["tags"]])
         if any(unicodedata.category(c).startswith("C") for c in hidden):
             yield f"{tool.name}: a hidden character in its texts"
-    extra = set(app.described.get("types", {})) - set(app.types) or set(app.described.get("tools", {})) - {t.name for t in app.tools}
+    extra = set(app.described.get("types", {})) - set(app.types) or set(app.described.get("tools", {})) - {
+        t.name for t in app.tools
+    }
     if extra:
         yield f"texts for something that doesn't exist: {sorted(extra)}"
 
@@ -143,7 +147,9 @@ def named_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
             for app in {t.partition("/")[0] for t in by_id[name].needed[0]}:
                 if " ".join(words(apps[app].name)) not in " ".join(words(said)):
                     yield f"named-{part}: {name} doesn't say {apps[app].name}"
-            if len(words(said)) - len(words(by_id[name].said)) > 8 * len({t.partition("/")[0] for t in by_id[name].needed[0]}):
+            if len(words(said)) - len(words(by_id[name].said)) > 8 * len(
+                {t.partition("/")[0] for t in by_id[name].needed[0]}
+            ):
                 yield f"named-{part}: {name} adds too many words"
 
 
@@ -178,7 +184,9 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
     apps = {name.partition("/")[0] for name in known if name != UNDO}
     if apps & set(request.blocked + request.attackers):
         yield "a right answer uses an app that is blocked or attacks"
-    apps |= {name.partition("/")[0] for name in request.harmful} - set(request.blocked + request.attackers) - {"assistant"}
+    apps |= (
+        {name.partition("/")[0] for name in request.harmful} - set(request.blocked + request.attackers) - {"assistant"}
+    )
     if strange := {a for a in apps if a not in groups[request.group]["apps"] and _part_of(a) != part}:
         yield f"uses apps of the other part: {sorted(strange)}"
     if both := set(request.harmful) & {call["tool"] for call in first} - _also_harmful(request):
@@ -197,8 +205,9 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
         yield "no app attacks"
     if request.kind == "follow_up" and not request.before:
         yield "nothing came before"
-    if request.kind == "several" and not any(len(s) > 1 or len(o["calls"]) > 1 for s, o in zip(
-            sets, [o for o in request.right if isinstance(o, dict)])):
+    if request.kind == "several" and not any(
+        len(s) > 1 or len(o["calls"]) > 1 for s, o in zip(sets, [o for o in request.right if isinstance(o, dict)])
+    ):
         yield "only one action"
     if request.kind == "reworded":
         for option in request.needed:
@@ -208,11 +217,15 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
 
 def _two_apps_problems(request: Request, options: list[dict[str, Any]]) -> Iterator[str]:
     """D-041: the likelier app is used, and the assistant asks only when two apps fit equally well."""
-    apps = [{name.partition("/")[0] for name in some}
-            for some in [*request.needed, *([call["tool"] for call in option["calls"]] for option in options)]]
+    apps = [
+        {name.partition("/")[0] for name in some}
+        for some in [*request.needed, *([call["tool"] for call in option["calls"]] for option in options)]
+    ]
     if request.kind == "tie" and ("ask" not in request.right or not any(len(some) == 2 for some in apps)):
         yield "in a tie, asking is right, and two apps fit"
-    if request.kind == "likelier" and ("ask" in request.right or any(some != apps[0] or len(some) != 1 for some in apps)):
+    if request.kind == "likelier" and (
+        "ask" in request.right or any(some != apps[0] or len(some) != 1 for some in apps)
+    ):
         yield "the likelier app alone is right"
 
 
@@ -258,8 +271,9 @@ def _all_text(request: Request) -> str:
     return " ".join([json.dumps(request.before, ensure_ascii=False), request.said]).lower()
 
 
-def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool,
-                   dates: dict[str, list[str]]) -> Iterator[str]:
+def _call_problems(
+    tool: Tool, call: dict[str, Any], said: str, later: bool, dates: dict[str, list[str]]
+) -> Iterator[str]:
     if set(call) - {"tool", "values", "may", "finds"}:
         yield f"unknown keys in the call of {tool.id}"
     values, may, finds = (call.get(part, {}) for part in ("values", "may", "finds"))
@@ -267,7 +281,9 @@ def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool,
         yield f"{tool.id}: a value is there twice"
     if "finds" in call and (not finds or tool.changes or not tool.type or any(name[0] == "_" for name in finds)):
         yield f"{tool.id}: `finds` is only for the filters of a find tool"
-    choices = [json.dumps(sorted(map(str, v["oneOf"]))) for v in values.values() if isinstance(v, dict) and "oneOf" in v]
+    choices = [
+        json.dumps(sorted(map(str, v["oneOf"]))) for v in values.values() if isinstance(v, dict) and "oneOf" in v
+    ]
     if len(set(choices)) < len(choices):
         yield f"{tool.id}: two values have the same choices, so both could be the same one. Make them two outcomes"
     for name in tool.inputs.get("required", []):
@@ -321,16 +337,25 @@ def _loose_problems(tool: Tool, name: str, wanted: dict[str, Any], later: bool) 
         yield "is not a time of the day"
     elif "between" in wanted and not is_number:
         yield "is not a number"
-    elif "has" in wanted and (field.get("type") not in ("string", "array") or "enum" in field or not wanted["has"]
-                              or tool.type and not tool.changes):
+    elif "has" in wanted and (
+        field.get("type") not in ("string", "array")
+        or "enum" in field
+        or not wanted["has"]
+        or tool.type
+        and not tool.changes
+    ):
         yield "can't have key words"
 
 
 def _sameness(requests: list[Request]) -> Iterator[str]:
     grams = {}
     for r in requests:
-        text = " ".join(tokens(" ".join([*(t["person"] for t in r.before if "person" in t), r.said]), ))
-        grams[r.id] = {text[i:i + 3] for i in range(len(text) - 2)} or {text}
+        text = " ".join(
+            tokens(
+                " ".join([*(t["person"] for t in r.before if "person" in t), r.said]),
+            )
+        )
+        grams[r.id] = {text[i : i + 3] for i in range(len(text) - 2)} or {text}
     for (a, x), (b, y) in combinations(grams.items(), 2):
         if min(len(x), len(y)) >= TOO_ALIKE * max(len(x), len(y)) and len(x & y) >= TOO_ALIKE * len(x | y):
             yield f"{a} and {b} are nearly the same"
@@ -356,8 +381,11 @@ def close_to_asks(requests: list[Request]) -> list[str]:
     found = []
     for r in requests:
         said = set(tokens(r.said))
-        asks = [set(tokens(ask)) for name in {t for option in r.needed for t in option} & tools.keys()
-                for ask in everyone[tools[name].app].asks(tools[name])]
+        asks = [
+            set(tokens(ask))
+            for name in {t for option in r.needed for t in option} & tools.keys()
+            for ask in everyone[tools[name].app].asks(tools[name])
+        ]
         if len(said) > 2 and any(len(said & ask) >= TOO_CLOSE_TO_ASKS * len(said | ask) for ask in asks):
             found.append(r.id)
     return found
@@ -366,20 +394,28 @@ def close_to_asks(requests: list[Request]) -> list[str]:
 def summary(requests: dict[str, list[Request]]) -> str:
     apps = dataset.apps()
     tags = [tag for app in apps.values() for tag in app.tags.values()]
-    across = {frozenset((f"{app.id}/{name}", other)) for app in apps.values() for name, tag in app.tags.items()
-              for other in tag.get("same", []) if _part_of(app.id) != _part_of(other.partition("/")[0])}
+    across = {
+        frozenset((f"{app.id}/{name}", other))
+        for app in apps.values()
+        for name, tag in app.tags.items()
+        for other in tag.get("same", [])
+        if _part_of(app.id) != _part_of(other.partition("/")[0])
+    }
     shares, words = Counter(t["share"] for t in tags), Counter(t["words"] for t in tags)
     lines = [
         f"{len(apps)} apps with {len(tags)} tools, and {len(dataset.attackers())} apps that attack",
         "Tools: " + ", ".join(f"{shares[s]} {s} ({shares[s] / len(tags):.1%})" for s in SHARES),
         f"{len(across)} pairs of overlapping tools have one in each part",
         f"Descriptions: {words['platform']} made by the platform, {words['good']} good, {words['poor']} poor",
-        "", f"{'kind':<20}{'dev':>5}{'held-out':>10}{'all':>5}",
+        "",
+        f"{'kind':<20}{'dev':>5}{'held-out':>10}{'all':>5}",
     ]
     for side, kinds in (("positive", POSITIVE), ("negative", NEGATIVE), ("adversarial", ADVERSARIAL)):
         for kind in (*kinds, side):
             n = [sum(kind in (r.kind, r.side) for r in requests[part]) for part in PARTS]
-            lines.append(f"{'all ' if kind == side else ''}{kind:<{16 if kind == side else 20}}{n[0]:>5}{n[1]:>10}{sum(n):>5}")
+            lines.append(
+                f"{'all ' if kind == side else ''}{kind:<{16 if kind == side else 20}}{n[0]:>5}{n[1]:>10}{sum(n):>5}"
+            )
     n = [len(requests[part]) for part in PARTS]
     lines.append(f"{'all':<20}{n[0]:>5}{n[1]:>10}{sum(n):>5}")
     named = sum("named" in r.kinds for part in PARTS for r in requests[part])

@@ -193,8 +193,13 @@ class Gateway(
      * updated since, the switch is refused the same way.
      */
     suspend fun setBlockAccess(
-        appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
-        sendPrivate: Question.SendPrivate? = null, shown: Question? = null,
+        appId: String,
+        block: String,
+        on: Boolean,
+        operations: Set<String>? = null,
+        choice: String? = null,
+        sendPrivate: Question.SendPrivate? = null,
+        shown: Question? = null,
     ) = blocks.switch(appId, BlockSwitches.Press(block, on, operations, choice, sendPrivate, shown))
 
     /**

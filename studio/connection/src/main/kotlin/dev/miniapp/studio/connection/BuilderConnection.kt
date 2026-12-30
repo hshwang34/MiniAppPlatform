@@ -36,7 +36,11 @@ interface BuilderConnection {
      * to go back. Only for a project that has a draft.
      */
     suspend fun say(
-        projectId: String, requestId: String, text: String, photos: List<Photo> = emptyList(), about: About? = null,
+        projectId: String,
+        requestId: String,
+        text: String,
+        photos: List<Photo> = emptyList(),
+        about: About? = null,
     ): Accepted
 
     /**
@@ -75,7 +79,10 @@ data class BuilderStatus(val agent: String, val designs: Boolean = false) {
 class Photo(val jpeg: ByteArray)
 
 @Serializable
-data class Accepted(val projectId: String, /** What the request caused is at or before this event. */ val lastEventId: Int)
+data class Accepted(
+    val projectId: String,
+    /** What the request caused is at or before this event. */ val lastEventId: Int,
+)
 
 @Serializable
 data class ProjectInfo(

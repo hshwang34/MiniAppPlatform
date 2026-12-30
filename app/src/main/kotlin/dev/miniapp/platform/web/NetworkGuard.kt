@@ -19,8 +19,8 @@ object NetworkGuard {
     private const val CLOSED_PORT = "127.0.0.1:9"
 
     /** Runs [action] on the main thread once the block is in place. */
-    @MainThread
     // WebViewSupport checks for PROXY_OVERRIDE before any WebView is made.
+    @MainThread
     @SuppressLint("RequiresFeature")
     fun whenBlocked(context: Context, action: () -> Unit) {
         val config = ProxyConfig.Builder()

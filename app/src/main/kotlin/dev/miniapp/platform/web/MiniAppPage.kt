@@ -40,14 +40,14 @@ import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 
 /**
@@ -64,8 +64,8 @@ import kotlinx.coroutines.withContext
  * the phone's home screen. It has a browser profile of its own, and pages of different profiles never share a
  * process. It goes as soon as the person comes back.
  */
-@MainThread
 // Mini-apps are JavaScript, and WebViewSupport checks every required feature before the WebView is made.
+@MainThread
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class MiniAppPage private constructor(
     context: Context,
@@ -147,10 +147,16 @@ class MiniAppPage private constructor(
         view = PersonsWebView(context, history)
         if (widgetSize == null) history.onUsed = ::lookForBack
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
-        view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        view.layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
         // The profile has to be chosen before anything else touches the WebView.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profile = ProfileStore.getInstance().getOrCreateProfile(if (widgetSize == null) profileName(appId) else widgetProfileName(appId))
+            val profile =
+                ProfileStore.getInstance().getOrCreateProfile(
+                    if (widgetSize == null) profileName(appId) else widgetProfileName(appId),
+                )
             WebViewCompat.setProfile(view, profile.name)
             profile.cookieManager.setAcceptCookie(false)
             storage = profile.webStorage
@@ -187,7 +193,11 @@ class MiniAppPage private constructor(
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
-        if (!closed) view.loadUrl(origin + mainPath + if (widgetSize == null) "" else "?size=$widgetSize" + press?.let { "&press=" + Uri.encode(it) }.orEmpty())
+        if (!closed) view.loadUrl(
+            origin + mainPath + if (widgetSize == null) "" else "?size=$widgetSize" + press?.let {
+                "&press=" + Uri.encode(it)
+            }.orEmpty(),
+        )
     }
 
     /** Goes to the app's screen before this one. */
@@ -357,10 +367,8 @@ class MiniAppPage private constructor(
     private class Chrome : WebChromeClient() {
         override fun onPermissionRequest(request: PermissionRequest) = request.deny()
 
-        override fun onGeolocationPermissionsShowPrompt(
-            origin: String,
-            callback: GeolocationPermissions.Callback,
-        ) = callback.invoke(origin, false, false)
+        override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
+            callback.invoke(origin, false, false)
 
         override fun onCreateWindow(view: WebView, isDialog: Boolean, byTap: Boolean, result: Message) = false
 
@@ -444,7 +452,9 @@ class MiniAppPage private constructor(
         val free: StateFlow<Boolean> = _free.asStateFlow()
 
         private fun tellFree() {
-            _free.value = drawing == null && live.let { it == null || (it.away && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) }
+            _free.value = drawing == null && live.let {
+                it == null || (it.away && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE))
+            }
         }
 
         /**
@@ -531,7 +541,12 @@ class MiniAppPage private constructor(
         internal fun widgetProfileName(appId: String) = "widget-$appId"
 
         private fun blocked() = WebResourceResponse(
-            "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),
+            "text/plain",
+            "utf-8",
+            403,
+            "Blocked",
+            PageGuard.headers,
+            ByteArrayInputStream(ByteArray(0)),
         )
     }
 }

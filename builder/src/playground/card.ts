@@ -9,9 +9,15 @@ const LINES = Object.keys(LONGEST) as Line[];
 const WORDS = { least: 8, most: 10, long: 5 };
 
 /** What an app does, or should do. An app and a wish are written in this same form, so that like is compared with like. */
-export interface Wish { purpose: string; action: string; keeps: string }
+export interface Wish {
+  purpose: string;
+  action: string;
+  keeps: string;
+}
 /** `words` are other things people call it. Only the word search reads them. */
-export interface Card extends Wish { words: string[] }
+export interface Card extends Wish {
+  words: string[];
+}
 
 /** The rules for whoever writes the form. The designer gets the same ones for a wish. */
 export const RULES = `Three lines say what a phone app is, so that it can be compared with other apps:
@@ -28,7 +34,8 @@ export const wishShape = z.strictObject({
   keeps: z.string().max(140).describe('Such as "Each plant with how often it needs water and its last watering".'),
 });
 /** The only text of a card that is embedded. More of it, such as how the app looks, would blur what is compared. */
-export const embedded = ({ purpose, action, keeps }: Wish) => [purpose, action, keeps].map((l) => l.trim().replace(/\.$/, '')).join('. ');
+export const embedded = ({ purpose, action, keeps }: Wish) =>
+  [purpose, action, keeps].map((l) => l.trim().replace(/\.$/, '')).join('. ');
 
 const count = (text: string) => text.trim().split(/\s+/).length;
 const NO_VERB = /^(an?|the|your|my|our|this|it|app|for|with|when)\b/i;
@@ -47,7 +54,8 @@ export function wishProblems(wish: Wish): string[] {
     if (unclear) return [unclear];
     const problems: string[] = [];
     if (count(text) > LONGEST[line]) problems.push(`${line} has ${count(text)} words. Use at most ${LONGEST[line]}.`);
-    if (line !== 'keeps' && NO_VERB.test(text)) problems.push(`${line} has to start with a verb, such as "See" or "Add".`);
+    if (line !== 'keeps' && NO_VERB.test(text))
+      problems.push(`${line} has to start with a verb, such as "See" or "Add".`);
     return problems;
   });
 }
@@ -55,14 +63,24 @@ export function wishProblems(wish: Wish): string[] {
 export function cardProblems(card: Card, facts: { name: string }): string[] {
   const problems = wishProblems(card);
   // Names are often everyday words, such as Sounds, so only the name as it is written counts, and not at the start of a line.
-  const name = new RegExp(`(?<![\\p{L}\\p{N}])${facts.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, 'u');
-  for (const line of LINES) if (name.test(` ${card[line].slice(1)}`)) problems.push(`${line} has the name of the app in it. Say what it is for instead.`);
-  if (card.words.length < WORDS.least || card.words.length > WORDS.most) problems.push(`There are ${card.words.length} search words. Every card has ${WORDS.least} to ${WORDS.most} search words.`);
+  const name = new RegExp(
+    `(?<![\\p{L}\\p{N}])${facts.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+    'u',
+  );
+  for (const line of LINES)
+    if (name.test(` ${card[line].slice(1)}`))
+      problems.push(`${line} has the name of the app in it. Say what it is for instead.`);
+  if (card.words.length < WORDS.least || card.words.length > WORDS.most)
+    problems.push(
+      `There are ${card.words.length} search words. Every card has ${WORDS.least} to ${WORDS.most} search words.`,
+    );
   for (const word of card.words) {
     const unclear = plainProblem('A search word', word);
     if (unclear) problems.push(unclear);
-    else if (count(word) > WORDS.long) problems.push(`The search word "${word}" is too long. Use at most ${WORDS.long} words.`);
+    else if (count(word) > WORDS.long)
+      problems.push(`The search word "${word}" is too long. Use at most ${WORDS.long} words.`);
   }
-  if (new Set(card.words.map((w) => w.trim().toLowerCase())).size !== card.words.length) problems.push('A search word is there twice.');
+  if (new Set(card.words.map((w) => w.trim().toLowerCase())).size !== card.words.length)
+    problems.push('A search word is there twice.');
   return problems;
 }

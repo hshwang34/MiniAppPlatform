@@ -87,7 +87,12 @@ internal class Hello(base: HttpUrl) {
         }
     }
 
-    private fun judge(response: Response, token: PairingToken, nonce: String, certificate: X509Certificate): DoorAnswer {
+    private fun judge(
+        response: Response,
+        token: PairingToken,
+        nonce: String,
+        certificate: X509Certificate,
+    ): DoorAnswer {
         val proof = try {
             ContractJson.decodeFromString<Proof>(response.bytes(MAX_ANSWER_BYTES).decodeToString()).proof
         } catch (_: IllegalArgumentException) {

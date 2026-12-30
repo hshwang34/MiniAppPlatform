@@ -23,7 +23,11 @@ class BlockAnswersTest {
     private fun forecast(latitude: String, longitude: String = "13.4") =
         """{"block":"weather","operation":"forecast","params":{"latitude":$latitude,"longitude":$longitude,"days":2}}"""
 
-    private suspend fun weatherApp(phone: Phone, id: String = "dev.miniapp.notes", name: String = "Notes"): Pair<InstalledApp, Page> {
+    private suspend fun weatherApp(
+        phone: Phone,
+        id: String = "dev.miniapp.notes",
+        name: String = "Notes",
+    ): Pair<InstalledApp, Page> {
         val app = phone.install(WEATHER, id = id, name = name)
         phone.allow(app, "weather")
         return app to phone.open(app)
@@ -78,26 +82,38 @@ class BlockAnswersTest {
     fun `however a number is written, it is the same request`() = runTest {
         val phone = Phone(backgroundScope)
         val (app, page) = weatherApp(phone)
-        for ((latitude, longitude) in listOf("52.52" to "13.4", "52.520" to "13.40", "5252e-2" to "134E-1", "0.5252e2" to "1.34e+1")) {
+        for ((latitude, longitude) in listOf(
+            "52.52" to "13.4",
+            "52.520" to "13.40",
+            "5252e-2" to "134E-1",
+            "0.5252e2" to "1.34e+1",
+        )) {
             val ticket = page.ticket(params = forecast(latitude, longitude))
             runCurrent()
             assertNotNull(latitude, page.answer(ticket).data)
         }
         assertEquals(1, phone.broker.calls.size)
-        assertEquals("""{"days":2,"latitude":52.52,"longitude":13.4}""", JsonObject(phone.broker.calls.single().third.toSortedMap()).toString())
+        assertEquals(
+            """{"days":2,"latitude":52.52,"longitude":13.4}""",
+            JsonObject(phone.broker.calls.single().third.toSortedMap()).toString(),
+        )
         assertEquals(4, phone.log(app).single().times)
     }
 
     @Test
     fun `every number gets its one plain form`() {
-        val written = """{"a":1.0,"b":1e2,"c":-0.0,"d":0.10,"e":"1.0","f":[2.50,{"g":1e-500000000}],"h":true,"i":null,"j":-7,"k":1.5E1}"""
+        val written =
+            """{"a":1.0,"b":1e2,"c":-0.0,"d":0.10,"e":"1.0","f":[2.50,{"g":1e-500000000}],"h":true,"i":null,"j":-7,"k":1.5E1}"""
         assertEquals(
             """{"a":1,"b":100,"c":0,"d":0.1,"e":"1.0","f":[2.5,{"g":0}],"h":true,"i":null,"j":-7,"k":15}""",
             canonical(json.parseToJsonElement(written)).toString(),
         )
         // A number that can't be held is refused, and not passed on as it was written.
         for (huge in listOf("1e500000000", "9".repeat(1900))) {
-            assertEquals(RefusalCode.INVALID_INPUT, runCatching { canonical(json.parseToJsonElement(huge)) }.exceptionOrNull().let { (it as Refusal).code })
+            assertEquals(
+                RefusalCode.INVALID_INPUT,
+                runCatching { canonical(json.parseToJsonElement(huge)) }.exceptionOrNull().let { (it as Refusal).code },
+            )
         }
     }
 
@@ -105,7 +121,9 @@ class BlockAnswersTest {
     fun `values that are too long are refused`() = runTest {
         val phone = Phone(backgroundScope)
         val (_, page) = weatherApp(phone)
-        val long = """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2,"x":"${"x".repeat(2100)}"}}"""
+        val long = """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2,"x":"${"x".repeat(
+            2100,
+        )}"}}"""
         assertEquals("INVALID_INPUT", page.refused("blocks/call", long))
     }
 
@@ -114,7 +132,10 @@ class BlockAnswersTest {
         // 23:50 in Berlin.
         val phone = Phone(backgroundScope, now = "2026-07-14T21:50:00", zone = java.time.ZoneId.of("Europe/Berlin"))
         val (_, page) = weatherApp(phone)
-        suspend fun ask() { page.ticket(); runCurrent() }
+        suspend fun ask() {
+            page.ticket()
+            runCurrent()
+        }
         ask()
         phone.clock.wall += 9 * 60_000L
         ask()
@@ -323,8 +344,18 @@ class BlockAnswersTest {
         val phone = Phone(backgroundScope, catalogWith { it + LOCATION })
         val app = phone.install(FOLLOW)
         val gateway = Gateway(
-            phone.store, FakeFiles(), { JsonObject(emptyMap()) }, phone.clock,
-            outside = Outside(phone.broker, emptyMap(), phone.notifier, phone.asker, backgroundScope, catalogWith { it + LOCATION }),
+            phone.store,
+            FakeFiles(),
+            { JsonObject(emptyMap()) },
+            phone.clock,
+            outside = Outside(
+                phone.broker,
+                emptyMap(),
+                phone.notifier,
+                phone.asker,
+                backgroundScope,
+                catalogWith { it + LOCATION },
+            ),
         )
         val page = Page(gateway.openScreen(app.appId))
         assertEquals("PHONE_UNSUPPORTED", page.refused("blocks/call", WATCH))
@@ -402,7 +433,10 @@ class BlockAnswersTest {
         val log = phone.log(app)
         assertEquals(3, log.count { it.what == Grant.WEB })
         assertEquals(50, log.count { it.what == "health.steps" })
-        assertEquals(setOf(0, 1, 2).map { "${ADDRESS}fixtures?page=$it" }.toSet(), log.filter { it.what == Grant.WEB }.map { it.sent }.toSet())
+        assertEquals(
+            setOf(0, 1, 2).map { "${ADDRESS}fixtures?page=$it" }.toSet(),
+            log.filter { it.what == Grant.WEB }.map { it.sent }.toSet(),
+        )
     }
 
     // Answers that could break the platform

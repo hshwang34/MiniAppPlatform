@@ -13,10 +13,17 @@ internal class Ranking(cards: Collection<Card>) {
      *   tools that share no word with the request are left out.
      * @return names of tools, best first.
      */
-    fun rank(asked: Asked, meaning: ByMeaning? = null, vector: FloatArray? = null, among: Set<String> = cards.keys): List<String> {
+    fun rank(
+        asked: Asked,
+        meaning: ByMeaning? = null,
+        vector: FloatArray? = null,
+        among: Set<String> = cards.keys,
+    ): List<String> {
         val apps = among.mapTo(LinkedHashSet()) { cards.getValue(it).app }
         val named = NamedApps.find(asked.said, names.filterKeys { it in apps })
-        val searched = if (named.isEmpty()) among else among.filterTo(LinkedHashSet()) { cards.getValue(it).app in named }
+        val searched = if (named.isEmpty()) among else among.filterTo(LinkedHashSet()) {
+            cards.getValue(it).app in named
+        }
         val byWords = words.search(asked, searched)
         if (meaning == null || vector == null) return byWords.ranked()
         return fused(byWords.ranked(), meaning.search(asked, vector, searched).ranked())
@@ -25,7 +32,9 @@ internal class Ranking(cards: Collection<Card>) {
     /** Only the places count, because points for words and for meaning can't be compared. */
     private fun fused(vararg lists: List<String>): List<String> {
         val points = LinkedHashMap<String, Double>()
-        for (list in lists) list.forEachIndexed { place, tool -> points.merge(tool, 1.0 / (K + place + 1), Double::plus) }
+        for (list in lists) list.forEachIndexed { place, tool ->
+            points.merge(tool, 1.0 / (K + place + 1), Double::plus)
+        }
         return points.ranked()
     }
 

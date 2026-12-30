@@ -5,7 +5,15 @@ import type { Harm } from '../safety/policy.ts';
 import type { Decision } from './explain.ts';
 import type { Correction, Technical } from './technical.ts';
 
-export type Outcome = 'ready' | 'not-possible' | 'declined' | 'checks-failed' | 'limit' | 'stopped' | 'agent-failed' | /** The safety check could not be done, so nothing went on. */ 'unchecked';
+export type Outcome =
+  | 'ready'
+  | 'not-possible'
+  | 'declined'
+  | 'checks-failed'
+  | 'limit'
+  | 'stopped'
+  | 'agent-failed'
+  | /** The safety check could not be done, so nothing went on. */ 'unchecked';
 
 export interface Report {
   outcome: Outcome;
@@ -44,7 +52,12 @@ export interface Report {
 }
 
 /** One check as it ended, for whoever keeps a trace. */
-export type CheckNote = Report['checks'][number] & { /** What was being made: the app, then its widget. */ part: 'app' | 'widget' | 'both'; repeated: boolean; seconds: number; shots: Shot[] };
+export type CheckNote = Report['checks'][number] & {
+  /** What was being made: the app, then its widget. */ part: 'app' | 'widget' | 'both';
+  repeated: boolean;
+  seconds: number;
+  shots: Shot[];
+};
 
 /** Money as people read it. A sum of costs is never an even number of cents. */
 export const usd = (amount: number) => `$${amount.toFixed(2)}`;

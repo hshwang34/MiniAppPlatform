@@ -73,13 +73,22 @@ class FirstViewModel @Inject constructor(
         dismissProblem()
         val ready = readyApps.all()
         searched = ready.associate { it.pkg.manifest.id to it.searched }
-        val pieces = ideasBeside(ready.map { it.pkg.manifest.name }).map { it.id to Pair(it.name, it.words) }.toMutableList()
+        val pieces =
+            ideasBeside(ready.map { it.pkg.manifest.name }).map { it.id to Pair(it.name, it.words) }.toMutableList()
         // In the middle column, where the first ones are seen.
         ready.forEachIndexed { i, app ->
-            pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
+            pieces.add(
+                (1 + 3 * i).coerceAtMost(pieces.size),
+                app.pkg.manifest.id to
+                    Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()),
+            )
         }
         _state.update {
-            it.copy(pieces = pieces.mapIndexed { i, (id, about) -> Piece(id, about.first, null, about.second, TALL[i % TALL.size]) })
+            it.copy(
+                pieces = pieces.mapIndexed { i, (id, about) ->
+                    Piece(id, about.first, null, about.second, TALL[i % TALL.size])
+                },
+            )
         }
     }
 
@@ -89,10 +98,12 @@ class FirstViewModel @Inject constructor(
 
     fun isIdea(id: String) = IDEAS.any { it.idea.id == id }
 
-    fun come(idea: String) = _state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
+    fun come(idea: String) =
+        _state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
 
     /** Of two that fit equally well, the one that can be tried comes before one that would have to be made. */
-    private fun FirstState.closest(text: String) = pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }, { it.name }) { !isIdea(it.id) }
+    private fun FirstState.closest(text: String) =
+        pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }, { it.name }) { !isIdea(it.id) }
 
     fun search(text: String) = _state.update { now ->
         val best = now.closest(text)
@@ -103,7 +114,8 @@ class FirstViewModel @Inject constructor(
     }
 
     /** Goes on to making with these words, whatever is close to them. */
-    fun describe(text: String) = _state.update { now -> now.copy(step = FirstStep.GAP, words = text, near = now.closest(text)) }
+    fun describe(text: String) =
+        _state.update { now -> now.copy(step = FirstStep.GAP, words = text, near = now.closest(text)) }
 
     /** Goes on with the person's own words. */
     fun own() = _state.update { it.copy(step = FirstStep.GAP) }

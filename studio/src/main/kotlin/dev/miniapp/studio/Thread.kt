@@ -98,7 +98,11 @@ internal fun Thread(
             // The person's own words come in when they are sent, and not again when the builder confirms them.
             val enters = arrivals.isNew(item.id) && (item !is ChatItem.FromPerson || item.sending)
             val scene = Scene(
-                model, project, conversation, install, look,
+                model,
+                project,
+                conversation,
+                install,
+                look,
                 fresh = item is ChatItem.FromBuilder && item.event.id > read,
                 startsRun = conversation.items.getOrNull(i - 1) !is ChatItem.FromBuilder,
                 enters = enters,
@@ -213,7 +217,8 @@ private fun Modifier.softEdges(ground: Color) = drawWithContent {
     drawRect(Brush.verticalGradient(listOf(ground, Color.Transparent), 0f, edge), size = Size(size.width, edge))
     drawRect(
         Brush.verticalGradient(listOf(Color.Transparent, ground), size.height - edge, size.height),
-        Offset(0f, size.height - edge), Size(size.width, edge),
+        Offset(0f, size.height - edge),
+        Size(size.width, edge),
     )
 }
 

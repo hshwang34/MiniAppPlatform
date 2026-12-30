@@ -33,13 +33,25 @@ internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
         delay(500)
         while (state.made < MADE_AT_FIRST) {
             val next = state.next()
-            if (next == null) { delay(500); continue }
+            if (next == null) {
+                delay(500)
+                continue
+            }
             try {
                 if (state.ideas == null && next.id !in state.drafts) state.sketch(next.id)
-                done = false; letters = 0; piece = next; state.last = next
+                done = false
+                letters = 0
+                piece = next
+                state.last = next
                 if (moves) {
-                    state.written = 0; state.drawn.snapTo(0f); state.making = next.id
-                    while (letters < next.words.length) { letters += 2; state.written = letters; delay(36) }
+                    state.written = 0
+                    state.drawn.snapTo(0f)
+                    state.making = next.id
+                    while (letters < next.words.length) {
+                        letters += 2
+                        state.written = letters
+                        delay(36)
+                    }
                     delay(MotionMillis.INK_IN.toLong())
                     state.drawn.animateTo(1f, Motion.inkIn())
                 } else letters = next.words.length
@@ -61,7 +73,10 @@ internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
     val colors = LocalPlatformColors.current
     // Each app says its own sentence to a screen reader.
     Text(
-        piece?.let { "“${it.words.take(letters)}" + if (letters >= it.words.length) "”" else "" }.orEmpty(), modifier.clearAndSetSemantics { },
-        color = if (done) colors.ink else colors.draftText, style = MaterialTheme.typography.titleMedium, minLines = 2,
+        piece?.let { "“${it.words.take(letters)}" + if (letters >= it.words.length) "”" else "" }.orEmpty(),
+        modifier.clearAndSetSemantics { },
+        color = if (done) colors.ink else colors.draftText,
+        style = MaterialTheme.typography.titleMedium,
+        minLines = 2,
     )
 }

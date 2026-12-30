@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -49,8 +49,8 @@ import dev.miniapp.screens.DrawnPart
 import dev.miniapp.screens.DrawnScreen
 import dev.miniapp.screens.DrawnScreens
 import dev.miniapp.screens.SmallButton
-import dev.miniapp.screens.draftFrame
 import dev.miniapp.screens.Versions
+import dev.miniapp.screens.draftFrame
 import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderEvent.Draft
 import dev.miniapp.studio.connection.BuilderEvent.DraftPart
@@ -58,7 +58,13 @@ import dev.miniapp.studio.connection.BuilderEvent.DraftScreen
 
 /** What the person looks at in the drawing. Nothing here is kept with the project. */
 @Stable
-internal class Look(private var drafts: Int, version: String? = null, screen: String? = null, part: String? = null, isCloser: Boolean = false) {
+internal class Look(
+    private var drafts: Int,
+    version: String? = null,
+    screen: String? = null,
+    part: String? = null,
+    isCloser: Boolean = false,
+) {
     /** Null for the newest one, also when a newer one arrives. */
     var version by mutableStateOf(version)
     var screen by mutableStateOf(screen)
@@ -94,7 +100,13 @@ internal fun rememberLook(drafts: Int): Look {
 }
 
 /** @property number as the person counts the drawings, from 1. */
-internal data class Shown(val draft: Draft, val number: Int, val isNewest: Boolean, val screen: DraftScreen?, val part: DraftPart?) {
+internal data class Shown(
+    val draft: Draft,
+    val number: Int,
+    val isNewest: Boolean,
+    val screen: DraftScreen?,
+    val part: DraftPart?,
+) {
     /** @param closer true when only this one screen is in view. */
     fun about(closer: Boolean) = About(draft.version, screen?.id.takeIf { closer || part != null }, part?.id)
 
@@ -119,10 +131,20 @@ internal fun shown(drafts: List<Draft>, version: String?, screen: String?, part:
 /** For the shared views. A screen reader hears what a part is called, or else which one it is, and where it leads. */
 private fun DraftScreen.drawn(draft: Draft) = plainLine(title).let { title ->
     DrawnScreen(
-        title, picture.width, picture.height,
+        title,
+        picture.width,
+        picture.height,
         parts.mapIndexed { i, part ->
-            val leads = draft.screens.find { it.id == part.leadsTo }?.let { ". It leads to ${plainLine(it.title)}" }.orEmpty()
-            DrawnPart(part.id, part.x, part.y, part.width, part.height, (part.words?.let { "$it, on $title" } ?: "Part ${i + 1} of ${parts.size} on $title") + leads)
+            val leads =
+                draft.screens.find { it.id == part.leadsTo }?.let { ". It leads to ${plainLine(it.title)}" }.orEmpty()
+            DrawnPart(
+                part.id,
+                part.x,
+                part.y,
+                part.width,
+                part.height,
+                (part.words?.let { "$it, on $title" } ?: "Part ${i + 1} of ${parts.size} on $title") + leads,
+            )
         },
     )
 }
@@ -148,7 +170,9 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
         },
     ) { i ->
         val screen = screens[i]
-        Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) { model.pictures.drawn(screen.picture) }
+        Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) {
+            model.pictures.drawn(screen.picture)
+        }
     }
     val haptics = rememberHaptics()
     // They are drawings here. Only a built app has versions.
@@ -159,7 +183,9 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
         look.part = null
     }, name = "Drawing") { i ->
         drafts[i].screens.firstOrNull()?.picture?.let { picture ->
-            Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop, again = link) { model.pictures.drawn(picture, Pictures.SMALL) }
+            Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop, again = link) {
+                model.pictures.drawn(picture, Pictures.SMALL)
+            }
         }
     }
 }
@@ -174,11 +200,17 @@ internal fun DraftStrip(shown: Shown, model: StudioModel, onShow: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Show it large", role = Role.Button, onClick = onShow)
             .padding(horizontal = Space.XL.dp, vertical = Space.S.dp),
-        Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(Space.L.dp),
+        Alignment.CenterVertically,
     ) {
         for (screen in shown.draft.screens.take(STRIP_SCREENS)) key(screen.id) {
             val ratio = (screen.picture.width.toFloat() / screen.picture.height.coerceAtLeast(1)).coerceIn(0.4f, 1.5f)
-            Loaded(screen.picture.fileId, null, Modifier.height(STRIP_PICTURE.dp).aspectRatio(ratio).draftFrame(), again = link) {
+            Loaded(
+                screen.picture.fileId,
+                null,
+                Modifier.height(STRIP_PICTURE.dp).aspectRatio(ratio).draftFrame(),
+                again = link,
+            ) {
                 model.pictures.drawn(screen.picture, Pictures.SMALL)
             }
         }
@@ -205,7 +237,12 @@ internal fun ColumnScope.Closer(shown: Shown, model: StudioModel, look: Look, on
         val have = remember { model.pictures.kept(screen.picture) }
         var seen by remember { mutableStateOf(have != null) }
         if (have != null) LaunchedEffect(Unit) { onPictured() }
-        CloserLook(screen.drawn(shown.draft), shown.part?.id, seen, onPart = { look.part = if (look.part == it) null else it }) {
+        CloserLook(
+            screen.drawn(shown.draft),
+            shown.part?.id,
+            seen,
+            onPart = { look.part = if (look.part == it) null else it },
+        ) {
             Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link, have = have) {
                 model.pictures.drawn(screen.picture).also {
                     seen = it != null
@@ -238,25 +275,38 @@ internal fun ColumnScope.Closer(shown: Shown, model: StudioModel, look: Look, on
  */
 @Composable
 internal fun AboutWords(shown: Shown, look: Look, large: Boolean = false) = Row(
-    Modifier.fillMaxWidth().heightIn(min = Size.TOUCH.dp).padding(start = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().heightIn(min = Size.TOUCH.dp).padding(start = Space.S.dp),
+    Arrangement.spacedBy(Space.S.dp),
+    Alignment.CenterVertically,
 ) {
     val part = shown.part
     if (part == null && large && shown.isNewest) {
         Text(
-            "Tap a part to change only that.", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            "Tap a part to change only that.",
+            Modifier.weight(1f),
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         return@Row
     }
     if (part == null) {
-        Support("Drawing ${shown.number}. Your next words change this one and drop what came after.", Modifier.weight(1f))
+        Support(
+            "Drawing ${shown.number}. Your next words change this one and drop what came after.",
+            Modifier.weight(1f),
+        )
         SmallButton("Newest", { look.version = null }, "Go to the newest drawing")
         return@Row
     }
     Box(Modifier.size(12.dp).border(2.dp, LocalPlatformColors.current.draftLine, CircleShape))
     val version = if (shown.isNewest) "" else ", drawing ${shown.number}"
-    Text("${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f),
-        style = MaterialTheme.typography.titleSmall, maxLines = if (large) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+    Text(
+        "${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version",
+        Modifier.weight(1f),
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = if (large) 1 else Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
     )
     shown.draft.screens.find { it.id == part.leadsTo }?.let { next ->
         SmallButton("Go to ${plainLine(next.title, 24)}", {

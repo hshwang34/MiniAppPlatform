@@ -10,6 +10,21 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.ktlint)
+}
+
+// The format of all Kotlin code. The rules are in .editorconfig, and `node tools/format.mjs` fixes what can be fixed by
+// itself. One task looks at every file, because the plugin misses the folders that a module adds to a source set.
+ktlint {
+    version = libs.versions.ktlint
+    kotlinScriptAdditionalPaths {
+        include(
+            fileTree(rootDir) {
+                include("**/*.kt", "**/*.kts")
+                exclude("**/build/**", "**/node_modules/**", ".claude/**", ".gradle/**")
+            },
+        )
+    }
 }
 
 /**
@@ -42,7 +57,10 @@ abstract class ThirdPartyNotices : DefaultTask() {
     @TaskAction
     fun write() {
         val files = poms.files.associateBy { it.name }
-        val own = texts.get().asFile.listFiles { file -> file.extension == "txt" }!!.associateBy { it.name.removeSuffix(".txt") }
+        val own =
+            texts.get().asFile.listFiles { file -> file.extension == "txt" }!!.associateBy {
+                it.name.removeSuffix(".txt")
+            }
         val ours = sortedMapOf<String, MutableList<String>>()
         val apache = mutableListOf<String>()
         for (library in libraries.get()) {
@@ -51,7 +69,8 @@ abstract class ThirdPartyNotices : DefaultTask() {
                 .findAll(files["$name-$version.pom"]?.readText().orEmpty()).map { it.value }.toList()
             when {
                 group in own -> ours.getOrPut(group) { mutableListOf() } += library
-                declared.isNotEmpty() && declared.all { Regex("(?i)apache[^<]*2\\.0").containsMatchIn(it) } -> apache += library
+                declared.isNotEmpty() && declared.all { Regex("(?i)apache[^<]*2\\.0").containsMatchIn(it) } ->
+                    apache += library
                 else -> throw GradleException(
                     "$library doesn't say that it is under Apache-2.0. Check its license, and put the text in licenses/$group.txt.\n$declared",
                 )
@@ -60,12 +79,16 @@ abstract class ThirdPartyNotices : DefaultTask() {
         val folder = output.get().dir("licenses").asFile
         folder.deleteRecursively()
         folder.mkdirs()
-        folder.resolve("third-party.txt").writeText(buildString {
-            append("Libraries in this app\n\nUnder the Apache License 2.0:\n\n")
-            apache.forEach { append("- $it\n") }
-            append(rule + "Apache License 2.0\n\n" + own.getValue("Apache-2.0").readText())
-            for ((group, used) in ours) append(rule + used.joinToString("\n") + "\n\n" + own.getValue(group).readText())
-        })
+        folder.resolve("third-party.txt").writeText(
+            buildString {
+                append("Libraries in this app\n\nUnder the Apache License 2.0:\n\n")
+                apache.forEach { append("- $it\n") }
+                append(rule + "Apache License 2.0\n\n" + own.getValue("Apache-2.0").readText())
+                for ((group, used) in ours) append(
+                    rule + used.joinToString("\n") + "\n\n" + own.getValue(group).readText(),
+                )
+            },
+        )
         // Some libraries bring notices for code inside them. Android leaves those files out of the app.
         val notice = Regex("(META-INF/)?(LICENSE|NOTICE|THIRD_PARTY_NOTICE)(\\.txt|\\.md)?")
         for (file in packages.files.sorted()) ZipFile(file).use { zip ->
@@ -84,14 +107,19 @@ subprojects {
             val used = variant.runtimeConfiguration.incoming.artifactView {
                 componentFilter { it is ModuleComponentIdentifier }
             }.artifacts
-            val ids = used.resolvedArtifacts.map { all -> all.map { it.id.componentIdentifier.displayName }.distinct().sorted() }
+            val ids =
+                used.resolvedArtifacts.map { all ->
+                    all.map { it.id.componentIdentifier.displayName }.distinct().sorted()
+                }
             val task = tasks.register<ThirdPartyNotices>("write${name}ThirdPartyNotices") {
                 libraries = ids
                 packages.from(used.artifactFiles)
-                poms.from(ids.map { all ->
-                    configurations.detachedConfiguration(*all.map { dependencies.create("$it@pom") }.toTypedArray())
-                        .apply { isTransitive = false }
-                })
+                poms.from(
+                    ids.map { all ->
+                        configurations.detachedConfiguration(*all.map { dependencies.create("$it@pom") }.toTypedArray())
+                            .apply { isTransitive = false }
+                    },
+                )
                 texts = rootProject.layout.projectDirectory.dir("licenses")
             }
             variant.sources.assets?.addGeneratedSourceDirectory(task, ThirdPartyNotices::output)

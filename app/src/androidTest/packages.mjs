@@ -16,15 +16,29 @@ writeFileSync(join(folder, 'web/index.html'), '<!doctype html><title>Test</title
 for (const [app, versions] of Object.entries({ update: 3, leave: 1, stop: 1, swap: 2, open: 1 })) {
   for (let version = 1; version <= versions; version++) {
     const id = `dev.miniapp.test.${app}-${run}`;
-    writeFileSync(join(folder, 'manifest.json'), JSON.stringify({
-      formatVersion: 1, id, name: `Test ${app} ${run}`, version: `${version}.0`, versionCode: version,
-      access: [{ capability: 'records', reason: 'Only a test.' }],
-      dataTypes: [{
-        name: 'note', title: 'Note',
-        schema: { type: 'object', properties: { text: { type: 'string', title: 'Text' } }, additionalProperties: false },
-      }],
-      tools: [],
-    }));
+    writeFileSync(
+      join(folder, 'manifest.json'),
+      JSON.stringify({
+        formatVersion: 1,
+        id,
+        name: `Test ${app} ${run}`,
+        version: `${version}.0`,
+        versionCode: version,
+        access: [{ capability: 'records', reason: 'Only a test.' }],
+        dataTypes: [
+          {
+            name: 'note',
+            title: 'Note',
+            schema: {
+              type: 'object',
+              properties: { text: { type: 'string', title: 'Text' } },
+              additionalProperties: false,
+            },
+          },
+        ],
+        tools: [],
+      }),
+    );
     execFileSync('node', [join(root, 'tools/package.mjs'), folder], { stdio: ['ignore', 'ignore', 'inherit'] });
     const packed = join(root, 'build/packages', `${id}-${version}.miniapp`);
     copyFileSync(packed, join(output, `${app}-${version}.miniapp`));

@@ -10,7 +10,10 @@ from pathlib import Path
 from best import general_average
 from models import Lfm25
 
-OUT = Path(__file__).resolve().parent.parent / "harness/src/main/resources/dev/miniapp/harness/search/request-average-lfm25.f32"
+OUT = (
+    Path(__file__).resolve().parent.parent
+    / "harness/src/main/resources/dev/miniapp/harness/search/request-average-lfm25.f32"
+)
 
 if __name__ == "__main__":
     average = general_average(Lfm25()).astype("<f4")

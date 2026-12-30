@@ -59,13 +59,18 @@ class Installer(
                 block(tx)
                 val after = current?.let { tx.access(it.appId) } ?: AssistantAccess()
                 // Read after the update's own rules ran, so it is what will really be left.
-                val kept = current?.let { Kept.of(it.manifestOrNull(catalog), tx.grants(it.appId), catalog, tx.facts(it.appId).privateKinds) }
+                val kept = current?.let {
+                    Kept.of(it.manifestOrNull(catalog), tx.grants(it.appId), catalog, tx.facts(it.appId).privateKinds)
+                }
                 plan = InstallPlan(pkg, current, before != after, kept)
                 throw Undo()
             }
         }
         try {
-            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock, known = catalog).install(pkg, arrival)
+            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock, known = catalog).install(
+                pkg,
+                arrival,
+            )
         } catch (_: Undo) {
         }
         return plan

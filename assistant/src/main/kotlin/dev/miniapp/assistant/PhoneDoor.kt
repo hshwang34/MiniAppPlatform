@@ -35,7 +35,8 @@ interface HasPhoneDoor {
 enum class PhoneAnswers { READY, LOADING, MISSING, DAMAGED }
 
 enum class PhoneStep {
-    LOADING, THINKING,
+    LOADING,
+    THINKING,
 
     /** Something was saved or taken back, and there is a notice about it. The answer comes later. */
     CHANGED,

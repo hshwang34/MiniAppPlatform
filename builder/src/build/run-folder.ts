@@ -56,18 +56,24 @@ export class RunFolder {
 
   private copy(): Promise<{ source: Source; problems: (Problem | true)[] }> {
     // A folder that can't be read just now is no reason to end a build.
-    return collectLive(this.work, undefined, false).catch(() => ({ source: new Map() as Source, problems: [true as const] }));
+    return collectLive(this.work, undefined, false).catch(() => ({
+      source: new Map() as Source,
+      problems: [true as const],
+    }));
   }
 
   /** Saves how far the build is, and only what is new. Files that are still what it started from are not worth keeping. */
   async save(news: Partial<Omit<Checkpoint, 'spentUsd' | 'technical'>> = {}): Promise<void> {
     const { report, costs, locked } = this.about;
     // The locked files are saved as they were locked, whatever is in the folder.
-    const now = news.files && new Map([...news.files, ...locked() ?? []]);
+    const now = news.files && new Map([...news.files, ...(locked() ?? [])]);
     const files = now && usable(now) && fingerprint(now) !== this.atStart ? now : this.point.files;
     this.point = {
-      ...this.point, ...news, ...(files ? { files } : {}),
-      ...(report.technical ? { technical: report.technical } : {}), spentUsd: costs.totalUsd,
+      ...this.point,
+      ...news,
+      ...(files ? { files } : {}),
+      ...(report.technical ? { technical: report.technical } : {}),
+      spentUsd: costs.totalUsd,
     };
     if (!files) delete this.point.files;
     await this.saves.save(this.point);
@@ -82,7 +88,7 @@ export class RunFolder {
 
   /** Once tests are locked. They are worth saving also while there is no other file. */
   async saveLocked(): Promise<void> {
-    await this.save({ files: await this.written() ?? this.point.files ?? this.about.start });
+    await this.save({ files: (await this.written()) ?? this.point.files ?? this.about.start });
   }
 
   /** For an app that was right when it was saved and is not now. */

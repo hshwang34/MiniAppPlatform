@@ -3,7 +3,10 @@ package dev.miniapp.core
 import java.net.URI
 import java.net.URISyntaxException
 
-private val hostName = Regex("""[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?""")
+private val hostName =
+    Regex(
+        """[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?""",
+    )
 private val pathPart = Regex("""[A-Za-z0-9._~-]+""")
 private const val MAX_HOST = 253
 

@@ -8,7 +8,10 @@ import org.junit.Test
 class AnswerLinesTest {
     @Test
     fun anOrdinaryAnswerStaysAsItIs() {
-        assertEquals(listOf("Two walks:", "", "- Lake, 30 minutes 👨‍👩‍👧", "- Hill") to false, answerLines("Two walks:\r\n\r\n- Lake, 30 minutes 👨‍👩‍👧\n- Hill\n"))
+        assertEquals(
+            listOf("Two walks:", "", "- Lake, 30 minutes 👨‍👩‍👧", "- Hill") to false,
+            answerLines("Two walks:\r\n\r\n- Lake, 30 minutes 👨‍👩‍👧\n- Hill\n"),
+        )
     }
 
     @Test

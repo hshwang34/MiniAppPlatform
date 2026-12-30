@@ -1,10 +1,10 @@
 package dev.miniapp.platform.playground
 
-import dev.miniapp.catalog.Catalog
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.VerifiedPackage
@@ -58,8 +58,12 @@ class Trials @Inject constructor(
         try {
             val files = DiskAppFiles(root)
             val gateway = Gateway(
-                RoomStore(database), files, { error("The assistant can't use an app that is only tried") }, PhoneClock,
-                outside = trialOutside(scope, catalog), report = ::logQuietly,
+                RoomStore(database),
+                files,
+                { error("The assistant can't use an app that is only tried") },
+                PhoneClock,
+                outside = trialOutside(scope, catalog),
+                report = ::logQuietly,
             )
             val app = gateway.installForTrial(pkg)
             folder = files.folder(app).parentFile

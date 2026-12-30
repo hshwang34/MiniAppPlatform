@@ -7,10 +7,17 @@ export const MAX_HEIGHT = 4 * 915;
  * Signs that no screen shows, which could spell out a whole sentence inside a word. What joins the parts of an emoji or
  * two letters stays, one at a time.
  */
-export const UNSHOWN = /(?<!\p{Extended_Pictographic}\uFE0F?)(?<![\p{L}\p{M}])[\u200C\u200D]|[\u200C\u200D](?![\p{Extended_Pictographic}\p{L}])|(?<!\p{Emoji})\uFE0F|(?![\u200C\u200D\uFE0F])[\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
+export const UNSHOWN =
+  // biome-ignore lint/suspicious/noMisleadingCharacterClass: Each of these signs is looked for alone.
+  /(?<!\p{Extended_Pictographic}\uFE0F?)(?<![\p{L}\p{M}])[\u200C\u200D]|[\u200C\u200D](?![\p{Extended_Pictographic}\p{L}])|(?<!\p{Emoji})\uFE0F|(?![\u200C\u200D\uFE0F])[\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
 export const shownOnly = (text: string) => text.replace(UNSHOWN, '');
 
-interface Box { x: number; y: number; width: number; height: number }
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /**
  * Runs in the page. Finds every word and where it is drawn. `unseen` are words that are there but were put out of sight.
@@ -186,20 +193,36 @@ const KEEP = (seen: boolean[]) => `(() => {
  * it must never be asked for something that nobody agreed to, and text in a photo or a message can make an AI try that.
  * It takes the words out of the page, so it comes last.
  */
-export async function onlySeen(page: Page, compare: <T>(code: string) => Promise<T>): Promise<{ html: string; unseen: string[]; lost: string[] }> {
+export async function onlySeen(
+  page: Page,
+  compare: <T>(code: string) => Promise<T>,
+): Promise<{ html: string; unseen: string[]; lost: string[] }> {
   const { words, unseen, piles } = await page.evaluate<{ words: Box[][]; unseen: string[]; piles: number[][] }>(FIND);
-  const shot = async () => (await page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'css' })).toString('base64');
+  const shot = async () =>
+    (await page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'css' })).toString('base64');
   const before = await shot();
   const alone = new Map<number, boolean>();
   for (const pile of piles.slice(0, 6)) {
     await page.evaluate(ONLY(pile));
-    const found = await compare<boolean[]>(COMPARE(before, await shot(), pile.map((i) => words[i]!)));
+    const found = await compare<boolean[]>(
+      COMPARE(
+        before,
+        await shot(),
+        pile.map((i) => words[i]!),
+      ),
+    );
     pile.forEach((i, n) => alone.set(i, found[n]!));
   }
   for (const i of piles.slice(6).flat()) alone.set(i, false);
   await page.evaluate(ONLY([]));
   await page.evaluate(BLANK);
-  const seen = words.length ? (await compare<boolean[]>(COMPARE(before, await shot(), words))).map((found, i) => found && alone.get(i) !== false) : [];
-  const lost = await page.evaluate<string[]>(`[...new Set(${JSON.stringify(seen)}.flatMap((found, i) => (!found && seenWhere[i].due ? [seenWhere[i].node.data.trim().replace(/\\s+/g, ' ').slice(0, 60)] : [])))]`);
+  const seen = words.length
+    ? (await compare<boolean[]>(COMPARE(before, await shot(), words))).map(
+        (found, i) => found && alone.get(i) !== false,
+      )
+    : [];
+  const lost = await page.evaluate<string[]>(
+    `[...new Set(${JSON.stringify(seen)}.flatMap((found, i) => (!found && seenWhere[i].due ? [seenWhere[i].node.data.trim().replace(/\\s+/g, ' ').slice(0, 60)] : [])))]`,
+  );
   return { html: await page.evaluate<string>(KEEP(seen)), unseen, lost };
 }

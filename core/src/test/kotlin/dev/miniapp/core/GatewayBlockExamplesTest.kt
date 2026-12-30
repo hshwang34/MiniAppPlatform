@@ -22,7 +22,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GatewayBlockExamplesTest {
-    private val examples = json.parseToJsonElement(File("../builder/contract/block-examples.json").readText()).jsonObject
+    private val examples =
+        json.parseToJsonElement(File("../builder/contract/block-examples.json").readText()).jsonObject
 
     @Test
     fun `the gateway answers the builder's examples for blocks`() {
@@ -56,9 +57,16 @@ class GatewayBlockExamplesTest {
             values["grants"]?.jsonObject?.forEach { (block, grant) ->
                 val state = if (grant is JsonObject) grant.text("state") else grant.jsonPrimitive.content
                 val operations = (grant as? JsonObject)?.get("operations")?.jsonArray?.map { it.jsonPrimitive.content }
-                phone.gateway.setBlockAccess(app.appId, block, on = state == "allowed", operations = operations?.toSet())
+                phone.gateway.setBlockAccess(
+                    app.appId,
+                    block,
+                    on = state == "allowed",
+                    operations = operations?.toSet(),
+                )
             }
-            values["standIns"]?.jsonObject?.forEach { (operation, case) -> phone.cases[operation] = case.jsonPrimitive.content }
+            values["standIns"]?.jsonObject?.forEach { (operation, case) ->
+                phone.cases[operation] = case.jsonPrimitive.content
+            }
             values["web"]?.jsonObject?.forEach { (url, answer) -> web[url] = answer.jsonObject }
             when (values["notifications"]?.jsonPrimitive?.content) {
                 "off" -> phone.gateway.setNotifications(app.appId, on = false)
@@ -78,17 +86,26 @@ class GatewayBlockExamplesTest {
         var result: Result<Unit>? = null
         phone.toolCode = { call ->
             result = runCatching {
-                exchanges.forEachIndexed { i, exchange -> compare(exchange, send(call, exchange, i), "exchange $i", mutableMapOf()) }
+                exchanges.forEachIndexed { i, exchange ->
+                    compare(exchange, send(call, exchange, i), "exchange $i", mutableMapOf())
+                }
             }
             JsonObject(emptyMap())
         }
-        phone.gateway.callTool(app.appId, if (session.text("as") == "readOnlyTool") "read" else "add", JsonObject(emptyMap()))
+        phone.gateway.callTool(
+            app.appId,
+            if (session.text("as") == "readOnlyTool") "read" else "add",
+            JsonObject(emptyMap()),
+        )
         assertNotNull("The tool ran", result)
         result!!.getOrThrow()
     }
 
     private suspend fun TestScope.exchange(
-        phone: Phone, page: Page, exchanges: List<JsonObject>, apply: suspend (JsonObject) -> Unit,
+        phone: Phone,
+        page: Page,
+        exchanges: List<JsonObject>,
+        apply: suspend (JsonObject) -> Unit,
     ) {
         val names = mutableMapOf<String, JsonElement>()
         exchanges.forEachIndexed { i, exchange ->
@@ -105,7 +122,9 @@ class GatewayBlockExamplesTest {
                     phone.asker.answer(Answer(exchange.text("person") == "allow", operations))
                 }
                 "change" in exchange -> apply(exchange.getValue("change").jsonObject)
-                "wait" in exchange -> phone.clock.advance(exchange.getValue("wait").jsonPrimitive.content.toLong() * 1000)
+                "wait" in exchange -> phone.clock.advance(
+                    exchange.getValue("wait").jsonPrimitive.content.toLong() * 1000,
+                )
             }
             runCurrent()
             // Every late message, and no other.
@@ -119,7 +138,11 @@ class GatewayBlockExamplesTest {
                 if (error != null) {
                     assertEquals("$place $got", error["code"], got.error?.get("code"))
                     assertEquals("$place $got", error.text("reason"), got.reason)
-                    assertEquals("$place $got", error["retryAfterSeconds"]?.jsonPrimitive?.content?.toInt(), got.retryAfterSeconds)
+                    assertEquals(
+                        "$place $got",
+                        error["retryAfterSeconds"]?.jsonPrimitive?.content?.toInt(),
+                        got.retryAfterSeconds,
+                    )
                 } else {
                     match(want.getValue("result"), got.result, "$place $got", names)
                 }
@@ -134,7 +157,12 @@ class GatewayBlockExamplesTest {
         return json.parseToJsonElement(page.onMessage(message.toString())!!).jsonObject
     }
 
-    private fun compare(exchange: JsonObject, answer: JsonObject, place: String, names: MutableMap<String, JsonElement>) {
+    private fun compare(
+        exchange: JsonObject,
+        answer: JsonObject,
+        place: String,
+        names: MutableMap<String, JsonElement>,
+    ) {
         val error = exchange["error"]?.jsonObject
         if (error != null) {
             assertEquals("$place $answer", error["code"], answer["error"]?.jsonObject?.get("code"))
@@ -170,7 +198,8 @@ class GatewayBlockExamplesTest {
         else -> value
     }
 
-    private fun JsonElement.name() = (this as? JsonPrimitive)?.takeIf { it.isString && it.content.startsWith("$") }?.content
+    private fun JsonElement.name() =
+        (this as? JsonPrimitive)?.takeIf { it.isString && it.content.startsWith("$") }?.content
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 }

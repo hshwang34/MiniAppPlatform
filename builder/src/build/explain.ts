@@ -28,31 +28,71 @@ export const AGAIN = 'Try again';
 export const LEAVE_PART = 'Leave that part out';
 export const SIMPLER = 'Make a simpler version';
 /** The part a failed scenario stands for: its name, which is the statement it proves. */
-export const failedPart = (problems: string[]) => problems.map((problem) => /^(?:\[\w+\] )?"(.+?)" at /.exec(problem)?.[1]).find(Boolean);
+export const failedPart = (problems: string[]) =>
+  problems.map((problem) => /^(?:\[\w+\] )?"(.+?)" at /.exec(problem)?.[1]).find(Boolean);
 
 /** Uses only the first problem. The rest stay in the report for whoever wants the detail. */
 export function explain(problems: Problem[], options: { hasEarlier?: boolean } = {}): Decision {
   const { group, message } = problems[0] ?? { group: 'build', message: '' };
   const again = AGAIN;
   const stillWorks = options.hasEarlier ? 'The version you have now still works.' : null;
-  const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({ problem, stillWorks, question: 'What should I do?', fixes });
+  const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({
+    problem,
+    stillWorks,
+    question: 'What should I do?',
+    fixes,
+  });
   switch (group) {
-    case 'compatibility': return ask('This change would lose something you already saved.', 'Keep the old details and add the new ones', 'Leave the app as it is');
-    case 'data': return ask(/assistant/.test(message) ? "It doesn't show everything the assistant changes." : /earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
-    case 'tools': return ask("The assistant can't use part of it yet.", again, LEAVE_PART);
+    case 'compatibility':
+      return ask(
+        'This change would lose something you already saved.',
+        'Keep the old details and add the new ones',
+        'Leave the app as it is',
+      );
+    case 'data':
+      return ask(
+        /assistant/.test(message)
+          ? "It doesn't show everything the assistant changes."
+          : /earlier versions/.test(message)
+            ? "It can't show some of what you already saved."
+            : 'It stops working when a lot is saved.',
+        again,
+        options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version',
+      );
+    case 'tools':
+      return ask("The assistant can't use part of it yet.", again, LEAVE_PART);
     case 'scenario': {
       // An earlier scenario that fails is no part of what was asked for now, so leaving a part out would not help.
       const gone = /^What the app could do before is gone: "(.+?)" no longer works/.exec(message)?.[1];
-      if (gone) return ask(`This change would break something the app already does: ${gone.replace(/\.$/, '')}.`, again, 'Leave the app as it is');
+      if (gone)
+        return ask(
+          `This change would break something the app already does: ${gone.replace(/\.$/, '')}.`,
+          again,
+          'Leave the app as it is',
+        );
       const name = /^"(.+?)" at /.exec(message)?.[1];
-      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, LEAVE_PART);
+      return ask(
+        name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.",
+        again,
+        LEAVE_PART,
+      );
     }
-    case 'access': return ask(`It doesn't handle it well when ${/^When (.+?),/.exec(message)?.[1] ?? 'something it uses is missing'}.`, again, 'Make a simpler version');
-    case 'widget': return ask("Its picture for Home isn't right yet.", again, 'Use a simpler picture');
-    case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
-    case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
-    case 'listing': return ask('What others would see of the app is not finished.', again, 'Make a simpler version');
-    default: return ask("I couldn't finish building it.", again, 'Make a simpler version');
+    case 'access':
+      return ask(
+        `It doesn't handle it well when ${/^When (.+?),/.exec(message)?.[1] ?? 'something it uses is missing'}.`,
+        again,
+        'Make a simpler version',
+      );
+    case 'widget':
+      return ask("Its picture for Home isn't right yet.", again, 'Use a simpler picture');
+    case 'layout':
+      return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
+    case 'start':
+      return ask("It doesn't open properly.", again, 'Make a simpler version');
+    case 'listing':
+      return ask('What others would see of the app is not finished.', again, 'Make a simpler version');
+    default:
+      return ask("I couldn't finish building it.", again, 'Make a simpler version');
   }
 }
 
@@ -65,7 +105,14 @@ export function fixing(problems: Problem[]): string {
 /** The statements that no scenario is named after. */
 export function untested(names: string[], statements: string[]): string[] {
   const all = names.map(bare);
-  return statements.filter((statement) => !all.some((name) => name === bare(statement) || (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement))))));
+  return statements.filter(
+    (statement) =>
+      !all.some(
+        (name) =>
+          name === bare(statement) ||
+          (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement)))),
+      ),
+  );
 }
 
 /**

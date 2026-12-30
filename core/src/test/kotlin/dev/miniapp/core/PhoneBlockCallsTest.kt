@@ -19,7 +19,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneBlockCallsTest {
-    private val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
+    private val where =
+        """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
     private val current = """{"block":"location","operation":"current","params":{}}"""
 
     private suspend fun TestScope.opened(allowed: Boolean = true): Triple<Phone, InstalledApp, Page> {
@@ -67,7 +68,10 @@ class PhoneBlockCallsTest {
         runCurrent()
         val late = page.answer(ticket)
         assertEquals("PHONE_SETTING_OFF", late.reason)
-        assertEquals("Location is turned off in the phone's settings.", late.error?.get("message")?.jsonPrimitive?.content)
+        assertEquals(
+            "Location is turned off in the phone's settings.",
+            late.error?.get("message")?.jsonPrimitive?.content,
+        )
     }
 
     @Test

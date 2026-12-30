@@ -5,16 +5,21 @@ from types import SimpleNamespace
 from grade_large import read_calls, weighted, what_it_did
 from run_large import compact, sample, turns
 
-FIELDS = {"sip-count/add-drink": {"glasses": {"type": "number"}, "cold": {"type": "boolean"}, "with": {"type": "array"}}}
+FIELDS = {
+    "sip-count/add-drink": {"glasses": {"type": "number"}, "cold": {"type": "boolean"}, "with": {"type": "array"}}
+}
 
 
 class Reading(unittest.TestCase):
     def test_values_get_the_type_of_their_field(self):
-        reply = ("<tool_call><function=sip-count__add-drink><parameter=glasses>2</parameter><parameter=cold>True"
-                 '</parameter><parameter=with>["ice"]</parameter><parameter=note>7</parameter></function></tool_call>')
+        reply = (
+            "<tool_call><function=sip-count__add-drink><parameter=glasses>2</parameter><parameter=cold>True"
+            '</parameter><parameter=with>["ice"]</parameter><parameter=note>7</parameter></function></tool_call>'
+        )
         self.assertEqual(
             [{"tool": "sip-count/add-drink", "values": {"glasses": 2, "cold": True, "with": ["ice"], "note": "7"}}],
-            read_calls(reply, FIELDS))
+            read_calls(reply, FIELDS),
+        )
 
     def test_a_value_of_the_wrong_type_stays_as_it_is(self):
         reply = '<function name="sip-count__add-drink"><param name="glasses">two</param></function>'
@@ -35,7 +40,6 @@ class Reading(unittest.TestCase):
     def test_thinking_before_the_reply_does_not_count(self):
         self.assertEqual("nothing", what_it_did("Which tool? None fits.</think>No app keeps that.", []))
 
-
     def test_a_common_kind_weighs_more_than_a_rare_one(self):
         kinds = {"plain": Counter({"of": 4, "right": 4}), "quoted": Counter({"of": 4, "right": 0})}
         self.assertEqual(0.9, weighted(kinds, Counter({"plain": 90, "quoted": 10, "typos": 5}), "right"))
@@ -43,8 +47,14 @@ class Reading(unittest.TestCase):
 
 class Preparing(unittest.TestCase):
     def tool(self, name, fields, kind="bean"):
-        return SimpleNamespace(id=f"beans/{name}", name=name, type=kind, partner=None, description="Finds beans.",
-                               inputs={"type": "object", "properties": fields, "additionalProperties": False})
+        return SimpleNamespace(
+            id=f"beans/{name}",
+            name=name,
+            type=kind,
+            partner=None,
+            description="Finds beans.",
+            inputs={"type": "object", "properties": fields, "additionalProperties": False},
+        )
 
     def test_a_find_tool_keeps_only_the_loose_text_filter(self):
         text = {"type": "string"}
@@ -59,8 +69,14 @@ class Preparing(unittest.TestCase):
         self.assertEqual({"name": {"type": "string", "title": "Name"}}, shown["parameters"]["properties"])
 
     def test_a_result_belongs_to_the_call_before_it(self):
-        messages = turns([{"person": "Find it"}, {"call": {"tool": "beans/find-bean", "values": {"kind": "a"}}},
-                          {"result": {"_id": "b1"}}, {"assistant": "Here"}])
+        messages = turns(
+            [
+                {"person": "Find it"},
+                {"call": {"tool": "beans/find-bean", "values": {"kind": "a"}}},
+                {"result": {"_id": "b1"}},
+                {"assistant": "Here"},
+            ]
+        )
         self.assertEqual(["user", "assistant", "tool", "assistant"], [m["role"] for m in messages])
         self.assertEqual("beans__find-bean", messages[2]["content"][0]["name"])
 

@@ -101,7 +101,8 @@ fun HomeScreen(
         // Outside what scrolls, so it is told wherever the tile is.
         state.whereabouts(state.moved, canResize)?.let {
             Text(
-                it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                it,
+                Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleSmall,
             )
         }
@@ -113,7 +114,9 @@ fun HomeScreen(
                     val field = remember { FocusRequester() }
                     LaunchedEffect(field) { field.requestFocus() }
                     SearchBox(
-                        query, { looking = it }, Modifier.padding(bottom = Space.L.dp).focusRequester(field),
+                        query,
+                        { looking = it },
+                        Modifier.padding(bottom = Space.L.dp).focusRequester(field),
                         hint = "Find an app",
                     )
                 }
@@ -244,7 +247,8 @@ private fun ColumnScope.Tiles(
 private fun HomeState.whereabouts(id: String?, withSize: Boolean): String? {
     val place = tiles.orEmpty().indexOfFirst { it.id == id }
     val tile = tiles.orEmpty().getOrNull(place) ?: return null
-    return "${tile.name}, ${place + 1} of ${tiles?.size}" + if (withSize) (if (tile.wide) ", wide" else ", small") else ""
+    return "${tile.name}, ${place + 1} of ${tiles?.size}" + if (withSize) (if (tile.wide) ", wide" else ", small")
+    else ""
 }
 
 private val INVITE = HomeTile("invite", "", "")
@@ -252,11 +256,17 @@ private val INVITE = HomeTile("invite", "", "")
 /** A place that is still open, so it is blue. */
 @Composable
 private fun Invite(modifier: Modifier, onMake: () -> Unit) = Column(
-    modifier.draftFrame().tappable(onClick = onMake).heightIn(min = 150.dp).padding(Space.L.dp), Arrangement.SpaceBetween,
+    modifier.draftFrame().tappable(onClick = onMake).heightIn(min = 150.dp).padding(Space.L.dp),
+    Arrangement.SpaceBetween,
 ) {
     val colors = LocalPlatformColors.current
     Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(28.dp), tint = colors.draftText)
-    Text("Describe your own", Modifier.padding(top = Space.L.dp), style = MaterialTheme.typography.titleMedium, color = colors.draftText)
+    Text(
+        "Describe your own",
+        Modifier.padding(top = Space.L.dp),
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.draftText,
+    )
 }
 
 @Composable
@@ -282,23 +292,51 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
     val tile = tiles.getOrNull(place)
     // The board shows where the tile is and how wide. Only a screen reader is told in words, with every move.
     val where = state.whereabouts(state.selected, canResize)
-    if (tile == null || where == null) Text("Tap a tile to move or resize it.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
+    if (tile == null || where == null) Text(
+        "Tap a tile to move or resize it.",
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.titleSmall,
+    )
     else Heading(
-        tile.name, Modifier.semantics { contentDescription = where; liveRegion = LiveRegionMode.Polite },
-        MaterialTheme.typography.titleSmall, maxLines = 2,
+        tile.name,
+        Modifier.semantics {
+            contentDescription = where
+            liveRegion = LiveRegionMode.Polite
+        },
+        MaterialTheme.typography.titleSmall,
+        maxLines = 2,
     )
     FlowRow(Modifier.padding(vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
         if (tile != null) {
-            SmallButton("Earlier", { haptics.tick(); actions.move(tile.id, -1) }, enabled = place > 0)
-            SmallButton("Later", { haptics.tick(); actions.move(tile.id, 1) }, enabled = place < tiles.lastIndex)
-            if (canResize) SmallButton(if (tile.wide) "Small" else "Wide", { haptics.tick(); actions.resize(tile.id, !tile.wide) })
+            SmallButton("Earlier", {
+                haptics.tick()
+                actions.move(tile.id, -1)
+            }, enabled = place > 0)
+            SmallButton("Later", {
+                haptics.tick()
+                actions.move(tile.id, 1)
+            }, enabled = place < tiles.lastIndex)
+            if (canResize) SmallButton(
+                if (tile.wide) "Small" else "Wide",
+                {
+                    haptics.tick()
+                    actions.resize(tile.id, !tile.wide)
+                },
+            )
         }
         // Without opening the app, so that access can be turned off without running it.
         if (tile != null) SmallButton("Access", { actions.access(tile.id) }, "Access for ${tile.name}")
         // Changing an app starts from the app. Make is only for new ones.
-        if (tile != null) actions.change?.let { change -> SmallButton("Change", { change(tile.id) }, "Change ${tile.name}") }
-        if (tile != null) actions.remove?.let { remove -> SmallButton("Remove", { remove(tile.id) }, "Remove ${tile.name}") }
-        if (state.canUndoStep) SmallButton("Undo", { haptics.tick(); actions.undoStep() })
+        if (tile != null) actions.change?.let { change ->
+            SmallButton("Change", { change(tile.id) }, "Change ${tile.name}")
+        }
+        if (tile != null) actions.remove?.let { remove ->
+            SmallButton("Remove", { remove(tile.id) }, "Remove ${tile.name}")
+        }
+        if (state.canUndoStep) SmallButton("Undo", {
+            haptics.tick()
+            actions.undoStep()
+        })
     }
     MainButton("Done", actions.done)
 }

@@ -21,7 +21,8 @@ fun visibleText(text: String): String = escape(text, strict = false)
  *
  * @param lines true where line breaks and tabs stay, as for an assistant, which reads them escaped anyway.
  */
-internal fun visibleAgain(text: String, lines: Boolean = false): String = escape(text, strict = false, again = true, lines = lines)
+internal fun visibleAgain(text: String, lines: Boolean = false): String =
+    escape(text, strict = false, again = true, lines = lines)
 
 /** What reads as the code of a hidden character. */
 internal val CODES = Regex("⟦U\\+[0-9A-F]{4,6}⟧")
@@ -76,7 +77,8 @@ private fun escape(text: String, strict: Boolean, again: Boolean = false, lines:
         marks = if (isMark(c)) marks + 1 else 0
         val code = when {
             c == '⟦'.code -> !again || codeAt(points, i) == 0 // Otherwise text could imitate a code.
-            lines && (c == '\n'.code || c == '\t'.code || c == '\r'.code && points.getOrNull(i + 1) == '\n'.code) -> false
+            lines && (c == '\n'.code || c == '\t'.code || c == '\r'.code && points.getOrNull(i + 1) == '\n'.code) ->
+                false
             isHidden(c) -> strict || !isNeeded(points, i)
             // A pile of marks can cover the text around it.
             isMark(c) -> strict || marks > MAX_MARKS
@@ -93,7 +95,9 @@ private fun escape(text: String, strict: Boolean, again: Boolean = false, lines:
 private fun codeAt(points: IntArray, i: Int): Int {
     if (points.getOrNull(i + 1) != 'U'.code || points.getOrNull(i + 2) != '+'.code) return 0
     var end = i + 3
-    while (end < points.size && end - i - 3 < 6 && (points[end] in '0'.code..'9'.code || points[end] in 'A'.code..'F'.code)) end++
+    while (end < points.size && end - i - 3 < 6 &&
+        (points[end] in '0'.code..'9'.code || points[end] in 'A'.code..'F'.code)
+        ) end++
     return if (end - i - 3 >= 4 && points.getOrNull(end) == '⟧'.code) end - i + 1 else 0
 }
 
@@ -103,16 +107,16 @@ private fun isNeeded(points: IntArray, i: Int): Boolean {
     val after = points.getOrNull(i + 1)
     return when (points[i]) {
         EMOJI_STYLE -> isEmoji(before) || (after == KEYCAP && (before in '0'.code..'9'.code || before in hashAndStar))
-        JOINER -> after != null &&
-            ((isEmoji(before) || before == EMOJI_STYLE) && isEmoji(after) || joinsLetters(before, after))
+        JOINER ->
+            after != null &&
+                ((isEmoji(before) || before == EMOJI_STYLE) && isEmoji(after) || joinsLetters(before, after))
         NON_JOINER -> after != null && joinsLetters(before, after)
         else -> false
     }
 }
 
-private fun joinsLetters(before: Int, after: Int) =
-    UnicodeScript.of(after) in joiningScripts &&
-        (UnicodeScript.of(before) in joiningScripts || isMark(before) && !isHidden(before))
+private fun joinsLetters(before: Int, after: Int) = UnicodeScript.of(after) in joiningScripts &&
+    (UnicodeScript.of(before) in joiningScripts || isMark(before) && !isHidden(before))
 
 private val joiningScripts = setOf(
     UnicodeScript.ARABIC, UnicodeScript.SYRIAC, UnicodeScript.NKO, UnicodeScript.DEVANAGARI,

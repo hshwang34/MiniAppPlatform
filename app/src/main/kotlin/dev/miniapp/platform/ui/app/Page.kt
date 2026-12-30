@@ -2,7 +2,6 @@ package dev.miniapp.platform.ui.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import dev.miniapp.platform.ui.motionOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +41,7 @@ import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.platform.ui.motionOff
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,7 +58,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the page and a picture of it never show through each other, and the two change places once the screen stands.
  */
 @Composable
-internal fun Page(model: PageViewModel, id: String, onGround: (top: Color?, bottom: Color?) -> Unit = { _, _ -> }, moving: Boolean = false, waiting: @Composable () -> Unit = {}) {
+internal fun Page(
+    model: PageViewModel,
+    id: String,
+    onGround: (top: Color?, bottom: Color?) -> Unit = { _, _ -> },
+    moving: Boolean = false,
+    waiting: @Composable () -> Unit = {},
+) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -115,7 +121,9 @@ internal fun Page(model: PageViewModel, id: String, onGround: (top: Color?, bott
         val still = motionOff()
         val seen = drawn && !moving
         val fade = remember(app) { Animatable(1f) }
-        LaunchedEffect(seen, still) { if (seen && !still) fade.animateTo(0f, Motion.move()) else fade.snapTo(if (seen) 0f else 1f) }
+        LaunchedEffect(seen, still) {
+            if (seen && !still) fade.animateTo(0f, Motion.move()) else fade.snapTo(if (seen) 0f else 1f)
+        }
         val cover = if (seen) fade.value else 1f
         if (cover > 0f) Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = cover }.background(LocalPlatformColors.current.sheetInset)
@@ -139,7 +147,8 @@ private const val SHOWN_ANYWAY_MILLIS = 3000L
 
 /** What went wrong, where a screen would otherwise stay empty. */
 @Composable
-internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.L.dp)) {
-    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    MainButton("Try again", onAgain)
-}
+internal fun Failed(message: String, onAgain: () -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(Space.L.dp)) {
+        Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        MainButton("Try again", onAgain)
+    }

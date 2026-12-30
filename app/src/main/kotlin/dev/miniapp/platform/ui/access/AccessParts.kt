@@ -50,7 +50,12 @@ import dev.miniapp.screens.SmallButton
  * one the app would bring up, and only a yes there turns it on. Turning one off needs no question.
  */
 @Composable
-internal fun BlockChoices(manifest: Manifest, access: BlockAccess, catalog: Catalog, onChange: (Boolean, Set<String>?) -> Unit) {
+internal fun BlockChoices(
+    manifest: Manifest,
+    access: BlockAccess,
+    catalog: Catalog,
+    onChange: (Boolean, Set<String>?) -> Unit,
+) {
     val on = access.state == AccessState.ALLOWED
     if (access.name == Grant.WEB) {
         val asked = manifest.access.firstOrNull { it.capability == Manifest.WEB }
@@ -85,7 +90,9 @@ internal fun BlockChoices(manifest: Manifest, access: BlockAccess, catalog: Cata
         val context = LocalContext.current
         // A page can't open a link, so the platform shows where the data comes from.
         // The catalog names the site, and it was checked when the catalog was read: https, a plain name, no query.
-        block.creditUrl?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
+        block.creditUrl?.let { link ->
+            SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) })
+        }
     }
 }
 
@@ -102,9 +109,10 @@ internal fun RequestLog(log: List<LoggedRequest>, catalog: Catalog) {
         line.sent?.let { Support(visibleText(it)) }
         val time = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
         val first = DateUtils.formatDateTime(context, line.at, time)
+        val last = DateUtils.formatDateTime(context, line.lastAt, time)
         Support(
             listOfNotNull(
-                if (line.times > 1) "${line.times} times, from $first to ${DateUtils.formatDateTime(context, line.lastAt, time)}" else first,
+                if (line.times > 1) "${line.times} times, from $first to $last" else first,
                 line.result(),
             ).joinToString(". "),
         )
@@ -154,12 +162,22 @@ internal fun NoticesOff(changes: Boolean, onTurnOn: () -> Unit) {
  */
 @Composable
 internal fun Choice(
-    title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, onChange: (Boolean) -> Unit,
+    title: String,
+    detail: String,
+    on: Boolean,
+    enabled: Boolean = true,
+    state: String? = null,
+    onChange: (Boolean) -> Unit,
 ) {
     // One that can't be used never looks on, and a screen reader is told what is shown. [state] says why.
     val shown = on && enabled
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(shown, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(
+            shown,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onChange,
+        )
             .semantics { state?.let { stateDescription = it } }
             .padding(vertical = Space.S.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
@@ -172,8 +190,14 @@ internal fun Choice(
         // Its outline stays, in dark too, so the row still reads as a switch.
         val quiet = MaterialTheme.colorScheme.outlineVariant
         Switch(
-            checked = shown, onCheckedChange = null, enabled = enabled,
-            colors = SwitchDefaults.colors(disabledUncheckedTrackColor = Color.Transparent, disabledUncheckedBorderColor = quiet, disabledUncheckedThumbColor = quiet),
+            checked = shown,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                disabledUncheckedTrackColor = Color.Transparent,
+                disabledUncheckedBorderColor = quiet,
+                disabledUncheckedThumbColor = quiet,
+            ),
         )
     }
 }

@@ -13,7 +13,11 @@ internal val BuilderEvent.Stopped.isForGood get() = reason == StopReason.LIMIT &
 
 /** True when nothing more can be made in this project, so nothing may ask for it either. */
 internal val Project.isUsedUp: Boolean
-    get() = (events.lastOrNull { it !is BuilderEvent.Progress && it !is BuilderEvent.Unknown } as? BuilderEvent.Stopped)?.isForGood == true
+    get() = (
+        events.lastOrNull {
+            it !is BuilderEvent.Progress && it !is BuilderEvent.Unknown
+        } as? BuilderEvent.Stopped
+        )?.isForGood == true
 
 /** What the person can do after a stop. Null if the builder already said it. The Finish button builds what is drawn. */
 internal fun BuilderEvent.Stopped.nextStep(canFinish: Boolean = false): String? = when {

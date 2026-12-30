@@ -15,16 +15,27 @@ export interface Summary {
   phases: { name: string; seconds: number; usd: number }[];
 }
 
-export const CHECKING = 'checks', TOOLS = 'other tools', REST = 'the rest';
+export const CHECKING = 'checks',
+  TOOLS = 'other tools',
+  REST = 'the rest';
 
 /** Every step that can be read. The last line is only half there when the program ended while it was written. */
 export function readSteps(text: string): { steps: Step[]; unread: number } {
   const lines = text.split('\n').filter((l) => l.trim());
-  const steps = lines.flatMap((line) => { try { return [JSON.parse(line) as Step]; } catch { return []; } });
+  const steps = lines.flatMap((line) => {
+    try {
+      return [JSON.parse(line) as Step];
+    } catch {
+      return [];
+    }
+  });
   return { steps, unread: lines.length - steps.length };
 }
 
-const isA = <T extends Step>(type: T['type']) => (s: Step): s is T => s.type === type;
+const isA =
+  <T extends Step>(type: T['type']) =>
+  (s: Step): s is T =>
+    s.type === type;
 /** Each start begins a try: an app that was stopped is made again from nothing, and a judge can come later. */
 export function tries(steps: Step[]): Step[][] {
   const all: Step[][] = [];
@@ -33,19 +44,25 @@ export function tries(steps: Step[]): Step[][] {
 }
 
 export function summarize(steps: Step[]): Summary {
-  const parts = tries(steps), first = steps.find((s) => s.type === 'start');
+  const parts = tries(steps),
+    first = steps.find((s) => s.type === 'start');
   // Only the last try made the app that counts. A person's trace belongs together.
-  const counted = first?.kind === 'benchmark' ? parts.slice(-1) : parts, all = counted.flat();
+  const counted = first?.kind === 'benchmark' ? parts.slice(-1) : parts,
+    all = counted.flat();
   const requests = new Map(all.filter(isA<RequestStep>('request')).map((r) => [r.n, r]));
-  const answers = all.filter(isA<AnswerStep>('answer')), tools = all.filter(isA<ToolStep>('tool')), checks = all.filter(isA<CheckStep>('check'));
+  const answers = all.filter(isA<AnswerStep>('answer')),
+    tools = all.filter(isA<ToolStep>('tool')),
+    checks = all.filter(isA<CheckStep>('check'));
   const phases = new Map<string, { seconds: number; usd: number }>();
   for (const { to, seconds, usd } of answers) {
-    const name = requests.get(to)?.purpose ?? 'unknown', now = phases.get(name) ?? { seconds: 0, usd: 0 };
+    const name = requests.get(to)?.purpose ?? 'unknown',
+      now = phases.get(name) ?? { seconds: 0, usd: 0 };
     phases.set(name, { seconds: now.seconds + seconds, usd: now.usd + usd });
   }
   const sum = (list: { seconds: number }[]) => list.reduce((s, x) => s + x.seconds, 0);
   const whole = counted.reduce((s, part) => s + (Date.parse(part.at(-1)!.at) - Date.parse(part[0]!.at)) / 1000, 0);
-  const checking = sum(checks), other = Math.max(0, sum(tools) - sum(checks.filter((c) => !c.final))); // The agent's own checks run inside a tool.
+  const checking = sum(checks),
+    other = Math.max(0, sum(tools) - sum(checks.filter((c) => !c.final))); // The agent's own checks run inside a tool.
   const rest = Math.max(0, whole - sum(answers) - checking - other);
   const byName = new Map<string, { times: number; failed: number }>();
   for (const { tool, failed } of tools) {
@@ -58,7 +75,14 @@ export function summarize(steps: Step[]): Summary {
     failedRequests: answers.filter((a) => a.stop === 'error' || a.stop === 'aborted').length,
     tools: [...byName].map(([name, n]) => ({ name, ...n })).sort((a, b) => b.times - a.times),
     sentBack: checks.filter((c) => !c.passed).length,
-    phases: [...[...phases].map(([name, p]) => ({ name, ...p })), ...[[CHECKING, checking], [TOOLS, other], [REST, rest]].map(([name, seconds]) => ({ name: name as string, seconds: seconds as number, usd: 0 }))],
+    phases: [
+      ...[...phases].map(([name, p]) => ({ name, ...p })),
+      ...[
+        [CHECKING, checking],
+        [TOOLS, other],
+        [REST, rest],
+      ].map(([name, seconds]) => ({ name: name as string, seconds: seconds as number, usd: 0 })),
+    ],
   };
 }
 
@@ -72,21 +96,31 @@ export function shares({ phases }: Summary, of: 'usd' | 'seconds'): { name: stri
 
 /** The summary in plain lines, for the reports. */
 export function sayTrace(summary: Summary): string[] {
-  const parts = (of: 'usd' | 'seconds') => shares(summary, of).filter((s) => s.share >= 0.005).map((s) => `${s.name} ${Math.round(s.share * 100)}%`).join(', ');
-  const { requests, failedRequests, tools } = summary, money = parts('usd'), time = parts('seconds');
+  const parts = (of: 'usd' | 'seconds') =>
+    shares(summary, of)
+      .filter((s) => s.share >= 0.005)
+      .map((s) => `${s.name} ${Math.round(s.share * 100)}%`)
+      .join(', ');
+  const { requests, failedRequests, tools } = summary,
+    money = parts('usd'),
+    time = parts('seconds');
   return [
     `${requests} requests${failedRequests ? `, ${failedRequests} without a whole answer` : ''}. ${calls(summary)} tool calls${tools.length ? `: ${tools.map((t) => `${t.name} ${t.times}${t.failed ? ` (${t.failed} failed)` : ''}`).join(', ')}` : ''}.`,
-    ...(time ? [`Time: ${time}.`] : []), ...(money ? [`Money: ${money}.`] : []),
+    ...(time ? [`Time: ${time}.`] : []),
+    ...(money ? [`Money: ${money}.`] : []),
   ];
 }
 
 /** Writes the page of one trace. Without a trace, or when it can't be read, there is no page and no summary. */
 export async function finishTrace(run: string, name: string): Promise<Summary | undefined> {
   try {
-    const folder = join(run, TRACES), { steps, unread } = readSteps(await readFile(join(folder, `${name}.jsonl`), 'utf8'));
+    const folder = join(run, TRACES),
+      { steps, unread } = readSteps(await readFile(join(folder, `${name}.jsonl`), 'utf8'));
     if (!steps.length) return undefined;
     const summary = summarize(steps);
-    const page = await tracePage(name, tries(steps), sayTrace(summary), unread, (file) => readFile(join(folder, file)).catch(() => undefined));
+    const page = await tracePage(name, tries(steps), sayTrace(summary), unread, (file) =>
+      readFile(join(folder, file)).catch(() => undefined),
+    );
     await writeFile(join(folder, `${name}.html`), page, { mode: 0o600 });
     return summary;
   } catch {
@@ -96,7 +130,9 @@ export async function finishTrace(run: string, name: string): Promise<Summary | 
 
 /** Writes all pages of a run again, also for work that was stopped, and returns the names that have one. */
 export async function finishTraces(run: string): Promise<Set<string>> {
-  const names = (await readdir(join(run, TRACES)).catch(() => [])).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length));
+  const names = (await readdir(join(run, TRACES)).catch(() => []))
+    .filter((f) => f.endsWith('.jsonl'))
+    .map((f) => f.slice(0, -'.jsonl'.length));
   const made = new Set<string>();
   for (const name of names) if (await finishTrace(run, name)) made.add(name);
   return made;

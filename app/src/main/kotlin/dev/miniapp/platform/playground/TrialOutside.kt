@@ -6,18 +6,18 @@ import dev.miniapp.catalog.StandIn
 import dev.miniapp.core.Answer
 import dev.miniapp.core.AppNotification
 import dev.miniapp.core.Arrival
+import dev.miniapp.core.Asker
+import dev.miniapp.core.Broker
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
-import dev.miniapp.core.Refusal
-import dev.miniapp.core.VerifiedPackage
-import dev.miniapp.core.Asker
-import dev.miniapp.core.Broker
 import dev.miniapp.core.Notifier
 import dev.miniapp.core.Outside
 import dev.miniapp.core.PhoneBlock
 import dev.miniapp.core.PhoneRequest
+import dev.miniapp.core.Refusal
 import dev.miniapp.core.Reply
+import dev.miniapp.core.VerifiedPackage
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +28,8 @@ import kotlinx.serialization.json.JsonObject
  */
 internal fun trialOutside(scope: CoroutineScope, catalog: Catalog, clock: Clock = Clock.systemDefaultZone()) = Outside(
     broker = object : Broker {
-        override suspend fun call(block: String, operation: String, values: JsonObject) = standIn(block, operation, clock)
+        override suspend fun call(block: String, operation: String, values: JsonObject) =
+            standIn(block, operation, clock)
 
         // An own address has no made-up answer, and a trial never gets to ask for it. Nothing is sent either way.
         override suspend fun get(url: String, addresses: List<String>): Reply = Reply.Offline

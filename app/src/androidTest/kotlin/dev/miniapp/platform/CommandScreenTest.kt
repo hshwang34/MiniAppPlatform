@@ -221,7 +221,8 @@ class CommandScreenTest : AppOnScreen() {
         try {
             compose.waitUntil(TIMEOUT) {
                 compose.onNodeWithTag("command").performScrollToNode(button)
-                val hidden = compose.onNode(button).fetchSemanticsNode().let { it.boundsInWindow.height < it.size.height - 1 }
+                val hidden =
+                    compose.onNode(button).fetchSemanticsNode().let { it.boundsInWindow.height < it.size.height - 1 }
                 if (hidden) compose.onNode(button).performScrollTo()
                 val now = compose.onNode(button).fetchSemanticsNode().boundsInWindow to keyboardHeight()
                 val at = android.os.SystemClock.uptimeMillis()
@@ -232,13 +233,18 @@ class CommandScreenTest : AppOnScreen() {
                 at - since >= STILL_MILLIS
             }
         } catch (e: ComposeTimeoutException) {
-            throw AssertionError("The button never stood still. Last at ${seen?.first}, keyboard ${seen?.second} px high", e)
+            throw AssertionError(
+                "The button never stood still. Last at ${seen?.first}, keyboard ${seen?.second} px high",
+                e,
+            )
         }
     }
 
     private fun keyboardHeight(): Int? {
         var height: Int? = null
-        scenario?.onActivity { height = it.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom }
+        scenario?.onActivity {
+            height = it.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom
+        }
         return height
     }
 

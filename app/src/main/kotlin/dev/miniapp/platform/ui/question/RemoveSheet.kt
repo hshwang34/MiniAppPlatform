@@ -94,7 +94,10 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
         DropObscuredTouches()
         Column(Modifier.testTag("remove").padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
             // With large text the words scroll, and the buttons stay in reach.
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Arrangement.spacedBy(Space.S.dp),
+            ) {
                 // As every sheet that asks: the question, and a way out beside it.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Heading("Remove ${question.name}?", Modifier.weight(1f), MaterialTheme.typography.titleMedium)
@@ -122,7 +125,12 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
 
 /** The only button in the color for deleting for good. */
 @Composable
-private fun RemoveButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) =
-    WideButton(text, onClick, modifier, enabled, buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError))
+private fun RemoveButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) = WideButton(
+    text,
+    onClick,
+    modifier,
+    enabled,
+    buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+)
 
 private const val SETTLE_MILLIS = 300L

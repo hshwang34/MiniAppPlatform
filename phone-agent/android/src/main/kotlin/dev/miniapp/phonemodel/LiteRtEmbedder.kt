@@ -25,7 +25,9 @@ internal class LiteRtEmbedder(
     private val kept = Kept(scope, idleMillis) {
         withContext(thread) {
             val config = EmbeddingEngineConfig(
-                files.check(file).path, Backend.CPU(threadCount = 4), cacheDir = prepared.also { it.mkdirs() }.path,
+                files.check(file).path,
+                Backend.CPU(threadCount = 4),
+                cacheDir = prepared.also { it.mkdirs() }.path,
             )
             native { EmbeddingEngine(config).also { it.initialize() } }
         }
@@ -39,14 +41,15 @@ internal class LiteRtEmbedder(
     suspend fun load() = kept.use { }
 
     /** It never loads the model, because there may be no memory for both. Then it fails, and the search uses words only. */
-    override suspend fun embed(texts: List<String>, kind: Kind): List<FloatArray> = kept.use(mayLoad = false) { engine ->
-        withContext(thread) {
-            texts.map {
-                ensureActive()
-                engine.computeEmbedding(listOf(InputData.Text(marked(it, kind)))).embedding
+    override suspend fun embed(texts: List<String>, kind: Kind): List<FloatArray> =
+        kept.use(mayLoad = false) { engine ->
+            withContext(thread) {
+                texts.map {
+                    ensureActive()
+                    engine.computeEmbedding(listOf(InputData.Text(marked(it, kind)))).embedding
+                }
             }
         }
-    }
 
     fun letGo() = kept.letGo()
 

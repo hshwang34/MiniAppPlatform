@@ -22,9 +22,16 @@ KINDS = ("reworded", "several", "follow_up", "likelier", "tie", "mixed_language"
 
 def row(label: str, search, requests: list) -> None:
     sizes = score.short_list_scores(
-        lambda r: [hit.tool for hit in search(Asked(r.said, tuple(r.before)), allowed(r))], requests)
+        lambda r: [hit.tool for hit in search(Asked(r.said, tuple(r.before)), allowed(r))], requests
+    )
     kinds = "".join(f"{100 * sizes[k][5][0] / sizes[k][5][1]:>9.0f}%" if k in sizes else f"{'-':>10}" for k in KINDS)
-    print(f"{label:<40}" + "".join(f"{sizes['all'][k][0] / sizes['all'][k][1]:>6.0%}" for k in (3, 5, 8, 12)) + " |" + kinds, flush=True)
+    print(
+        f"{label:<40}"
+        + "".join(f"{sizes['all'][k][0] / sizes['all'][k][1]:>6.0%}" for k in (3, 5, 8, 12))
+        + " |"
+        + kinds,
+        flush=True,
+    )
 
 
 def main() -> None:
@@ -36,9 +43,16 @@ def main() -> None:
     words = once(InConversation(Keyword(cards, typos=True), cards, turns=1, again=0.5, same_app=0.25))
     before = Meaning(cards, model, turns=1, centred=centred)
     old = once(before)
-    print(f"Vectors: {len(before.phrases)} before, {records.count()} now ({len(records.app_texts)} apps, "
-          f"{len(records.texts)} data types and own tools, {len(records.asks)} example requests) for {len(records.tools)} tools.")
-    print(f"{label}, {len(requests)} requests. Tools shown:" + " " * 8 + "     3     5     8    12 | at five:" + "".join(f"{k[:9]:>10}" for k in KINDS)[9:])
+    print(
+        f"Vectors: {len(before.phrases)} before, {records.count()} now ({len(records.app_texts)} apps, "
+        f"{len(records.texts)} data types and own tools, {len(records.asks)} example requests) for {len(records.tools)} tools."
+    )
+    print(
+        f"{label}, {len(requests)} requests. Tools shown:"
+        + " " * 8
+        + "     3     5     8    12 | at five:"
+        + "".join(f"{k[:9]:>10}" for k in KINDS)[9:]
+    )
     row("words with conversation", words, requests)
     row("present: meaning", old, requests)
     row("present: words and meaning", Combined({"words": words, "m": old}, k=10), requests)
@@ -56,8 +70,11 @@ def main() -> None:
     row("  only the first 3 apps", strict, requests)
     row("  only the first 3 apps, and words", Combined({"words": words, "m": strict}, k=10), requests)
     print("other tries")
-    for name, how in {"  50/35/15": {"ask_share": 0.5, "text_share": 0.35}, "  no head start": {"head_start": 0.0},
-                      "  head start 20%": {"head_start": 0.2}}.items():
+    for name, how in {
+        "  50/35/15": {"ask_share": 0.5, "text_share": 0.35},
+        "  no head start": {"head_start": 0.0},
+        "  head start 20%": {"head_start": 0.2},
+    }.items():
         tried = once(new(**how))
         row(name, tried, requests)
         row(name + ", and words", Combined({"words": words, "m": tried}, k=10), requests)

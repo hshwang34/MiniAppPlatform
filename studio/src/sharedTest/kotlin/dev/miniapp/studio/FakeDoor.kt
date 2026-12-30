@@ -59,8 +59,13 @@ class FakeDoor(private val real: BuilderConnection) : BuilderDoor {
         override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
             open { real.start(requestId, text, photos) }
 
-        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
-            open { real.say(projectId, requestId, text, photos, about) }
+        override suspend fun say(
+            projectId: String,
+            requestId: String,
+            text: String,
+            photos: List<Photo>,
+            about: About?,
+        ) = open { real.say(projectId, requestId, text, photos, about) }
 
         override suspend fun ready(projectId: String, requestId: String, version: String?) =
             open { real.ready(projectId, requestId, version) }

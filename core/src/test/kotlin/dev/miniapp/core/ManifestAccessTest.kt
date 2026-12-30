@@ -20,8 +20,10 @@ class ManifestAccessTest {
     private val records = """{"capability":"records","reason":"Keeps your nights."}"""
     private val health =
         """{"capability":"block","name":"health","operations":["sleep","heart_rate"],"days":30,"reason":"To compare your nights."}"""
-    private val weather = """{"capability":"block","name":"weather","operations":["past_days"],"reason":"Shows how warm each night was."}"""
-    private val web = """{"capability":"web","addresses":["https://api.example.org/v1/"],"reason":"Loads the fixtures."}"""
+    private val weather =
+        """{"capability":"block","name":"weather","operations":["past_days"],"reason":"Shows how warm each night was."}"""
+    private val web =
+        """{"capability":"web","addresses":["https://api.example.org/v1/"],"reason":"Loads the fixtures."}"""
 
     private val goodAddresses = listOf(
         "https://api.example.org/",
@@ -81,7 +83,10 @@ class ManifestAccessTest {
         assertInvalid("a block", manifestText(access = "[$weather]"))
         assertInvalid("a web address", manifestText(access = "[$web]"))
         assertInvalid("two items", manifestText(access = "[$records,$records]"))
-        assertInvalid("a field of format 2", manifestText(access = """[{"capability":"records","reason":"r","name":"health"}]"""))
+        assertInvalid(
+            "a field of format 2",
+            manifestText(access = """[{"capability":"records","reason":"r","name":"health"}]"""),
+        )
         assertInvalid("no reason", manifestText(access = """[{"capability":"records"}]"""))
         assertInvalid("another format", manifestText(formatVersion = 3))
         assertInvalid("no format", manifestText().replace("\"formatVersion\": 1,", ""))
@@ -125,8 +130,10 @@ class ManifestAccessTest {
     @Test
     fun `an app made for a newer platform says so`() {
         val unknown = mapOf(
-            "contacts" to """{"capability":"block","name":"contacts","operations":["pick"],"reason":"To find a friend."}""",
-            "weather.tomorrow" to """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
+            "contacts" to
+                """{"capability":"block","name":"contacts","operations":["pick"],"reason":"To find a friend."}""",
+            "weather.tomorrow" to
+                """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
         )
         for ((name, access) in unknown) {
             val refusal = assertThrows(name, Refusal::class.java) { parse(format2(access)) }
@@ -150,20 +157,32 @@ class ManifestAccessTest {
             "no operations" to format2(block("health", """"operations":[]""")),
             "an operation twice" to format2(block("health", """"operations":["steps","steps"]""")),
             "an operation that is no name" to format2(block("health", """"operations":["Steps!"]""")),
-            "a block without a name" to format2("""{"capability":"block","operations":["steps"],"reason":"A reason."}"""),
+            "a block without a name" to format2(
+                """{"capability":"block","operations":["steps"],"reason":"A reason."}""",
+            ),
             "a block without a reason" to format2("""{"capability":"block","name":"health","operations":["steps"]}"""),
-            "a block with addresses" to format2(block("health", """"operations":["steps"],"addresses":["https://api.example.org/"]""")),
-            "records with operations" to format2("""{"capability":"records","operations":["steps"],"reason":"A reason."}"""),
+            "a block with addresses" to format2(
+                block("health", """"operations":["steps"],"addresses":["https://api.example.org/"]"""),
+            ),
+            "records with operations" to format2(
+                """{"capability":"records","operations":["steps"],"reason":"A reason."}""",
+            ),
             "web with a name" to format2(web.replace("\"reason\"", "\"name\":\"weather\",\"reason\"")),
             "web without addresses" to format2("""{"capability":"web","addresses":[],"reason":"A reason."}"""),
-            "four addresses" to format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/","https://d.example.org/"]""")),
+            "four addresses" to format2(
+                web.replace("]", ""","https://b.example.org/","https://c.example.org/","https://d.example.org/"]"""),
+            ),
             "an address twice" to format2(web.replace("]", ""","https://api.example.org/v1/"]""")),
             "an unknown capability" to format2("""{"capability":"camera","reason":"A reason."}"""),
             "no capability" to format2("""{"reason":"A reason."}"""),
             "thirteen items" to format2(*Array(13) { weather }),
         )
         for ((reason, text) in wrong) assertInvalid(reason, text)
-        assertEquals(3, parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]"""))).webAddresses.size)
+        assertEquals(
+            3,
+            parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]""")))
+                .webAddresses.size,
+        )
     }
 
     @Test
@@ -194,10 +213,17 @@ class ManifestAccessTest {
     /** Needs a catalog with more blocks than there are yet. With today's, thirteen items would be refused for a block twice. */
     @Test
     fun `twelve items are allowed and no more`() {
-        val first = json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject.getValue("blocks").jsonArray.first().jsonObject
-        val blocks = List(13) { JsonObject(first + mapOf("name" to JsonPrimitive("w$it"), "title" to JsonPrimitive("W$it"))) }
-        val catalog = Catalog.parse(JsonObject(mapOf("ownAddresses" to JsonPrimitive(false), "blocks" to JsonArray(blocks))).toString())
-        val items = List(13) { """{"capability":"block","name":"w$it","operations":["forecast"],"reason":"A reason."}""" }
+        val first =
+            json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject.getValue("blocks").jsonArray
+                .first().jsonObject
+        val blocks =
+            List(13) { JsonObject(first + mapOf("name" to JsonPrimitive("w$it"), "title" to JsonPrimitive("W$it"))) }
+        val catalog =
+            Catalog.parse(
+                JsonObject(mapOf("ownAddresses" to JsonPrimitive(false), "blocks" to JsonArray(blocks))).toString(),
+            )
+        val items =
+            List(13) { """{"capability":"block","name":"w$it","operations":["forecast"],"reason":"A reason."}""" }
         assertEquals(12, parse(format2(*items.take(12).toTypedArray()), catalog).access.size)
         val refusal = assertThrows(Refusal::class.java) { parse(format2(*items.toTypedArray()), catalog) }
         assertFalse(refusal.message, refusal.message.contains("newer version"))
@@ -209,7 +235,10 @@ class ManifestAccessTest {
     fun `accepts a plain https address and refuses every other`() {
         for (address in goodAddresses) {
             assertNull(address, webAddressProblem(address))
-            assertEquals(listOf(address), parse(format2(web.replace("https://api.example.org/v1/", address))).webAddresses)
+            assertEquals(
+                listOf(address),
+                parse(format2(web.replace("https://api.example.org/v1/", address))).webAddresses,
+            )
         }
         for ((reason, address) in badAddresses) {
             assertNotNull(reason, webAddressProblem(address))
@@ -253,7 +282,8 @@ class ManifestAccessTest {
     /** With everything released, so that the rules for health and own addresses are the ones that are tested. */
     private fun parse(text: String, catalog: Catalog = everything) = Manifest.parse(text, catalog)
 
-    private fun format2(vararg access: String) = manifestText(access = access.joinToString(",", "[", "]"), formatVersion = 2)
+    private fun format2(vararg access: String) =
+        manifestText(access = access.joinToString(",", "[", "]"), formatVersion = 2)
 
     private fun assertInvalid(reason: String, text: String) {
         val refusal = assertThrows(reason, Refusal::class.java) { parse(text) }

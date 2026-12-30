@@ -9,8 +9,8 @@ import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.AssistantAccess
-import dev.miniapp.core.Gateway
 import dev.miniapp.core.Clock
+import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Outside
 import dev.miniapp.core.PackageReader
@@ -20,12 +20,12 @@ import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
-import dev.miniapp.platform.ui.first.FirstViewModel
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
+import dev.miniapp.platform.ui.first.FirstViewModel
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.Closeable
@@ -58,8 +58,10 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     val context: Context = instrumentation.targetContext
     private val signer = TestSigner()
     val database: PlatformDatabase =
-        (if (databaseName == null) Room.inMemoryDatabaseBuilder<PlatformDatabase>(context)
-        else Room.databaseBuilder<PlatformDatabase>(context, databaseName))
+        (
+            if (databaseName == null) Room.inMemoryDatabaseBuilder<PlatformDatabase>(context)
+            else Room.databaseBuilder<PlatformDatabase>(context, databaseName)
+            )
             .setDriver(BundledSQLiteDriver())
             .build()
     /** Not the app's own folder. When the app starts, it deletes what no app in its own database owns. */
@@ -67,8 +69,13 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     private val files = DiskAppFiles(root)
     val store = RoomStore(database)
     val gateway = Gateway(
-        store, files, HiddenPageExecutor(context, files), clock,
-        outside = outside?.run { Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone) },
+        store,
+        files,
+        HiddenPageExecutor(context, files),
+        clock,
+        outside = outside?.run {
+            Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone)
+        },
         known = catalog.takeIf { outside == null },
     )
 
@@ -96,10 +103,16 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
 
     /** Installs an app that is written in the test: its description, and the files of its page. */
     suspend fun install(
-        manifest: String, web: Map<String, String>, arrival: Arrival = Arrival.MADE_HERE, into: Gateway = gateway,
+        manifest: String,
+        web: Map<String, String>,
+        arrival: Arrival = Arrival.MADE_HERE,
+        into: Gateway = gateway,
     ): InstalledApp = into.install(read(manifest, web), arrival)
 
-    fun read(manifest: String, web: Map<String, String> = mapOf("index.html" to "<!doctype html><title>App</title>")): VerifiedPackage =
+    fun read(
+        manifest: String,
+        web: Map<String, String> = mapOf("index.html" to "<!doctype html><title>App</title>"),
+    ): VerifiedPackage =
         reader.read(TestPackage(manifest, web.mapValues { it.value.encodeToByteArray() }).build(signer).inputStream())
 
     suspend fun allow(app: InstalledApp, read: Boolean = false, change: Boolean = false) =
@@ -112,7 +125,13 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
         val session = gateway.openScreen(app.appId)
         return withContext(Dispatchers.Main) {
             val page = MiniAppPage.open(
-                on, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped, session::pageLoadEnded,
+                on,
+                app.appId,
+                files.folder(app),
+                app.appId,
+                ScreenBridge(session),
+                onStopped,
+                session::pageLoadEnded,
             )
             page.load()
             OpenPage(session, page)
@@ -120,8 +139,7 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     }
 
     /** Saves through the app's own bridge, as its screen does. */
-    suspend fun save(app: InstalledApp, type: String, vararg records: JsonObject) =
-        save(gateway, app, type, *records)
+    suspend fun save(app: InstalledApp, type: String, vararg records: JsonObject) = save(gateway, app, type, *records)
 
     suspend fun save(gateway: Gateway, app: InstalledApp, type: String, vararg records: JsonObject) {
         val session = gateway.openScreen(app.appId)
@@ -157,10 +175,25 @@ fun tapInFront(x: Float, y: Float, flags: Int = 0) {
         val front = android.view.inspector.WindowInspector.getGlobalWindowViews().last { it.hasWindowFocus() }
         val down = android.os.SystemClock.uptimeMillis()
         for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
-            val properties = arrayOf(android.view.MotionEvent.PointerProperties().apply { id = 0; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER })
-            val coords = arrayOf(android.view.MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f })
+            val properties =
+                arrayOf(
+                    android.view.MotionEvent.PointerProperties().apply {
+                        id = 0
+                        toolType = android.view.MotionEvent.TOOL_TYPE_FINGER
+                    },
+                )
+            val coords =
+                arrayOf(
+                    android.view.MotionEvent.PointerCoords().apply {
+                        this.x = x
+                        this.y = y
+                        pressure = 1f
+                        size = 1f
+                    },
+                )
             val event = android.view.MotionEvent.obtain(
-                down, down + if (action == android.view.MotionEvent.ACTION_UP) 50 else 0, action, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                down, down + if (action == android.view.MotionEvent.ACTION_UP) 50 else 0, action, 1, properties,
+                coords, 0, 0, 1f, 1f, 0, 0,
                 android.view.InputDevice.SOURCE_TOUCHSCREEN, flags,
             )
             front.dispatchTouchEvent(event)
@@ -172,7 +205,10 @@ fun tapInFront(x: Float, y: Float, flags: Int = 0) {
 
 /** The first launch shows only once, and only to someone without apps. */
 fun firstLaunchIsDone(context: Context, done: Boolean) {
-    context.getSharedPreferences(FirstViewModel.PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(FirstViewModel.DONE, done).commit()
+    context.getSharedPreferences(FirstViewModel.PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(
+        FirstViewModel.DONE,
+        done,
+    ).commit()
 }
 
 suspend fun WebView.run(script: String): String = withContext(Dispatchers.Main) {
@@ -188,7 +224,8 @@ class OpenPage(val session: AppSession, val page: MiniAppPage) {
      * then lands in the new page before anything of it exists, even before the script that guards it has run.
      */
     suspend fun loaded() = withTimeout(20_000) {
-        while (run("location.origin === '${page.origin}' && document.readyState === 'complete' && !!document.body") != "true") delay(50)
+        val ready = "location.origin === '${page.origin}' && document.readyState === 'complete' && !!document.body"
+        while (run(ready) != "true") delay(50)
     }
 
     suspend fun waitForText(text: String) = withTimeout(10_000) {

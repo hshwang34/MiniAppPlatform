@@ -14,8 +14,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
@@ -30,7 +30,8 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class LiteRtModelTest {
-    private val found = """{"found":1,"items":[{"_id":1,"_version":3,"place":"Lake","km":5.5,"wet":false,"note":null}]}"""
+    private val found =
+        """{"found":1,"items":[{"_id":1,"_version":3,"place":"Lake","km":5.5,"wet":false,"note":null}]}"""
     private val prompt = Prompts.of(
         ModelRequest(
             talk = listOf(
@@ -40,9 +41,17 @@ class LiteRtModelTest {
                 Turn.Person("Make that six"),
             ),
             tools = listOf(
-                AgentTool("walks/find-walk", "Walks", "Finds walks.", json("""{"type":"object","properties":{"place":{"type":"string"}}}"""), false),
+                AgentTool(
+                    "walks/find-walk",
+                    "Walks",
+                    "Finds walks.",
+                    json("""{"type":"object","properties":{"place":{"type":"string"}}}"""),
+                    false,
+                ),
             ),
-            facts = emptyList(), correction = null, think = true,
+            facts = emptyList(),
+            correction = null,
+            think = true,
         ),
         "Today is Wednesday.",
     )
@@ -59,32 +68,50 @@ class LiteRtModelTest {
     private fun JsonObject.withTextAsList() = JsonObject(
         mapValues { (name, value) ->
             if (name != "content" || value !is JsonPrimitive) value
-            else buildJsonArray { addJsonObject { put("type", "text"); put("text", value) } }
+            else buildJsonArray {
+                addJsonObject {
+                    put("type", "text")
+                    put("text", value)
+                }
+            }
         },
     )
 
     @Test fun theMessagesArriveAsTheHarnessWroteThem() {
         val wanted = (prompt.messages + prompt.last).map { it.jsonObject.withTextAsList() }
-        assertEquals(listOf("user", "assistant", "tool", "assistant", "user"), wanted.map { (it["role"] as JsonPrimitive).content })
+        assertEquals(
+            listOf("user", "assistant", "tool", "assistant", "user"),
+            wanted.map { (it["role"] as JsonPrimitive).content },
+        )
         val config = prompt.asConfig()
         assertEquals(wanted, (config.initialMessages + prompt.last.jsonObject.asMessage()).map { it.sent() })
-        assertEquals(prompt.system, (config.systemInstruction!!.contents.single() as com.google.ai.edge.litertlm.Content.Text).text)
+        assertEquals(
+            prompt.system,
+            (config.systemInstruction!!.contents.single() as com.google.ai.edge.litertlm.Content.Text).text,
+        )
     }
 
     @Test fun theSettingsAreThoseOfTheMeasurements() {
         val config = prompt.asConfig()
         with(config.samplerConfig!!) { assertEquals(listOf<Any>(1, 0.0, 1), listOf(topK, temperature, seed)) }
-        with(config.thinkingConfig!!) { assertEquals(listOf<Any>(true, 128), listOf(enableThinking, thinkingTokenBudget)) }
+        with(config.thinkingConfig!!) {
+            assertEquals(listOf<Any>(true, 128), listOf(enableThinking, thinkingTokenBudget))
+        }
         assertEquals(768, config.maxOutputToken)
         with(prompt.copy(think = false).asConfig()) {
-            assertEquals(listOf<Any>(false, -1), listOf(thinkingConfig!!.enableThinking, thinkingConfig!!.thinkingTokenBudget))
+            assertEquals(
+                listOf<Any>(false, -1),
+                listOf(thinkingConfig!!.enableThinking, thinkingConfig!!.thinkingTokenBudget),
+            )
             assertEquals(512, maxOutputToken)
         }
         assertFalse(config.automaticToolCalling)
         assertTrue("the library must not read the calls itself", config.tools.isEmpty())
         val tools = com.google.gson.Gson().toJson(config.extraContext["tools"])
         assertEquals(
-            JsonArray(prompt.tools.map { JsonObject(mapOf("type" to JsonPrimitive("function"), "function" to it)) }).toString(), tools,
+            JsonArray(prompt.tools.map { JsonObject(mapOf("type" to JsonPrimitive("function"), "function" to it)) })
+                .toString(),
+            tools,
         )
     }
 

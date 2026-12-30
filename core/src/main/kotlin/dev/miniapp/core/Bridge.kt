@@ -95,7 +95,9 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         "records/create" ->
             session.requireWriter().create(params.requireText("type"), params.requireObject("data")).toJson()
         "records/update" -> session.requireWriter().update(
-            params.requireText("id"), params.requireNumber("expectedVersion"), params.requireObject("data"),
+            params.requireText("id"),
+            params.requireNumber("expectedVersion"),
+            params.requireObject("data"),
         ).toJson()
         "records/delete" ->
             session.requireWriter().delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()

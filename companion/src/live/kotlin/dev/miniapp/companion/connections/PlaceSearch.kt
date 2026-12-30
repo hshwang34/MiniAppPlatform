@@ -71,12 +71,16 @@ internal object PlaceSearch {
         if (value == null || value is JsonNull) return null
         val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw Refused("A text is not a text.")
         if (text.isEmpty()) return null
-        if (text.codePointCount(0, text.length) > LONGEST || !isOneLine(text)) throw Refused("A text is not one short line.")
+        if (text.codePointCount(0, text.length) > LONGEST || !isOneLine(text)) throw Refused(
+            "A text is not one short line.",
+        )
         return text
     }
 
     private fun rounded(place: JsonObject, name: String, most: Int): Double {
-        val number = (place[name] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+        val number = (place[name] as? JsonPrimitive)?.takeIf {
+            !it.isString
+        }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
             ?: throw Refused("A position is not a number.")
         // Checked before rounding, so that a number far outside can't be rounded at great cost.
         if (number < -most || number > most) throw Refused("A position is not on the map.")

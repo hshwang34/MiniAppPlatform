@@ -1,9 +1,9 @@
 package dev.miniapp.platform.ui.app
 
 import android.content.Context
-import dev.miniapp.platform.ui.PlatformViewModel
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.platform.ui.PlatformViewModel
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.File
 import kotlinx.coroutines.Job
@@ -39,7 +39,13 @@ abstract class PageViewModel : PlatformViewModel() {
     }
 
     /** @param profile the browser profile, and [host] the web origin. Neither may be shared with another app. */
-    class Prepared(val session: AppSession, val folder: File, val profile: String, val host: String, val close: () -> Unit)
+    class Prepared(
+        val session: AppSession,
+        val folder: File,
+        val profile: String,
+        val host: String,
+        val close: () -> Unit,
+    )
 
     protected abstract suspend fun prepare(id: String): Prepared
 

@@ -114,7 +114,10 @@ class PhoneModels(
 
     private val embedder = LiteRtEmbedder(files, ModelFile.SEARCH, prepared, scope, IDLE_MILLIS)
     private val fileModel = FileModel(
-        files, ModelFile.ASSISTANT, scope, IDLE_MILLIS,
+        files,
+        ModelFile.ASSISTANT,
+        scope,
+        IDLE_MILLIS,
         makeRoom = { if (!hasRoomFor(ModelFile.ASSISTANT)) embedder.free() },
     ) { path ->
         LiteRtModel(path, prepared.also { it.mkdirs() }, newEngineForEachPrompt)

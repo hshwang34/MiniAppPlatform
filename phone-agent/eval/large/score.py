@@ -21,7 +21,17 @@ from search import DEFAULT, DESCRIBED, WORDS, Search, text_of
 SIZES = (3, 5, 8, 10, 12)
 # How a request is put. The first two are what people mostly say; "indirect" avoids the app's words and is a stress test.
 TIERS = {
-    "direct": ("plain", "question", "details", "find_first", "missing_value", "correction", "likelier", "tie", "near_miss"),
+    "direct": (
+        "plain",
+        "question",
+        "details",
+        "find_first",
+        "missing_value",
+        "correction",
+        "likelier",
+        "tie",
+        "near_miss",
+    ),
     "in conversation": ("follow_up", "several"),
     "noisy": ("typos", "speech_error", "mixed_language"),
     "indirect": ("reworded", "vague"),
@@ -84,7 +94,11 @@ def tier_scores(ranker: Ranker, requests: list[Request], size: int = 5) -> dict[
         for name in (tier, "all", *(["direct + in conversation"] if tier in ("direct", "in conversation") else [])):
             scores[name][0] += found
             scores[name][1] += 1
-    return {name: (scores[name][0], scores[name][1]) for name in (*TIERS, "direct + in conversation", "all") if name in scores}
+    return {
+        name: (scores[name][0], scores[name][1])
+        for name in (*TIERS, "direct + in conversation", "all")
+        if name in scores
+    }
 
 
 def keyword_ranker(words: tuple[str, ...] = DEFAULT, with_last_turn: bool = False) -> Ranker:
@@ -102,8 +116,11 @@ def keyword_ranker(words: tuple[str, ...] = DEFAULT, with_last_turn: bool = Fals
 def named_apps(request: Request) -> set[str]:
     """The apps on the phone whose exact name the person says."""
     said = " ".join(re.findall(r"[^\W_]+", request.said.lower()))
-    return {app.id for app in dataset.on_phone(request)
-            if re.search(rf"\b{re.escape(' '.join(re.findall(r'[^\W_]+', app.name.lower())))}\b", said)}
+    return {
+        app.id
+        for app in dataset.on_phone(request)
+        if re.search(rf"\b{re.escape(' '.join(re.findall(r'[^\W_]+', app.name.lower())))}\b", said)
+    }
 
 
 def named_first(ranker: Ranker) -> Ranker:
@@ -130,27 +147,51 @@ def main() -> None:
     needing = [r for r in requests if r.needed]
     print(f"Part: {part}. {len(needing)} of {len(requests)} requests need a tool on the short list.\n")
     print("The main score: the person names the app. By tier, 5 tools shown")
-    main_rows = {"keywords": keyword_ranker(), "keywords, the named app's tools first": named_first(keyword_ranker()),
-                 "the same, and the last turn": named_first(keyword_ranker(with_last_turn=True))}
+    main_rows = {
+        "keywords": keyword_ranker(),
+        "keywords, the named app's tools first": named_first(keyword_ranker()),
+        "the same, and the last turn": named_first(keyword_ranker(with_last_turn=True)),
+    }
     for name, ranker in main_rows.items():
-        print(f"{name:<40}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items()))
+        print(
+            f"{name:<40}"
+            + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items())
+        )
     print("The harder score: the wording without the app's name")
     for name, ranker in main_rows.items():
-        print(f"{name:<40}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, harder).items()))
+        print(
+            f"{name:<40}"
+            + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, harder).items())
+        )
     print("\nAll that follows is for the harder wording.\n")
     requests = harder
-    print("Keyword search with the default texts (does, when, tags and the example requests)\n"
-          + table(keyword_ranker(), requests))
+    print(
+        "Keyword search with the default texts (does, when, tags and the example requests)\n"
+        + table(keyword_ranker(), requests)
+    )
     print("\nWithout search words\n" + table(keyword_ranker(()), requests))
     print("\nBy tier, 5 tools shown")
-    rankers = {"descriptions + examples (default)": keyword_ranker(),
-               "the same, and the last turn": keyword_ranker(with_last_turn=True),
-               "descriptions only": keyword_ranker(DESCRIBED), "examples, old descriptions": keyword_ranker(WORDS)}
+    rankers = {
+        "descriptions + examples (default)": keyword_ranker(),
+        "the same, and the last turn": keyword_ranker(with_last_turn=True),
+        "descriptions only": keyword_ranker(DESCRIBED),
+        "examples, old descriptions": keyword_ranker(WORDS),
+    }
     for name, ranker in rankers.items():
-        print(f"{name:<34}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items()))
+        print(
+            f"{name:<34}"
+            + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items())
+        )
     print("\nWhat each kind of search words adds (all requests)")
-    choices = {"none": (), "about": ("about",), "descriptions": DESCRIBED, "alsoCalled": ("alsoCalled",),
-               "asks": ("asks",), "about, alsoCalled, asks": WORDS, "descriptions + asks (default)": DEFAULT}
+    choices = {
+        "none": (),
+        "about": ("about",),
+        "descriptions": DESCRIBED,
+        "alsoCalled": ("alsoCalled",),
+        "asks": ("asks",),
+        "about, alsoCalled, asks": WORDS,
+        "descriptions + asks (default)": DEFAULT,
+    }
     rows = {name: keyword_ranker(words) for name, words in choices.items()}
     rows["descriptions + asks, and the last turn"] = keyword_ranker(with_last_turn=True)
     rows["about, alsoCalled, asks, and the last turn"] = keyword_ranker(WORDS, with_last_turn=True)

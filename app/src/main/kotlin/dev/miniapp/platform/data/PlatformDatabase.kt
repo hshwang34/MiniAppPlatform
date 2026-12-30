@@ -11,10 +11,10 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Upsert
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
-import androidx.room3.Upsert
 
 @Entity(tableName = "apps", indices = [Index("packageId", unique = true)])
 data class AppRow(
@@ -253,7 +253,8 @@ interface PlatformDao {
 
     /** Just before the receipts of [appId] are deleted. Does nothing if it has no request that could be undone. */
     @Query(
-        "UPDATE receipts SET undoneBy = '$BEFORE_REMOVED' WHERE requestId IS NOT NULL AND undoneAt IS NULL AND EXISTS (" +
+        "UPDATE receipts SET undoneBy = '$BEFORE_REMOVED' WHERE requestId IS NOT NULL AND undoneAt IS NULL " +
+            "AND EXISTS (" +
             "SELECT 1 FROM (SELECT position, requestId FROM receipts WHERE appId = :appId AND requestId IS NOT NULL " +
             "AND undoneAt IS NULL ORDER BY position DESC LIMIT 1) AS newest " +
             "WHERE receipts.position < newest.position AND receipts.requestId != newest.requestId)",
@@ -417,13 +418,20 @@ interface PlatformDao {
             "lastAt = :lastAt WHERE appId = :appId AND id = :id",
     )
     suspend fun changeLogLine(
-        appId: String, id: String, at: Long, what: String, sent: String?, outcome: String, times: Int, lastAt: Long,
+        appId: String,
+        id: String,
+        at: Long,
+        what: String,
+        sent: String?,
+        outcome: String,
+        times: Int,
+        lastAt: Long,
     ): Int
 
     /** Of the lines for [web] or of all others, whichever [isWeb] says. */
     @Query(
-        "DELETE FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb AND position NOT IN (SELECT position " +
-            "FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb ORDER BY position DESC LIMIT :keep)",
+        "DELETE FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb AND position NOT IN " +
+            "(SELECT position FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb ORDER BY position DESC LIMIT :keep)",
     )
     suspend fun keepNewestLogLines(appId: String, web: String, isWeb: Boolean, keep: Int)
 

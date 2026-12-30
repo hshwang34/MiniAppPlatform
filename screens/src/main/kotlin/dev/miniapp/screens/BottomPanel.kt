@@ -109,7 +109,13 @@ fun BottomPanel(title: String, onClose: () -> Unit, content: @Composable ColumnS
                     scaleX = 1 - 0.06f * motion.back.value
                     scaleY = scaleX
                 }
-                .nestedScroll(pull).semantics { paneTitle = title; dismiss { motion.leave(); true } }
+                .nestedScroll(pull).semantics {
+                    paneTitle = title
+                    dismiss {
+                        motion.leave()
+                        true
+                    }
+                }
                 .pointerInput(Unit) { detectTapGestures { } },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,

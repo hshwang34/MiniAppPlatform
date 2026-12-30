@@ -12,16 +12,16 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.screens.Place
 import dev.miniapp.studio.connection.BuilderConnection
@@ -280,7 +280,10 @@ class StudioScreenTest {
         compose.onNode(row).performTouchInput { longClick() }
         waitFor("Remove this chat?")
         waitFor("“My year”: its words and drawings go.")
-        assertFalse("nothing was installed from it", shows("“My year”: its words and drawings go. The installed app stays."))
+        assertFalse(
+            "nothing was installed from it",
+            shows("“My year”: its words and drawings go. The installed app stays."),
+        )
         tap("Keep")
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove this chat?") }
         assertEquals(1, projects().size)
@@ -338,7 +341,9 @@ class StudioScreenTest {
         change("dev.miniapp.none", "Tea Timer")
         waitFor("Tea Timer has no chat on this phone, so it can't be changed here.")
         tap("OK")
-        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Tea Timer has no chat on this phone, so it can't be changed here.") }
+        compose.waitUntil(StudioHost.TIMEOUT) {
+            !shows("Tea Timer has no chat on this phone, so it can't be changed here.")
+        }
         assertTrue("the start is still there", shows("Try the demo"))
     }
 
@@ -440,7 +445,12 @@ class StudioScreenTest {
     }
 
     /** Ends the first try with [reason], as the builder on a computer does. After that the computer may be [gone]. */
-    private class Stopping(real: BuilderConnection, private val reason: BuilderEvent.StopReason, private val text: String, private val gone: Boolean) : BuilderConnection by real {
+    private class Stopping(
+        real: BuilderConnection,
+        private val reason: BuilderEvent.StopReason,
+        private val text: String,
+        private val gone: Boolean,
+    ) : BuilderConnection by real {
         override fun events(projectId: String, after: Int, onOpen: () -> Unit): Flow<BuilderEvent> = flow {
             onOpen()
             if (after == 0) emit(BuilderEvent.Stopped(1, Step.STOPPED, reason, text))
@@ -458,20 +468,26 @@ class StudioScreenTest {
     private fun canWrite() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun afterAFailureAMessageGoesOn() = with(stopping(BuilderEvent.StopReason.FAILED, "Something went wrong. Nothing was installed.")) {
-        waitFor("Write a message to go on.")
-        assertTrue(canWrite())
-    }
+    fun afterAFailureAMessageGoesOn() =
+        with(stopping(BuilderEvent.StopReason.FAILED, "Something went wrong. Nothing was installed.")) {
+            waitFor("Write a message to go on.")
+            assertTrue(canWrite())
+        }
 
     @Test
-    fun afterAnAttemptThatTookTooLongAMessageGoesOn() = with(stopping(BuilderEvent.StopReason.LIMIT, "This took too many steps, so I stopped. Nothing was installed.")) {
+    fun afterAnAttemptThatTookTooLongAMessageGoesOn() = with(
+        stopping(BuilderEvent.StopReason.LIMIT, "This took too many steps, so I stopped. Nothing was installed."),
+    ) {
         waitFor("Write a message to go on.")
         assertTrue(canWrite())
     }
 
     @Test
     fun anInterruptionSaysOnceHowToGoOn() = with(
-        stopping(BuilderEvent.StopReason.INTERRUPTED, "The computer stopped before this was finished. Send a message to go on."),
+        stopping(
+            BuilderEvent.StopReason.INTERRUPTED,
+            "The computer stopped before this was finished. Send a message to go on.",
+        ),
     ) {
         assertFalse(shows("Write a message to go on."))
         assertTrue(canWrite())
@@ -488,7 +504,11 @@ class StudioScreenTest {
 
     @Test
     fun anAppThatHasUsedUpItsLimitStillSaysThatTheComputerIsGone() = with(
-        stopping(BuilderEvent.StopReason.LIMIT, "This app has reached its limit of $20. Nothing more was made.", gone = true),
+        stopping(
+            BuilderEvent.StopReason.LIMIT,
+            "This app has reached its limit of $20. Nothing more was made.",
+            gone = true,
+        ),
     ) {
         waitFor("Can't reach your computer.")
         assertFalse(canWrite())

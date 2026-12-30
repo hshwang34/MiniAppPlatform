@@ -86,10 +86,16 @@ class ContractTest {
         val drafts = read.filterIsInstance<BuilderEvent.Draft>()
         assertEquals(listOf("v1" to null, "v2" to "v1", "v3" to "v2"), drafts.map { it.version to it.from })
         // Nothing in the example breaks a rule, so nothing is left out.
-        assertEquals(drafts.map { it.screens.map { s -> s.parts.toSet() } }, drafts.map { it.safe().screens.map { s -> s.parts.toSet() } })
+        assertEquals(
+            drafts.map { it.screens.map { s -> s.parts.toSet() } },
+            drafts.map { it.safe().screens.map { s -> s.parts.toSet() } },
+        )
         val sill = drafts.first().screens.first()
         assertEquals("plant", sill.parts.first { it.id == "fern" }.leadsTo)
-        assertEquals(BuilderEvent.DraftPart("water-all", 32, 1690, 760, 112, name = "Water all"), sill.parts.first { it.id == "water-all" })
+        assertEquals(
+            BuilderEvent.DraftPart("water-all", 32, 1690, 760, 112, name = "Water all"),
+            sill.parts.first { it.id == "water-all" },
+        )
 
         val proposal = read.filterIsInstance<BuilderEvent.Proposal>().single()
         assertEquals(listOf(BuilderEvent.Proposal.BUILD, BuilderEvent.Proposal.NOT_YET), proposal.choices.map { it.id })
@@ -104,8 +110,19 @@ class ContractTest {
     fun `an older builder starts with a plan, and so does one with a flow that this app doesn't know`() {
         MockWebServer().use { server ->
             val connection = server.startSecurely(newCertificate()).let { (door, known) -> door.connect { known } }
-            for ((flow, designs) in listOf("" to false, ""","flow":"plan"""" to false, ""","flow":"design"""" to true, ""","flow":"opera"""" to false)) {
-                server.enqueue(MockResponse(200, body = """{"service":"miniapp-builder","apiVersion":1,"agent":"claude","maxRequestBytes":9$flow}"""))
+            for ((flow, designs) in listOf(
+                "" to false,
+                ""","flow":"plan"""" to false,
+                ""","flow":"design"""" to true,
+                ""","flow":"opera"""" to false,
+            )) {
+                server.enqueue(
+                    MockResponse(
+                        200,
+                        body = """{"service":"miniapp-builder","apiVersion":1,"agent":"claude",""" +
+                            """"maxRequestBytes":9$flow}""",
+                    ),
+                )
                 assertEquals(flow, designs, runBlocking { connection.status() }.designs)
             }
         }
@@ -132,16 +149,28 @@ class ContractTest {
                 val project = line.split('/').getOrNull(3).orEmpty()
                 val call: (suspend () -> Any)? = when {
                     line == "POST /v1/projects" -> ({ connection.start(text("requestId"), text("text")) })
-                    line.endsWith("/messages") -> ({
-                        val photos = sent!!["photos"]?.jsonArray.orEmpty().map { Photo(byteArrayOf(1)) }
-                        connection.say(
-                            project, text("requestId"), text("text"), photos,
-                            sent["about"]?.let { ContractJson.decodeFromJsonElement(About.serializer(), it) },
+                    line.endsWith("/messages") -> (
+                        {
+                            val photos = sent!!["photos"]?.jsonArray.orEmpty().map { Photo(byteArrayOf(1)) }
+                            connection.say(
+                                project,
+                                text("requestId"),
+                                text("text"),
+                                photos,
+                                sent["about"]?.let { ContractJson.decodeFromJsonElement(About.serializer(), it) },
+                            )
+                        }
                         )
-                    })
-                    line.endsWith("/choices") -> ({
-                        connection.choose(project, text("requestId"), sent!!.getValue("eventId").jsonPrimitive.int, text("choice"))
-                    })
+                    line.endsWith("/choices") -> (
+                        {
+                            connection.choose(
+                                project,
+                                text("requestId"),
+                                sent!!.getValue("eventId").jsonPrimitive.int,
+                                text("choice"),
+                            )
+                        }
+                        )
                     line.endsWith("/ready") -> ({ connection.ready(project, text("requestId")) })
                     line.endsWith("/cancel") -> ({ connection.cancel(project, text("requestId")) })
                     line == "GET /v1/status" -> ({ connection.status().also { assertTrue(it.isScripted) } })

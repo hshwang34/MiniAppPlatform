@@ -26,10 +26,11 @@ export class Spending {
    * person stopped, or that a shutdown ended, was paid for like any other, and the limit of an app holds for those too.
    */
   async paid(id: string, costUsd: number) {
-    if (costUsd > 0 || this.store.get(id).work.building) await this.store.change(id, ({ work }) => {
-      spend(work, costUsd);
-      if (work.building) work.building.paid = true;
-    });
+    if (costUsd > 0 || this.store.get(id).work.building)
+      await this.store.change(id, ({ work }) => {
+        spend(work, costUsd);
+        if (work.building) work.building.paid = true;
+      });
   }
 
   /** What this project may still cost. */
@@ -47,6 +48,8 @@ export class Spending {
    * finished and waits only for its safety check needs hardly anything.
    */
   enough(work: Work): boolean {
-    return work.next === 'build' && work.finished !== 'same' ? this.enoughToBuild(work) : this.left(work) > SMALLEST_USD;
+    return work.next === 'build' && work.finished !== 'same'
+      ? this.enoughToBuild(work)
+      : this.left(work) > SMALLEST_USD;
   }
 }

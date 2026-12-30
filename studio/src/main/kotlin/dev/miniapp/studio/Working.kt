@@ -54,10 +54,14 @@ internal fun Working(conversation: Conversation, onStop: () -> Unit) {
     if (!conversation.isBuilding) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
-            Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically,
+            Arrangement.spacedBy(Space.M.dp),
+            Alignment.CenterVertically,
         ) {
             Drawing()
-            PlainText(conversation.working.orEmpty(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            PlainText(
+                conversation.working.orEmpty(),
+                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            )
             if (conversation.canStop) SmallButton("Stop", onStop)
         }
         return
@@ -89,7 +93,8 @@ private const val STEPS_SHOWN = 3
 @Composable
 private fun Steps(finished: List<String>, now: String, modifier: Modifier) {
     val style = MaterialTheme.typography.bodyLarge
-    val row = with(LocalDensity.current) { maxOf(style.lineHeight.takeIf { it.isSp }?.toDp() ?: 24.dp, 24.dp) + Space.S.dp }
+    val row =
+        with(LocalDensity.current) { maxOf(style.lineHeight.takeIf { it.isSp }?.toDp() ?: 24.dp, 24.dp) + Space.S.dp }
     val rowPx = with(LocalDensity.current) { row.toPx() }
     // Follows the number of steps, so the rows glide up one place and never jump.
     val at = remember { Animatable(finished.size.toFloat()) }
@@ -100,7 +105,8 @@ private fun Steps(finished: List<String>, now: String, modifier: Modifier) {
         // Each step keeps its row from the time it is going on, so its check can be drawn in when it is done.
         for (i in first..finished.size) key(i) {
             Step(
-                finished.getOrNull(i) ?: now, done = i < finished.size,
+                finished.getOrNull(i) ?: now,
+                done = i < finished.size,
                 Modifier.fillMaxWidth().height(row)
                     .graphicsLayer { translationY = (i - (at.value - (STEPS_SHOWN - 1)).coerceAtLeast(0f)) * rowPx },
             )
@@ -110,28 +116,30 @@ private fun Steps(finished: List<String>, now: String, modifier: Modifier) {
 
 /** One step. What is going on has the working line and is read aloud. What is behind it has a check, in ink. */
 @Composable
-private fun Step(text: String, done: Boolean, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
-    val ink = LocalPlatformColors.current.ink
-    val still = reducedMotion()
-    // A step that was already behind when the chat opened has its check at once.
-    val checked = remember { Animatable(if (done || still) 1f else 0f) }
-    LaunchedEffect(done) { if (done) checked.animateTo(1f, Motion.inkIn()) }
-    Box(Modifier.width(STEP_MARK.dp), Alignment.CenterStart) {
-        if (done) Canvas(Modifier.size(20.dp).semantics { contentDescription = "Done" }) {
-            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val check = Path().apply {
-                moveTo(size.width * 0.2f, size.height * 0.55f)
-                lineTo(size.width * 0.42f, size.height * 0.75f)
-                lineTo(size.width * 0.8f, size.height * 0.3f)
-            }
-            drawPath(check, ink, checked.value, stroke)
-        } else Drawing(28.dp)
+private fun Step(text: String, done: Boolean, modifier: Modifier) =
+    Row(modifier, Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+        val ink = LocalPlatformColors.current.ink
+        val still = reducedMotion()
+        // A step that was already behind when the chat opened has its check at once.
+        val checked = remember { Animatable(if (done || still) 1f else 0f) }
+        LaunchedEffect(done) { if (done) checked.animateTo(1f, Motion.inkIn()) }
+        Box(Modifier.width(STEP_MARK.dp), Alignment.CenterStart) {
+            if (done) Canvas(Modifier.size(20.dp).semantics { contentDescription = "Done" }) {
+                val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val check = Path().apply {
+                    moveTo(size.width * 0.2f, size.height * 0.55f)
+                    lineTo(size.width * 0.42f, size.height * 0.75f)
+                    lineTo(size.width * 0.8f, size.height * 0.3f)
+                }
+                drawPath(check, ink, checked.value, stroke)
+            } else Drawing(28.dp)
+        }
+        PlainText(
+            text,
+            if (done) Modifier.weight(1f) else Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            maxLines = 1,
+        )
     }
-    PlainText(
-        text, if (done) Modifier.weight(1f) else Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-        maxLines = 1,
-    )
-}
 
 /** Room for the check or the working line, so that all steps begin at the same place. */
 private const val STEP_MARK = 40
@@ -148,7 +156,10 @@ private fun Elapsed(started: Long) {
             value = minutesSince(started)
         }
     }
-    if (minutes in 1..MAX_MINUTES) Support("$minutes min", Modifier.semantics { contentDescription = "Building for $minutes min" })
+    if (minutes in 1..MAX_MINUTES) Support(
+        "$minutes min",
+        Modifier.semantics { contentDescription = "Building for $minutes min" },
+    )
 }
 
 private fun minutesSince(started: Long) = (System.currentTimeMillis() - started).floorDiv(MINUTE)

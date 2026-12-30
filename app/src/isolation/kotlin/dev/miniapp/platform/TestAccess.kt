@@ -1,19 +1,19 @@
 package dev.miniapp.platform
 
-import dev.miniapp.platform.playground.ReadyApps
-import dev.miniapp.platform.playground.Trials
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Gateway
-import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.assistant.PhoneAssistant
+import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.PlatformDatabase
-import dev.miniapp.platform.connections.PlatformAsker
+import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.Remover
 import dev.miniapp.platform.notify.AppNotifier
+import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.playground.Trials
 
 /** Lets screen tests prepare and check the same gateway that the running app uses. */
 @EntryPoint

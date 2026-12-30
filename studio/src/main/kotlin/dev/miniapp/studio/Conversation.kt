@@ -76,7 +76,9 @@ internal class Conversation(project: Project) {
 
     /** All photos that the person sent, with those that are not sent yet. */
     val photos = project.draft.photos.size +
-        project.events.sumOf { (it as? BuilderEvent.Said)?.takeIf { said -> said.from == Speaker.PERSON }?.photos?.size ?: 0 } +
+        project.events.sumOf {
+            (it as? BuilderEvent.Said)?.takeIf { said -> said.from == Speaker.PERSON }?.photos?.size ?: 0
+        } +
         project.outbox.sumOf { (it.action as? Action.Say)?.photos?.size ?: 0 }
 
     init {
@@ -97,10 +99,15 @@ internal class Conversation(project: Project) {
             when (event) {
                 is BuilderEvent.Progress, is Answered, is BuilderEvent.Unknown -> null
                 is BuilderEvent.Notes -> if (event == notes) ChatItem.FromBuilder(event) else null
-                is BuilderEvent.Draft -> ChatItem.FromBuilder(drafts.first { it.id == event.id }, newest = event.id == drafts.last().id)
+                is BuilderEvent.Draft -> ChatItem.FromBuilder(
+                    drafts.first { it.id == event.id },
+                    newest = event.id == drafts.last().id,
+                )
                 is BuilderEvent.Said -> if (event.from == Speaker.PERSON) {
                     ChatItem.FromPerson(
-                        "event-${event.id}", event.text, event.photos,
+                        "event-${event.id}",
+                        event.text,
+                        event.photos,
                         about = event.about?.inWords(drafts.filter { it.id < event.id }),
                     )
                 } else ChatItem.FromBuilder(event)
@@ -117,19 +124,29 @@ internal class Conversation(project: Project) {
         }
         val sending = project.outbox.mapNotNull { item ->
             (item.action as? Action.Say)?.let {
-                ChatItem.FromPerson(item.requestId, it.text, ownPhotos = it.photos, sending = true, about = it.about?.inWords(drafts))
+                ChatItem.FromPerson(
+                    item.requestId,
+                    it.text,
+                    ownPhotos = it.photos,
+                    sending = true,
+                    about = it.about?.inWords(drafts),
+                )
             }
         }
         items = told + sending
 
         val last = project.events.lastOrNull()
-        val busy = !project.gone && last != null && latest?.takeIf { it.id !in answers } == null && if (project.events.any { it.yourTurn }) !last.yourTurn
-            else if (last.step == Step.DESIGNING) isDesignersTurn(project.events) else last.step in busySteps
+        val busy = !project.gone && last != null && latest?.takeIf {
+            it.id !in answers
+        } == null && if (project.events.any { it.yourTurn }) !last.yourTurn
+        else if (last.step == Step.DESIGNING) isDesignersTurn(project.events) else last.step in busySteps
         working = when {
             project.gone -> null
             Action.Cancel in waiting -> "Stopping"
             waiting.isNotEmpty() -> "Sending"
-            busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: if (last.step == Step.DESIGNING) "Thinking" else "Working"
+            busy -> (last as? BuilderEvent.Progress)?.let {
+                plainLine(it.text, 300)
+            } ?: if (last.step == Step.DESIGNING) "Thinking" else "Working"
             else -> null
         }
         isBuilding = working != null && last?.step == Step.BUILDING
@@ -209,9 +226,11 @@ internal val Project.status: String
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
-            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet" else "Installed. Drawing ${now.drafts.size} isn't built yet"
+            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet"
+            else "Installed. Drawing ${now.drafts.size} isn't built yet"
             // The same words as the card in the chat, which offers nothing to install either.
-            last is BuilderEvent.Ready && installed?.version != last.version -> if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
+            last is BuilderEvent.Ready && installed?.version != last.version ->
+                if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED
             else -> "In progress"

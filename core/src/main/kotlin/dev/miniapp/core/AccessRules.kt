@@ -20,14 +20,17 @@ internal class AccessRules(private val catalog: Catalog) {
     suspend fun webGrant(tx: ReadTransaction, appId: String): Grant? =
         current(tx.grant(appId, Grant.WEB), Grant.WEB_CONSENT)
 
-    suspend fun addressAllowed(tx: ReadTransaction, appId: String) =
-        webGrant(tx, appId)?.state == GrantState.ALLOWED
+    suspend fun addressAllowed(tx: ReadTransaction, appId: String) = webGrant(tx, appId)?.state == GrantState.ALLOWED
 
     // What an app may use now
 
     /** @param addresses the app's own addresses, as its description names them. */
     suspend fun useOfBlock(
-        tx: ReadTransaction, appId: String, block: Block, operation: String, addresses: List<String>,
+        tx: ReadTransaction,
+        appId: String,
+        block: Block,
+        operation: String,
+        addresses: List<String>,
     ): Use {
         val grant = grant(tx, appId, block) ?: return Use.ASK
         return when {
@@ -63,7 +66,10 @@ internal class AccessRules(private val catalog: Catalog) {
                         else -> AccessState.OFF
                     }
                     BlockAccess(
-                        block.name, asked.operations, state, allowed.ifEmpty { asked.operations },
+                        block.name,
+                        asked.operations,
+                        state,
+                        allowed.ifEmpty { asked.operations },
                         grant(tx, appId, block)?.choice,
                     )
                 }
@@ -87,20 +93,24 @@ internal class AccessRules(private val catalog: Catalog) {
      * @param open which of the operations the app asks for are asked about now.
      */
     fun useBlock(
-        app: InstalledApp, manifest: Manifest, block: Block, asked: AccessRequest, reads: List<String>,
+        app: InstalledApp,
+        manifest: Manifest,
+        block: Block,
+        asked: AccessRequest,
+        reads: List<String>,
         open: (String) -> Boolean,
-    ) =
-        Question.UseBlock(
-            app, block,
-            operations = block.operations.filter { it.name in asked.operations && open(it.name) },
-            reason = asked.reason,
-            days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
-            alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
-                .filter { it.kind == BlockKind.SERVICE },
-            hasOwnAddress = manifest.webAddresses.isNotEmpty(),
-            // A service that comes to an app later, in an update, can be sent what the app read before.
-            alsoReads = if (block.kind == BlockKind.SERVICE) reads else emptyList(),
-        )
+    ) = Question.UseBlock(
+        app,
+        block,
+        operations = block.operations.filter { it.name in asked.operations && open(it.name) },
+        reason = asked.reason,
+        days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
+        alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
+            .filter { it.kind == BlockKind.SERVICE },
+        hasOwnAddress = manifest.webAddresses.isNotEmpty(),
+        // A service that comes to an app later, in an update, can be sent what the app read before.
+        alsoReads = if (block.kind == BlockKind.SERVICE) reads else emptyList(),
+    )
 
     /**
      * The private kinds an app has held, by its mark, or may read now, by what the person allowed. In the catalog's
@@ -116,7 +126,8 @@ internal class AccessRules(private val catalog: Catalog) {
     }
 
     suspend fun useAddress(tx: ReadTransaction, app: InstalledApp, manifest: Manifest) = Question.UseAddress(
-        app, manifest.webAddresses,
+        app,
+        manifest.webAddresses,
         reason = manifest.access.find { it.capability == Manifest.WEB }?.reason.orEmpty(),
         chosenBySomeoneElse = tx.facts(app.appId).arrival != Arrival.MADE_HERE,
     )
@@ -128,7 +139,11 @@ internal class AccessRules(private val catalog: Catalog) {
      * @param operations those that are on afterwards. Null means all the app asks for.
      */
     suspend fun switchQuestion(
-        tx: ReadTransaction, app: InstalledApp, manifest: Manifest, name: String, operations: Set<String>?,
+        tx: ReadTransaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        name: String,
+        operations: Set<String>?,
     ): Question? {
         if (name == Grant.WEB) {
             if (manifest.webAddresses.isEmpty()) throw notDeclared(app.name, name)
@@ -148,7 +163,11 @@ internal class AccessRules(private val catalog: Catalog) {
      * there is none.
      */
     suspend fun sendingQuestion(
-        tx: ReadTransaction, app: InstalledApp, manifest: Manifest, name: String, operations: Set<String>?,
+        tx: ReadTransaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        name: String,
+        operations: Set<String>?,
     ): Question.SendPrivate? {
         val facts = tx.facts(app.appId)
         val addresses = manifest.webAddresses

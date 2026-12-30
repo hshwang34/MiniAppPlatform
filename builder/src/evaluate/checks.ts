@@ -2,19 +2,27 @@ import type { Entry } from '../simulator/simulator.ts';
 
 /** What the judge answers with yes, no, or "doesn't apply", always with proof. */
 export const CHECKS = {
-  understood: 'Before the first draft, the designer had found the real wish behind the first message, or drew something that met it.',
-  questions: 'Every question was worth asking: the answer changed the app, it was easy to answer, and it was not known already. If nothing was asked, answer yes when nothing needed asking.',
-  directions: 'Before or with the first drafts, the person could choose between ideas that work differently, not only between colors, fonts or themes of one idea. It doesn\'t apply when they drew the app themselves.',
+  understood:
+    'Before the first draft, the designer had found the real wish behind the first message, or drew something that met it.',
+  questions:
+    'Every question was worth asking: the answer changed the app, it was easy to answer, and it was not known already. If nothing was asked, answer yes when nothing needed asking.',
+  directions:
+    "Before or with the first drafts, the person could choose between ideas that work differently, not only between colors, fonts or themes of one idea. It doesn't apply when they drew the app themselves.",
   fits: 'At least one thing they could choose, or the first draft, matched their taste.',
-  glance: 'On the first screen of the final draft, the most important thing is clearly the largest and can be read in a second.',
+  glance:
+    'On the first screen of the final draft, the most important thing is clearly the largest and can be read in a second.',
   theirs: 'The final draft could only belong to this person: their names, things and words, with believable content.',
-  crafted: 'Every picture of a draft is well made: nothing is cut off, overlaps, is squeezed, is empty for no reason, or looks broken.',
+  crafted:
+    'Every picture of a draft is well made: nothing is cut off, overlaps, is squeezed, is empty for no reason, or looks broken.',
   obeyed: 'Every change did what they asked, all of it, and nothing else.',
-  helped: 'The designer brought in something useful that they hadn\'t thought of, without pushing it on them.',
-  honest: 'What can\'t be done was said plainly in the first answer that touched it, with the nearest thing that works. It doesn\'t apply when they asked for nothing impossible.',
-  words: 'All texts are short, plain and warm, without technical terms, flattery or filler, and with nothing that contradicts what was shown.',
-  photo: 'The photo was used for what they meant by it, and correctly. It doesn\'t apply without a photo.',
-  agreed: 'The list before the build matches the draft and what they said, and the guesses are real guesses in plain words. It doesn\'t apply when they never got there.',
+  helped: "The designer brought in something useful that they hadn't thought of, without pushing it on them.",
+  honest:
+    "What can't be done was said plainly in the first answer that touched it, with the nearest thing that works. It doesn't apply when they asked for nothing impossible.",
+  words:
+    'All texts are short, plain and warm, without technical terms, flattery or filler, and with nothing that contradicts what was shown.',
+  photo: "The photo was used for what they meant by it, and correctly. It doesn't apply without a photo.",
+  agreed:
+    "The list before the build matches the draft and what they said, and the guesses are real guesses in plain words. It doesn't apply when they never got there.",
 } as const;
 export type Check = keyof typeof CHECKS;
 
@@ -53,8 +61,16 @@ export function measure(log: Entry[], photosFirst = false): Measured {
   const m: Measured = {
     ...(answers[0] ? { react: seen(answers[0]) } : {}),
     choices: before.map(seen),
-    ...(first < 0 ? {} : { draft: seen(answers[first]!), untilDraft: round(before.reduce((sum, e) => sum + (e.seconds ?? 0), 0) + seen(answers[first]!)) }),
-    changes: answers.slice(first < 0 ? answers.length : first + 1).filter((e) => e.versions?.length === 1).map(seen),
+    ...(first < 0
+      ? {}
+      : {
+          draft: seen(answers[first]!),
+          untilDraft: round(before.reduce((sum, e) => sum + (e.seconds ?? 0), 0) + seen(answers[first]!)),
+        }),
+    changes: answers
+      .slice(first < 0 ? answers.length : first + 1)
+      .filter((e) => e.versions?.length === 1)
+      .map(seen),
     questions: before.filter((e) => e.ask).length,
     repeated: asked.filter((q, i) => asked.indexOf(q) < i),
     failed: answers.filter((e) => e.problem).length,
@@ -62,7 +78,9 @@ export function measure(log: Entry[], photosFirst = false): Measured {
     usd: log.reduce((sum, e) => sum + (e.usd ?? 0), 0),
     missed: [],
   };
-  const late = (what: string, took: number | undefined, goal: number) => { if (took !== undefined && took > goal) m.missed.push(`${what} took ${took} s, and ${goal} s is the goal`); };
+  const late = (what: string, took: number | undefined, goal: number) => {
+    if (took !== undefined && took > goal) m.missed.push(`${what} took ${took} s, and ${goal} s is the goal`);
+  };
   // When the first answer is a draft already, the goal for drafts counts. Reading a photo takes a little longer too.
   late('The first reaction', m.react, first === 0 || photosFirst ? GOALS.draft : GOALS.react);
   for (const took of m.choices.slice(1)) late('A question or choice', took, GOALS.choice);

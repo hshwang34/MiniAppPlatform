@@ -28,7 +28,8 @@ private enum class Depth { PLACE, APP, INNER }
 private fun NavBackStackEntry.depth() = destination.run {
     when {
         hasRoute<AppRoute>() -> Depth.APP
-        hasRoute<LibraryRoute>() || hasRoute<PlaygroundRoute>() || hasRoute<YouRoute>() || hasRoute<FirstRoute>() -> Depth.PLACE
+        hasRoute<LibraryRoute>() || hasRoute<PlaygroundRoute>() || hasRoute<YouRoute>() || hasRoute<FirstRoute>() ->
+            Depth.PLACE
         else -> Depth.INNER
     }
 }
@@ -39,13 +40,17 @@ private const val SHORT_WAY = 10
 /** A screen further in comes a short way from the end side. Everything else only fades in. */
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.arriving(back: Boolean): EnterTransition =
     if (!back && targetState.depth() == Depth.INNER) {
-        slideIntoContainer(SlideDirection.Start, Motion.settle(IntOffset.VisibilityThreshold)) { it / SHORT_WAY } + fadeIn(Motion.move())
+        slideIntoContainer(SlideDirection.Start, Motion.settle(IntOffset.VisibilityThreshold)) {
+            it / SHORT_WAY
+        } + fadeIn(Motion.move())
     } else fadeIn(Motion.move())
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.leaving(back: Boolean): ExitTransition = when {
     // It goes back the way it came.
     back && initialState.depth() == Depth.INNER ->
-        slideOutOfContainer(SlideDirection.End, Motion.settle(IntOffset.VisibilityThreshold)) { it / SHORT_WAY } + fadeOut(Motion.move())
+        slideOutOfContainer(SlideDirection.End, Motion.settle(IntOffset.VisibilityThreshold)) {
+            it / SHORT_WAY
+        } + fadeOut(Motion.move())
     // Between two places the old one is gone before the new one is all there, so the two never read as one screen.
     initialState.depth() == Depth.PLACE && targetState.depth() == Depth.PLACE -> fadeOut(Motion.tap())
     else -> fadeOut(Motion.move())
@@ -66,14 +71,19 @@ internal fun AnimatedContentTransitionScope<NavBackStackEntry>.leaving(back: Boo
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-internal fun SharedTransitionScope.appBounds(appId: String, visible: AnimatedVisibilityScope, above: Boolean = false, cut: Boolean = false): Modifier =
-    Modifier.sharedBounds(
-        rememberSharedContentState("app:$appId"), visible,
-        enter = if (above && cut) EnterTransition.None else fadeIn(Motion.tap()),
-        // The tile goes once the app covers it.
-        exit = fadeOut(Motion.tap(if (above) MotionMillis.MOVE + MotionMillis.TAP else MotionMillis.TAP)),
-        boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
-        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
-        zIndexInOverlay = if (above) 1f else 0f,
-        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
-    )
+internal fun SharedTransitionScope.appBounds(
+    appId: String,
+    visible: AnimatedVisibilityScope,
+    above: Boolean = false,
+    cut: Boolean = false,
+): Modifier = Modifier.sharedBounds(
+    rememberSharedContentState("app:$appId"),
+    visible,
+    enter = if (above && cut) EnterTransition.None else fadeIn(Motion.tap()),
+    // The tile goes once the app covers it.
+    exit = fadeOut(Motion.tap(if (above) MotionMillis.MOVE + MotionMillis.TAP else MotionMillis.TAP)),
+    boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
+    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+    zIndexInOverlay = if (above) 1f else 0f,
+    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
+)

@@ -132,7 +132,10 @@ class ConfirmTest {
     }
 
     private suspend fun propose(app: InstalledApp, value: String): PendingChange {
-        toolCode = { it.session.writer!!.create("note", text(value)); empty }
+        toolCode = {
+            it.session.writer!!.create("note", text(value))
+            empty
+        }
         return (gateway.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change
     }
 

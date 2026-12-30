@@ -54,20 +54,26 @@ internal fun Notice(text: String?, modifier: Modifier = Modifier, onGone: () -> 
         gone()
     }
     AnimatedVisibility(
-        text != null, modifier,
+        text != null,
+        modifier,
         enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it } + fadeIn(Motion.move()),
         exit = fadeOut(Motion.move()),
     ) {
         val colors = LocalPlatformColors.current
         Surface(
             Modifier.padding(horizontal = Space.M.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            shape = MaterialTheme.shapes.medium, color = colors.ink, contentColor = colors.sheet,
+            shape = MaterialTheme.shapes.medium,
+            color = colors.ink,
+            contentColor = colors.sheet,
             // One of the two always stands out from the screen behind it, light or dark.
             border = BorderStroke(2.dp, colors.sheet),
         ) {
             Text(
-                text ?: last, Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                text ?: last,
+                Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

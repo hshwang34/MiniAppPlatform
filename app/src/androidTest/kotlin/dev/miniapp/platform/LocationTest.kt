@@ -5,8 +5,10 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.location.provider.ProviderProperties
+import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -31,19 +33,17 @@ import dev.miniapp.platform.connections.LocationBlock
 import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.connections.TouchGuard
+import dev.miniapp.platform.connections.awaitOnce
 import dev.miniapp.platform.notify.Alarms
 import dev.miniapp.platform.notify.AppNotifier
 import dev.miniapp.platform.notify.NotificationPermission
-import dev.miniapp.platform.connections.awaitOnce
 import dev.miniapp.platform.ui.question.Asking
 import dev.miniapp.platform.ui.question.AskingViewModel
 import dev.miniapp.platform.ui.question.QuestionSheet
-import android.os.CancellationSignal
-import android.view.accessibility.AccessibilityNodeInfo
-import kotlinx.coroutines.CompletableDeferred
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -109,7 +109,9 @@ class LocationTest {
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use {
+            it.readBytes()
+        }
     }
 
     @After
@@ -130,7 +132,8 @@ class LocationTest {
         asker.open.value!!
     }
 
-    private suspend fun OpenPage.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
+    private suspend fun OpenPage.ready() =
+        withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
 
     private suspend fun OpenPage.late(count: Int = 1): List<JsonObject> = withTimeout(TIMEOUT) {
         var all: List<JsonObject>
@@ -142,10 +145,11 @@ class LocationTest {
         all
     }
 
-    private fun JsonObject.reason() =
-        getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject?.get("reason")?.jsonPrimitive?.content
+    private fun JsonObject.reason() = getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject
+        ?.get("reason")?.jsonPrimitive?.content
 
-    private fun JsonObject.data() = getValue("params").jsonObject.getValue("result").jsonObject.getValue("data").jsonObject
+    private fun JsonObject.data() =
+        getValue("params").jsonObject.getValue("result").jsonObject.getValue("data").jsonObject
 
     /** Counts how often Android's own question would be put on the screen, and answers it with what Android says. */
     private fun screenForAndroidsQuestion(): AtomicInteger {
@@ -209,7 +213,10 @@ class LocationTest {
     }
 
     private fun allowAndroid() {
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_COARSE_LOCATION)
+        instrumentation.uiAutomation.grantRuntimePermission(
+            context.packageName,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
         assertTrue(granted())
     }
 
@@ -315,7 +322,9 @@ class LocationTest {
             }
             runBlocking { page.run("send('blocks/call', $CURRENT)") }
             // The platform's own question first.
-            compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().size == 1
+            }
             compose.onNodeWithText("Let Run planner use your location?").assertIsDisplayed()
             assertNull("Android was asked before the platform's yes", permission.asking.value)
             Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
@@ -335,7 +344,9 @@ class LocationTest {
     @Test
     fun a4_dontAllowOnAndroidsQuestionIsThePhonesSetting() {
         // Android stops asking after two refusals, and it also remembers those of an earlier run.
-        shell("pm clear-permission-flags ${context.packageName} ${Manifest.permission.ACCESS_COARSE_LOCATION} user-set user-fixed")
+        shell(
+            "pm clear-permission-flags ${context.packageName} ${Manifest.permission.ACCESS_COARSE_LOCATION} user-set user-fixed",
+        )
         val late = askedOnTheRealScreen { tapAndroids("permission_deny_button", "Don’t allow", "Don't allow") }
         assertEquals("PHONE_SETTING_OFF", late.reason())
         assertFalse(granted())
@@ -409,14 +420,22 @@ class LocationTest {
         allowAndroid()
         standAt(EXACT_LATITUDE, EXACT_LONGITUDE)
         broker.call = { block, operation, _ ->
-            Reply.Ok(dev.miniapp.catalog.StandIn.of(block, operation)!!.case(dev.miniapp.catalog.StandIn.OK, java.time.Clock.systemDefaultZone())!!.data!!)
+            Reply.Ok(
+                dev.miniapp.catalog.StandIn.of(block, operation)!!.case(
+                    dev.miniapp.catalog.StandIn.OK,
+                    java.time.Clock.systemDefaultZone(),
+                )!!.data!!,
+            )
         }
         val app = install(WHERE, BlocksTest.WEATHER)
         val page = platform.open(app).also { it.ready() }
         page.run("send('blocks/call', $CURRENT)")
         val first = question()
         // The question about the position says where it can go.
-        assertEquals("This app also uses Weather (Open-Meteo). What it reads can be sent there.", first.words.lines.last())
+        assertEquals(
+            "This app also uses Weather (Open-Meteo). What it reads can be sent there.",
+            first.words.lines.last(),
+        )
         first.answer(Answer(allowed = true))
         // The app has a real position in hand now, and still nothing has left the phone.
         val position = page.late().single().data()
@@ -426,7 +445,9 @@ class LocationTest {
         // The app asks for the forecast of the place it was given.
         val latitude = position.getValue("latitude").jsonPrimitive.content
         val longitude = position.getValue("longitude").jsonPrimitive.content
-        page.run("""send('blocks/call', {"block":"weather","operation":"forecast","params":{"latitude":$latitude,"longitude":$longitude,"days":2}})""")
+        page.run(
+            """send('blocks/call', {"block":"weather","operation":"forecast","params":{"latitude":$latitude,"longitude":$longitude,"days":2}})""",
+        )
         val second = question()
         assertEquals("Let Run planner use Weather?", second.words.title)
         // The app has read the position by now, and the question about the service says that it can go there.
@@ -438,9 +459,19 @@ class LocationTest {
         val sent = broker.calls.single()
         assertEquals("weather" to "forecast", sent.first to sent.second)
         // What the service gets is the rounded area and nothing of the exact spot the test stood at.
-        assertEquals(latitude.toBigDecimal().stripTrailingZeros(), sent.third.getValue("latitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros())
-        assertEquals(longitude.toBigDecimal().stripTrailingZeros(), sent.third.getValue("longitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros())
-        assertTrue(sent.third.toString(), latitude.toBigDecimal().stripTrailingZeros().scale() <= 2 && longitude.toBigDecimal().stripTrailingZeros().scale() <= 2)
+        assertEquals(
+            latitude.toBigDecimal().stripTrailingZeros(),
+            sent.third.getValue("latitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros(),
+        )
+        assertEquals(
+            longitude.toBigDecimal().stripTrailingZeros(),
+            sent.third.getValue("longitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros(),
+        )
+        assertTrue(
+            sent.third.toString(),
+            latitude.toBigDecimal().stripTrailingZeros().scale() <= 2 &&
+                longitude.toBigDecimal().stripTrailingZeros().scale() <= 2,
+        )
         assertFalse(sent.third.toString(), "520008" in sent.third.toString() || "404954" in sent.third.toString())
         page.close()
     }
@@ -497,18 +528,27 @@ class LocationTest {
                 it.setContent { PlatformTheme { QuestionSheet(open.words, open::answer, open::close) } }
             }
             compose.onNodeWithText("Let Run planner use your location?").assertIsDisplayed()
-            compose.onNodeWithText("It reads roughly where you are: your area, not your exact spot. Only while the app is open.")
+            compose.onNodeWithText(
+                "It reads roughly where you are: your area, not your exact spot. Only while the app is open.",
+            )
                 .assertIsDisplayed()
             compose.onNodeWithText("This app has no way to send it anywhere.").assertIsDisplayed()
             // Approximate is all there is, so there is nothing to tick and nothing more precise to choose.
             assertTrue(open.words.ticks.isEmpty())
-            assertEquals(0, compose.onAllNodes(hasText("Precise", substring = true, ignoreCase = true)).fetchSemanticsNodes().size)
-            compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            assertEquals(
+                0,
+                compose.onAllNodes(hasText("Precise", substring = true, ignoreCase = true)).fetchSemanticsNodes().size,
+            )
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().size == 1
+            }
             Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
             val at = compose.onNodeWithText("Allow").fetchSemanticsNode().boundsInWindow.center
             tapInFront(at.x, at.y)
             runBlocking {
-                withTimeout(TIMEOUT) { while (platform.store.read { it.grant(app.appId, LOCATION) }?.state != GrantState.ALLOWED) delay(20) }
+                withTimeout(TIMEOUT) {
+                    while (platform.store.read { it.grant(app.appId, LOCATION) }?.state != GrantState.ALLOWED) delay(20)
+                }
             }
         }
         runBlocking { page.close() }

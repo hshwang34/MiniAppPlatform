@@ -196,7 +196,8 @@ class UniqueItemsTest {
             writer.create("mood", mood("2026-01-01"))
             JsonObject(emptyMap())
         }
-        val change = (gateway.callTool(app.appId, "add", JsonObject(emptyMap())) as ToolOutcome.NeedsConfirmation).change
+        val change =
+            (gateway.callTool(app.appId, "add", JsonObject(emptyMap())) as ToolOutcome.NeedsConfirmation).change
         assertEquals(3, change.changes.size)
         gateway.confirm(change.changeId)
         assertEquals(listOf("2026-01-01", "2026-01-05"), days(app))

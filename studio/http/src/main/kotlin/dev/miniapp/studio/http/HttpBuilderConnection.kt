@@ -77,27 +77,31 @@ internal class HttpBuilderConnection(
     override fun events(projectId: String, after: Int, onOpen: () -> Unit): Flow<BuilderEvent> = callbackFlow {
         val url = url("projects", projectId, "events").newBuilder().addQueryParameter("after", "$after").build()
         val builder = builder()
-        val source = clients.of(builder).streams.newEventSource(Request.Builder().url(url).signed(builder), object : EventSourceListener() {
-            override fun onOpen(eventSource: EventSource, response: Response) = onOpen()
+        val source =
+            clients.of(builder).streams.newEventSource(
+                Request.Builder().url(url).signed(builder),
+                object : EventSourceListener() {
+                    override fun onOpen(eventSource: EventSource, response: Response) = onOpen()
 
-            override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
-                val event = try {
-                    ContractJson.decodeFromString<BuilderEvent>(data)
-                } catch (e: IllegalArgumentException) {
-                    close(BuilderProblem.Unreachable("An event was not readable", e))
-                    return
-                }
-                trySendBlocking(event)
-            }
+                    override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+                        val event = try {
+                            ContractJson.decodeFromString<BuilderEvent>(data)
+                        } catch (e: IllegalArgumentException) {
+                            close(BuilderProblem.Unreachable("An event was not readable", e))
+                            return
+                        }
+                        trySendBlocking(event)
+                    }
 
-            override fun onClosed(eventSource: EventSource) {
-                close(BuilderProblem.Unreachable("The builder ended the stream"))
-            }
+                    override fun onClosed(eventSource: EventSource) {
+                        close(BuilderProblem.Unreachable("The builder ended the stream"))
+                    }
 
-            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
-                close(if (response != null && !response.isSuccessful) problem(response) else problem(t))
-            }
-        })
+                    override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
+                        close(if (response != null && !response.isSuccessful) problem(response) else problem(t))
+                    }
+                },
+            )
         awaitClose { source.cancel() }
     }.buffer(Channel.BUFFERED)
 
@@ -170,7 +174,9 @@ internal class HttpBuilderConnection(
 
     @Serializable
     private class Message(
-        val requestId: String, val text: String, val photos: List<PhotoBody> = emptyList(),
+        val requestId: String,
+        val text: String,
+        val photos: List<PhotoBody> = emptyList(),
         // Left out when there is none, because an older builder refuses what it doesn't know.
         val about: About? = null,
     )

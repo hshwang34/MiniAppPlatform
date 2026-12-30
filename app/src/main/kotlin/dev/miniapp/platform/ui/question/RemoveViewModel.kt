@@ -26,7 +26,11 @@ import kotlinx.coroutines.flow.onEach
  * location when no other app uses it.
  */
 data class RemoveQuestion(
-    val appId: String, val name: String, val savedItems: Int, val hasIcon: Boolean, val leftover: String? = null,
+    val appId: String,
+    val name: String,
+    val savedItems: Int,
+    val hasIcon: Boolean,
+    val leftover: String? = null,
 ) {
     val lines: List<String> get() = listOfNotNull(
         when (savedItems) {
@@ -77,9 +81,18 @@ class RemoveViewModel @Inject constructor(
             null
         }
         val leftover = locationLeftover(
-            manifest(one.app), board.filter { it.app.appId != appId }.map { manifest(it.app) }, gateway.catalog, location.granted,
+            manifest(one.app),
+            board.filter { it.app.appId != appId }.map { manifest(it.app) },
+            gateway.catalog,
+            location.granted,
         )
-        return RemoveQuestion(appId, visibleText(one.app.name), one.savedItems, Shortcuts.isPinned(context, appId), leftover)
+        return RemoveQuestion(
+            appId,
+            visibleText(one.app.name),
+            one.savedItems,
+            Shortcuts.isPinned(context, appId),
+            leftover,
+        )
     }
 
     fun leave() {

@@ -118,8 +118,7 @@ internal class ProjectSync(
         false
     }
 
-    private fun Project.isWaiting(item: Outgoing) =
-        outbox.any { it.requestId == item.requestId && it.shownBy == null }
+    private fun Project.isWaiting(item: Outgoing) = outbox.any { it.requestId == item.requestId && it.shownBy == null }
 
     /** Null when there is nothing to send it to. */
     private suspend fun sendOnce(item: Outgoing): Accepted? {

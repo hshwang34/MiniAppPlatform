@@ -12,7 +12,10 @@ import { takePhoto } from './photos.ts';
 const PHONE = { width: 412, height: 915 };
 const MOST_STEPS = 32;
 
-export interface Moment extends Omit<Step, 'number'> { picture: string; did: string }
+export interface Moment extends Omit<Step, 'number'> {
+  picture: string;
+  did: string;
+}
 export interface Session {
   person: string;
   /** `agreed`: they pressed the button that starts the build. We stop there, because a build costs much more. */
@@ -28,59 +31,130 @@ export interface Session {
 }
 
 /** Nothing can be built here. */
-const noBuilds: CodingAgent = { name: 'none', async *run() { throw new Error('Builds are switched off in an evaluation.'); } };
+const noBuilds: CodingAgent = {
+  name: 'none',
+  async *run() {
+    throw new Error('Builds are switched off in an evaluation.');
+  },
+};
 
 /** What can be tapped now: in the page, and in the draft when it is in view. Numbers and names are all the person gets. */
 async function choices(page: Page): Promise<{ name: string; tap: () => Promise<void> }[]> {
-  const read = (where: Page | Frame, among: string) => where.evaluate((selector) => {
-    const found: { at: number; name: string }[] = [];
-    document.querySelectorAll<HTMLElement>(selector).forEach((e, at) => {
-      if (!e.checkVisibility({ visibilityProperty: true }) || (e as HTMLButtonElement).disabled) return;
-      const name = (e.innerText || e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.id).trim().replace(/\s+/g, ' ').slice(0, 140);
-      const group = e.closest('section,[aria-label]')?.querySelector('h3')?.textContent;
-      found.push({ at, name: `${group ? `${group}: ` : ''}${name}${e.ariaPressed === 'true' ? ' (chosen)' : ''}` });
-    });
-    return found;
-  }, among);
+  const read = (where: Page | Frame, among: string) =>
+    where.evaluate((selector) => {
+      const found: { at: number; name: string }[] = [];
+      document.querySelectorAll<HTMLElement>(selector).forEach((e, at) => {
+        if (!e.checkVisibility({ visibilityProperty: true }) || (e as HTMLButtonElement).disabled) return;
+        const name = (e.innerText || e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.title || e.id)
+          .trim()
+          .replace(/\s+/g, ' ')
+          .slice(0, 140);
+        const group = e.closest('section,[aria-label]')?.querySelector('h3')?.textContent;
+        found.push({ at, name: `${group ? `${group}: ` : ''}${name}${e.ariaPressed === 'true' ? ' (chosen)' : ''}` });
+      });
+      return found;
+    }, among);
   const own = 'main button:not(#send), .tabs button';
-  const list = (await read(page, own)).map(({ at, name }) => ({ name, tap: async () => {
-    const button = page.locator(own).nth(at);
-    // A click during the scrolling can get lost, and a person waits for it to stop too.
-    await button.scrollIntoViewIfNeeded({ timeout: 5000 });
-    await page.waitForTimeout(300);
-    await button.click({ timeout: 5000 });
-  } }));
-  const frame = await page.locator('#phone iframe[data-shown]').isVisible().catch(() => false) ? await (await page.locator('#phone iframe[data-shown]').last().elementHandle())?.contentFrame() : undefined;
+  const list = (await read(page, own)).map(({ at, name }) => ({
+    name,
+    tap: async () => {
+      const button = page.locator(own).nth(at);
+      // A click during the scrolling can get lost, and a person waits for it to stop too.
+      await button.scrollIntoViewIfNeeded({ timeout: 5000 });
+      await page.waitForTimeout(300);
+      await button.click({ timeout: 5000 });
+    },
+  }));
+  const frame = (await page
+    .locator('#phone iframe[data-shown]')
+    .isVisible()
+    .catch(() => false))
+    ? await (await page.locator('#phone iframe[data-shown]').last().elementHandle())?.contentFrame()
+    : undefined;
   if (frame) {
     const inside = '[data-go], input, summary';
     // The page shows the phone smaller than it is, and a click by position would miss.
-    for (const { at, name } of await read(frame, inside)) list.push({ name: `In the draft: ${name}`, tap: () => frame.evaluate(([selector, i]) => { document.querySelectorAll<HTMLElement>(selector)[i]?.click(); }, [inside, at] as const) });
+    for (const { at, name } of await read(frame, inside))
+      list.push({
+        name: `In the draft: ${name}`,
+        tap: () =>
+          frame.evaluate(
+            ([selector, i]) => {
+              document.querySelectorAll<HTMLElement>(selector)[i]?.click();
+            },
+            [inside, at] as const,
+          ),
+      });
   }
   return list;
 }
 
 /** One person makes one app in the real page, on a screen as large as a phone. */
-export async function play({ ai, browser, person, folder, draftModel, personModel, budget, draftLimitUsd, watch = (same) => same }: {
-  ai: Ai; browser: Browser; person: Person; folder: string; draftModel: string; personModel: string; budget: Budget; draftLimitUsd: number;
+export async function play({
+  ai,
+  browser,
+  person,
+  folder,
+  draftModel,
+  personModel,
+  budget,
+  draftLimitUsd,
+  watch = (same) => same,
+}: {
+  ai: Ai;
+  browser: Browser;
+  person: Person;
+  folder: string;
+  draftModel: string;
+  personModel: string;
+  budget: Budget;
+  draftLimitUsd: number;
   /** Notes what each role asks the AI. */
   watch?: (ai: Ai, who: 'designer' | 'person') => Ai;
 }): Promise<Session> {
   await mkdir(folder, { recursive: true });
-  const simulator = await startSimulator({ ai: watch(ai, 'designer'), agent: noBuilds, folder: join(folder, 'page'), draftModel, guard: null, // The people here are our own, and what they ask for is judged by the report.
-    buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
+  const simulator = await startSimulator({
+    ai: watch(ai, 'designer'),
+    agent: noBuilds,
+    folder: join(folder, 'page'),
+    draftModel,
+    guard: null, // The people here are our own, and what they ask for is judged by the report.
+    buildModel: draftModel,
+    limitUsd: draftLimitUsd,
+    port: 0,
+    appPort: 0,
+  });
   const personAi = watch(ai, 'person');
   const context = await browser.newContext({ viewport: PHONE, colorScheme: 'light', hasTouch: true });
-  const session: Session = { person: person.id, outcome: 'broke', moments: [], log: [], versions: [], brief: [], pictures: [] };
-  const state = async () => await (await fetch(`${simulator.url}/state`, { headers: { cookie: simulator.cookie } })).json() as State;
+  const session: Session = {
+    person: person.id,
+    outcome: 'broke',
+    moments: [],
+    log: [],
+    versions: [],
+    brief: [],
+    pictures: [],
+  };
+  const state = async () =>
+    (await (await fetch(`${simulator.url}/state`, { headers: { cookie: simulator.cookie } })).json()) as State;
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
-    page.on('pageerror', (error) => { session.problem ??= `The page had an error: ${error.message}`; });
-    const photo = person.photo ? { name: `${person.photo.name}.jpg`, mimeType: 'image/jpeg', buffer: await takePhoto(browser, person.photo.name) } : undefined;
+    page.on('pageerror', (error) => {
+      session.problem ??= `The page had an error: ${error.message}`;
+    });
+    const photo = person.photo
+      ? {
+          name: `${person.photo.name}.jpg`,
+          mimeType: 'image/jpeg',
+          buffer: await takePhoto(browser, person.photo.name),
+        }
+      : undefined;
     if (photo) await writeFile(join(folder, 'photo.jpg'), photo.buffer);
     const settle = async () => {
       await page.waitForTimeout(300);
-      for (const end = Date.now() + 5 * 60_000; (await state()).drawing && Date.now() < end;) await page.waitForTimeout(250);
+      for (const end = Date.now() + 5 * 60_000; (await state()).drawing && Date.now() < end; )
+        await page.waitForTimeout(250);
       await page.waitForTimeout(900); // Frames load and fonts arrive.
     };
     const say = async (text: string, withPhoto: boolean) => {
@@ -105,7 +179,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       const picture = `${String(session.moments.length + 1).padStart(2, '0')}.png`;
       await writeFile(join(folder, picture), screen);
       const offer = page.locator('.offer').last();
-      if (await offer.isVisible().catch(() => false) && !session.pictures.some((p) => p.of === 'offer')) {
+      if ((await offer.isVisible().catch(() => false)) && !session.pictures.some((p) => p.of === 'offer')) {
         // Tall enough to show all of it at once.
         await page.setViewportSize({ ...PHONE, height: 2600 });
         await page.waitForTimeout(300);
@@ -115,17 +189,38 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
         session.pictures.push({ of: 'offer', file: 'offer.png' });
       }
       const can = await choices(page);
-      const step = await next(personAi, budget, personModel, person, { screen, choices: can.map((c) => c.name), before, left: person.patience - messages });
+      const step = await next(personAi, budget, personModel, person, {
+        screen,
+        choices: can.map((c) => c.name),
+        before,
+        left: person.patience - messages,
+      });
       const chosen = step.does === 'tap' ? can[(step.number ?? 0) - 1] : undefined;
-      const did = step.does === 'tap' ? `Tapped "${chosen?.name ?? 'nothing'}"` : step.does === 'leave' ? 'Left' : `${step.does === 'photo' ? 'Sent the photo and wrote' : 'Wrote'}: "${step.text ?? ''}"`;
+      const did =
+        step.does === 'tap'
+          ? `Tapped "${chosen?.name ?? 'nothing'}"`
+          : step.does === 'leave'
+            ? 'Left'
+            : `${step.does === 'photo' ? 'Sent the photo and wrote' : 'Wrote'}: "${step.text ?? ''}"`;
       const { number: _, ...rest } = step;
       session.moments.push({ ...rest, picture, did });
       before.push(`You thought: ${step.thinks} Then you: ${did}`);
-      if (step.does === 'leave') { session.outcome = 'left'; break; }
+      if (step.does === 'leave') {
+        session.outcome = 'left';
+        break;
+      }
       if (step.does === 'tap') {
-        if (!chosen) { before.push('Nothing happened, because there was no such number.'); continue; }
-        if (/^Build it$/.test(chosen.name.split(': ').at(-1)!)) { session.outcome = 'agreed'; break; }
-        await chosen.tap().catch(() => { before.push('Nothing happened when you tapped it.'); });
+        if (!chosen) {
+          before.push('Nothing happened, because there was no such number.');
+          continue;
+        }
+        if (/^Build it$/.test(chosen.name.split(': ').at(-1)!)) {
+          session.outcome = 'agreed';
+          break;
+        }
+        await chosen.tap().catch(() => {
+          before.push('Nothing happened when you tapped it.');
+        });
       } else {
         const text = step.text?.trim() || (step.does === 'photo' ? 'like this' : '');
         if (!text) continue;
@@ -134,7 +229,10 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       }
       await settle();
       messages = (await state()).log.filter((l) => l.who === 'you').length;
-      if (messages > person.patience) { session.outcome = 'ran out of patience'; break; }
+      if (messages > person.patience) {
+        session.outcome = 'ran out of patience';
+        break;
+      }
     }
     if (session.outcome === 'broke') session.outcome = 'ran out of patience';
     const last = await page.screenshot();

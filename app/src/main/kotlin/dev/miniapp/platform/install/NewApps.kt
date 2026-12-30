@@ -32,7 +32,8 @@ class NewApps(private val kept: Kept) {
     fun add(appId: String) = change { it.without(setOf(appId)) + appId }
 
     /** For an update that turned the assistant's access off. An app that is still waiting as new stays new. */
-    fun addTurnedOff(appId: String) = change { if (appId in it) it else it.without(setOf(appId)) + (appId + TURNED_OFF) }
+    fun addTurnedOff(appId: String) =
+        change { if (appId in it) it else it.without(setOf(appId)) + (appId + TURNED_OFF) }
 
     fun introduced(appIds: Collection<String>) = change { it.without(appIds.toSet()) }
 

@@ -129,7 +129,10 @@ class WidgetQueue(
     /** Nothing is drawn any more for an app that isn't here. */
     fun keepOnly(appIds: Set<String>) {
         waiting.removeAll { it.appId !in appIds }
-        presses.filter { it.first.appId !in appIds }.forEach { presses.remove(it); it.second.outcome.complete(Pressed.FAILED) }
+        presses.filter { it.first.appId !in appIds }.forEach {
+            presses.remove(it)
+            it.second.outcome.complete(Pressed.FAILED)
+        }
         failedOnce.keys.retainAll { it.appId in appIds }
         _stopped.value = _stopped.value.filterKeys { it.appId in appIds }
     }
@@ -147,7 +150,8 @@ class WidgetQueue(
                 // A press draws something newer than what is asked for meanwhile, so that waits its turn.
                 drawing = key.takeIf { press == null }
                 val result = try {
-                    withTimeoutOrNull(if (press == null) limitMillis else 2 * limitMillis) { draw(key, press) } ?: Drawing.Failed
+                    withTimeoutOrNull(if (press == null) limitMillis else 2 * limitMillis) { draw(key, press) }
+                        ?: Drawing.Failed
                 } catch (_: CancellationException) {
                     // Only if this queue itself was ended. One from inside the drawing is a failure like any other.
                     currentCoroutineContext().ensureActive()

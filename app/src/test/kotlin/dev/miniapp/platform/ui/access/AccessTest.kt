@@ -58,8 +58,14 @@ class AccessTest {
     /** On or off, the words are the same. The switch itself shows which it is. */
     @Test
     fun whileOffTheSwitchSaysWhatItWouldAllow() {
-        assertEquals("Without reading: adds only. Undo in Activity.", changesLine(AssistantAccess(), manifest(all), "Days"))
-        assertEquals("Without reading: no changes.", changesLine(AssistantAccess(), manifest(""""find","delete""""), "Days"))
+        assertEquals(
+            "Without reading: adds only. Undo in Activity.",
+            changesLine(AssistantAccess(), manifest(all), "Days"),
+        )
+        assertEquals(
+            "Without reading: no changes.",
+            changesLine(AssistantAccess(), manifest(""""find","delete""""), "Days"),
+        )
         assertEquals(
             "It saves at once, deletions too. Undo in Activity.",
             changesLine(AssistantAccess(read = true), manifest(all), "Days"),
@@ -85,7 +91,10 @@ class AccessTest {
         gateway.setAssistantAccess("a", AssistantAccess(change = true))
         val tools = Manifest.parse(text).offeredTools.associate { it.title to it.name }
         fun args(json: String) = Json.parseToJsonElement(json).jsonObject
-        assertTrue("an add is taken", gateway.callTool("a", tools.getValue("Add Day"), args("""{"text":"x"}""")) is ToolOutcome.NeedsConfirmation)
+        assertTrue(
+            "an add is taken",
+            gateway.callTool("a", tools.getValue("Add Day"), args("""{"text":"x"}""")) is ToolOutcome.NeedsConfirmation,
+        )
         for (title in listOf("Find Day", "Change Day", "Delete Day")) {
             val refused = runCatching { gateway.callTool("a", tools.getValue(title), args("{}")) }.exceptionOrNull()
             assertEquals(title, RefusalCode.ASSISTANT_READ_OFF, (refused as? Refusal)?.code)

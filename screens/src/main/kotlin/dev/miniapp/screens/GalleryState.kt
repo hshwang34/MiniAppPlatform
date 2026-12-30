@@ -22,7 +22,14 @@ import kotlin.math.abs
  * @param words the sentence it was made from, or empty if it isn't known.
  * @param tall its height for a width of 1.
  */
-data class Piece(val id: String, val name: String, val maker: String?, val words: String, val tall: Float, val mine: Boolean = false)
+data class Piece(
+    val id: String,
+    val name: String,
+    val maker: String?,
+    val words: String,
+    val tall: Float,
+    val mine: Boolean = false,
+)
 
 internal const val COLUMNS = 3
 /** The columns move at different speeds, so that the wall feels loose. */
@@ -34,11 +41,20 @@ internal class Wall(val pieces: List<Piece>, val width: Float, gap: Float) {
     val heights = pieces.map { it.tall * column }
     private val step = column + gap
     private val total = FloatArray(COLUMNS)
-    private val start = FloatArray(pieces.size).also { for (i in pieces.indices) { it[i] = total[i % COLUMNS]; total[i % COLUMNS] += heights[i] + gap } }
+    private val start =
+        FloatArray(pieces.size).also {
+            for (i in pieces.indices) {
+                it[i] = total[i % COLUMNS]
+                total[i % COLUMNS] += heights[i] + gap
+            }
+        }
     private val lead = heights.max()
 
     /** The top left corner. An app that leaves at one end comes back at the other, out of sight. */
-    fun at(i: Int, offset: Float): Offset { val c = i % COLUMNS; return Offset(c * step, (start[i] + offset * SPEEDS[c]).mod(total[c]) - lead) }
+    fun at(i: Int, offset: Float): Offset {
+        val c = i % COLUMNS
+        return Offset(c * step, (start[i] + offset * SPEEDS[c]).mod(total[c]) - lead)
+    }
     fun middle(i: Int, offset: Float) = at(i, offset).y + heights[i] / 2
 }
 
@@ -94,7 +110,9 @@ class GalleryState(internal val ideas: Set<String>? = null) {
     fun spaceBounds(): Rect? = space?.takeIf { it.isAttached }?.boundsInRoot()
 
     /** The place in the middle column that is closest to the center. */
-    fun closest(): Int = wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } } ?: 1
+    fun closest(): Int =
+        wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } }
+            ?: 1
 
     /**
      * The next app to tell about. It is in full view. Where the gallery draws apps itself, it is one that still is a
@@ -103,13 +121,27 @@ class GalleryState(internal val ideas: Set<String>? = null) {
      */
     internal fun next(): Piece? {
         val w = wall ?: return null
-        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
-            .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
-        return (seen.firstOrNull { (it.id in drafts) == (ideas == null) } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
+        val seen =
+            w.pieces.indices.filter {
+                !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told &&
+                    w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2
+            }
+                .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
+        return (
+            seen.firstOrNull {
+                (it.id in drafts) == (ideas == null)
+            } ?: seen.firstOrNull()
+            )?.also {
+            told += it.id
+            if (told.size > 7) told.removeFirst()
+        }
     }
     /** Apps that are out of sight can be drawn again. */
     internal fun renew() {
         val w = wall?.takeIf { ideas == null } ?: return
-        for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let { it < -w.heights[i] || it > center * 2 + w.heights[i] } && w.pieces[i].id !in drafts) sketch(w.pieces[i].id)
+        for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let {
+                it < -w.heights[i] || it > center * 2 + w.heights[i]
+            } && w.pieces[i].id !in drafts
+        ) sketch(w.pieces[i].id)
     }
 }

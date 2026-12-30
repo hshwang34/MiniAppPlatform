@@ -108,18 +108,35 @@ fun LibraryScreen(
             told = listOf(problem, changesOff.size).takeIf { problem != null || changesOff.isNotEmpty() },
         ),
         HomeActions(
-            open = { moved = null; navigation.open(AppRoute(it)) },
+            open = {
+                moved = null
+                navigation.open(AppRoute(it))
+            },
             access = { navigation.open(AccessRoute(it)) },
             make = onMake,
             discover = onLookAround,
             history = { navigation.open(ActivityRoute) },
-            arrange = { model.forgetSteps(); moved = null; selected = it; onArranging(true) },
+            arrange = {
+                model.forgetSteps()
+                moved = null
+                selected = it
+                onArranging(true)
+            },
             select = { selected = it },
             // Outside arranging only a screen reader can do these, and it is told the new place.
-            move = { id, by -> model.move(id, by); moved = id },
-            resize = { id, wide -> model.resize(id, if (wide) TileSize.WIDE else TileSize.SMALL); moved = id },
+            move = { id, by ->
+                model.move(id, by)
+                moved = id
+            },
+            resize = { id, wide ->
+                model.resize(id, if (wide) TileSize.WIDE else TileSize.SMALL)
+                moved = id
+            },
             undoStep = { model.undo() },
-            done = { moved = null; onArranging(false) },
+            done = {
+                moved = null
+                onArranging(false)
+            },
             remove = { removal.ask(it) },
             press = model::press,
             goOn = onGoOn,
@@ -134,7 +151,10 @@ fun LibraryScreen(
             NewAppNews(add, arranging, onAccess = { navigation.open(AccessRoute(it)) })
             if (problem != null || changesOff.isNotEmpty()) {
                 Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
-                    ProblemCard(problem) { model.dismissProblem(); removal.dismissProblem() }
+                    ProblemCard(problem) {
+                        model.dismissProblem()
+                        removal.dismissProblem()
+                    }
                     if (changesOff.isNotEmpty()) ChangesOffCard(changesOff.map { it.name }) { allow ->
                         model.answerAboutChanges(allow)
                         // As in Access, because each change is then told with a notice.
@@ -175,7 +195,10 @@ private class ShownTiles {
 /** @param inWords the tile says what is saved where its picture would be. */
 internal fun BoardApp.asTile(widget: WidgetFace?, inWords: Boolean, pressed: String?) = HomeTile(
     // What the app says about itself now is worth more than how much is saved in it.
-    app.appId, app.name, widget?.label?.trim()?.ifEmpty { null } ?: saved(savedItems), wide = size == TileSize.WIDE,
+    app.appId,
+    app.name,
+    widget?.label?.trim()?.ifEmpty { null } ?: saved(savedItems),
+    wide = size == TileSize.WIDE,
     status = widget?.status ?: TileStatus.READY,
     lineAbove = widget == null && inWords,
     buttons = widget?.buttons.orEmpty().map {
@@ -210,7 +233,11 @@ private fun WatchWidgets(board: List<BoardApp>, model: LibraryViewModel, shown: 
 /** What an app shows on its tile: its widget, or without one its last screen. */
 @Composable
 private fun OwnPicture(
-    id: String, board: List<BoardApp>, model: LibraryViewModel, shown: ShownTiles, arranging: Boolean,
+    id: String,
+    board: List<BoardApp>,
+    model: LibraryViewModel,
+    shown: ShownTiles,
+    arranging: Boolean,
 ) {
     val here = board.find { it.app.appId == id }
     val tile = here ?: shown.before(id) ?: return

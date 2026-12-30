@@ -38,7 +38,9 @@ interface VectorStore {
     companion object {
         /** 64 hexadecimal digits. */
         fun key(model: String, text: String, kind: Kind): String =
-            MessageDigest.getInstance("SHA-256").digest("$model\n$kind\n$text".encodeToByteArray()).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("SHA-256").digest("$model\n$kind\n$text".encodeToByteArray()).joinToString("") {
+                "%02x".format(it)
+            }
     }
 }
 
@@ -89,7 +91,10 @@ class FileVectors(private val file: File) : VectorStore {
                 val entry = ByteArray(KEY + size * Float.SIZE_BYTES)
                 while (input.readFully(entry)) {
                     val key = entry.copyOf(KEY).joinToString("") { "%02x".format(it) }
-                    all[key] = FloatArray(size).also { ByteBuffer.wrap(entry, KEY, entry.size - KEY).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }
+                    all[key] = FloatArray(size).also {
+                        ByteBuffer.wrap(entry, KEY, entry.size - KEY).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+                            .get(it)
+                    }
                 }
                 file.length() == HEAD + all.size.toLong() * entry.size
             }

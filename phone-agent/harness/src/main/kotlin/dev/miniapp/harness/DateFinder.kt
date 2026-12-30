@@ -29,8 +29,7 @@ data class SaidDate(val words: String, val options: List<Days>, private val toda
             val sides = listOf("${past.asText()} if it is over", "${coming.asText()} if it is still to come")
             val pastIsNearer = DAYS.between(past.last, today) <= DAYS.between(today, coming.first)
             (if (pastIsNearer) sides else sides.reversed()).joinToString(", or ")
-        }
-        else options.joinToString(" or ") { it.asText() }
+        } else options.joinToString(" or ") { it.asText() }
         return "\"$words\" is $means."
     }
 
@@ -51,7 +50,11 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
     private val weekday = weekdays.pattern()
     private val month = months.pattern()
 
-    private class Rule(pattern: String, val ignoreCase: Boolean = true, val meaning: (MatchResult, LocalDate) -> List<Days>?) {
+    private class Rule(
+        pattern: String,
+        val ignoreCase: Boolean = true,
+        val meaning: (MatchResult, LocalDate) -> List<Days>?,
+    ) {
         val regex = Regex(
             "(?<![\\p{L}\\d])(?:$pattern)(?![\\p{L}\\d])",
             if (ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet(),
@@ -77,14 +80,22 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         },
         Rule("(last|this|next) (week|month|year)") { m, now -> listOf(calendar(m, now)) },
         // The month belongs to both days, and both to one year.
-        Rule("""(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|and|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? ($month)(?:,? (\d{4}))?""") { m, now ->
+        Rule(
+            """(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|and|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? ($month)(?:,? (\d{4}))?""",
+        ) { m, now ->
             fromTo(m.int(1), dayOfMonth(m, 2, 3, 4, now))
         },
-        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?! ?[ap]\.?m)(?!:\d)(?:,? (\d{4}))?""") { m, now ->
+        Rule(
+            """($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?! ?[ap]\.?m)(?!:\d)(?:,? (\d{4}))?""",
+        ) { m, now ->
             fromTo(m.int(2), dayOfMonth(m, 3, 1, 4, now))
         },
-        Rule("""(\d{1,2})(?:st|nd|rd|th|\.)?(?: of| de)? ($month),?(?: (\d{4}))?""") { m, now -> dayOfMonth(m, 1, 2, 3, now) },
-        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?""") { m, now -> dayOfMonth(m, 2, 1, 3, now) },
+        Rule("""(\d{1,2})(?:st|nd|rd|th|\.)?(?: of| de)? ($month),?(?: (\d{4}))?""") { m, now ->
+            dayOfMonth(m, 1, 2, 3, now)
+        },
+        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?""") { m, now ->
+            dayOfMonth(m, 2, 1, 3, now)
+        },
         Rule("""(last|this|next)? ?($weekday)""") { m, now ->
             val name = weekdays.getValue(m.groupValues[2].lowercase())
             when (m.groupValues[1].lowercase()) {
@@ -137,14 +148,19 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
 
     private fun dayOfMonth(m: MatchResult, dayAt: Int, monthAt: Int, yearAt: Int, now: LocalDate): List<Days>? {
         val name = months.getValue(m.groupValues[monthAt].lowercase()).value
-        m.groupValues[yearAt].toIntOrNull()?.let { year -> return day(year, name, m.int(dayAt))?.let { listOf(Days(it)) } }
+        m.groupValues[yearAt].toIntOrNull()?.let { year ->
+            return day(year, name, m.int(dayAt))?.let { listOf(Days(it)) }
+        }
         // Four years on each side, because of 29 February.
         val years = (now.year - 4..now.year + 4).mapNotNull { day(it, name, m.int(dayAt)) }
-        return listOfNotNull(years.lastOrNull { it <= now }, years.firstOrNull { it >= now }).distinct().map { Days(it) }
+        return listOfNotNull(years.lastOrNull { it <= now }, years.firstOrNull { it >= now }).distinct().map {
+            Days(it)
+        }
     }
 
     private companion object {
-        val NUMBERS = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+        val NUMBERS =
+            listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
         val COUNT = """\d{1,4}|an?|a couple of|${NUMBERS.joinToString("|")}"""
 
         fun MatchResult.int(group: Int) = groupValues[group].toInt()
@@ -176,7 +192,11 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         }
 
         fun calendar(m: MatchResult, now: LocalDate): Days {
-            val step = when (m.groupValues[1].lowercase()) { "last" -> -1L; "next" -> 1L; else -> 0L }
+            val step = when (m.groupValues[1].lowercase()) {
+                "last" -> -1L;
+                "next" -> 1L;
+                else -> 0L
+            }
             return when (m.groupValues[2].lowercase()) {
                 "week" -> now.with(previousOrSame(DayOfWeek.MONDAY)).plusWeeks(step).let { Days(it, it.plusDays(6)) }
                 "month" -> now.plusMonths(step).let { month(it.year, it.month) }
@@ -188,7 +208,8 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         fun <T> names(locales: List<Locale>, all: List<T>, name: T.(TextStyle, Locale) -> String): Map<String, T> =
             locales.flatMap { locale ->
                 all.flatMap { one ->
-                    val full = listOf(TextStyle.FULL, TextStyle.FULL_STANDALONE).map { one.name(it, locale).lowercase(locale) }
+                    val full =
+                        listOf(TextStyle.FULL, TextStyle.FULL_STANDALONE).map { one.name(it, locale).lowercase(locale) }
                     // "Sun", "sat" and "mar" are ordinary words as well, so only full names count.
                     full.filter { it.length > 1 }.map { it to one }
                 }

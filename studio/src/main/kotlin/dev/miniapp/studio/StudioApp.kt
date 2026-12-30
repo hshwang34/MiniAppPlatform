@@ -172,7 +172,11 @@ private fun NavController.toChat(key: String) = navigate(ProjectRoute(key)) { la
 
 @Composable
 private fun Screens(
-    studio: Studio, navigation: NavHostController, arrival: Arrival, onPlace: (Place) -> Unit, onShown: () -> Unit,
+    studio: Studio,
+    navigation: NavHostController,
+    arrival: Arrival,
+    onPlace: (Place) -> Unit,
+    onShown: () -> Unit,
 ) {
     val shown by rememberUpdatedState(onShown)
     val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
@@ -181,7 +185,8 @@ private fun Screens(
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val slide = Motion.settle(IntOffset.VisibilityThreshold)
     NavHost(
-        navigation, startDestination = HomeRoute,
+        navigation,
+        startDestination = HomeRoute,
         modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
         enterTransition = { slideInHorizontally(slide) { forward * it / SLIDE } + fadeIn(Motion.move()) },
         exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },

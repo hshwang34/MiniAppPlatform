@@ -34,20 +34,33 @@ internal class ItemNumbers(talk: List<Turn>) {
     fun forModel(request: ModelRequest) = request.copy(
         talk = request.talk.map { turn ->
             if (turn !is Turn.Used) turn
-            else Turn.Used(Call(turn.call.tool, numbered(turn.call.values) as JsonObject), turn.result?.let { numbered(it) as JsonObject })
+            else Turn.Used(
+                Call(turn.call.tool, numbered(turn.call.values) as JsonObject),
+                turn.result?.let { numbered(it) as JsonObject },
+            )
         },
-        correction = request.correction?.let { why -> why + numbers[request.about]?.let { " It is probably $NUMBER $it." }.orEmpty() },
+        correction = request.correction?.let { why ->
+            why + numbers[request.about]?.let { " It is probably $NUMBER $it." }.orEmpty()
+        },
         tools = request.tools.map { it.copy(inputs = it.inputs.numberedInputs()) },
     )
 
     fun fromModel(call: Call): Call {
         val number = call.values[NUMBER] ?: return call
-        val id = (number as? JsonPrimitive)?.content?.trim()?.toLongOrNull()?.let { n -> numbers.entries.find { it.value.toLong() == n }?.key }
+        val id = (number as? JsonPrimitive)?.content?.trim()?.toLongOrNull()?.let { n ->
+            numbers.entries.find { it.value.toLong() == n }?.key
+        }
         val version = id?.let { versions[it] }
-        return Call(call.tool, JsonObject(
-            mapOf(ID to (id ?: JsonPrimitive("no item ${number.toString().take(20)}")), VERSION to (version ?: JsonPrimitive(1))) +
-                (call.values - NUMBER),
-        ))
+        return Call(
+            call.tool,
+            JsonObject(
+                mapOf(
+                    ID to (id ?: JsonPrimitive("no item ${number.toString().take(20)}")),
+                    VERSION to (version ?: JsonPrimitive(1)),
+                ) +
+                    (call.values - NUMBER),
+            ),
+        )
     }
 
     private fun numbered(value: JsonElement): JsonElement = when (value) {
@@ -68,7 +81,8 @@ internal class ItemNumbers(talk: List<Turn>) {
             put("type", "integer")
             put("description", "The $NUMBER of the item in a find result.")
         }
-        val required = (this["required"] as? JsonArray).orEmpty().filter { (it as? JsonPrimitive)?.content !in setOf(ID, VERSION) }
+        val required =
+            (this["required"] as? JsonArray).orEmpty().filter { (it as? JsonPrimitive)?.content !in setOf(ID, VERSION) }
         return JsonObject(
             this + ("properties" to JsonObject(mapOf(NUMBER to number) + (fields - ID - VERSION))) +
                 ("required" to JsonArray(listOf(JsonPrimitive(NUMBER)) + required)),

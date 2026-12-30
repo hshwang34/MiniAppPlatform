@@ -34,7 +34,9 @@ internal class Alarms(private val context: Context) {
 
     // The address makes one intent for each notification and kind. Otherwise the newest would replace all others.
     private fun intent(appId: String, id: String, kind: String) = PendingIntent.getBroadcast(
-        context, 0, Intent(context, DueReceiver::class.java).setData(address(appId, id, kind)),
+        context,
+        0,
+        Intent(context, DueReceiver::class.java).setData(address(appId, id, kind)),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

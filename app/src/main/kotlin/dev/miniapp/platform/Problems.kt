@@ -11,7 +11,10 @@ private const val MOST_FRAMES = 12
  */
 internal fun logQuietly(where: String, error: Throwable) {
     val causes = generateSequence(error) { it.cause }.take(MOST_CAUSES)
-    Log.w(where, causes.joinToString("\ncaused by ") { cause ->
-        cause.javaClass.name + cause.stackTrace.take(MOST_FRAMES).joinToString("") { "\n    at $it" }
-    })
+    Log.w(
+        where,
+        causes.joinToString("\ncaused by ") { cause ->
+            cause.javaClass.name + cause.stackTrace.take(MOST_FRAMES).joinToString("") { "\n    at $it" }
+        },
+    )
 }

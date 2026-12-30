@@ -34,7 +34,11 @@ internal class WaitingChanges(
 
     /** @param tx the transaction that found that the assistant may propose this. */
     suspend fun add(
-        tx: ReadTransaction, app: InstalledApp, manifest: Manifest, tool: Tool, changes: List<RecordChange>,
+        tx: ReadTransaction,
+        app: InstalledApp,
+        manifest: Manifest,
+        tool: Tool,
+        changes: List<RecordChange>,
     ): PendingChange {
         val now = clock.monotonicMillis()
         waiting.values.removeIf { now - it.expiresAt > FORGET_EXPIRED_AFTER_MILLIS }
@@ -120,7 +124,9 @@ internal class WaitingChanges(
         changeAll(app.appId) { change ->
             val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
             change.copy(
-                changes = emptyList(), preview = emptyList(), conflict = null,
+                changes = emptyList(),
+                preview = emptyList(),
+                conflict = null,
                 blockedBy = saved ?: wasRemoved(app.name),
             )
         }

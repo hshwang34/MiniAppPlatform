@@ -12,7 +12,13 @@ import type { Budget } from './budget.ts';
  * keys fit `key`: Pi would treat other values as a ChatGPT or Claude account, which other products may not use.
  */
 const SERVICES = [
-  { id: 'anthropic', name: 'Anthropic', variable: 'ANTHROPIC_API_KEY', key: /^sk-ant-(?!oat)/, provider: anthropicProvider },
+  {
+    id: 'anthropic',
+    name: 'Anthropic',
+    variable: 'ANTHROPIC_API_KEY',
+    key: /^sk-ant-(?!oat)/,
+    provider: anthropicProvider,
+  },
   { id: 'openai', name: 'OpenAI', variable: 'OPENAI_API_KEY', key: /^sk-/, provider: openaiProvider },
   { id: 'google', name: 'Google', variable: 'GEMINI_API_KEY', key: /^\S+$/, provider: googleProvider },
 ] as const;
@@ -26,7 +32,11 @@ const WRAPPING_TOKENS = 3000;
 /** Prices can be a little higher in some regions. */
 const MARGIN = 1.1;
 
-export interface Choice { id: string; name: string; service: string }
+export interface Choice {
+  id: string;
+  name: string;
+  service: string;
+}
 
 /**
  * The person's own AI keys, and the only way to use them. Keys stay in this process. They are given to one service
@@ -37,7 +47,10 @@ export class Ai {
   private readonly keys: ReadonlyMap<string, string>;
 
   /** `providers` replaces the real services in tests. */
-  constructor(keys: ReadonlyMap<string, string>, providers: Provider[] = SERVICES.filter((s) => keys.has(s.id)).map((s) => s.provider())) {
+  constructor(
+    keys: ReadonlyMap<string, string>,
+    providers: Provider[] = SERVICES.filter((s) => keys.has(s.id)).map((s) => s.provider()),
+  ) {
     this.keys = keys;
     // Pi would otherwise look for other keys and accounts on this computer.
     const models = createModels({ authContext: { env: async () => undefined, fileExists: async () => false } });
@@ -54,14 +67,19 @@ export class Ai {
       delete env[variable];
       if (value) key.test(value) ? keys.set(id, value) : wrong.push(variable);
     }
-    if (wrong.length) throw new Error(`${wrong.join(' and ')} does not hold an API key. An account login can't be used here.`);
-    if (!keys.size) throw new Error(`No AI key is set. Use one or more of ${SERVICES.map((s) => s.variable).join(', ')}.`);
+    if (wrong.length)
+      throw new Error(`${wrong.join(' and ')} does not hold an API key. An account login can't be used here.`);
+    if (!keys.size)
+      throw new Error(`No AI key is set. Use one or more of ${SERVICES.map((s) => s.variable).join(', ')}.`);
     return new Ai(keys);
   }
 
   /** The models that can be used: they see pictures, and their price is known. */
   choices(): Choice[] {
-    return this.models.getModels().filter(usable).map((m) => ({ id: `${m.provider}/${m.id}`, name: m.name, service: m.provider }));
+    return this.models
+      .getModels()
+      .filter(usable)
+      .map((m) => ({ id: `${m.provider}/${m.id}`, name: m.name, service: m.provider }));
   }
 
   model(id: string): Model<Api> {
@@ -76,7 +94,10 @@ export class Ai {
 
   /** Takes the keys out of a text, also where JSON writes them in another way. Nothing as short as the stand-ins in tests is a key. */
   hide(text: string): string {
-    return [...this.keys.values()].filter((key) => key.length >= 8).flatMap((key) => [key, JSON.stringify(key).slice(1, -1)]).reduce((left, key) => left.replaceAll(key, '[key]'), text);
+    return [...this.keys.values()]
+      .filter((key) => key.length >= 8)
+      .flatMap((key) => [key, JSON.stringify(key).slice(1, -1)])
+      .reduce((left, key) => left.replaceAll(key, '[key]'), text);
   }
 
   /**
@@ -84,7 +105,10 @@ export class Ai {
    * limit holds with every service. When little is left, it allows a shorter reply before it gives up. Pi expects failures as a reply and not as an exception. `onStatus` receives the
    * HTTP status of each answer.
    */
-  sender(budget: Budget, { maxReply = MAX_REPLY, onStatus }: { maxReply?: number; onStatus?: (status: number) => void } = {}): StreamFn {
+  sender(
+    budget: Budget,
+    { maxReply = MAX_REPLY, onStatus }: { maxReply?: number; onStatus?: (status: number) => void } = {},
+  ): StreamFn {
     return (model, context, options) => {
       // Nothing is sent for a job that has ended, so nothing is set aside or paid for it.
       if (options?.signal?.aborted) return failed(model, 'The work was stopped.');
@@ -98,9 +122,11 @@ export class Ai {
         apiKey: this.keys.get(model.provider),
         maxTokens: Math.min(reply, model.maxTokens),
         // Only failures before a reply starts are tried again. The services don't charge for those.
-        maxRetries: 2, maxRetryDelayMs: 10_000,
+        maxRetries: 2,
+        maxRetryDelayMs: 10_000,
         // The conversation lives here and not on the service's side.
-        sessionId: undefined, disableContinuation: true,
+        sessionId: undefined,
+        disableContinuation: true,
         identity: { attribution: null, userAgent: { custom: 'miniapp-builder' } },
         onPayload: (request) => {
           if (!hasLimit(request, reply)) throw new Error('A request without a limit for the reply was not sent.');
@@ -110,17 +136,22 @@ export class Ai {
           onStatus?.(status);
         },
       });
-      void stream.result().then((reply) => settle(actualUsd(model, reply, status)), () => settle());
+      void stream.result().then(
+        (reply) => settle(actualUsd(model, reply, status)),
+        () => settle(),
+      );
       return stream;
     };
   }
 }
 
-const usable = (model: Model<Api>) => (model.type ?? 'chat') === 'chat' && model.input.includes('image') && model.cost.input > 0 && model.cost.output > 0;
+const usable = (model: Model<Api>) =>
+  (model.type ?? 'chat') === 'chat' && model.input.includes('image') && model.cost.input > 0 && model.cost.output > 0;
 
 /** Each service has its own name for it. Without it, a reply could cost more than was set aside. */
 function hasLimit(request: unknown, maxReply: number): boolean {
-  const { max_tokens, max_output_tokens, generationConfig, config } = request as Record<string, unknown> & Record<'generationConfig' | 'config', { maxOutputTokens?: unknown } | undefined>;
+  const { max_tokens, max_output_tokens, generationConfig, config } = request as Record<string, unknown> &
+    Record<'generationConfig' | 'config', { maxOutputTokens?: unknown } | undefined>;
   const limit = max_tokens ?? max_output_tokens ?? generationConfig?.maxOutputTokens ?? config?.maxOutputTokens;
   return typeof limit === 'number' && limit > 0 && limit <= maxReply;
 }
@@ -129,7 +160,9 @@ type Sent = Parameters<StreamFn>[1]['messages'];
 
 /** The most tokens a request can hold. The size of what this model has already read is known. A new token is at least one byte. */
 export function mostTokens(model: Pick<Model<Api>, 'id' | 'provider'>, messages: Sent): number {
-  const last = messages.findLastIndex((m) => m.role === 'assistant' && m.model === model.id && m.provider === model.provider && m.usage.totalTokens > 0);
+  const last = messages.findLastIndex(
+    (m) => m.role === 'assistant' && m.model === model.id && m.provider === model.provider && m.usage.totalTokens > 0,
+  );
   const usage = last < 0 ? undefined : (messages[last] as AssistantMessage).usage;
   let pictures = 0;
   const text = JSON.stringify(messages.slice(last + 1), (_, value) => {
@@ -169,8 +202,15 @@ function actualUsd(model: Model<Api>, { stopReason, usage }: AssistantMessage, s
 function failed(model: Model<Api>, errorMessage: string) {
   const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const error: AssistantMessage = {
-    role: 'assistant', content: [], api: model.api, provider: model.provider, model: model.id, stopReason: 'error', errorMessage,
-    usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } }, timestamp: Date.now(),
+    role: 'assistant',
+    content: [],
+    api: model.api,
+    provider: model.provider,
+    model: model.id,
+    stopReason: 'error',
+    errorMessage,
+    usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } },
+    timestamp: Date.now(),
   };
   const stream = createAssistantMessageEventStream();
   stream.push({ type: 'error', reason: 'error', error });

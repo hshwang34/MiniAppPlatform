@@ -38,37 +38,70 @@ import { Versions } from './deliver/versions.ts';
 
 /** Real AI is never started without a limit for the whole app. */
 const MOST_USD = 3;
-interface Settings { agent: 'scripted' | 'pi'; model: string; draws: string; mostUsd: number; /** Every step of the agents is kept. */ trace?: true }
+interface Settings {
+  agent: 'scripted' | 'pi';
+  model: string;
+  draws: string;
+  mostUsd: number /** Every step of the agents is kept. */;
+  trace?: true;
+}
 
 const fail = (message: string): never => {
   console.error(message);
   process.exit(1);
 };
-const { values, positionals: [name, action, ...rest] } = parseArgs({
+const {
+  values,
+  positionals: [name, action, ...rest],
+} = parseArgs({
   allowPositionals: true,
-  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' }, 'no-remix': { type: 'boolean' }, trace: { type: 'boolean' } },
+  options: {
+    agent: { type: 'string' },
+    model: { type: 'string' },
+    'draft-model': { type: 'string' },
+    most: { type: 'string' },
+    'no-remix': { type: 'boolean' },
+    trace: { type: 'boolean' },
+  },
 });
-if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
-if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'listing', 'submit'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery, listing or submit.');
+if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name))
+  fail(
+    'Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"',
+  );
+if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'listing', 'submit'].includes(action ?? ''))
+  fail('After the name comes start, pick, say, ready, show, gallery, listing or submit.');
 
 const builder = join(import.meta.dirname, '..');
 const home = join(builder, '.made', name!);
 const settingsFile = join(home, 'settings.json');
-if (action !== 'submit' && !existsSync(join(builder, '../.keys/dev-signing.key'))) fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
+if (action !== 'submit' && !existsSync(join(builder, '../.keys/dev-signing.key')))
+  fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
 
 let settings: Settings;
 if (action === 'start') {
-  if (existsSync(settingsFile)) fail(`There is already an app called ${name}. Choose another name, or go on with pick, say, ready or show.`);
+  if (existsSync(settingsFile))
+    fail(`There is already an app called ${name}. Choose another name, or go on with pick, say, ready or show.`);
   const agent = values.agent ?? 'scripted';
-  if (agent !== 'scripted' && agent !== 'pi') fail('Use --agent scripted (free, one of two prepared apps) or --agent pi (real AI).');
+  if (agent !== 'scripted' && agent !== 'pi')
+    fail('Use --agent scripted (free, one of two prepared apps) or --agent pi (real AI).');
   const mostUsd = Number(values.most ?? MOST_USD);
   if (!(mostUsd > 0 && mostUsd <= 50)) fail('--most is the most this app may cost in US dollars, such as 3.');
-  if (agent === 'pi' && !values.model) fail('Real AI needs a model for the build, such as: --model anthropic/claude-opus-5-6');
+  if (agent === 'pi' && !values.model)
+    fail('Real AI needs a model for the build, such as: --model anthropic/claude-opus-5-6');
   if (values.trace && agent !== 'pi') fail('--trace works only with --agent pi.');
-  settings = { agent: agent as Settings['agent'], model: values.model ?? 'scripted', draws: agent === 'pi' ? values['draft-model'] ?? DRAFT_MODEL : 'scripted', mostUsd, ...(values.trace ? { trace: true as const } : {}) };
+  settings = {
+    agent: agent as Settings['agent'],
+    model: values.model ?? 'scripted',
+    draws: agent === 'pi' ? (values['draft-model'] ?? DRAFT_MODEL) : 'scripted',
+    mostUsd,
+    ...(values.trace ? { trace: true as const } : {}),
+  };
 } else {
-  if (values.agent || values.model || values['draft-model'] || values.most || values.trace) fail('The agent, the models, the limit and the traces are chosen once, with start.');
-  settings = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => fail(`There is no app called ${name} yet. Begin with start.`))) as Settings;
+  if (values.agent || values.model || values['draft-model'] || values.most || values.trace)
+    fail('The agent, the models, the limit and the traces are chosen once, with start.');
+  settings = JSON.parse(
+    await readFile(settingsFile, 'utf8').catch(() => fail(`There is no app called ${name} yet. Begin with start.`)),
+  ) as Settings;
 }
 
 let agent: CodingAgent = demoAgent();
@@ -81,8 +114,18 @@ if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].include
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
-  ({ agent, guard, designers = scriptedDesigner, traces } = await realAgents({
-    ai: own, model: settings.model, draws: settings.draws, checks: safetyModel(own, settings.draws), ...(settings.trace ? { tracedUsd: settings.mostUsd } : {}), log: (message) => console.log(message),
+  ({
+    agent,
+    guard,
+    designers = scriptedDesigner,
+    traces,
+  } = await realAgents({
+    ai: own,
+    model: settings.model,
+    draws: settings.draws,
+    checks: safetyModel(own, settings.draws),
+    ...(settings.trace ? { tracedUsd: settings.mostUsd } : {}),
+    log: (message) => console.log(message),
   }));
 }
 
@@ -92,11 +135,21 @@ const store = await Store.open(join(home, 'studio'));
 const versions = new Versions(join(home, 'apps'));
 const logs: string[] = [];
 const studio = new Studio({
-  store, versions, agent, guard, model: settings.model, designers, mostUsd: settings.mostUsd,
-  instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
-  sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message), ...(traces ? { traces } : {}),
+  store,
+  versions,
+  agent,
+  guard,
+  model: settings.model,
+  designers,
+  mostUsd: settings.mostUsd,
+  instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
+  template: (await collect(join(builder, 'template'))).source,
+  sign: (version) => packageVersion(versions, version),
+  log: (message) => void logs.push(message),
+  ...(traces ? { traces } : {}),
   // As in the service: the widget is made from the app's own drawing (D-109).
-  ownWidget: guard !== null, testsFirst: guard !== null,
+  ownWidget: guard !== null,
+  testsFirst: guard !== null,
 });
 
 let code = 0;
@@ -112,7 +165,10 @@ try {
     fail('Nothing was started. Begin with start.');
   } else if (action === 'pick') {
     const open = store.get(id).project.openEventId;
-    if (open === null || !rest[0]) fail(open === null ? 'Nothing is waiting for a choice. Use say or ready.' : 'Which choice? Run show to see them.');
+    if (open === null || !rest[0])
+      fail(
+        open === null ? 'Nothing is waiting for a choice. Use say or ready.' : 'Which choice? Run show to see them.',
+      );
     await studio.choose(id, { ...request(), eventId: open!, choice: rest[0]! });
   } else if (action === 'say') {
     if (!rest[0]) fail('Say what should change, in quotes.');
@@ -142,8 +198,12 @@ try {
       const picture = shown?.type === 'preview' ? shown.pictures.find((p) => p.description === description) : undefined;
       return picture ? store.file(picture.fileId) : undefined;
     };
-    const light = kept.light ?? await fromPreview('First screen, light'), dark = kept.dark ?? await fromPreview('First screen, dark');
-    const said = await toGallery(gallery, appId!, { ...(version.listing ? { listing: version.listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
+    const light = kept.light ?? (await fromPreview('First screen, light')),
+      dark = kept.dark ?? (await fromPreview('First screen, dark'));
+    const said = await toGallery(gallery, appId!, {
+      ...(version.listing ? { listing: version.listing } : {}),
+      pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) },
+    });
     console.log(said.join('\n'));
   }
   if (action === 'listing') {
@@ -160,49 +220,105 @@ try {
     const { appId, version: number } = entry.project;
     if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
     const { manifest, listing } = await versions.read(appId!, number!);
-    if (!listing) fail(`This version has no listing, and so no card. Change the app and build it again, or give it one: npm run make -- ${name} listing <file>`);
+    if (!listing)
+      fail(
+        `This version has no listing, and so no card. Change the app and build it again, or give it one: npm run make -- ${name} listing <file>`,
+      );
     const playground = await localPlayground();
     try {
-      await playground.store.submit(entryOf({ manifest, events: entry.events, card: listing!.card, author: 'MiniAppPlatform', state: 'listed', mayRemix: !values['no-remix'] }));
+      await playground.store.submit(
+        entryOf({
+          manifest,
+          events: entry.events,
+          card: listing!.card,
+          author: 'MiniAppPlatform',
+          state: 'listed',
+          mayRemix: !values['no-remix'],
+        }),
+      );
     } finally {
       await playground.close();
     }
-    console.log(`${manifest.name}, version ${number}, is in this computer's Playground.${values['no-remix'] ? ' It can\'t be remixed.' : ''}`);
+    console.log(
+      `${manifest.name}, version ${number}, is in this computer's Playground.${values['no-remix'] ? " It can't be remixed." : ''}`,
+    );
   }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
     return join('.made', name!, file);
   };
-  const choices = (list: { id: string; label: string }[]) => list.map((c) => `\n    pick ${c.id}   ${c.label}`).join('');
+  const choices = (list: { id: string; label: string }[]) =>
+    list.map((c) => `\n    pick ${c.id}   ${c.label}`).join('');
   type Printer<T extends EventBody['type']> = (e: Extract<EventBody, { type: T }>) => Promise<string> | string;
   const lines: { [T in EventBody['type']]: Printer<T> } = {
     said: (e) => `${e.from === 'person' ? 'You' : 'Designer'}: ${e.text}`,
-    answered: (e) => (e.choice === null ? "(the choice was left open)" : `You chose: ${e.choice}`),
+    answered: (e) => (e.choice === null ? '(the choice was left open)' : `You chose: ${e.choice}`),
     progress: (e) => `… ${e.text}`,
     plan: (e) => `Plan: ${e.summary}`,
     notes: (e) => `Notes:${e.notes.map((n) => `\n    ${n.title}: ${n.text}${n.guess ? ' (a guess)' : ''}`).join('')}`,
     ask: (e) => `Question: ${e.question}${choices(e.choices)}`,
-    similar: (e) => `Apps like this exist already:${e.apps.map((a) => `\n    ${a.name}: ${a.about}\n        Same: ${a.same}\n        Different: ${a.different}`).join('')}${choices(e.choices)}`,
-    layouts: async (e) => `Ideas:${(await Promise.all(e.layouts.map(async (l) =>
-      `\n    pick ${l.choice}   ${l.name}: ${l.description}\n              ${await keep(l.picture.fileId, `pictures/idea-${l.choice}.png`)}`))).join('')}`,
-    draft: async (e) => `Draft ${e.version}: ${e.name}. ${e.description}${(await Promise.all(e.screens.map(async (s) =>
-      `\n    ${s.title}: ${await keep(s.picture.fileId, `pictures/${e.version}-${s.id}.png`)}`))).join('')}${e.ideas.length ? `\n    You could say: ${e.ideas.join(' | ')}` : ''}`,
-    proposal: (e) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
-      + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
-    question: (e) => `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
-    preview: async (e) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
-      (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
-    ready: async (e) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
+    similar: (e) =>
+      `Apps like this exist already:${e.apps.map((a) => `\n    ${a.name}: ${a.about}\n        Same: ${a.same}\n        Different: ${a.different}`).join('')}${choices(e.choices)}`,
+    layouts: async (e) =>
+      `Ideas:${(
+        await Promise.all(
+          e.layouts.map(
+            async (l) =>
+              `\n    pick ${l.choice}   ${l.name}: ${l.description}\n              ${await keep(l.picture.fileId, `pictures/idea-${l.choice}.png`)}`,
+          ),
+        )
+      ).join('')}`,
+    draft: async (e) =>
+      `Draft ${e.version}: ${e.name}. ${e.description}${(
+        await Promise.all(
+          e.screens.map(
+            async (s) => `\n    ${s.title}: ${await keep(s.picture.fileId, `pictures/${e.version}-${s.id}.png`)}`,
+          ),
+        )
+      ).join('')}${e.ideas.length ? `\n    You could say: ${e.ideas.join(' | ')}` : ''}`,
+    proposal: (e) =>
+      `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}` +
+      `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
+    question: (e) =>
+      `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
+    preview: async (e) =>
+      `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${(
+        await Promise.all(
+          e.pictures.map(
+            async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`,
+          ),
+        )
+      ).join('')}${choices(e.choices)}`,
+    ready: async (e) =>
+      `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e) => `Stopped (${e.reason}): ${e.text}`,
   };
   const print = <T extends EventBody['type']>(event: Extract<EventBody, { type: T }>) => lines[event.type as T](event);
-  for (const event of entry.events.slice(action === 'show' ? 0 : ['gallery', 'listing', 'submit'].includes(action!) ? Infinity : before)) console.log(await print(event));
+  for (const event of entry.events.slice(
+    action === 'show' ? 0 : ['gallery', 'listing', 'submit'].includes(action!) ? Infinity : before,
+  ))
+    console.log(await print(event));
 
   const spent = entry.work.totalUsd ?? 0;
-  await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');
+  await writeFile(
+    join(home, 'cost.json'),
+    JSON.stringify(
+      {
+        spentUsd: Number(spent.toFixed(4)),
+        mostUsd: settings.mostUsd,
+        agent: settings.agent,
+        model: settings.model,
+        draws: settings.draws,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
   const { step, draft, version, openEventId } = entry.project;
-  console.log(`\n${name}: ${step}${draft ? `, draft ${draft}` : ''}${version ? `, app version ${version}` : ''}. Spent $${spent.toFixed(2)} of $${settings.mostUsd}.`
-    + ` ${openEventId === null ? 'Next: say, ready or show.' : 'Next: pick one of the choices above.'}`);
+  console.log(
+    `\n${name}: ${step}${draft ? `, draft ${draft}` : ''}${version ? `, app version ${version}` : ''}. Spent $${spent.toFixed(2)} of $${settings.mostUsd}.` +
+      ` ${openEventId === null ? 'Next: say, ready or show.' : 'Next: pick one of the choices above.'}`,
+  );
   if (logs.length) console.error(`\nFrom the builder:\n${logs.join('\n').slice(0, 2000)}`);
 } catch (error) {
   console.error((error as Error).message);

@@ -41,7 +41,12 @@ export class HandOver {
       const { verdict, costUsd } = await guard.look(stage, parts, signal);
       this.costs.safetyUsd += costUsd;
       const { harm, danger, refused } = verdict;
-      (this.report.safety ??= []).push({ stage, ...(harm ? { harm } : {}), ...(danger ? { danger: true } : {}), ...(refused ? { refused: true } : {}) });
+      (this.report.safety ??= []).push({
+        stage,
+        ...(harm ? { harm } : {}),
+        ...(danger ? { danger: true } : {}),
+        ...(refused ? { refused: true } : {}),
+      });
       const no = refusal(verdict);
       if (no) throw new Stop('declined', no);
     } catch (error) {
@@ -59,26 +64,37 @@ export class HandOver {
     const listing = source.get(LISTING_FILE);
     if (!listing || !this.working?.lacks || result.passed || result.ran.length <= 1) return;
     if (result.problems.some((p) => p.group === 'listing')) return;
-    const { lacks: _, ...rest } = this.working, { app } = rest.result;
-    this.working = { ...rest, result: { ...rest.result, app: { ...app, source: new Map([...app.source, [LISTING_FILE, listing]]) } } };
+    const { lacks: _, ...rest } = this.working,
+      { app } = rest.result;
+    this.working = {
+      ...rest,
+      result: { ...rest.result, app: { ...app, source: new Map([...app.source, [LISTING_FILE, listing]]) } },
+    };
   }
 
   /** Hands over the app that works. One given here is not kept as `working`, so it isn't tried again when this fails. */
   async now(app: Working = this.working!): Promise<void> {
-    const { result, plan, lacks, noWidget } = app, { report, options } = this;
+    const { result, plan, lacks, noWidget } = app,
+      { report, options } = this;
     await this.mayGoOn('app', appParts({ request: options.request, source: result.app.source, shots: result.shots }));
     if (result.ran.includes('scenario')) {
       // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
-      const { scenarios } = JSON.parse(result.app.source.get('scenario.json')!.toString()) as { scenarios: { name: string }[] };
+      const { scenarios } = JSON.parse(result.app.source.get('scenario.json')!.toString()) as {
+        scenarios: { name: string }[];
+      };
       const found = result.tried ?? { proven: scenarios.map(({ name }) => name), looked: [] };
       options.onProgress?.(tried(found, result.tried ? plan.statements : []));
     }
     delete report.decision;
     Object.assign(report, {
-      outcome: 'ready', message: `The app passed every check${lacks ? ', but its listing is not complete' : ''}.${noWidget ? ' It has no widget yet.' : ''}`,
-      files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
-      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}), ...(noWidget ? { withoutWidget: noWidget } : {}),
-      estimatedCostUsd: this.costs.totalUsd, seconds: secondsSince(report.startedAt),
+      outcome: 'ready',
+      message: `The app passed every check${lacks ? ', but its listing is not complete' : ''}.${noWidget ? ' It has no widget yet.' : ''}`,
+      files: { source: hashes(result.app.source), web: hashes(result.app.web) },
+      ...(result.replaced ? { replaced: result.replaced } : {}),
+      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}),
+      ...(noWidget ? { withoutWidget: noWidget } : {}),
+      estimatedCostUsd: this.costs.totalUsd,
+      seconds: secondsSince(report.startedAt),
     });
     await options.accept(result.app, report, result.shots);
   }

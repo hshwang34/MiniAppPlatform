@@ -63,8 +63,11 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 fun PlatformUi(
-    requestedRoute: MutableStateFlow<Any?>, onReady: () -> Unit = {}, onRequestShown: () -> Unit = {},
-    first: FirstViewModel = hiltViewModel(), add: AddViewModel = hiltViewModel(),
+    requestedRoute: MutableStateFlow<Any?>,
+    onReady: () -> Unit = {},
+    onRequestShown: () -> Unit = {},
+    first: FirstViewModel = hiltViewModel(),
+    add: AddViewModel = hiltViewModel(),
 ) = PlatformTheme {
     MainLook {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -83,7 +86,10 @@ fun PlatformUi(
                 // The first screen fades in on the board, which Android's own opening screen has the color of. One that
                 // another app asked for takes that app's place at once, so the two read as one.
                 val there = remember { Animatable(if (asked) 1f else 0f) }
-                LaunchedEffect(there) { onReady(); there.animateTo(1f, Motion.move()) }
+                LaunchedEffect(there) {
+                    onReady()
+                    there.animateTo(1f, Motion.move())
+                }
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = there.value }) {
                     Screens(requestedRoute, it, first, add, onRequestShown)
                 }
@@ -96,7 +102,10 @@ fun PlatformUi(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Screens(
-    requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel,
+    requestedRoute: MutableStateFlow<Any?>,
+    startsFirst: Boolean,
+    first: FirstViewModel,
+    add: AddViewModel,
     onRequestShown: () -> Unit,
 ) {
     val navigation = rememberPlatformNavigation(first)
@@ -121,10 +130,17 @@ private fun Screens(
             }
             val place = navigation.place()
             PlatformBar(
-                place, still, direct = navigation.direct != null, navigation.opening, navigation::go,
+                place,
+                still,
+                direct = navigation.direct != null,
+                navigation.opening,
+                navigation::go,
                 Modifier.align(Alignment.BottomCenter),
             )
-            PickedIdea(idea, onMake = { idea = null; navigation.make(it) }, onClose = { idea = null })
+            PickedIdea(idea, onMake = {
+                idea = null
+                navigation.make(it)
+            }, onClose = { idea = null })
             Notice(
                 notice,
                 Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)
@@ -153,7 +169,10 @@ private fun Screens(
  * put together.
  */
 private fun NavHostController.startOn(
-    requestedRoute: MutableStateFlow<Any?>, graph: NavGraph, store: ViewModelStore, first: FirstViewModel,
+    requestedRoute: MutableStateFlow<Any?>,
+    graph: NavGraph,
+    store: ViewModelStore,
+    first: FirstViewModel,
 ) {
     val route = requestedRoute.value ?: return
     requestedRoute.value = null
@@ -162,13 +181,17 @@ private fun NavHostController.startOn(
     setViewModelStore(store)
     this.graph = graph
     if (route != LibraryRoute && currentDestination?.hasRoute<LibraryRoute>() == true) {
-        navigate(route) { popUpTo(LibraryRoute); launchSingleTop = true }
+        navigate(route) {
+            popUpTo(LibraryRoute)
+            launchSingleTop = true
+        }
     }
 }
 
 @Composable
 private fun PlatformHost(navigation: PlatformNavigation, graph: NavGraph, still: Boolean) = NavHost(
-    navigation.controller, graph,
+    navigation.controller,
+    graph,
     // With animations turned off in Android, a screen is there at once: these would run their time all the same. The
     // two for going back also follow the back gesture, which can turn around at any point.
     enterTransition = {
@@ -222,7 +245,11 @@ private fun Question(add: AddViewModel) {
     GuardedFromOverlays()
     plan?.let {
         InstallSheet(
-            it, now.from, add.catalog, onInstall = { now.question.install(it) }, onClose = { now.question.leave() },
+            it,
+            now.from,
+            add.catalog,
+            onInstall = { now.question.install(it) },
+            onClose = { now.question.leave() },
         )
     }
 }

@@ -53,7 +53,8 @@ internal class AccessQuestions(
             } ?: return@oneAtATime
             val first = ask.first
             settle(
-                first, visible,
+                first,
+                visible,
                 second = { answer ->
                     val ticked = if (first == null) emptySet() else ticked(first, answer)
                     if (!block.isPrivate || first != null && ticked.isEmpty()) null else store.read { tx ->
@@ -88,12 +89,17 @@ internal class AccessQuestions(
             }
         } ?: return@oneAtATime
         settle(
-            ask.first, visible,
+            ask.first,
+            visible,
             second = { _ ->
                 store.read { tx ->
                     val facts = tx.facts(app.appId)
                     if (facts.together(facts.privateKinds, addresses) == Use.ALLOWED) null else Question.SendPrivate(
-                        app, addresses, facts.privateKinds, rules.readsNow(tx, app.appId), facts.covered(addresses),
+                        app,
+                        addresses,
+                        facts.privateKinds,
+                        rules.readsNow(tx, app.appId),
+                        facts.covered(addresses),
                     )
                 }
             },
@@ -169,8 +175,13 @@ internal class AccessQuestions(
      * @param sending the answer about sending, or null when that was not asked.
      */
     private suspend fun saveBlock(
-        app: InstalledApp, block: Block, first: Question.UseBlock?, answer: Answer, sending: Sending?,
-        shown: Question.SendPrivate?, addresses: List<String>,
+        app: InstalledApp,
+        block: Block,
+        first: Question.UseBlock?,
+        answer: Answer,
+        sending: Sending?,
+        shown: Question.SendPrivate?,
+        addresses: List<String>,
     ) = store.transaction { tx ->
         tx.requireRevision(app.appId, app.revision)
         val now = clock.wallMillis()
@@ -231,7 +242,11 @@ internal class AccessQuestions(
     }
 
     private suspend fun saveWeb(
-        app: InstalledApp, asked: Boolean, answer: Answer, sending: Sending?, shown: Question.SendPrivate?,
+        app: InstalledApp,
+        asked: Boolean,
+        answer: Answer,
+        sending: Sending?,
+        shown: Question.SendPrivate?,
         addresses: List<String>,
     ) = store.transaction { tx ->
         tx.requireRevision(app.appId, app.revision)

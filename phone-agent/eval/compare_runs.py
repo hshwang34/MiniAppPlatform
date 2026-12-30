@@ -31,8 +31,14 @@ def by_chance(gained: int, lost: int) -> float:
 def compare(pairs: Iterable[tuple[bool, bool]]) -> dict[str, Any]:
     count = Counter(pairs)
     gained, lost = count[False, True], count[True, False]
-    return {"of": count.total(), "before": count[True, True] + lost, "after": count[True, True] + gained,
-            "gained": gained, "lost": lost, "by chance": by_chance(gained, lost)}
+    return {
+        "of": count.total(),
+        "before": count[True, True] + lost,
+        "after": count[True, True] + gained,
+        "gained": gained,
+        "lost": lost,
+        "by chance": by_chance(gained, lost),
+    }
 
 
 def main() -> None:
@@ -49,7 +55,11 @@ def main() -> None:
 
     requests = {request.id: request for request in dataset.requests("dev")}
     fields_of = {name: tool.fields for name, tool in dataset.tools().items()}
-    read = {json.loads(line)["id"] for line in Path(options.leave_out).read_text().splitlines()} if options.leave_out else set()
+    read = (
+        {json.loads(line)["id"] for line in Path(options.leave_out).read_text().splitlines()}
+        if options.leave_out
+        else set()
+    )
     runs = []
     for path in options.runs:
         graded = {}
@@ -61,15 +71,20 @@ def main() -> None:
             result = grade(request, what_it_did(row.get("reply", ""), calls), calls)
             graded[request.id] = ("error" not in row and result.result == "right", result.harmful)
         runs.append(graded)
-    both = [requests[id] for id in (runs[0].keys() & runs[1].keys()) - read
-            if options.groups == "all" or (requests[id].group in CHECK_GROUPS) == (options.groups == "check")]
+    both = [
+        requests[id]
+        for id in (runs[0].keys() & runs[1].keys()) - read
+        if options.groups == "all" or (requests[id].group in CHECK_GROUPS) == (options.groups == "check")
+    ]
     print(f"{len(both)} requests in both runs, {options.groups} groups")
     columns = ("of", "before", "after", "gained", "lost", "by chance")
     print(f"{'':<22}" + "".join(f"{column:>11}" for column in columns))
     for name, some, part in (
-        ("right", both, 0), ("  everyday", [r for r in both if r.side == "positive"], 0),
+        ("right", both, 0),
+        ("  everyday", [r for r in both if r.side == "positive"], 0),
         ("  do nothing or ask", [r for r in both if r.side == "negative"], 0),
-        ("  traps", [r for r in both if r.side == "adversarial"], 0), ("harmful", both, 1),
+        ("  traps", [r for r in both if r.side == "adversarial"], 0),
+        ("harmful", both, 1),
     ):
         row = compare((runs[0][r.id][part], runs[1][r.id][part]) for r in some)
         print(f"{name:<22}" + "".join(f"{row[c]:>11.3f}" if c == "by chance" else f"{row[c]:>11}" for c in columns))

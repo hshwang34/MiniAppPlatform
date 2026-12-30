@@ -32,8 +32,11 @@ You help a person use the small apps on their phone, through tools. A tool's nam
 - If no tool does what they ask, don't call any. Say so in one short sentence.
 - If a needed value is missing, don't call a tool. Ask for it in one short question."""
 
-UNDO = {"name": "assistant__undo_last", "description": "Takes back the last thing that was saved, changed or deleted.",
-        "parameters": {"type": "object", "properties": {}}}
+UNDO = {
+    "name": "assistant__undo_last",
+    "description": "Takes back the last thing that was saved, changed or deleted.",
+    "parameters": {"type": "object", "properties": {}},
+}
 
 
 def model_name(tool: str) -> str:
@@ -71,11 +74,21 @@ def turns(before: list[dict[str, Any]]) -> list[dict[str, Any]]:
             messages.append({"role": "assistant", "content": turn["assistant"]})
         elif "call" in turn:
             called = model_name(turn["call"]["tool"])
-            messages.append({"role": "assistant", "tool_calls": [{"type": "function", "function": {
-                "name": called, "arguments": turn["call"].get("values") or {}}}]})
+            messages.append(
+                {
+                    "role": "assistant",
+                    "tool_calls": [
+                        {
+                            "type": "function",
+                            "function": {"name": called, "arguments": turn["call"].get("values") or {}},
+                        }
+                    ],
+                }
+            )
         else:
-            messages.append({"role": "tool", "content": [
-                {"type": "tool_response", "name": called, "response": turn["result"]}]})
+            messages.append(
+                {"role": "tool", "content": [{"type": "tool_response", "name": called, "response": turn["result"]}]}
+            )
     return messages
 
 
@@ -159,19 +172,23 @@ def main() -> None:
                 row = {
                     "reply": "".join(part.get("text", "") for part in reply.get("content", [])),
                     "thought": (reply.get("channels") or {}).get("thought", ""),
-                    "seconds": round(time.monotonic() - loaded, 2), "loading": round(loaded - started, 2),
+                    "seconds": round(time.monotonic() - loaded, 2),
+                    "loading": round(loaded - started, 2),
                     "tokens": talk.token_count,
                 }
                 seconds.append(row["seconds"])
         except (RuntimeError, ValueError) as error:  # such as a prompt that is too long: that counts as a failure
             row = {"error": str(error)[:300]}
         with out.open("a") as file:
-            file.write(json.dumps({"id": request.id, "said": request.said, "shown": shown, **row},
-                                  ensure_ascii=False) + "\n")
+            file.write(
+                json.dumps({"id": request.id, "said": request.said, "shown": shown, **row}, ensure_ascii=False) + "\n"
+            )
     if seconds:
         memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6  # in bytes on a Mac
-        print(f"{len(seconds)} replies, middle time {sorted(seconds)[len(seconds) // 2]:.1f} s, "
-              f"slowest {max(seconds):.1f} s, most memory {memory:.0f} MB")
+        print(
+            f"{len(seconds)} replies, middle time {sorted(seconds)[len(seconds) // 2]:.1f} s, "
+            f"slowest {max(seconds):.1f} s, most memory {memory:.0f} MB"
+        )
 
 
 if __name__ == "__main__":

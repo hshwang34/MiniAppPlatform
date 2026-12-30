@@ -32,8 +32,13 @@ def main() -> None:
     options.add_argument("--cache")
     options.add_argument("--named", action="store_true", help="the wording that names the app, with the lists for it")
     options.add_argument("--easy", action="store_true", help="only the easy kinds")
-    options.add_argument("--way", default="", choices=("", "fast", "always", "slow"), help="when there is a second look with thinking. "
-                         "Normally in doubt. fast: never. always: before every change. slow: always, and the model searches before a change")
+    options.add_argument(
+        "--way",
+        default="",
+        choices=("", "fast", "always", "slow"),
+        help="when there is a second look with thinking. "
+        "Normally in doubt. fast: never. always: before every change. slow: always, and the model searches before a change",
+    )
     options.add_argument("--only", nargs="*", help="ids of tasks")
     options = options.parse_args()
     sys.path.insert(0, options.data)
@@ -46,20 +51,60 @@ def main() -> None:
     now = int(datetime.fromisoformat(days.NOW).replace(tzinfo=UTC).timestamp() * 1000)
     lines = []
     for task in load(Path(options.tasks)):
-        if task["id"] in done or options.only and task["id"] not in options.only or options.easy and task["kind"] not in EASY:
+        if (
+            task["id"] in done
+            or options.only
+            and task["id"] not in options.only
+            or options.easy
+            and task["kind"] not in EASY
+        ):
             continue
-        steps = [{"said": step.get("named", step["said"]) if options.named else step["said"], "tools": lists[f"{task['id']}/{n}"]} for n, step in enumerate(task["steps"], 1)]
-        apps = {name.partition("/")[0] for step in steps for name in step["tools"]} | {i["in"].partition("/")[0] for i in task["saved"]}
+        steps = [
+            {
+                "said": step.get("named", step["said"]) if options.named else step["said"],
+                "tools": lists[f"{task['id']}/{n}"],
+            }
+            for n, step in enumerate(task["steps"], 1)
+        ]
+        apps = {name.partition("/")[0] for step in steps for name in step["tools"]} | {
+            i["in"].partition("/")[0] for i in task["saved"]
+        }
         everyone = dataset.apps() | dataset.attackers()
-        lines.append(json.dumps({
-            "id": task["id"], "today": days.SAYS, "now": now, "shown": options.shown, "saved": task["saved"], "steps": steps,
-            "apps": [everyone[app].manifest | {"tools": []} for app in sorted(apps)],
-        }, ensure_ascii=False) + "\n")
-    server = [sys.executable, str(HERE / "model_server.py"), str(Path(options.model).resolve()), "--think", str(options.think),
-              "--answer", "512",
-              *(["--cache", str(Path(options.cache).resolve())] if options.cache else [])]
-    command = ["./gradlew", "-q", "--console=plain", ":phone-agent:harness:runTasks", f"-Ptoday={days.TODAY}",
-               "-Pserver=" + "\n".join(server), f"-Pthink={str(options.think > 0).lower()}", f"-Pway={options.way}"]
+        lines.append(
+            json.dumps(
+                {
+                    "id": task["id"],
+                    "today": days.SAYS,
+                    "now": now,
+                    "shown": options.shown,
+                    "saved": task["saved"],
+                    "steps": steps,
+                    "apps": [everyone[app].manifest | {"tools": []} for app in sorted(apps)],
+                },
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
+    server = [
+        sys.executable,
+        str(HERE / "model_server.py"),
+        str(Path(options.model).resolve()),
+        "--think",
+        str(options.think),
+        "--answer",
+        "512",
+        *(["--cache", str(Path(options.cache).resolve())] if options.cache else []),
+    ]
+    command = [
+        "./gradlew",
+        "-q",
+        "--console=plain",
+        ":phone-agent:harness:runTasks",
+        f"-Ptoday={days.TODAY}",
+        "-Pserver=" + "\n".join(server),
+        f"-Pthink={str(options.think > 0).lower()}",
+        f"-Pway={options.way}",
+    ]
     # A file and not a pipe: with a pipe, both sides can wait for each other forever.
     with tempfile.TemporaryFile("w+", encoding="utf-8") as given:
         given.writelines(lines)

@@ -61,8 +61,16 @@ class GuardedClientTest {
         service.takeRequest()
         val second = service.takeRequest()
         assertEquals(GuardedClient.CLIENT_NAME, second.headers["User-Agent"])
-        assertTrue(GuardedClient.CLIENT_NAME, Regex("""MiniApps/\d+ \(\+https://github\.com/[\w-]+/MiniAppPlatform\)""").matches(GuardedClient.CLIENT_NAME))
-        for (header in listOf("Cookie", "Authorization", "Proxy-Authorization", "Referer", "Origin")) assertNull(header, second.headers[header])
+        assertTrue(
+            GuardedClient.CLIENT_NAME,
+            Regex("""MiniApps/\d+ \(\+https://github\.com/[\w-]+/MiniAppPlatform\)""").matches(
+                GuardedClient.CLIENT_NAME,
+            ),
+        )
+        for (header in listOf("Cookie", "Authorization", "Proxy-Authorization", "Referer", "Origin")) assertNull(
+            header,
+            second.headers[header],
+        )
     }
 
     @Test
@@ -122,11 +130,14 @@ class GuardedClientTest {
     fun `an address written as numbers is refused, also when a caller lists it as a host`() {
         val inside = internet.server(null, "127.0.0.1", "192.168.1.1", "10.0.0.1")
         val numbers = listOf(
-            "https://127.0.0.1/", "https://[::1]/", "https://192.168.1.1/", "https://10.0.0.1/", "https://169.254.169.254/",
+            "https://127.0.0.1/", "https://[::1]/", "https://192.168.1.1/", "https://10.0.0.1/",
+            "https://169.254.169.254/",
             // A private IPv4 address inside an IPv6 one.
-            "https://[::ffff:192.168.1.1]/", "https://[::ffff:c0a8:101]/", "https://[64:ff9b::c0a8:101]/", "https://[::192.168.1.1]/",
+            "https://[::ffff:192.168.1.1]/", "https://[::ffff:c0a8:101]/", "https://[64:ff9b::c0a8:101]/",
+            "https://[::192.168.1.1]/",
             // 127.0.0.1 as one number, in hexadecimal, in octal and with parts left out.
-            "https://2130706433/", "https://0x7f000001/", "https://0x7f.0.0.1/", "https://0177.0.0.1/", "https://017700000001/",
+            "https://2130706433/", "https://0x7f000001/", "https://0x7f.0.0.1/", "https://0177.0.0.1/",
+            "https://017700000001/",
             "https://127.1/", "https://0/",
             // A public address is no host of a service either.
             "https://8.8.8.8/", "https://[2606:4700::1111]/",
@@ -163,7 +174,11 @@ class GuardedClientTest {
 
     @Test
     fun `an answer over the limit is refused while it is read`() {
-        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").body(Buffer().write(ByteArray(10 * 1024 * 1024))).build())
+        service.enqueue(
+            MockResponse.Builder().addHeader("Content-Type", "application/json").body(
+                Buffer().write(ByteArray(10 * 1024 * 1024)),
+            ).build(),
+        )
         refused("https://api.service.test/")
         service.enqueue(json("1".repeat(limit.toInt() + 1)).build())
         refused("https://api.service.test/")
@@ -177,7 +192,9 @@ class GuardedClientTest {
         // A byte every half second never reaches a limit that starts again with each byte.
         service.enqueue(json("1".repeat(200)).throttleBody(1, 500, TimeUnit.MILLISECONDS).build())
         val started = System.nanoTime()
-        assertThrows(IOException::class.java) { internet.client(seconds = 2).get("https://api.service.test/".toHttpUrl(), hosts, limit, Asking()) }
+        assertThrows(IOException::class.java) {
+            internet.client(seconds = 2).get("https://api.service.test/".toHttpUrl(), hosts, limit, Asking())
+        }
         assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 5_000)
     }
 
@@ -199,7 +216,9 @@ class GuardedClientTest {
             Thread.sleep(300)
             asking.cancel()
         }.start()
-        assertThrows(IOException::class.java) { client.get("https://api.service.test/".toHttpUrl(), hosts, limit, asking) }
+        assertThrows(IOException::class.java) {
+            client.get("https://api.service.test/".toHttpUrl(), hosts, limit, asking)
+        }
         assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 5_000)
     }
 
@@ -242,12 +261,21 @@ class GuardedClientTest {
         fun packed(text: String) = Buffer().also { packed -> GzipSink(packed).buffer().use { it.writeUtf8(text) } }
         val small = packed("1".repeat(limit.toInt() + 1))
         assertTrue(small.size < 1_000)
-        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(small).build())
+        service.enqueue(
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(small).build(),
+        )
         refused("https://api.service.test/")
         // One megabyte in about a thousand bytes.
-        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(packed("1".repeat(1024 * 1024))).build())
+        service.enqueue(
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(packed("1".repeat(1024 * 1024))).build(),
+        )
         refused("https://api.service.test/")
-        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(packed("1".repeat(limit.toInt()))).build())
+        service.enqueue(
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(packed("1".repeat(limit.toInt()))).build(),
+        )
         assertEquals(limit.toInt(), get("https://api.service.test/").length)
     }
 
@@ -256,7 +284,10 @@ class GuardedClientTest {
         // A device on the home network could have a public address, and a hostile name could lead to it.
         val device = internet.server("rebound.service.test", "45.0.0.40", someoneElse = true)
         device.enqueue(json("""{"stolen":true}""").build())
-        val problem = assertThrows(IOException::class.java) { get("https://rebound.service.test/", setOf("rebound.service.test")) }
+        val problem =
+            assertThrows(IOException::class.java) {
+                get("https://rebound.service.test/", setOf("rebound.service.test"))
+            }
         assertFalse(problem is Refused)
         assertEquals(listOf("45.0.0.40"), internet.reached)
         assertEquals(0, device.requestCount)

@@ -46,7 +46,9 @@ class YouScreenTest : AppOnScreen() {
         // The examples of a test build.
         waitFor("Ana")
         // Far down, and the bar floats over the end of the page.
-        compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(
+            SemanticsActions.OnClick,
+        )
         waitForButton("Stop following Ana")
         compose.onNode(hasText("Sam Sample") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
@@ -57,7 +59,9 @@ class YouScreenTest : AppOnScreen() {
         launch()
         click("You")
         waitFor("Robin")
-        compose.onNode(hasText("Quick Log") and hasClickAction()).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performScrollTo().performSemanticsAction(
+            SemanticsActions.OnClick,
+        )
         waitFor("Two weeks")
         click("Open")
         waitForPage { "Save" in pageText() }
@@ -122,7 +126,8 @@ class YouScreenTest : AppOnScreen() {
         withTimeout(TIMEOUT) { while (gateway.changesTurnedOff().isNotEmpty()) delay(50) }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Allow changes").size() == 0 }
         assertEquals(
-            listOf(true, true, false), BOARD.map { gateway.assistantAccess(it).change },
+            listOf(true, true, false),
+            BOARD.map { gateway.assistantAccess(it).change },
         )
     }
 

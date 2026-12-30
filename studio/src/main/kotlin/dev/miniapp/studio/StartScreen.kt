@@ -57,7 +57,12 @@ import kotlinx.coroutines.launch
  * platform's. Apps that are finished aren't listed: an app is changed from its tile on Home, which opens its chat.
  */
 @Composable
-internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
+internal fun StartScreen(
+    studio: Studio,
+    onPlace: (Place) -> Unit,
+    onPair: () -> Unit,
+    onOpen: (projectKey: String) -> Unit,
+) {
     val projects by studio.store.all.collectAsStateWithLifecycle(null)
     val known by studio.installedKnown.collectAsStateWithLifecycle()
     val pairing = studio.pairing?.state?.collectAsStateWithLifecycle()?.value
@@ -81,14 +86,25 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Frame("", bar = true) {
             Scrolling {
-                Heading("What do you want to make?", Modifier.padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
+                Heading(
+                    "What do you want to make?",
+                    Modifier.padding(bottom = Space.L.dp),
+                    MaterialTheme.typography.headlineLarge,
+                )
                 // What is kept on the phone is read first. Everything under the question then comes in together.
                 if (projects != null && (studio.pairing == null || pairing != null)) Entrance(fresh = true) {
                     Column {
                         // Change was chosen on Home for an app that has no chat on this phone.
                         noChat?.let { name ->
-                            Row(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
-                                Support("${name.ifBlank { "That app" }} has no chat on this phone, so it can't be changed here.", Modifier.weight(1f))
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = Space.L.dp),
+                                Arrangement.spacedBy(Space.S.dp),
+                                Alignment.CenterVertically,
+                            ) {
+                                Support(
+                                    "${name.ifBlank { "That app" }} has no chat on this phone, so it can't be changed here.",
+                                    Modifier.weight(1f),
+                                )
                                 SmallButton("OK", { studio.noChat.value = null })
                             }
                         }
@@ -103,7 +119,9 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
                         // Only what is still being made. A finished app is on Home, and is changed from there.
                         Started("Drafts", others.filterNot { it.isFinished }, studio, onOpen) { removing = it }
                         if (canStart) Row(
-                            Modifier.fillMaxWidth().padding(top = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+                            Modifier.fillMaxWidth().padding(top = Space.L.dp),
+                            Arrangement.spacedBy(Space.S.dp),
+                            Alignment.CenterVertically,
                         ) {
                             Support(pairing.step.summary, Modifier.weight(1f))
                             SmallButton("Computer", onPair, "Your computer and pairing")
@@ -115,7 +133,11 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         PlacesBar(Place.MAKE, { if (it != Place.MAKE) onPlace(it) }, Modifier.align(Alignment.BottomCenter))
         // Kept while the panel fades, so that its words don't change on the way out.
         val asked = lastShown(projects?.find { it.key == removing })
-        AnimatedVisibility(removing != null && asked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
+        AnimatedVisibility(
+            removing != null && asked != null,
+            enter = fadeIn(Motion.move()),
+            exit = fadeOut(Motion.move()),
+        ) {
             val project = asked ?: return@AnimatedVisibility
             // The title says that a chat goes, so it never reads like the question that removes an app.
             BottomPanel("Remove this chat?", { removing = null }) {
@@ -149,8 +171,13 @@ private const val REMOVED_TITLE = 24
 
 /** The one button here that deletes for good, in the same color as the platform's button for removing an app. */
 @Composable
-private fun RemoveButton(text: String, onClick: () -> Unit) =
-    WideButton(text, onClick, Modifier, true, buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError))
+private fun RemoveButton(text: String, onClick: () -> Unit) = WideButton(
+    text,
+    onClick,
+    Modifier,
+    true,
+    buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+)
 
 /** The box for a new app. What is in it is kept, and goes nowhere without a tap on Send. */
 @Composable
@@ -191,44 +218,52 @@ private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (pr
 
 /** What can be done without a computer. It never looks as if an app could be made. */
 @Composable
-private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-        val handed by studio.handed.collectAsStateWithLifecycle()
-        val starting = rememberCoroutineScope()
-        if (pairing == null) {
-            Support("This version can't connect to a computer, so it can't make real apps.")
-        } else {
-            // Only while it does wait. Once the demo has taken the idea, this is gone.
-            handed?.let { Support("“$it” waits until your computer is connected.") }
-            Support(
-                if (pairing.hasToken) "Pair your computer again. Nothing you made or sent is lost."
-                else "Your computer makes the apps. Connect it first.",
-            )
-            MainButton(if (pairing.hasToken) "Pair again" else "Connect your computer", onPair)
-        }
-        if (studio.demo != null) {
-            QuietButton("Try the demo", onClick = {
-                val key = ProjectStore.newKey(demo = true)
-                // The idea that waited goes into the demo's message field, as words that were typed and not sent. From
-                // this tap on it waits for nothing, so no later chat gets it too. Only a tap on Send sends it.
-                val words = studio.takeHanded()
-                if (words == null) onOpen(key) else starting.launch {
-                    try {
-                        studio.store.update(key) { it.copy(draft = it.draft.copy(text = words)) }
-                    } catch (_: IOException) {
-                        // It couldn't be kept, so it goes on waiting.
-                        studio.handBack(words)
-                    }
-                    onOpen(key)
-                }
-            })
-            Support("Shows how making an app works. Answers are prepared, with no AI.")
-        }
+private fun NotConnected(
+    studio: Studio,
+    pairing: PairingState?,
+    onPair: () -> Unit,
+    onOpen: (projectKey: String) -> Unit,
+) = Column(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+    val handed by studio.handed.collectAsStateWithLifecycle()
+    val starting = rememberCoroutineScope()
+    if (pairing == null) {
+        Support("This version can't connect to a computer, so it can't make real apps.")
+    } else {
+        // Only while it does wait. Once the demo has taken the idea, this is gone.
+        handed?.let { Support("“$it” waits until your computer is connected.") }
+        Support(
+            if (pairing.hasToken) "Pair your computer again. Nothing you made or sent is lost."
+            else "Your computer makes the apps. Connect it first.",
+        )
+        MainButton(if (pairing.hasToken) "Pair again" else "Connect your computer", onPair)
     }
+    if (studio.demo != null) {
+        QuietButton("Try the demo", onClick = {
+            val key = ProjectStore.newKey(demo = true)
+            // The idea that waited goes into the demo's message field, as words that were typed and not sent. From
+            // this tap on it waits for nothing, so no later chat gets it too. Only a tap on Send sends it.
+            val words = studio.takeHanded()
+            if (words == null) onOpen(key) else starting.launch {
+                try {
+                    studio.store.update(key) { it.copy(draft = it.draft.copy(text = words)) }
+                } catch (_: IOException) {
+                    // It couldn't be kept, so it goes on waiting.
+                    studio.handBack(words)
+                }
+                onOpen(key)
+            }
+        })
+        Support("Shows how making an app works. Answers are prepared, with no AI.")
+    }
+}
 
 @Composable
 private fun Started(
-    title: String, projects: List<Project>, studio: Studio, onOpen: (projectKey: String) -> Unit, onRemove: (projectKey: String) -> Unit,
+    title: String,
+    projects: List<Project>,
+    studio: Studio,
+    onOpen: (projectKey: String) -> Unit,
+    onRemove: (projectKey: String) -> Unit,
 ) {
     if (projects.isEmpty()) return
     // The rows bring their own space above and below.
@@ -239,11 +274,17 @@ private fun Started(
         StartedRow(
             project.title,
             if (project.scripted || ProjectStore.isDemo(project.key)) "Demo. ${project.status}" else project.status,
-            { onOpen(project.key) }, draft = !project.isFinished, onRemove = { onRemove(project.key) },
-            art = if (picture == null || connection == null) null else ({
-                val pictures = remember(connection) { Pictures(studio.store, connection, project.key) }
-                Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop) { pictures.drawn(picture, Pictures.SMALL) }
-            }),
+            { onOpen(project.key) },
+            draft = !project.isFinished,
+            onRemove = { onRemove(project.key) },
+            art = if (picture == null || connection == null) null else (
+                {
+                    val pictures = remember(connection) { Pictures(studio.store, connection, project.key) }
+                    Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop) {
+                        pictures.drawn(picture, Pictures.SMALL)
+                    }
+                }
+                ),
         )
     }
 }

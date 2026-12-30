@@ -16,17 +16,22 @@ import org.junit.Test
 /** The words that an app writes for the assistant's search. */
 class SearchWordsTest {
     private val signer = TestSigner()
-    private val gateway = Gateway(InMemoryStore(), FakeFiles(), { throw AssertionError("The app's code ran") }, FakeClock())
+    private val gateway =
+        Gateway(InMemoryStore(), FakeFiles(), { throw AssertionError("The app's code ran") }, FakeClock())
 
     private fun words(
         about: String = "Keeps short notes.",
         also: String = """["memo", "メモ"]""",
-        add: String = """{"when": "For when you want to remember something.", "tags": ["jot", "👨‍👩‍👧 family"], "asks": ["note that the key is under the mat"]}""",
+        add: String = """{"when": "For when you want to remember something.", "tags": ["jot", "👨‍👩‍👧 family"], """ +
+            """"asks": ["note that the key is under the mat"]}""",
         read: String = """{"when": "For when you want to hear a note.", "asks": ["read it to me"]}""",
         versionCode: Int = 1,
     ) = manifestText(versionCode = versionCode)
         .replaceFirst("\"dataTypes\"", "\"about\": \"$about\", \"dataTypes\"")
-        .replaceFirst("\"title\": \"Note\",", "\"title\": \"Note\", \"alsoCalled\": $also, \"search\": {\"add\": $add},")
+        .replaceFirst(
+            "\"title\": \"Note\",",
+            "\"title\": \"Note\", \"alsoCalled\": $also, \"search\": {\"add\": $add},",
+        )
         .replaceFirst("\"name\":\"read\",", "\"name\":\"read\",\"search\":$read,")
 
     @Test
@@ -56,12 +61,16 @@ class SearchWordsTest {
 
     @Test
     fun `refuses words over the limits, on several lines or with hidden characters`() {
-        fun list(count: Int, length: Int = 5) = (1..count).joinToString(",", "[", "]") { "\"" + "$it".padEnd(length, 'x') + "\"" }
+        fun list(count: Int, length: Int = 5) =
+            (1..count).joinToString(",", "[", "]") { "\"" + "$it".padEnd(length, 'x') + "\"" }
         // At the limit.
-        Manifest.parse(words(
-            about = "x".repeat(160), also = list(8, 40),
-            add = """{"when": "${"x".repeat(160)}", "tags": ${list(12, 40)}, "asks": ${list(6, 120)}}""",
-        ))
+        Manifest.parse(
+            words(
+                about = "x".repeat(160),
+                also = list(8, 40),
+                add = """{"when": "${"x".repeat(160)}", "tags": ${list(12, 40)}, "asks": ${list(6, 120)}}""",
+            ),
+        )
         val invalid = mapOf(
             "long about" to words(about = "x".repeat(161)),
             "long when" to words(add = """{"when": "${"x".repeat(161)}"}"""),
@@ -79,7 +88,11 @@ class SearchWordsTest {
             "words outside their place" to words().replace("\"about\"", "\"asks\": [\"a\"], \"about\""),
         )
         for ((reason, text) in invalid) assertInvalid(reason, text)
-        for (hidden in listOf("\\n", "\\r", "\\t", "\\u2028", "\\u200b", "\\u202e", "\\u3164", "\\ufeff", "\\udb40\\udc41")) {
+        val unseen = listOf(
+            "\\n", "\\r", "\\t", "\\u2028", "\\u200b", "\\u202e", "\\u3164", "\\ufeff",
+            "\\udb40\\udc41",
+        )
+        for (hidden in unseen) {
             assertInvalid("about", words(about = "a${hidden}b"))
             assertInvalid("other word", words(also = """["a${hidden}b"]"""))
             assertInvalid("when", words(add = """{"when": "a${hidden}b"}"""))
@@ -116,7 +129,10 @@ class SearchWordsTest {
     @Test
     fun `what an app says about its own tool doesn't hide that it can delete`() {
         val manifest = Manifest.parse(
-            manifestText().replaceFirst(Regex("\"readOnlyHint\": ?false"), "\"readOnlyHint\":false,\"destructiveHint\":false"),
+            manifestText().replaceFirst(
+                Regex("\"readOnlyHint\": ?false"),
+                "\"readOnlyHint\":false,\"destructiveHint\":false",
+            ),
         )
         val changing = manifest.offeredTools.filter { !it.readOnly }.associate { it.name to manifest.canDelete(it) }
         assertEquals(true, changing["add"])

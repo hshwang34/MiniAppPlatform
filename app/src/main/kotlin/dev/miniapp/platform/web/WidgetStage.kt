@@ -33,9 +33,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 @MainThread
 internal class WidgetStage(private val context: Context) {
     private class Made(
-        val width: Int, val height: Int, val dark: Boolean,
-        val reader: ImageReader, val display: VirtualDisplay, val window: Presentation,
-        val room: LinearLayout, val strip: View,
+        val width: Int,
+        val height: Int,
+        val dark: Boolean,
+        val reader: ImageReader,
+        val display: VirtualDisplay,
+        val window: Presentation,
+        val room: LinearLayout,
+        val strip: View,
     )
 
     private class Wanted(val mark: Int, val next: CancellableContinuation<Bitmap>)
@@ -61,13 +66,19 @@ internal class WidgetStage(private val context: Context) {
             // Private to this app: no permission is needed, and nothing else is ever shown on it. The same density
             // as the screen, so the picture has the tile's pixels one to one.
             display = context.getSystemService(DisplayManager::class.java).createVirtualDisplay(
-                "widgets", width, height + STRIP, context.resources.displayMetrics.densityDpi, reader.surface,
+                "widgets",
+                width,
+                height + STRIP,
+                context.resources.displayMetrics.densityDpi,
+                reader.surface,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY,
             ) ?: throw IllegalStateException("No display")
             // A page's light or dark follows the theme of the window it is in.
             val window = Presentation(
-                context, display.display,
-                if (dark) android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen else android.R.style.Theme_DeviceDefault_Light_NoActionBar_Fullscreen,
+                context,
+                display.display,
+                if (dark) android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen
+                else android.R.style.Theme_DeviceDefault_Light_NoActionBar_Fullscreen,
             )
             val room = LinearLayout(window.context).apply { orientation = LinearLayout.VERTICAL }
             val strip = View(window.context).apply { setBackgroundColor(Color.BLACK) }
@@ -153,7 +164,13 @@ internal class WidgetStage(private val context: Context) {
             val all = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, stage.height, Bitmap.Config.ARGB_8888)
             bytes.rewind()
             all.copyPixelsFromBuffer(bytes)
-            val picture = if (all.width == stage.width) all else Bitmap.createBitmap(all, 0, 0, stage.width, stage.height)
+            val picture = if (all.width == stage.width) all else Bitmap.createBitmap(
+                all,
+                0,
+                0,
+                stage.width,
+                stage.height,
+            )
             wanted = null
             asked.next.resume(picture)
         }

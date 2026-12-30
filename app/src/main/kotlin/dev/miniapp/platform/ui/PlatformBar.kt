@@ -24,7 +24,11 @@ import dev.miniapp.screens.PlacesBar
  */
 @Composable
 internal fun PlatformBar(
-    place: Place?, still: Boolean, direct: Boolean, opening: Boolean, onGo: (Place) -> Unit,
+    place: Place?,
+    still: Boolean,
+    direct: Boolean,
+    opening: Boolean,
+    onGo: (Place) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // With animations turned off it is there or gone in the same frame as its place. Even with nothing to play, the
@@ -35,7 +39,8 @@ internal fun PlatformBar(
     }
     val shown = lastShown(place)
     AnimatedVisibility(
-        place != null, modifier,
+        place != null,
+        modifier,
         // With a screen that was asked for it is in its place at once.
         enter = if (direct) EnterTransition.None
         else slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },

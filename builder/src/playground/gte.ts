@@ -35,7 +35,8 @@ export async function downloadGte(): Promise<void> {
     const answer = await fetch(`${FROM}/${file}`);
     if (!answer.ok) throw new Error(`Could not get ${file}: ${answer.status}`);
     const bytes = Buffer.from(await answer.arrayBuffer());
-    if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error(`${file} is not the expected file.`);
+    if (createHash('sha256').update(bytes).digest('hex') !== sha256)
+      throw new Error(`${file} is not the expected file.`);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(`${path}.part`, bytes);
     await rename(`${path}.part`, path);
@@ -43,7 +44,8 @@ export async function downloadGte(): Promise<void> {
 }
 
 export async function gteSmall(): Promise<Embedder> {
-  if (!hasGte()) throw new Error('The embedding model is not on this computer yet. Get it with: npm run playground -- model');
+  if (!hasGte())
+    throw new Error('The embedding model is not on this computer yet. Get it with: npm run playground -- model');
   const { env, pipeline } = await import('@huggingface/transformers');
   Object.assign(env, { allowRemoteModels: false, localModelPath: MODELS });
   const run = await pipeline('feature-extraction', MODEL, { dtype: 'fp32', device: 'cpu' });
@@ -52,7 +54,8 @@ export async function gteSmall(): Promise<Embedder> {
     embed: async (texts) => {
       const all: number[][] = [];
       // One at a time, as on the server. In one lot, padding changes the numbers a little.
-      for (const text of texts) all.push(((await run(text, { pooling: 'mean', normalize: true })).tolist() as number[][])[0]!);
+      for (const text of texts)
+        all.push(((await run(text, { pooling: 'mean', normalize: true })).tolist() as number[][])[0]!);
       return all;
     },
   };

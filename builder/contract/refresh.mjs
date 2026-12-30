@@ -7,11 +7,15 @@ const source = join(import.meta.dirname, '../../app/src/main/kotlin/dev/miniapp/
 
 export function pageRules(kotlin) {
   const map = kotlin.slice(kotlin.indexOf('mapOf('), kotlin.indexOf('/**\n     * Removes WebRTC'));
-  const policy = [...map.slice(map.indexOf('listOf('), map.indexOf(').joinToString')).matchAll(/^\s*"(.*)",$/gm)].map((m) => m[1]);
+  const policy = [...map.slice(map.indexOf('listOf('), map.indexOf(').joinToString')).matchAll(/^\s*"(.*)",$/gm)].map(
+    (m) => m[1],
+  );
   const headers = { 'Content-Security-Policy': policy.join('; ') };
-  for (const [, name, value] of map.slice(map.indexOf('.joinToString')).matchAll(/"([\w-]+)" to\s+"([^"]*)"/g)) headers[name] = value;
+  for (const [, name, value] of map.slice(map.indexOf('.joinToString')).matchAll(/"([\w-]+)" to\s+"([^"]*)"/g))
+    headers[name] = value;
   const startScript = /START_SCRIPT = """([\s\S]*?)"""/.exec(kotlin)[1];
-  if (policy.length < 10 || !headers['Cache-Control'] || startScript.includes('$')) throw new Error('PageGuard.kt has a new shape');
+  if (policy.length < 10 || !headers['Cache-Control'] || startScript.includes('$'))
+    throw new Error('PageGuard.kt has a new shape');
   return { headers, startScript };
 }
 

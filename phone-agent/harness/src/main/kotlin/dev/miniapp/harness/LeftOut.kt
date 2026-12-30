@@ -16,15 +16,21 @@ internal object LeftOut {
     fun hint(call: Call, situation: Situation): String? {
         val tool = situation.tool(call)
         if (!call.tool.substringAfter('/').startsWith("add-")) return null
-        val free = (tool.inputs["properties"] as? JsonObject).orEmpty().filterKeys { !it.startsWith("_") && it !in call.values }
-            .mapValues { it.value as? JsonObject ?: JsonObject(emptyMap()) }
+        val free =
+            (tool.inputs["properties"] as? JsonObject).orEmpty().filterKeys {
+                !it.startsWith("_") && it !in call.values
+            }
+                .mapValues { it.value as? JsonObject ?: JsonObject(emptyMap()) }
         if (free.isEmpty()) return null
         val days = situation.dates.joinToString(" ") { it.words }.words()
         val used = call.values.values.flatMap { it.texts() }.flatMap { it.words() } + tool.appName.words() +
             call.tool.substringAfter("/add-").replace('_', ' ').words() + days
         fun String.isUsed() = used.any { it.isLike(this) }
 
-        val names = if (free.values.none { it.takesText() }) emptyList() else names(situation.said).filterNot { it.lowercase().isUsed() }
+        val names = if (free.values.none {
+                it.takesText()
+            }
+        ) emptyList() else names(situation.said).filterNot { it.lowercase().isUsed() }
         val said = situation.said.words()
         val fields = free.filter { (name, field) ->
             val about = (listOf(name.replace('_', ' '), field["title"].text()) + field.choices()).flatMap { it.words() }
@@ -43,8 +49,10 @@ internal object LeftOut {
         val said = situation.said.words()
         val more = second.values.filter { (name, value) ->
             val words = value.texts().flatMap { it.words() }
-            name !in first.values && !name.startsWith("_") && (words.isEmpty() || (value as? JsonPrimitive)?.isString == false ||
-                words.all { word -> said.any { it.isLike(word) } })
+            name !in first.values && !name.startsWith("_") && (
+                words.isEmpty() || (value as? JsonPrimitive)?.isString == false ||
+                    words.all { word -> said.any { it.isLike(word) } }
+                )
         }
         return Call(first.tool, JsonObject(first.values + more))
     }

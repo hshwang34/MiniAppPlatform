@@ -22,6 +22,5 @@ internal class Versions {
     fun changedElsewhere(appId: String) = elsewhere.update { it + (appId to (it[appId] ?: 0) + 1) }
 
     /** Only this app's changes, because an app must not notice when another one is used. */
-    fun elsewhereIn(appId: String): Flow<Unit> =
-        elsewhere.map { it[appId] ?: 0 }.distinctUntilChanged().drop(1).map { }
+    fun elsewhereIn(appId: String): Flow<Unit> = elsewhere.map { it[appId] ?: 0 }.distinctUntilChanged().drop(1).map { }
 }

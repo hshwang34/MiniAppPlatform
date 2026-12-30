@@ -20,12 +20,16 @@ class HomeWidgetReceiver : AppWidgetProvider() {
         if (intent.action != PRESS) return
         val name = intent.getStringExtra(NAME) ?: return
         val pending = goAsync()
-        widgets.press(intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID), name) { pending.finish() }
+        widgets.press(
+            intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
+            name,
+        ) { pending.finish() }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = settle()
 
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = settle()
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        settle()
 
     override fun onDeleted(context: Context, ids: IntArray) {
         val pending = goAsync()
@@ -44,7 +48,8 @@ class HomeWidgetReceiver : AppWidgetProvider() {
 
         /** What the home screen sends when a widget's button is tapped. It can't be changed, and reaches only this receiver. */
         fun press(context: Context, widgetId: Int, name: String): PendingIntent = PendingIntent.getBroadcast(
-            context, 0,
+            context,
+            0,
             Intent(PRESS, Uri.fromParts("widget", widgetId.toString(), name), context, HomeWidgetReceiver::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId).putExtra(NAME, name)
                 // The person is waiting.

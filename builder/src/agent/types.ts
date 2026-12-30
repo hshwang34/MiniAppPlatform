@@ -69,4 +69,4 @@ export type AgentEvent =
     };
 
 /** What an image is, by how it starts. Photos are always turned into JPEG before they come here, and screenshots are PNG. */
-export const imageType = (image: Uint8Array) => (image[0] === 0x89 ? 'image/png' as const : 'image/jpeg' as const);
+export const imageType = (image: Uint8Array) => (image[0] === 0x89 ? ('image/png' as const) : ('image/jpeg' as const));

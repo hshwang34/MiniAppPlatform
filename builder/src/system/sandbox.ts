@@ -14,16 +14,41 @@ export interface Access {
 const LINUX = process.platform === 'linux';
 // What programs need to start. None of it is personal.
 const SYSTEM = LINUX
-  // The sandbox makes its own /dev, /proc and list of programs there.
-  ? ['/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc/ld.so.cache', '/etc/ssl', '/etc/localtime', '/etc/alternatives',
-    // The sandbox's own helper, which it starts inside.
-    join(dirname(fileURLToPath(import.meta.resolve('@anthropic-ai/sandbox-runtime'))), '../vendor/seccomp')]
+  ? // The sandbox makes its own /dev, /proc and list of programs there.
+    [
+      '/usr',
+      '/bin',
+      '/sbin',
+      '/lib',
+      '/lib64',
+      '/etc/ld.so.cache',
+      '/etc/ssl',
+      '/etc/localtime',
+      '/etc/alternatives',
+      // The sandbox's own helper, which it starts inside.
+      join(dirname(fileURLToPath(import.meta.resolve('@anthropic-ai/sandbox-runtime'))), '../vendor/seccomp'),
+    ]
   : [
-    '/usr/lib', '/usr/share', '/usr/bin', '/bin', '/System/Library', '/System/Volumes/Preboot/Cryptexes', '/System/Cryptexes',
-    '/private/etc/ssl', '/private/var/db/timezone', '/private/var/db/dyld', '/private/var/select', '/Library/Preferences/Logging',
-    // Not all of /dev, which would include the person's other terminals.
-    '/dev/null', '/dev/zero', '/dev/random', '/dev/urandom', '/dev/fd', '/dev/dtracehelper',
-  ];
+      '/usr/lib',
+      '/usr/share',
+      '/usr/bin',
+      '/bin',
+      '/System/Library',
+      '/System/Volumes/Preboot/Cryptexes',
+      '/System/Cryptexes',
+      '/private/etc/ssl',
+      '/private/var/db/timezone',
+      '/private/var/db/dyld',
+      '/private/var/select',
+      '/Library/Preferences/Logging',
+      // Not all of /dev, which would include the person's other terminals.
+      '/dev/null',
+      '/dev/zero',
+      '/dev/random',
+      '/dev/urandom',
+      '/dev/fd',
+      '/dev/dtracehelper',
+    ];
 const literal = (path: string) => ({ path, literal: true as const });
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
@@ -73,10 +98,15 @@ export function prepareSandbox(access: Access, tmp: string): Promise<(command: C
     else await SandboxManager.initialize(configFor(access));
     ready = true;
     // The returned `env` is the builder's whole environment, keys included, so it is not used.
-    const { argv } = await patiently(() => SandboxManager.wrapWithSandboxArgv(
-      `export TMPDIR=${quote(tmp)}; run="$SANDBOX_RUN"; unset SANDBOX_RUN; eval "exec $run"`, '/bin/bash'));
+    const { argv } = await patiently(() =>
+      SandboxManager.wrapWithSandboxArgv(
+        `export TMPDIR=${quote(tmp)}; run="$SANDBOX_RUN"; unset SANDBOX_RUN; eval "exec $run"`,
+        '/bin/bash',
+      ),
+    );
     return (command: Command): Command => ({
-      argv, cwd: command.cwd,
+      argv,
+      cwd: command.cwd,
       env: { ...command.env, SANDBOX_RUN: command.argv.map(quote).join(' ') },
     });
   });
@@ -93,7 +123,9 @@ export async function closeSandbox(limitMs = 10_000, reset = () => SandboxManage
   if (!ready) return;
   ready = false;
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<void>((done) => { timer = setTimeout(done, limitMs); });
+  const late = new Promise<void>((done) => {
+    timer = setTimeout(done, limitMs);
+  });
   try {
     await Promise.race([reset(), late]);
   } finally {

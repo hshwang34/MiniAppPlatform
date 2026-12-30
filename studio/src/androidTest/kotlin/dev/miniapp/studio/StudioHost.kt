@@ -1,6 +1,5 @@
 package dev.miniapp.studio
 
-import dev.miniapp.screens.Place
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -10,7 +9,6 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
-import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,11 +36,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.screens.Place
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.Closeable
@@ -50,8 +50,8 @@ import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /** Stands in for the platform: its checks, its question to the person and its list of apps. */
 class FakeInstaller : AppInstaller {
@@ -155,7 +155,8 @@ class StudioHost(
     },
 ) : Closeable {
     private val folder = File(
-        InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "studio-${UUID.randomUUID()}",
+        InstrumentationRegistry.getInstrumentation().targetContext.cacheDir,
+        "studio-${UUID.randomUUID()}",
     )
     val installer = FakeInstaller()
     internal val dictation = FakeDictation()

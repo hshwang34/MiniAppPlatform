@@ -55,39 +55,38 @@ internal class History(
         }
     }
 
-    suspend fun undoLastRequest(
-        only: String?, during: String?,
-    ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
-        requireUnlocked(isLocked)
-        if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
-            RefusalCode.UNDO_NOT_POSSIBLE,
-            "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
-                "The person can ask for it again.",
-        )
-        val since = clock.wallMillis() - Gateway.REQUESTED_WITHIN_MILLIS
-        if (only != null && tx.undoneSince(UndoneBy.NOTICE, since) >= Gateway.MAX_NOTICE_UNDOS) refuse(
-            RefusalCode.LIMIT_REACHED,
-            "Too many undos in a short time. Open Activity to undo more.",
-        )
-        if (only == null && tx.undoneSince(UndoneBy.ASSISTANT, since) >= Gateway.MAX_ASSISTANT_UNDOS) refuse(
-            RefusalCode.LIMIT_REACHED,
-            "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
-                "The person can undo more in Activity.",
-        )
-        val lastDay = clock.wallMillis() - Gateway.UNDO_WITHIN_MILLIS
-        val last = tx.lastRequested()?.takeIf { it.savedAt >= lastDay }
-        if (last == null) {
-            if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
-            throw nothingToUndo()
+    suspend fun undoLastRequest(only: String?, during: String?): List<SavedChanges> =
+        undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
+            requireUnlocked(isLocked)
+            if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
+                RefusalCode.UNDO_NOT_POSSIBLE,
+                "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
+                    "The person can ask for it again.",
+            )
+            val since = clock.wallMillis() - Gateway.REQUESTED_WITHIN_MILLIS
+            if (only != null && tx.undoneSince(UndoneBy.NOTICE, since) >= Gateway.MAX_NOTICE_UNDOS) refuse(
+                RefusalCode.LIMIT_REACHED,
+                "Too many undos in a short time. Open Activity to undo more.",
+            )
+            if (only == null && tx.undoneSince(UndoneBy.ASSISTANT, since) >= Gateway.MAX_ASSISTANT_UNDOS) refuse(
+                RefusalCode.LIMIT_REACHED,
+                "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
+                    "The person can undo more in Activity.",
+            )
+            val lastDay = clock.wallMillis() - Gateway.UNDO_WITHIN_MILLIS
+            val last = tx.lastRequested()?.takeIf { it.savedAt >= lastDay }
+            if (last == null) {
+                if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
+                throw nothingToUndo()
+            }
+            if (only != null && last.requestId != only) refuse(
+                RefusalCode.UNDO_NOT_POSSIBLE,
+                "This was already undone, or something newer was saved. Activity shows it.",
+            )
+            val whole = tx.wholeRequest(last)
+            if (whole.any { it.beforeRemoved }) throw lastWasRemoved()
+            whole.onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
         }
-        if (only != null && last.requestId != only) refuse(
-            RefusalCode.UNDO_NOT_POSSIBLE,
-            "This was already undone, or something newer was saved. Activity shows it.",
-        )
-        val whole = tx.wholeRequest(last)
-        if (whole.any { it.beforeRemoved }) throw lastWasRemoved()
-        whole.onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
-    }
 
     private fun nothingToUndo() = Refusal(
         RefusalCode.UNDO_NOT_POSSIBLE,
@@ -103,7 +102,8 @@ internal class History(
      * nothing there, by itself or through its notice.
      */
     private suspend fun undoing(
-        by: UndoneBy? = null, find: suspend (ReadTransaction) -> List<Receipt>,
+        by: UndoneBy? = null,
+        find: suspend (ReadTransaction) -> List<Receipt>,
     ): List<SavedChanges> {
         val undone = store.transaction { tx ->
             val receipts = find(tx)
@@ -152,7 +152,8 @@ internal class History(
                 val what = visibleText(last.typeTitle)
                 fun message(name: String) = "This can't be undone because the $what$name has changed since."
                 throw Refusal(
-                    RefusalCode.UNDO_NOT_POSSIBLE, message(name),
+                    RefusalCode.UNDO_NOT_POSSIBLE,
+                    message(name),
                     // A name from an app that holds outside text would reach the model outside any marked result.
                     forAssistant = if (mayRead && !memory.holdsOutsideText(this, appId)) message(name) else message(""),
                 )
@@ -170,15 +171,21 @@ internal class History(
                 restored[change.recordId] = Restored(before.version, newest + 1)
                 putRecord(
                     Record(
-                        appId, change.recordId, change.type, newest + 1,
-                        before.data, before.createdAt, updatedAt = now,
+                        appId,
+                        change.recordId,
+                        change.type,
+                        newest + 1,
+                        before.data,
+                        before.createdAt,
+                        updatedAt = now,
                     ),
                 )
             }
         }
         findDuplicate(appId, types, whole.map { (change) -> change.reversed() })?.let {
             throw Refusal(
-                RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}",
+                RefusalCode.UNDO_NOT_POSSIBLE,
+                "This can't be undone. ${it.reason}",
                 forAssistant = if (mayRead) "This can't be undone. ${it.reason}" else "This can't be undone.",
             )
         }
@@ -208,7 +215,9 @@ internal class History(
             val app = requireApp(appId)
             val types = Manifest.savedTypes(app.manifestText)
             SavedChanges(
-                appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(types) },
+                appId,
+                app.name,
+                ofApp.flatMap { it.changes }.map { it.saved(types) },
                 fromOutside = memory.holdsOutsideText(this, appId),
             )
         }

@@ -79,7 +79,10 @@ internal class PlatformGraph(
     private fun NavGraphBuilder.places() {
         composable<FirstRoute> {
             FirstLaunch(
-                first, navigation.opening, onTry = { controller.open(TryRoute(it)) }, onMake = navigation::make,
+                first,
+                navigation.opening,
+                onTry = { controller.open(TryRoute(it)) },
+                onMake = navigation::make,
                 onLeave = navigation::leaveFirst,
             )
         }
@@ -102,7 +105,9 @@ internal class PlatformGraph(
             AskedFor(it)
             Coming(Place.DISCOVER) { navigation.coming = it }
             PlaygroundScreen(
-                onOpen = { controller.open(TryRoute(it)) }, onMake = navigation::make, onIdea = { onIdea(it) },
+                onOpen = { controller.open(TryRoute(it)) },
+                onMake = navigation::make,
+                onIdea = { onIdea(it) },
             )
         }
         composable<TryRoute> { entry -> TryAppScreen(entry.toRoute<TryRoute>().packageId, controller, add) }
@@ -150,8 +155,11 @@ internal class PlatformGraph(
         val picture = remember { model.faces.exact(appId) != null }
         val grows = !asked && !still
         AppScreen(
-            appId, controller, if (grows) shared.appBounds(appId, this, above = true, cut = picture) else Modifier,
-            AppArrival(this, fromTile = grows && firstTime && home, toTile = grows && home), model,
+            appId,
+            controller,
+            if (grows) shared.appBounds(appId, this, above = true, cut = picture) else Modifier,
+            AppArrival(this, fromTile = grows && firstTime && home, toTile = grows && home),
+            model,
         )
     }
 

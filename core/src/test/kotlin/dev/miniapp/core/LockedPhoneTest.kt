@@ -19,14 +19,16 @@ class LockedPhoneTest {
     private var runs = 0
     private var whileRunning = {}
     private val gateway = Gateway(
-        store, FakeFiles(),
+        store,
+        FakeFiles(),
         { call ->
             runs++
             whileRunning()
             call.session.writer?.create("note", text("tea"))
             JsonObject(emptyMap())
         },
-        FakeClock(), isLocked = { locked },
+        FakeClock(),
+        isLocked = { locked },
     )
 
     @Test

@@ -73,7 +73,12 @@ class ConfirmationTest : AppOnScreen() {
         val now = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             val event = MotionEvent.obtain(
-                now, SystemClock.uptimeMillis(), action, screen.widthPixels / 2f, screen.heightPixels / 12f, 0,
+                now,
+                SystemClock.uptimeMillis(),
+                action,
+                screen.widthPixels / 2f,
+                screen.heightPixels / 12f,
+                0,
             )
             instrumentation.sendPointerSync(event)
             event.recycle()
@@ -135,7 +140,10 @@ class ConfirmationTest : AppOnScreen() {
                 val width = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
                 // The size is in whole pixels, so up to one pixel of difference is only rounding.
                 val fits = layout.multiParagraph.height <= layout.size.height + 1 && width <= layout.size.width + 1
-                assertTrue("$button is cut off: $width in ${layout.size}", fits && !layout.multiParagraph.didExceedMaxLines)
+                assertTrue(
+                    "$button is cut off: $width in ${layout.size}",
+                    fits && !layout.multiParagraph.didExceedMaxLines,
+                )
             }
             // The question and the source stay readable, even when they have to scroll.
             compose.onNodeWithTag("changes").performScrollToNode(hasText("Note 3"))
@@ -188,7 +196,12 @@ class ConfirmationTest : AppOnScreen() {
         val confirmed = AtomicInteger()
         showSheet("x", expiresIn = 60_000, confirmed = confirmed)
         lateinit var cover: Dialog
-        scenario!!.onActivity { cover = Dialog(it).apply { setTitle("In front"); show() } }
+        scenario!!.onActivity {
+            cover = Dialog(it).apply {
+                setTitle("In front")
+                show()
+            }
+        }
         val approve = compose.onNode(hasText("Add to Test"))
         repeat(20) {
             compose.mainClock.advanceTimeBy(100)
@@ -217,8 +230,10 @@ class ConfirmationTest : AppOnScreen() {
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {
         val quickLog = install("quick-log")
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
-        val change = (gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
-            as ToolOutcome.NeedsConfirmation).change
+        val change = (
+            gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
+                as ToolOutcome.NeedsConfirmation
+            ).change
         val cancelled = AtomicInteger()
         show(
             change,
@@ -305,9 +320,14 @@ class ConfirmationTest : AppOnScreen() {
 
     private fun pending(preview: List<ChangePreview>, appName: String = "Test", expiresIn: Long = 60_000) =
         PendingChange(
-            changeId = "1", appId = "1", appName = appName, tool = UsedTool("Add", ToolProvider.APP),
-            changes = emptyList(), preview = preview,
-            expiresAt = SystemClock.elapsedRealtime() + expiresIn, revision = "1",
+            changeId = "1",
+            appId = "1",
+            appName = appName,
+            tool = UsedTool("Add", ToolProvider.APP),
+            changes = emptyList(),
+            preview = preview,
+            expiresAt = SystemClock.elapsedRealtime() + expiresIn,
+            revision = "1",
         )
 
     private fun colorsOf(node: SemanticsNodeInteraction): Set<Color> {

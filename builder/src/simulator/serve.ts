@@ -9,7 +9,9 @@ import { closeSandbox } from '../system/sandbox.ts';
 import { startSimulator } from './simulator.ts';
 
 const home = join(import.meta.dirname, '../../.mockups');
-const { values } = parseArgs({ options: { model: { type: 'string' }, 'build-model': { type: 'string' }, continue: { type: 'boolean' } } });
+const { values } = parseArgs({
+  options: { model: { type: 'string' }, 'build-model': { type: 'string' }, continue: { type: 'boolean' } },
+});
 try {
   const ai = Ai.fromEnvironment();
   const ids = ai.choices().map((c) => c.id);
@@ -17,16 +19,34 @@ try {
   const draftModel = values.model ?? pick(DRAFT_MODEL);
   const buildModel = values['build-model'] ?? pick(BUILD_MODEL);
   for (const id of [draftModel, buildModel]) ai.model(id);
-  const latest = values.continue ? (await readdir(home).catch(() => [])).filter((n) => n.startsWith('simulator-')).sort().at(-1) : undefined;
+  const latest = values.continue
+    ? (await readdir(home).catch(() => []))
+        .filter((n) => n.startsWith('simulator-'))
+        .sort()
+        .at(-1)
+    : undefined;
   const folder = join(home, latest ?? `simulator-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}`);
-  const simulator = await startSimulator({ ai, agent: new PiAgent(ai), guard: new AiGuard(ai, safetyModel(ai, draftModel)), folder, draftModel, buildModel, log: (text) => console.error(text) });
-  console.log(`Open ${simulator.entry} in Chrome. The key in it is new each time, and keeps other programs on this computer out. It uses your own AI key and costs money.\nEverything is kept in ${folder}\nPress Control-C to stop.`);
+  const simulator = await startSimulator({
+    ai,
+    agent: new PiAgent(ai),
+    guard: new AiGuard(ai, safetyModel(ai, draftModel)),
+    folder,
+    draftModel,
+    buildModel,
+    log: (text) => console.error(text),
+  });
+  console.log(
+    `Open ${simulator.entry} in Chrome. The key in it is new each time, and keeps other programs on this computer out. It uses your own AI key and costs money.\nEverything is kept in ${folder}\nPress Control-C to stop.`,
+  );
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.on(signal, () => {
       if (closing) return;
       closing = true;
-      void simulator.close().then(() => closeSandbox()).then(() => process.exit(0));
+      void simulator
+        .close()
+        .then(() => closeSandbox())
+        .then(() => process.exit(0));
     });
   }
 } catch (error) {

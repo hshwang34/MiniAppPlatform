@@ -36,14 +36,17 @@ class FolderContext(private val folder: File) : ContextWrapper(null) {
 class TestDatabase(folder: File, name: String? = null) : Closeable {
     private val context = FolderContext(folder)
     val database: PlatformDatabase =
-        (if (name == null) Room.inMemoryDatabaseBuilder<PlatformDatabase>(context)
-        else Room.databaseBuilder<PlatformDatabase>(context, name))
+        (
+            if (name == null) Room.inMemoryDatabaseBuilder<PlatformDatabase>(context)
+            else Room.databaseBuilder<PlatformDatabase>(context, name)
+            )
             .setDriver(BundledSQLiteDriver())
             .build()
     val store = RoomStore(database)
     private val clock = FakeClock()
     val gateway = Gateway(
-        store, FakeFiles(),
+        store,
+        FakeFiles(),
         { call ->
             val entry = arguments("type" to "entry", "data" to arguments("note" to "Once", "value" to 1))
             call.onMessage(
@@ -56,10 +59,16 @@ class TestDatabase(folder: File, name: String? = null) : Closeable {
     )
     private val signer = TestSigner()
     private val reader = PackageReader(listOf(signer.publicKey))
-    val installer = Installer(store, gateway, reader, clock, NewApps(object : NewApps.Kept {
-        override fun read() = emptyList<String>()
-        override fun write(appIds: List<String>) = Unit
-    }))
+    val installer = Installer(
+        store,
+        gateway,
+        reader,
+        clock,
+        NewApps(object : NewApps.Kept {
+            override fun read() = emptyList<String>()
+            override fun write(appIds: List<String>) = Unit
+        }),
+    )
 
     /** Quick Log's own description, without its page. */
     fun quickLog(): VerifiedPackage =

@@ -25,8 +25,13 @@ class LastScreens private constructor(private val pictures: PictureFolders) : Ke
      * @param at when it was taken, from the same clock as the changes that it is compared with.
      * @param textSize the text size it was taken at, in percent of the normal one.
      */
-    suspend fun keep(appId: String, dark: Boolean, at: Long, textSize: Int = NORMAL_TEXT, write: (OutputStream) -> Unit) =
-        pictures.keep(appId, "${mode(dark)}-$at-$textSize", replaces = { read(it)?.dark == dark }, write)
+    suspend fun keep(
+        appId: String,
+        dark: Boolean,
+        at: Long,
+        textSize: Int = NORMAL_TEXT,
+        write: (OutputStream) -> Unit,
+    ) = pictures.keep(appId, "${mode(dark)}-$at-$textSize", replaces = { read(it)?.dark == dark }, write)
 
     /**
      * The picture to show now, or null if none is true any more.
@@ -34,11 +39,12 @@ class LastScreens private constructor(private val pictures: PictureFolders) : Ke
      * @param changedAt when what the app shows may last have changed. An older picture could show something that the
      * person has deleted since, so it goes as well.
      */
-    suspend fun find(appId: String, dark: Boolean, changedAt: Long, textSize: Int = NORMAL_TEXT): LastScreen? = pictures.inFolder(appId) { folder ->
-        val all = folder.listFiles().orEmpty().mapNotNull(::read)
-        for (old in all) if (old.at < changedAt) old.file.delete()
-        choose(all, dark, textSize, changedAt)
-    }
+    suspend fun find(appId: String, dark: Boolean, changedAt: Long, textSize: Int = NORMAL_TEXT): LastScreen? =
+        pictures.inFolder(appId) { folder ->
+            val all = folder.listFiles().orEmpty().mapNotNull(::read)
+            for (old in all) if (old.at < changedAt) old.file.delete()
+            choose(all, dark, textSize, changedAt)
+        }
 
     /** Deletes the pictures of every app that isn't here any more. */
     suspend fun keepOnly(appIds: Set<String>) = pictures.keepOnly(appIds)
@@ -46,9 +52,15 @@ class LastScreens private constructor(private val pictures: PictureFolders) : Ke
     /** Null for a file that is no picture. */
     private fun read(file: File): LastScreen? {
         val parts = file.name.split('-')
-        val dark = when (parts[0]) { mode(true) -> true; mode(false) -> false; else -> return null }
+        val dark = when (parts[0]) {
+            mode(true) -> true;
+            mode(false) -> false;
+            else -> return null
+        }
         // One from before the text size was kept was taken at an unknown size, and counts as the normal one.
-        val textSize = if (parts.size == 2) NORMAL_TEXT else parts.getOrNull(2)?.toIntOrNull()?.takeIf { parts.size == 3 } ?: return null
+        val textSize = if (parts.size == 2) NORMAL_TEXT else parts.getOrNull(2)?.toIntOrNull()?.takeIf {
+            parts.size == 3
+        } ?: return null
         return parts[1].toLongOrNull()?.let { LastScreen(file, dark, it, textSize) }
     }
 

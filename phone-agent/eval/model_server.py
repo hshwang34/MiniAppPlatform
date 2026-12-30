@@ -27,11 +27,19 @@ def main() -> None:
 
     lm.set_min_log_severity(lm.LogSeverity.ERROR)
     cache = Path(options.cache) if options.cache else None
-    known = {row.pop("key"): row for row in map(json.loads, cache.read_text().splitlines())} if cache and cache.exists() else {}
+    known = (
+        {row.pop("key"): row for row in map(json.loads, cache.read_text().splitlines())}
+        if cache and cache.exists()
+        else {}
+    )
     for line in sys.stdin:
         prompt = json.loads(line)
         think = options.think if prompt["think"] else 0
-        key = hashlib.sha256(json.dumps([Path(options.model).name, think, prompt, *([options.answer] if options.answer != 256 else [])]).encode()).hexdigest()
+        key = hashlib.sha256(
+            json.dumps(
+                [Path(options.model).name, think, prompt, *([options.answer] if options.answer != 256 else [])]
+            ).encode()
+        ).hexdigest()
         if key in known:
             print(json.dumps(known[key], ensure_ascii=False), flush=True)
             continue
@@ -51,8 +59,11 @@ def main() -> None:
             ):
                 loaded = time.monotonic()
                 reply = talk.send_message(prompt["last"])
-                answer = {"reply": "".join(part.get("text", "") for part in reply.get("content", [])),
-                          "seconds": round(time.monotonic() - loaded, 2), "loading": round(loaded - started, 2)}
+                answer = {
+                    "reply": "".join(part.get("text", "") for part in reply.get("content", [])),
+                    "seconds": round(time.monotonic() - loaded, 2),
+                    "loading": round(loaded - started, 2),
+                }
             if cache:
                 with cache.open("a") as file:
                     file.write(json.dumps({"key": key} | answer, ensure_ascii=False) + "\n")

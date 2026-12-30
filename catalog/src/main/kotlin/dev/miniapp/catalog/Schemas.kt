@@ -43,7 +43,13 @@ internal object Schemas {
 
     fun of(schema: JsonObject) = Check(loader.fromJsonElement(schema))
 
-    val manifest by lazy { Check(JsonSchema.fromDefinition(checkNotNull(resource("manifest.schema.json")) { "manifest.schema.json is missing" })) }
+    val manifest by lazy {
+        Check(
+            JsonSchema.fromDefinition(
+                checkNotNull(resource("manifest.schema.json")) { "manifest.schema.json is missing" },
+            ),
+        )
+    }
     val catalog by lazy { of(read("catalog.schema.json")) }
     val standIn by lazy { of(read("stand-in.schema.json")) }
 
@@ -59,5 +65,6 @@ internal object Schemas {
         )
     }
 
-    private fun read(name: String) = json.parseToJsonElement(checkNotNull(resource(name)) { "$name is missing" }).jsonObject
+    private fun read(name: String) =
+        json.parseToJsonElement(checkNotNull(resource(name)) { "$name is missing" }).jsonObject
 }

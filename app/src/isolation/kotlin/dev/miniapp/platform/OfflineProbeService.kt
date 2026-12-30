@@ -22,11 +22,14 @@ class OfflineProbeService : Service() {
         // Two processes can't share a WebView folder. This process loads one page and nothing else.
         WebView.setDataDirectorySuffix("offline")
         OfflineProbe.load(this, page) { title ->
-            answer.send(0, Bundle().apply {
-                putString(PROCESS, Application.getProcessName())
-                putString(TITLE, title)
-                putBoolean(OFFLINE, OfflineCheck.ofThisProcess.isOffline)
-            })
+            answer.send(
+                0,
+                Bundle().apply {
+                    putString(PROCESS, Application.getProcessName())
+                    putString(TITLE, title)
+                    putBoolean(OFFLINE, OfflineCheck.ofThisProcess.isOffline)
+                },
+            )
             stopSelf()
         }
         return START_NOT_STICKY

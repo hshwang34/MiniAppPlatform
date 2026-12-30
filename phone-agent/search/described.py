@@ -33,7 +33,6 @@ def _length_one(vectors: np.ndarray) -> np.ndarray:
     return vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
 
 
-
 def _closeness(vectors: np.ndarray, wanted: np.ndarray) -> np.ndarray:
     """
     Row by row and not with `@`, which may work out some rows in another way. On some processors two equal texts then
@@ -50,14 +49,24 @@ class ByDescribed:
         requests, which is taken away from every request. The average of the documents is taken away from them.
     """
 
-    def __init__(self, cards: dict[str, Card], embedder: Embedder, *, app_share: float = 0.25,
-                 head_start: float = 0.1, request_average: np.ndarray | None = None, examples: bool = False,
-                 ask_share: float | None = None):
+    def __init__(
+        self,
+        cards: dict[str, Card],
+        embedder: Embedder,
+        *,
+        app_share: float = 0.25,
+        head_start: float = 0.1,
+        request_average: np.ndarray | None = None,
+        examples: bool = False,
+        ask_share: float | None = None,
+    ):
         self.embedder, self.app_share, self.head_start = embedder, app_share, head_start
         self.tools = list(cards)
         self.place = {name: i for i, name in enumerate(self.tools)}
         apps = sorted({card.app for card in cards.values()})
-        about = {card.app: f"{card.parts['app'][0]}. {' '.join(card.phrases(('about',)))}".strip() for card in cards.values()}
+        about = {
+            card.app: f"{card.parts['app'][0]}. {' '.join(card.phrases(('about',)))}".strip() for card in cards.values()
+        }
         self.app_of = np.array([apps.index(cards[name].app) for name in self.tools])
         self.texts, owner, asks, asker = [], [], [], []
         for i, name in enumerate(self.tools):
@@ -94,7 +103,7 @@ class ByDescribed:
         if self.ask_share is not None:
             text, ask = np.full(len(self.tools), -np.inf), np.full(len(self.tools), -np.inf)
             np.maximum.at(text, self.owner[: self.written], close[: self.written])
-            np.maximum.at(ask, self.owner[self.written:], close[self.written:])
+            np.maximum.at(ask, self.owner[self.written :], close[self.written :])
             mixed = self.ask_share * ask + (1 - self.ask_share) * text
             best = np.where(np.isinf(ask), text, mixed)
         by_app = _closeness(self.apps, wanted)[self.app_of]
@@ -114,7 +123,10 @@ class ByDescribed:
             which.setdefault(int(self.owner[j]), self.texts[j])
         hits = []
         for i in np.flatnonzero(allowed):
-            why = [f"“{which[i][:60]}” {best[i]:.2f}" if i in which else f"closest text {best[i]:.2f}", f"app {by_app[i]:.2f}"]
+            why = [
+                f"“{which[i][:60]}” {best[i]:.2f}" if i in which else f"closest text {best[i]:.2f}",
+                f"app {by_app[i]:.2f}",
+            ]
             if extra[i]:
                 why.append(f"app of the last turn +{extra[i]:.2f}")
             hits.append(Hit(self.tools[i], float(score[i] + extra[i]), why))

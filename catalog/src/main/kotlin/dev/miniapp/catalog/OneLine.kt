@@ -26,8 +26,9 @@ fun isHidden(c: Int): Boolean = when (Character.getType(c).toByte()) {
     -> true
     // New emoji may be unknown to an older phone.
     Character.UNASSIGNED -> !isEmoji(c)
-    else -> c == 0x034F || c in 0x115F..0x1160 || c in 0x17B4..0x17B5 || c in 0x180B..0x180F || c == 0x2800 ||
-        c == 0x3164 || c in 0xFE00..0xFE0F || c == 0xFFA0 || c in 0xE0000..0xE0FFF
+    else ->
+        c == 0x034F || c in 0x115F..0x1160 || c in 0x17B4..0x17B5 || c in 0x180B..0x180F || c == 0x2800 ||
+            c == 0x3164 || c in 0xFE00..0xFE0F || c == 0xFFA0 || c in 0xE0000..0xE0FFF
 }
 
 /** The ranges that hold emoji, also those that are not given out yet. */

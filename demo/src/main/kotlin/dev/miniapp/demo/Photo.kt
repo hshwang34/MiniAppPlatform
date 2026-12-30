@@ -1,14 +1,14 @@
 package dev.miniapp.demo
 
-import dev.miniapp.screens.Paint
 import android.content.ContentResolver
 import android.graphics.Bitmap
+import android.graphics.Color as Hue
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import dev.miniapp.screens.Paint
 import kotlin.math.abs
-import android.graphics.Color as Hue
 
 /** Opens a picture at a size that is enough for the talk. Null if it can't be read. */
 fun load(files: ContentResolver, uri: Uri): Bitmap? = runCatching {
@@ -33,7 +33,8 @@ fun paintFrom(photo: Bitmap): Paint? {
         val share = hsv[1] * hsv[2]
         // Measured from the middle of its bin, because red lies on both sides of zero.
         val off = (hsv[0] - bin * 30 + 540) % 360 - 180
-        weight[bin] += share; hues[bin][0] += off * share
+        weight[bin] += share
+        hues[bin][0] += off * share
     }
     fun hue(bin: Int) = (bin * 30 + hues[bin][0] / weight[bin] + 360) % 360
     val first = weight.indices.maxBy { weight[it] }
@@ -46,5 +47,12 @@ fun paintFrom(photo: Bitmap): Paint? {
     // Greens look much brighter than other colors that are just as strong.
     val light = if ((if (accent > 360) accent - 360 else accent) in 70f..190f) 0.62f else 0.88f
     val strong = color(main, 0.62f, 0.52f)
-    return Paint("Photo", strong, lerp(strong, Color(0xFFB4B8B6), 0.65f), color(accent, 0.66f, light), color(main, 0.09f, 0.95f), color(main, 0.35f, 0.16f))
+    return Paint(
+        "Photo",
+        strong,
+        lerp(strong, Color(0xFFB4B8B6), 0.65f),
+        color(accent, 0.66f, light),
+        color(main, 0.09f, 0.95f),
+        color(main, 0.35f, 0.16f),
+    )
 }

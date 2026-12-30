@@ -126,7 +126,9 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
             if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton(
-                "Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built",
+                "Finish",
+                { model.finish(shown.draft.version) },
+                "Finish. You check it before anything is built",
             )
         },
     ) { DrawingAndTalk(model, dictation, project, conversation, install, look, shown, closer, onPair) }
@@ -209,7 +211,8 @@ private fun ColumnScope.DrawingAndTalk(
                             hint = hintFor(conversation, shown),
                             // On a phone on its side, a little more space would push the words out of the field.
                             modifier = Modifier.padding(
-                                horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp,
+                                horizontal = Space.L.dp,
+                                vertical = if (onlyTalk) Space.XS.dp else Space.S.dp,
                             ),
                             about = shown?.takeIf { it.part != null || !it.isNewest || partRoom }
                                 ?.let { { AboutWords(it, look, large = closer) } },
@@ -246,11 +249,17 @@ internal fun hintFor(conversation: Conversation, shown: Shown?) = when {
 /** The drawing above or beside the talk. While it is [slim] it is one line, and a tap makes it larger again. */
 @Composable
 private fun SmallDrawing(
-    shown: Shown, conversation: Conversation, model: StudioModel, look: Look, typing: Boolean, slim: Boolean,
+    shown: Shown,
+    conversation: Conversation,
+    model: StudioModel,
+    look: Look,
+    typing: Boolean,
+    slim: Boolean,
     onEnlarge: () -> Unit,
 ) = Settling(
     // Its own ground, above the talk, so that nothing of the talk shows around the drawings.
-    slim, Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background),
+    slim,
+    Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background),
 ) {
     if (slim) DraftStrip(shown, model, onEnlarge)
     else Column { DraftAtTheTop(shown, conversation.drafts, model, look, typing) }
@@ -348,7 +357,8 @@ private fun Felt(project: Project, install: InstallState) {
     LaunchedEffect(project.lastEventId) {
         val news = project.events.filter { it.id > known }
         known = project.lastEventId
-        if (news.any { it is BuilderEvent.Question || it is BuilderEvent.Stopped && it.reason !in OWN_STOPS }) haptics.reject()
+        if (news.any { it is BuilderEvent.Question || it is BuilderEvent.Stopped && it.reason !in OWN_STOPS })
+            haptics.reject()
     }
 }
 

@@ -32,8 +32,12 @@ export class FirstLook {
   async mayGoOn(id: string, signal: AbortSignal, also?: string): Promise<boolean> {
     const { guard, store, spending, log } = this.about;
     if (!guard) return true;
-    const { work: { said }, events } = store.get(id);
-    const unseen = said.filter((s) => s.unseen), text = [...unseen.map((s) => s.text), ...(also !== undefined ? [also] : [])].join('\n\n');
+    const {
+      work: { said },
+      events,
+    } = store.get(id);
+    const unseen = said.filter((s) => s.unseen),
+      text = [...unseen.map((s) => s.text), ...(also !== undefined ? [also] : [])].join('\n\n');
     if (!text && !unseen.length) return true;
     const drop = ({ work }: Entry) => {
       delete work.talk;
@@ -41,16 +45,25 @@ export class FirstLook {
     };
     try {
       const photos = unseen.flatMap((s) => s.photos).slice(-MAX_PHOTOS);
-      const { verdict, costUsd } = await guard.look('words', wordsParts(events, text, await Promise.all(photos.map((file) => store.file(file)))), signal);
+      const { verdict, costUsd } = await guard.look(
+        'words',
+        wordsParts(events, text, await Promise.all(photos.map((file) => store.file(file)))),
+        signal,
+      );
       await spending.paid(id, costUsd);
       signal.throwIfAborted();
       const no = refusal(verdict);
       if (!no) {
-        await store.change(id, ({ work }) => { for (const s of work.said) delete s.unseen; });
+        await store.change(id, ({ work }) => {
+          for (const s of work.said) delete s.unseen;
+        });
         return true;
       }
       log(`The safety check stopped a message: ${kindOf(verdict)}.`);
-      await store.change(id, (entry) => { drop(entry); stop(entry, 'declined', no); });
+      await store.change(id, (entry) => {
+        drop(entry);
+        stop(entry, 'declined', no);
+      });
       return false;
     } catch (error) {
       if (signal.aborted) {
@@ -61,7 +74,10 @@ export class FirstLook {
       if (!(error instanceof Unchecked)) throw error;
       await spending.paid(id, error.costUsd);
       log(error);
-      await store.change(id, (entry) => { delete entry.work.talk; stop(entry, 'failed', UNCHECKED_WORDS); });
+      await store.change(id, (entry) => {
+        delete entry.work.talk;
+        stop(entry, 'failed', UNCHECKED_WORDS);
+      });
       return false;
     }
   }

@@ -20,7 +20,8 @@ import org.junit.Test
 
 /** The builder tries apps against its own small copy of the gateway. These examples keep the two alike. */
 class BridgeExamplesTest {
-    private val examples = json.parseToJsonElement(File("../builder/contract/bridge-examples.json").readText()).jsonObject
+    private val examples =
+        json.parseToJsonElement(File("../builder/contract/bridge-examples.json").readText()).jsonObject
 
     @Test
     fun `the gateway answers the builder's examples`() {
@@ -100,7 +101,8 @@ class BridgeExamplesTest {
         else -> value
     }
 
-    private fun JsonElement.name() = (this as? JsonPrimitive)?.takeIf { it.isString && it.content.startsWith("$") }?.content
+    private fun JsonElement.name() =
+        (this as? JsonPrimitive)?.takeIf { it.isString && it.content.startsWith("$") }?.content
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 

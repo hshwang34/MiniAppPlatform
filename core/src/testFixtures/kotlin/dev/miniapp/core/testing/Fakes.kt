@@ -17,24 +17,24 @@ import dev.miniapp.core.PageLoad
 import dev.miniapp.core.PhoneBlock
 import dev.miniapp.core.PhoneRequest
 import dev.miniapp.core.Question
-import dev.miniapp.core.Reply
+import dev.miniapp.core.ReadStore
+import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
-import dev.miniapp.core.ReadStore
-import dev.miniapp.core.ReadTransaction
+import dev.miniapp.core.Reply
 import dev.miniapp.core.Store
 import dev.miniapp.core.Tile
 import dev.miniapp.core.Transaction
-import dev.miniapp.core.Usage
 import dev.miniapp.core.UndoneBy
+import dev.miniapp.core.Usage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 
 class FakeClock(var wall: Long = 1_000_000, var monotonic: Long = 0) : Clock {
     override fun wallMillis() = wall
@@ -215,7 +215,8 @@ class InMemoryStore : Store {
     fun turnChangesOff(appId: String) {
         val access = state.access.getValue(appId).copy(change = false)
         state = state.copy(
-            access = state.access + (appId to access), changesTurnedOff = state.changesTurnedOff + appId,
+            access = state.access + (appId to access),
+            changesTurnedOff = state.changesTurnedOff + appId,
         )
     }
 
@@ -285,7 +286,8 @@ class InMemoryStore : Store {
             val own = state.log.filter { it.appId == line.appId }
             val next = if (own.any { it.id == line.id }) own.map { if (it.id == line.id) line else it } else own + line
             // Own addresses and everything else each keep their own newest lines.
-            val kept = next.groupBy { it.what == Grant.WEB }.values.flatMap { it.takeLast(LoggedRequest.MAX_KEPT) }.toSet()
+            val kept =
+                next.groupBy { it.what == Grant.WEB }.values.flatMap { it.takeLast(LoggedRequest.MAX_KEPT) }.toSet()
             state = state.copy(log = others + next.filter { it in kept })
         }
         override suspend fun deleteLogLine(appId: String, id: String) {
@@ -360,8 +362,7 @@ class InMemoryStore : Store {
         override suspend fun receiptsOf(requestId: String) = state.receipts.filter { it.requestId == requestId }
         override suspend fun receiptsNotUndone(appId: String) =
             state.receipts.filter { it.appId == appId && it.undoneAt == null }
-        override suspend fun lastRequested() =
-            state.receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
+        override suspend fun lastRequested() = state.receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
         override suspend fun requestedSince(since: Long) =
             state.receipts.filter { it.requestId != null && it.savedAt >= since }
                 .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }

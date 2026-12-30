@@ -29,14 +29,14 @@ from ranking import Asked, Hit
 
 @dataclass
 class Records:
-    tools: list[str] = field(default_factory=list)          # every tool id, the things that are ranked
-    app_of: list[int] = field(default_factory=list)         # for each tool: its app, as a place in [apps]
-    text_of: list[int] = field(default_factory=list)        # for each tool: its description, as a place in [texts]
-    apps: list[str] = field(default_factory=list)           # app ids
+    tools: list[str] = field(default_factory=list)  # every tool id, the things that are ranked
+    app_of: list[int] = field(default_factory=list)  # for each tool: its app, as a place in [apps]
+    text_of: list[int] = field(default_factory=list)  # for each tool: its description, as a place in [texts]
+    apps: list[str] = field(default_factory=list)  # app ids
     app_texts: list[str] = field(default_factory=list)
-    texts: list[str] = field(default_factory=list)          # data types and own tools
+    texts: list[str] = field(default_factory=list)  # data types and own tools
     asks: list[str] = field(default_factory=list)
-    ask_tool: list[int] = field(default_factory=list)       # for each example request: its tool
+    ask_tool: list[int] = field(default_factory=list)  # for each example request: its tool
 
     def count(self) -> int:
         return len(self.app_texts) + len(self.texts) + len(self.asks)
@@ -78,8 +78,18 @@ class ByRecords:
     :param centred: takes away what all vectors of one kind share (see by_meaning.Meaning). For LFM2.5.
     """
 
-    def __init__(self, records: Records, embedder: Embedder, *, ask_share: float = 0.60, text_share: float = 0.25,
-                 app_share: float = 0.15, head_start: float = 0.1, first_apps: int = 0, centred: bool = False):
+    def __init__(
+        self,
+        records: Records,
+        embedder: Embedder,
+        *,
+        ask_share: float = 0.60,
+        text_share: float = 0.25,
+        app_share: float = 0.15,
+        head_start: float = 0.1,
+        first_apps: int = 0,
+        centred: bool = False,
+    ):
         self.r, self.embedder = records, embedder
         self.shares, self.head_start, self.first_apps = (ask_share, text_share, app_share), head_start, first_apps
         self.apps = np.stack(embedder.embed(records.app_texts))
@@ -105,7 +115,9 @@ class ByRecords:
         ask, text, app = self.shares
         # A tool without example requests is scored by the rest, brought to the same scale.
         with_ask = ask * np.nan_to_num(best_ask) + text * by_text[self.text_of] + app * by_app[self.app_of]
-        without = (text * by_text[self.text_of] + app * by_app[self.app_of]) / max(text + app, 1e-9) * (ask + text + app)
+        without = (
+            (text * by_text[self.text_of] + app * by_app[self.app_of]) / max(text + app, 1e-9) * (ask + text + app)
+        )
         score = np.where(np.isnan(best_ask), without, with_ask)
         allowed = np.array([name in among for name in self.r.tools])
         if self.first_apps:
@@ -125,8 +137,11 @@ class ByRecords:
             which.setdefault(int(self.ask_tool[j]), self.r.asks[j])
         hits = []
         for i in np.flatnonzero(allowed):
-            why = [f"example “{which[i]}” {best_ask[i]:.2f}" if i in which else f"best example {best_ask[i]:.2f}",
-                   f"description {by_text[self.text_of[i]]:.2f}", f"app {by_app[self.app_of[i]]:.2f}"]
+            why = [
+                f"example “{which[i]}” {best_ask[i]:.2f}" if i in which else f"best example {best_ask[i]:.2f}",
+                f"description {by_text[self.text_of[i]]:.2f}",
+                f"app {by_app[self.app_of[i]]:.2f}",
+            ]
             if extra[i]:
                 why.append(f"app of the last turn +{extra[i]:.2f}")
             hits.append(Hit(self.r.tools[i], float(score[i] + extra[i]), why))

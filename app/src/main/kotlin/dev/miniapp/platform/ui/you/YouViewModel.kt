@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.Refusal
+import dev.miniapp.core.visibleText
 import dev.miniapp.platform.BuildConfig
 import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.WidgetKey
@@ -25,7 +26,6 @@ import dev.miniapp.platform.ui.open
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.FACE_COUNT
 import dev.miniapp.screens.LONGEST_NAME
-import dev.miniapp.core.visibleText
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +40,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The apps that the person made: all but those that come from the Playground. A remix has an ID of its own, so it counts. */
-internal fun List<BoardApp>.madeHere(playground: Set<String>): List<BoardApp> = filter { it.app.packageId !in playground }
+internal fun List<BoardApp>.madeHere(playground: Set<String>): List<BoardApp> =
+    filter { it.app.packageId !in playground }
 
 /** What the picture of an app on You is drawn for. */
 internal data class ProfileLook(val day: String, val dark: Boolean, val textSize: Int, val size: IntSize)
@@ -78,7 +79,9 @@ class YouViewModel @Inject constructor(
 
     init {
         attemptLatest(gateway.version) { read() }
-        merge(widgets.version.drop(1), painter.stopped.drop(1), screens.version.drop(1)).onEach { attempt { refresh() } }.launchIn(viewModelScope)
+        merge(widgets.version.drop(1), painter.stopped.drop(1), screens.version.drop(1)).onEach {
+            attempt { refresh() }
+        }.launchIn(viewModelScope)
     }
 
     fun load() = attempt { read() }

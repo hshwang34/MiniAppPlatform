@@ -86,7 +86,9 @@ internal class Notifications(
         val text = params.text("text")
         // A line break is an invisible character too. And something must be there to read: a text of nothing but
         // spaces of any kind, also those that don't break a line, would be a notification that says nothing.
-        val says = text != null && text.codePoints().anyMatch { !Character.isWhitespace(it) && !Character.isSpaceChar(it) }
+        val says = text != null && text.codePoints().anyMatch {
+            !Character.isWhitespace(it) && !Character.isSpaceChar(it)
+        }
         if (text == null || !says || visibleText(text) != text || text.codePointCount(0, text.length) > MAX_TEXT) {
             refuse(RefusalCode.INVALID_INPUT, "\"text\" must be one line of 1 to $MAX_TEXT visible characters.")
         }
@@ -168,7 +170,11 @@ internal class Notifications(
             // Android may deliver an alarm early, or once more. The row decides, so the alarm is only set again.
             // Compared as moments and not as times on the clock: when the clock is set back an hour, the same time
             // comes twice, and the alarm that was set is the first of the two.
-            if (notification.nextAtMillis(zone) > clock.wallMillis()) return@transaction Due(app.name, null, notification)
+            if (notification.nextAtMillis(zone) > clock.wallMillis()) return@transaction Due(
+                app.name,
+                null,
+                notification,
+            )
             val again = if (notification.repeat == Repeat.NONE) null
             else notification.copy(nextAt = after(time, notification.repeat, zone).toString())
             if (again == null) tx.deleteNotification(appId, id) else tx.putNotification(again)
@@ -213,8 +219,11 @@ internal class Notifications(
         val all = store.transaction { tx ->
             tx.notifications(appId).filter { tx.facts(it.appId).notificationsOn }.map { notification ->
                 val time = localTime(notification.nextAt) ?: now
-                if (notification.repeat == Repeat.NONE || notification.nextAtMillis(zone) > clock.wallMillis()) notification
-                else notification.copy(nextAt = after(time, notification.repeat, zone).toString()).also { tx.putNotification(it) }
+                if (notification.repeat == Repeat.NONE || notification.nextAtMillis(zone) > clock.wallMillis())
+                    notification
+                else notification.copy(nextAt = after(time, notification.repeat, zone).toString()).also {
+                    tx.putNotification(it)
+                }
             }
         }
         for (notification in all) post(notification.appId) { it.schedule(notification) }
@@ -232,7 +241,8 @@ internal class Notifications(
         }
     }
 
-    private fun now(outside: Outside) = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.wallMillis()), outside.zone())
+    private fun now(outside: Outside) =
+        LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.wallMillis()), outside.zone())
 
     /** When a new notification is due first, or null when its time is not allowed. */
     private fun first(at: LocalDateTime, repeat: Repeat, now: LocalDateTime, zone: ZoneId): LocalDateTime? {
