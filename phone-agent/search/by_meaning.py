@@ -84,8 +84,7 @@ class Meaning:
         if self.matrix is None:
             near_all = [closeness(wanted, vector) for vector in self.vectors]
         else:
-            # Rounded, so that equal phrases are equally close on every processor and the names decide their order.
-            near_all = (self.matrix @ wanted).round(6).tolist()
+            near_all = (self.matrix @ wanted).tolist()
         hits: dict[str, Hit] = {}
         for (name, phrase), near in zip(self.phrases, near_all, strict=True):
             if name in among and near > 0 and (name not in hits or near > hits[name].score):

@@ -150,6 +150,8 @@ def test_the_file_that_kotlin_is_compared_with_is_what_the_search_answers_now():
         average, vectors, whole = read(Path(folder) / "now")
     saved_average, saved_vectors, saved = read(TEST)
     again = "Run make_golden.py again."
+    moved = [now["said"] for now, then in zip(whole.pop("requests"), saved.pop("requests"), strict=True) if now != then]
+    assert not moved, f"Other tools, or another order, for {moved}. {again}"
     assert whole == saved, again
     # Processors round the last digit differently.
     assert vectors.shape == saved_vectors.shape and np.allclose(vectors, saved_vectors, rtol=0, atol=1e-6), again
