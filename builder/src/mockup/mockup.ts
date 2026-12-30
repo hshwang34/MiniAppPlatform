@@ -3,11 +3,11 @@ import type { Uses } from '../app/catalog.ts';
 import type { Plan } from '../app/plan.ts';
 import type { Part } from '../browser/pictures.ts';
 import { shortened } from './fit.ts';
-import { drawn } from './house.ts';
+import { drawn, type Limits } from './house.ts';
 import { guessed, listing, makeshift, plain } from './lines.ts';
 import { COLORS, dressed, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
-import { ABOUT, screen, type About, type Brief } from './shapes.ts';
-import { tidyHtml } from './tidy.ts';
+import { ABOUT, screen, type About, type Brief, type directionsShape } from './shapes.ts';
+import { tidyCss, tidyHtml } from './tidy.ts';
 
 /** An idea for the app, small enough to choose from. Nothing in it can be tapped, and it is no draft yet. */
 export interface Direction { name: string; look: Look; html: string; css?: string; idea: string }
@@ -121,3 +121,18 @@ export async function approved(version: Version, brief: Brief): Promise<Approved
     design: await dressed(version, version.look, true),
   };
 }
+
+/** Mends what can only be meant in one way. A screen that was fine stays the same one. */
+export function tidied<M extends Pick<Mockup, 'screens' | 'css' | 'look'>>(m: M, limits: Limits): M {
+  const titles = new Map(m.screens.map((s) => [s.id, s.title]));
+  const css = m.css && tidyCss(m.css, m.look.theme === 'own', limits);
+  const screens = m.screens.map((s) => {
+    const html = tidyHtml(s.html, titles);
+    return html === s.html ? s : { ...s, html };
+  });
+  return { ...m, screens, ...(css === undefined ? {} : { css }) };
+}
+
+/** An idea as the AI wrote it, with a look that exists. */
+export const directionOf = ({ theme, color, name, html, css, idea }: z.infer<typeof directionsShape>['directions'][number]): Direction =>
+  ({ name, look: lookOf(theme, color), html, css, idea });

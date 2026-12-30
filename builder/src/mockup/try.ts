@@ -4,7 +4,8 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { Ai } from '../ai/ai.ts';
 import { replaceFile } from '../system/files.ts';
-import { MockupChat, type Preview } from './chat.ts';
+import { MockupChat } from './chat.ts';
+import type { Preview } from './glimpse.ts';
 import { designerRules, THEMES } from './looks.ts';
 import { tappable } from './tap.ts';
 

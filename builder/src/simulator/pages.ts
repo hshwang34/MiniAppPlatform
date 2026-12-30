@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { KIT_FOLDER } from '../browser/pictures.ts';
-import type { Preview } from '../mockup/chat.ts';
+import type { Preview } from '../mockup/glimpse.ts';
 import type { Direction } from '../mockup/mockup.ts';
 import { tappable } from '../mockup/tap.ts';
 import { Refused } from './refused.ts';
