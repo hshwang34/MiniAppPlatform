@@ -10,9 +10,9 @@ import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
 import { numbered } from '../src/mockup/lines.ts';
 import { mistakes } from '../src/mockup/mistakes.ts';
 import { approved } from '../src/mockup/mockup.ts';
-import { AppChecker } from '../src/check.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { collect } from '../src/source.ts';
+import { AppChecker } from '../src/check/checker.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { collect } from '../src/app/source.ts';
 import { openBrowser } from './fixtures.ts';
 import { withFiles } from './helpers.ts';
 

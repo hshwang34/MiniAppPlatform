@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import type { Saved } from '../check.ts';
-import type { JsonObject } from '../manifest.ts';
-import type { Plan } from '../plan.ts';
-import { requestText } from '../request.ts';
-import { collect, type Source } from '../source.ts';
-import { shiftDay } from '../samples.ts';
+import type { Saved } from '../check/trial.ts';
+import type { JsonObject } from '../app/manifest.ts';
+import type { Plan } from '../app/plan.ts';
+import { requestText } from '../build/request.ts';
+import { collect, type Source } from '../app/source.ts';
+import { shiftDay } from '../app/samples.ts';
 import { drawnFor, type Draft } from './drafts.ts';
 import { numbered, TODAY, type Grader } from './grade.ts';
 import { literally, Lost, Wrong, type Hand } from './hand.ts';

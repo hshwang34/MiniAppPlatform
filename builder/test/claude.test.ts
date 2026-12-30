@@ -9,11 +9,11 @@ import { z } from 'zod';
 import { CLAUDE_MODEL, ClaudeAgent, claudeFromEnvironment } from '../src/agent/claude.ts';
 import { prepared } from '../src/agent/demo.ts';
 import type { AgentEvent, AgentJob } from '../src/agent/types.ts';
-import { Budget } from '../src/budget.ts';
-import { describeApp } from '../src/manifest.ts';
-import type { Upstream } from '../src/relay.ts';
-import { runBuilder } from '../src/run.ts';
-import { closeSandbox } from '../src/sandbox.ts';
+import { Budget } from '../src/ai/budget.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import type { Upstream } from '../src/agent/relay.ts';
+import { runBuilder } from '../src/build/run.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
 import { tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());

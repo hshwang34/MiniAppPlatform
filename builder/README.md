@@ -94,13 +94,13 @@ Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, 
 - It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
 - The prices of the first real run may differ. The estimate comes from a few single builds.
 
-To build a real request from the Studio once more, exactly as the person agreed to it, and to compare both ways of building with it (this costs money, at most `--most` dollars):
+To build a real request from the Studio once more, exactly as the person agreed to it (this costs money, at most `--most` dollars):
 
 ```bash
-npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --builder steps --most 3
+npm run again -- .studio/projects/<project> --model anthropic/claude-opus-5-6 --tests --most 3
 ```
 
-It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own. `--continue <folder>` goes on from the steps that an earlier run saved.
+It changes nothing in the project. Everything is kept in `.evals/again/`. What people write to the Studio is private, so there is no trace unless you add `--trace`, for a project of your own.
 
 ### Break a build on purpose
 
@@ -139,7 +139,7 @@ npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/clau
 
 `--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
 
-`npm run benchmark` and `npm run again` build as the Studio does when `--tests` is added: the tests come first and are locked. `--plan` is the way before that, with only a technical plan first. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
+`npm run benchmark` and `npm run again` build as the Studio does when `--tests` is added: the tests come first and are locked. Without it, the builder writes them whenever it likes.
 
 ### Read what an agent did, step by step
 
@@ -321,14 +321,14 @@ Run one step at a time for one name.
 
 ## How a run works
 
-1. `src/run.ts` copies the template, or an app's latest version, into a new folder and starts the agent there.
+1. `src/build/run.ts` copies the template, or an app's latest version, into a new folder and starts the agent there.
 2. The agent sends a plan, writes files and calls `check_app`, within limits on cost, time, steps and checks.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
 **A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. Tests that were locked stay locked, as long as neither the files nor the agreed statements have changed. If the app was done and only its widget and listing were missing, only those are made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
 
-**A new app begins with its tests** (D-117, `src/tests-first.ts`). One agent works in three steps, in one conversation, and code decides when each one ends:
+**A new app begins with its tests** (D-117, `src/build/tests-first.ts`). One agent works in three steps, in one conversation, and code decides when each one ends:
 
 1. **Plan and tests.** It writes `app.json` and `scenario.json`, and hands them in with `hand_in_tests` and a short technical plan. Each agreed statement needs a scenario with its name, or a reason why no steps can show it. Every scenario runs on an empty app, and one that passes there comes back. Then both files are locked.
 2. **App and tools.** Until the tests are locked, the checks refuse the app, and with Pi every other file is refused too. A locked file that was changed is put back before each check. `correct_test` changes one for a stated reason, at most six times, and the report keeps each change.
@@ -338,54 +338,33 @@ A change to an app has no such steps.
 
 The agent writes `listing.json` in the last step: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
-### In four steps
-
-This is an experiment. One agent finished the same apps for less, so it stays the default ([the numbers](../docs/product/briefs/017-builder-in-steps.md#what-we-measured)).
-
-`--builder steps`, for `npm run serve:pi`, `npm run benchmark` and `npm run again`, builds the same app another way. The order is in our code and never in the hands of an agent. Each step has an agent of its own, in a folder of its own. Only the files that belong to its job are read back, whatever it wrote.
-
-| Step | Who | Writes | Goes on when |
-|---|---|---|---|
-| 1. Plan | Planner | The technical plan: what is saved, the main drawing, what is easily missed, and how each agreed statement can be shown | It covers every statement |
-| 2. App | Builder | The logic, the drawing, the screen | It builds, opens at every hour, and its buttons work |
-| 3. Proof | Verifier, who never hears the builder's reasons | The tests, taken from what the person agreed to | Every test and every fixed check passes |
-| 4. Finish | Finisher | The widget, from the app's own drawing, and the listing | The whole app passes. If not, the app is handed over without them |
-
-- **Nobody can bend a test.** The builder can't change the tests, and the verifier can't change the app. A finding counts only when it fails again. The builder can dispute a test, and the verifier then looks at the agreed plan once more.
-- **The technical plan can be wrong.** When two repairs of the same problem fail, it is written anew, at most twice. What the person agreed to never changes without them.
-- **Each step that passes is saved** in the project's `runs/<n>/steps/`, with the hashes of its files. The next try of the same request goes on from there. So do tests that were begun.
-- **An app that opens but isn't proven** is shown to the person as pictures, after the safety check. It can't be approved or installed.
-- **No step can use up the money of a later one.** What passed before the money ran out is handed over.
-
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
 | `worlds/` | The library that older widgets are drawn from (`WORLDS.md`), with eight examples |
 | `template/src/kit/theme.css` | **All colors, corners and fonts.** Replace this one file to change the look |
 | `toolchain/` | The only packages an app may use |
-| `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
-| `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
-| `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
-| `src/steps.ts` | The builder in four steps. `src/jobs.ts` says what each agent reads and may write, `src/technical.ts` holds the technical plan, `src/step-saves.ts` the saved steps, and `src/drawing.ts` compares the widget with its app |
-| `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
-| `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
-| `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
-| `src/checkpoint.ts` | Saves how far a build is, in one file that is replaced as a whole |
-| `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |
-| `src/source.ts`, `src/manifest.ts` | Which files and descriptions are allowed |
-| `src/build.ts` | Type check and build, both sandboxed |
-| `src/gateway/fake.ts` | A small copy of the platform's gateway |
-| `src/browser/` | The browser, scenarios and layout checks |
-| `src/catalog.ts`, `src/kit.ts` | What an app may use of the phone and the internet, read from `schema/catalog.json`. The kit module, the agents' instructions and the agreed list are made from it each time, so a new entry needs no change here |
-| `src/gateway/outside.ts` | Answers blocks, web addresses and notifications with made-up data |
-| `src/browser/access.ts` | Tries an app with everything outside it that can go wrong |
-| `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
+
+The code is in `src/`, from the service down to what everything uses. The parts below the service never import it:
+
+| Folder | What it does |
+|---|---|
+| `src/service/`, `src/serve.ts` | The local service. `studio.ts` takes the requests and keeps the queue. When it is a project's turn, `conversation.ts` talks with the designer, `building.ts` builds and `signing.ts` signs. `layouts.ts` is the way without a designer. Each project is one file, which `store.ts` keeps |
+| `src/simulator/` | The same experience in a browser on this computer: `simulation.ts` holds the conversation, `open-apps.ts` the apps, and `pages.ts` serves both |
+| `src/build/` | Builds one app with one agent. `run.ts` has the order, and each stage has a file: `tests-first.ts` locks the tests, `app-check.ts` runs the checks and `hand-over.ts` the last ones, `checkpoint.ts` saves how far it is, `explain.ts` turns a failed check into one question with at most two fixes, and `run-folder.ts` keeps the files |
+| `src/mockup/` | The designer: its conversation (`chat.ts`), its drawings, looks and rules |
+| `src/check/` | What an app must pass. `checker.ts` has the order. Each kind of check is a file that can be read alone: `source.ts`, `screens.ts`, `tools.ts`, `scenarios.ts`, `saving.ts`, `copies.ts`, `outside.ts`, `agreed.ts` and `widget.ts` |
+| `src/deliver/` | Finished versions and going back (`versions.ts`), sending one to a phone (`send.ts`), and what the Playground reads (`gallery.ts`) |
 | `src/safety/` | What may not be made, the AI that checks it, and the rules in plain code. See [Harmful apps](#harmful-apps) |
-| `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
-| `src/playground/local.ts` | This computer's Playground. When it exists and its model is here, `npm run serve` with real AI looks in it for similar apps before it draws a new one |
-| `src/gallery.ts` | Writes what the Playground reads from a listing |
-| `src/explain.ts` | Turns a failed check into one question with at most two fixes |
-| `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
+| `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it. `relay.ts` holds the AI key, passes on only known requests to fixed addresses, and drops them when a run stops |
+| `src/ai/` | The AI services, the dated price table and the spending limit that every round of a run shares (`budget.ts`) |
+| `src/browser/` | The browser, scenarios and layout checks. `access.ts` tries an app with everything outside it that can go wrong. `pictures.ts` draws layouts and cleans photos, without a network |
+| `src/gateway/` | A small copy of the platform's gateway (`fake.ts`), and made-up answers for blocks, web addresses and notifications (`outside.ts`) |
+| `src/app/` | What an app is: its files (`source.ts`), its description (`manifest.ts`), its plan, its listing, which changes keep saved data (`compat.ts`), and its type check and build (`bundle.ts`). `catalog.ts` and `kit.ts` read what an app may use from `schema/catalog.json`, so a new entry needs no change here |
+| `src/system/` | Programs, files and the sandbox, which lets a program read only listed folders and gives it no network |
+| `src/contract/` | The events of a project, as the phone, the safety check and the service read them |
+| `src/playground/` | This computer's Playground. When it exists and its model is here, `npm run serve` with real AI looks in it for similar apps before it draws a new one |
+| `src/benchmark/`, `src/evaluate/`, `src/quality/`, `src/trace/` | Tools for making the product: they measure the builder, try the designer, look at finished apps and keep traces |
 
 ## What stops an app, and what doesn't
 
@@ -411,7 +390,7 @@ With real AI, a new app's widget is made from the app's own drawing in `src/Draw
 - The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.
 - The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
 - A crash loses the reply that was being written. What a build cost since it was last saved is not counted after a crash.
-- Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
+- Prices are in one table in `src/ai/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
 - `contract/bridge-examples.json` runs against both gateways. After changing it, run `npm test` here and `./gradlew :core:test`.
 - Both gateways also enforce `unique` in a data type, which allows only one item for each value, such as one for each day.

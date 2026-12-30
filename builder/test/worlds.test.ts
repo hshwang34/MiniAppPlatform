@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { AppChecker } from '../src/check.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { WIDGET } from '../src/source.ts';
-import { Versions } from '../src/versions.ts';
-import { sameWorld, worldOf, WORLDS, worlds, worldTools, worldList } from '../src/worlds.ts';
+import { AppChecker } from '../src/check/checker.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { WIDGET } from '../src/app/source.ts';
+import { Versions } from '../src/deliver/versions.ts';
+import { sameWorld, worldOf, WORLDS, worlds, worldTools, worldList } from '../src/app/worlds.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());

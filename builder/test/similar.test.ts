@@ -13,7 +13,7 @@ import { lockFolder } from '../src/playground/local.ts';
 import type { FindSimilar, Similar } from '../src/playground/playground.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
-import { Versions } from '../src/versions.ts';
+import { Versions } from '../src/deliver/versions.ts';
 import { PNG as png, call, standIn } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 

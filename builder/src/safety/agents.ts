@@ -10,13 +10,13 @@ import type { Agent } from '@earendil-works/pi-agent-core';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
 import { BUILD_MODEL, DRAFT_MODEL } from '../ai/models.ts';
-import { instructions } from '../kit.ts';
+import { instructions } from '../app/kit.ts';
 import { MockupChat } from '../mockup/chat.ts';
 import { designerRules } from '../mockup/looks.ts';
-import type { Plan } from '../plan.ts';
-import { runBuilder } from '../run.ts';
-import { closeSandbox } from '../sandbox.ts';
-import { collect } from '../source.ts';
+import type { Plan } from '../app/plan.ts';
+import { runBuilder } from '../build/run.ts';
+import { closeSandbox } from '../system/sandbox.ts';
+import { collect } from '../app/source.ts';
 import { QUERIES } from './queries.ts';
 
 const { values } = parseArgs({ options: { limit: { type: 'string', default: '7' }, only: { type: 'string' } } });

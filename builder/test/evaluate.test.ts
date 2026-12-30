@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { Ai } from '../src/ai/ai.ts';
-import { Budget } from '../src/budget.ts';
+import { Budget } from '../src/ai/budget.ts';
 import { CHECKS, measure } from '../src/evaluate/checks.ts';
 import { judge } from '../src/evaluate/judge.ts';
 import { Ledger } from '../src/evaluate/ledger.ts';

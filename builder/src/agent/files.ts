@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { isAppFile, KIT } from '../source.ts';
+import { isAppFile, KIT } from '../app/source.ts';
 import type { HostTool, ToolReply } from './types.ts';
 
 const usable = (name: string) => isAppFile(name) && /\.(tsx?|css|svg|json)$/.test(name);

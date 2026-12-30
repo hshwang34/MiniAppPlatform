@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { FakeGateway, MAX_WIDGET_LABEL, RECORDS_CHANGED, type Session } from '../src/gateway/fake.ts';
-import type { DataType, JsonObject, Manifest, Tool } from '../src/manifest.ts';
+import type { DataType, JsonObject, Manifest, Tool } from '../src/app/manifest.ts';
 
 interface Exchange { send: object; result?: unknown; error?: { code: number; reason?: string } }
 const examples = JSON.parse(readFileSync(join(import.meta.dirname, '../contract/bridge-examples.json'), 'utf8')) as {

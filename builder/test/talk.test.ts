@@ -7,10 +7,10 @@ import { demoAgent } from '../src/agent/demo.ts';
 import type { AgentJob, CodingAgent } from '../src/agent/types.ts';
 import type { Round, Said } from '../src/mockup/chat.ts';
 import { ScriptedDesigner } from '../src/mockup/scripted.ts';
-import type { StudioEvent } from '../src/service/contract.ts';
+import type { StudioEvent } from '../src/contract/events.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
-import { Versions } from '../src/versions.ts';
+import { Versions } from '../src/deliver/versions.ts';
 import { PNG_TEXT as PNG } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { formatHex, toGamut } from 'culori';
 import { KIT_FOLDER } from '../browser/pictures.ts';
-import { instructions } from '../kit.ts';
+import { instructions } from '../app/kit.ts';
 import { GLYPH_NAMES, house, houseCss, ICON_NAMES } from './house.ts';
 
 /** Lightness from 0 to 1, how strong the color is, and how far its hue is from the chosen one. */

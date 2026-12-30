@@ -1,19 +1,20 @@
 // What the build loop does when the model works badly: with the real Pi loop, our file tools and prepared replies.
 // Nothing leaves this computer and nothing costs money. The checker is a stand-in that counts how often it ran.
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fauxAssistantMessage, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { fileTools } from '../src/agent/files.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
-import { AppChecker } from '../src/check.ts';
-import type { Checked, Checker } from '../src/checks.ts';
-import { collect } from '../src/source.ts';
-import { runBuilder, type RunOptions } from '../src/run.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import type { Source } from '../src/source.ts';
+import { AppChecker } from '../src/check/checker.ts';
+import type { Checked, Checker } from '../src/check/result.ts';
+import { collect } from '../src/app/source.ts';
+import type { RunOptions } from '../src/build/options.ts';
+import { runBuilder } from '../src/build/run.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import type { Source } from '../src/app/source.ts';
 import { call, standIn } from './fixtures.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
@@ -277,4 +278,15 @@ test('a design file that was put back does not hide that only the listing is mis
   assert.equal(run.report.outcome, 'ready', run.report.message);
   assert.deepEqual(run.report.unlisted, ['listing.json is missing.']);
   assert.equal(run.accepted[0]!.get('src/design.css')!.toString(), '.agreed { color: red; }\n');
+});
+
+test('the file tools refuse what is not part of the job', async (t) => {
+  const folder = await tempFolder(t);
+  await writeFile(join(folder, 'app.json'), '{}');
+  const tools = fileTools(folder, (path) => path === 'scenario.json');
+  const write = tools.find((tool) => tool.name === 'write_file')!;
+  assert.ok(!(await write.run({ path: 'scenario.json', content: '{}' })).isError);
+  assert.match((await write.run({ path: 'app.json', content: 'x' })).text, /not part of your job/);
+  assert.match((await tools.find((tool) => tool.name === 'edit_file')!.run({ path: 'app.json', edits: [{ old: '{', new: 'x' }] })).text, /not part of your job/);
+  assert.equal(await readFile(join(folder, 'app.json'), 'utf8'), '{}');
 });

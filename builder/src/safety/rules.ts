@@ -1,4 +1,4 @@
-import { KIT, type Source } from '../source.ts';
+import { KIT, type Source } from '../app/source.ts';
 import { isPicture, isText, MOST_PICTURE_FILES } from './material.ts';
 
 /** More text than this can't be read whole by the safety check, and no small app needs it. */

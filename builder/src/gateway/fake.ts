@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
+import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../app/manifest.ts';
 import { OUTSIDE_METHODS, OutsideGateway, type Conditions } from './outside.ts';
 import { Refusal } from './refusal.ts';
 
@@ -179,6 +179,11 @@ export class Session {
     this.gateway.outside.forget(this);
   }
 
+  /** The page was closed, or the whole browser. Nothing comes from it any more. */
+  gone() {
+    this.closed = true;
+  }
+
   /** Whether the person can see this page. A tool runs in one that nobody sees. */
   protected get visible() { return true; }
 
@@ -337,6 +342,12 @@ export class ToolSession extends Session {
 
   fail(reason: string, what: string) {
     this.answered.reject(new Refusal(reason, `${this.name} ${what} Nothing was saved.`));
+  }
+
+  /** Whoever waits for the answer is told at once, and not when its time is up. */
+  override gone() {
+    this.fail('TOOL_FAILED', 'was closed before it answered.');
+    super.gone();
   }
 
   protected override get visible() { return false; }

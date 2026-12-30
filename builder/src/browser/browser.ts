@@ -3,7 +3,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserServer, type Page } from 'playwright';
-import type { Web } from '../build.ts';
+import type { Web } from '../app/bundle.ts';
 import type { Session } from '../gateway/fake.ts';
 import { Inspector } from './layout.ts';
 
@@ -110,6 +110,16 @@ export class AppBrowser {
 
   /** `entry` is the page that is opened: the app's, or its widget's with the size, as `widget.html?size=wide`. */
   async open(web: Web, session: Session, look: Look, entry = 'index.html'): Promise<AppPage> {
+    let app: AppPage | undefined;
+    try {
+      return app = await this.connect(web, session, look, entry);
+    } finally {
+      // The browser was closed meanwhile, so nobody will ever answer.
+      if (!app) session.gone();
+    }
+  }
+
+  private async connect(web: Web, session: Session, look: Look, entry: string): Promise<AppPage> {
     const context = await this.browser.newContext({
       viewport: { width: look.width ?? 412, height: look.height ?? 915 }, deviceScaleFactor: look.scale ?? 1, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
       hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: false,
@@ -132,6 +142,7 @@ export class AppBrowser {
       await route.fulfill({ status: 200, body: file, headers: { ...rules.headers, 'Content-Type': `${TYPES[path.split('.').at(-1)!] ?? 'application/octet-stream'}; charset=utf-8` } });
     });
     const page = app.page = await context.newPage();
+    page.on('close', () => session.gone());
     context.on('page', (popup) => { app.note('The app tried to open another window.'); void popup.close().catch(() => {}); });
     page.on('dialog', (dialog) => { app.note(`The app used ${dialog.type()}(), which shows nothing on the phone.`); void dialog.dismiss().catch(() => {}); });
     page.on('pageerror', (error) => app.note(`Error in the app: ${error.message}`));

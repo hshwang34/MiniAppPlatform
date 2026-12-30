@@ -1,5 +1,5 @@
-import { usesLines } from '../catalog.ts';
-import { bare } from '../text.ts';
+import { usesLines } from '../app/catalog.ts';
+import { bare } from '../app/text.ts';
 import type { App, Version } from './mockup.ts';
 import type { Built, Talk } from './saved.ts';
 

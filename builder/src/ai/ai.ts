@@ -5,7 +5,7 @@ import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
 import { googleProvider } from '@earendil-works/pi-ai/providers/google';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
-import type { Budget } from '../budget.ts';
+import type { Budget } from './budget.ts';
 
 /**
  * The services a person can bring a key for. Pi knows more, and each needs a trial before it is added here. Only API

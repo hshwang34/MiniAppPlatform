@@ -2,8 +2,8 @@
 // Needs Node 24.16, because the relay is TypeScript.
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { Budget } from '../../builder/src/budget.ts';
-import { claudeApi, startRelay } from '../../builder/src/relay.ts';
+import { Budget } from '../../builder/src/ai/budget.ts';
+import { claudeApi, startRelay } from '../../builder/src/agent/relay.ts';
 import { MAX_OUTPUT_TOKENS, MODEL, newRunFolder, runAgent } from './agent.mjs';
 import { closeSandbox } from './sandbox.mjs';
 

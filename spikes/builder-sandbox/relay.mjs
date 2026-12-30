@@ -1,5 +1,5 @@
 // A stand-in for the key relay that only talks to a scripted API. It never sees a real key and has no way to use one.
-// The relay for real requests is builder/src/relay.ts.
+// The relay for real requests is builder/src/agent/relay.ts.
 import { createServer } from 'node:http';
 
 const TARGETS = new Set(['/v1/messages', '/v1/messages?beta=true', '/v1/messages/count_tokens', '/v1/messages/count_tokens?beta=true']);

@@ -2,8 +2,8 @@
 // checks press Back themselves.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { AppChecker } from '../src/check.ts';
-import { closeSandbox } from '../src/sandbox.ts';
+import { AppChecker } from '../src/check/checker.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
 import { template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());

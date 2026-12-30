@@ -1,17 +1,18 @@
 import './everything.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
-import type { Checked, Checker } from '../src/checks.ts';
-import { explain, failedPart, fixing, tried } from '../src/explain.ts';
-import { readCheckpoint } from '../src/checkpoint.ts';
-import { runBuilder, type RunOptions } from '../src/run.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import type { Source } from '../src/source.ts';
+import type { Checked, Checker } from '../src/check/result.ts';
+import { explain, failedPart, fixing, tried } from '../src/build/explain.ts';
+import { readCheckpoint } from '../src/build/checkpoint.ts';
+import type { RunOptions } from '../src/build/options.ts';
+import { runBuilder } from '../src/build/run.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import type { Source } from '../src/app/source.ts';
 import { tempFolder, template, withFiles, ownWidget } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -455,41 +456,35 @@ test('a build that broke off is saved with its problems and its cost, and one th
   assert.equal(none.report.saved, undefined);
 });
 
-const PLANNED = {
-  saves: 'One item for each day.', drawing: 'The list.', files: [{ path: 'src/App.tsx', holds: 'The list.' }], edges: [],
-  proofs: [1, 2, 3].map((statement) => ({ statement, how: 'Add one and see it.' })),
-};
-
-test('a new app begins with a technical plan: nothing is written or checked before it, and it is saved with the files', async (t) => {
-  const keepIn = join(await tempFolder(t), 'kept'), told: unknown[] = [];
-  const { report, agent } = await go([{ costUsd: 0.1, reason: 'error', async act(h) {
-    told.push(h.job.mayWrite!('src/App.tsx'), (await h.call('check_app')).text, (await h.call('submit_technical_plan', { ...PLANNED, proofs: PLANNED.proofs.slice(1) })).text);
-    told.push((await h.call('submit_technical_plan', PLANNED)).text, h.job.mayWrite!('src/App.tsx'));
-    told.push((await h.call('submit_technical_plan', PLANNED)).text);
-    await h.write({ 'src/App.tsx': 'half' });
-    await h.call('check_app');
-    await h.call('submit_technical_plan', { ...PLANNED, drawing: 'A better list.' }); // The check failed, so the plan may be wrong.
-  } }], { plan: AGREED, keepIn, plansFirst: true });
-  assert.match(String(told[0]), /^Hand in your technical plan/);
-  assert.match(String(told[1]), /^Hand in your technical plan/);
-  assert.match(String(told[2]), /Nothing under "proofs" shows these statements:\n1\. a/);
-  assert.match(String(told[3]), /Now write the app/);
-  assert.equal(told[4], true);
-  assert.match(String(told[5]), /no check has shown that it is wrong/);
-  assert.match(agent.jobs[0]!.instructions, /## Your technical plan/);
-  assert.equal(report.rewrites, 1);
-  const saved = (await readCheckpoint(keepIn))!;
-  assert.equal(saved.technical!.drawing, 'A better list.');
-
-  // The next try keeps to it and needs no new one.
-  const next = await go([{ act: async (h) => { assert.equal(h.job.mayWrite!('src/App.tsx'), true); await h.write({ 'src/App.tsx': 'good' }); } }], { plan: AGREED, plansFirst: true, technical: saved.technical!, start: saved.files!, finished: 'part' });
-  assert.equal(next.report.outcome, 'ready');
-  assert.match(next.agent.jobs[0]!.request, /The drawing: A better list\./);
+test('a run folder that cannot be written loses neither the report nor what was spent, and leaves nothing behind', async (t) => {
+  const folder = await tempFolder(t), left = ({ agent }: Awaited<ReturnType<typeof go>>) => existsSync(dirname(agent.jobs[0]!.folder));
+  await writeFile(join(folder, 'taken'), 'a file, where the folder should be');
+  await mkdir(join(folder, 'half/report.json'), { recursive: true });
+  for (const keepIn of [join(folder, 'taken'), join(folder, 'half')]) {
+    const ready = await go([{ costUsd: 0.1, act: (h) => h.write({ 'src/App.tsx': 'good' }) }], { plan: AGREED, keepIn });
+    assert.equal(ready.report.outcome, 'ready');
+    assert.equal(ready.accepted.length, 1);
+    assert.ok(ready.report.estimatedCostUsd >= 0.1);
+    assert.equal(left(ready), false);
+  }
+  const broken = await go([{ costUsd: 0.1, reason: 'error', act: (h) => h.write({ 'src/App.tsx': 'half' }) }], { plan: AGREED, keepIn: join(folder, 'taken') });
+  assert.equal(broken.report.outcome, 'agent-failed');
+  assert.ok(broken.report.estimatedCostUsd >= 0.1);
+  assert.equal(broken.report.saved, undefined, 'nothing was saved, so nobody is told that there is something to go on from');
+  assert.equal(left(broken), false);
 });
 
-test('a change to an app the person has needs no technical plan', async () => {
-  const { agent } = await go([{ act: (h) => h.write({ 'src/App.tsx': 'good' }) }], { plan: AGREED, plansFirst: true, hasEarlier: true });
-  assert.ok(!agent.jobs[0]!.tools.some((tool) => tool.name === 'submit_technical_plan') && !agent.jobs[0]!.mayWrite);
+test('a try from before the tests came first is still read, without the plan that nobody uses any more', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept');
+  await go([{ costUsd: 0.1, reason: 'error', act: (h) => h.write({ 'src/App.tsx': 'half' }) }], { plan: AGREED, keepIn });
+  const file = join(keepIn, 'checkpoint.json'), now = JSON.parse(await readFile(file, 'utf8')) as object;
+  const technical = { saves: 'One item for each day.', drawing: 'The list.', files: [{ path: 'src/App.tsx', holds: 'The list.' }], edges: [], proofs: [{ statement: 1, how: 'Add one and see it.' }] };
+  await writeFile(file, JSON.stringify({ ...now, technical }));
+  const saved = (await readCheckpoint(keepIn))!;
+  assert.equal(saved.files!.get('src/App.tsx')!.toString(), 'half');
+  const next = await go([{ act: (h) => h.write({ 'src/App.tsx': 'good' }) }], { plan: AGREED, technical: saved.technical!, start: saved.files!, finished: 'part' });
+  assert.equal(next.report.outcome, 'ready');
+  assert.equal(next.agent.jobs[0]!.request, 'Make a list');
 });
 
 test('files are saved while they are written, long before the first check', async (t) => {

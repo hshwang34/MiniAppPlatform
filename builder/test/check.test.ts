@@ -4,12 +4,12 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { AppBrowser } from '../src/browser/browser.ts';
-import { AppChecker, type CheckerOptions } from '../src/check.ts';
-import { explain } from '../src/explain.ts';
+import { AppChecker, type CheckerOptions } from '../src/check/checker.ts';
+import { explain } from '../src/build/explain.ts';
 import { FakeGateway } from '../src/gateway/fake.ts';
-import type { AppDescription } from '../src/manifest.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { collect, WIDGET, writeSource } from '../src/source.ts';
+import type { AppDescription } from '../src/app/manifest.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { collect, WIDGET, writeSource } from '../src/app/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -260,7 +260,7 @@ test('a browser that crashes at its start is started again', async (t) => {
 });
 
 test('a widget that reads nothing saved is refused, unless the app saves nothing', async () => {
-  const { widgetProblems } = await import('../src/check.ts');
+  const { widgetProblems } = await import('../src/check/source.ts');
   const starter = await readFile(join(import.meta.dirname, '../template/src/Widget.tsx'));
   const saves = { dataTypes: [{}] } as never, savesNothing = { dataTypes: [] } as never;
   assert.match(widgetProblems(new Map([[WIDGET, starter]]), saves)[0] ?? '', /reads nothing that is saved/);

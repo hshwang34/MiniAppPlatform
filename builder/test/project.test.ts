@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { describeApp } from '../src/manifest.ts';
+import { describeApp } from '../src/app/manifest.ts';
 import { readScenarios } from '../src/browser/scenario.ts';
 
 const file = (path: string) => readFileSync(join(import.meta.dirname, '..', path), 'utf8');

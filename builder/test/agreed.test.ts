@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
-import { AppChecker, type CheckerOptions } from '../src/check.ts';
+import { AppChecker, type CheckerOptions } from '../src/check/checker.ts';
 import { OWN } from '../src/mockup/looks.ts';
 import { numbered } from '../src/mockup/lines.ts';
 import { approved, type Version } from '../src/mockup/mockup.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { collect } from '../src/source.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { collect } from '../src/app/source.ts';
 import { openBrowser } from './fixtures.ts';
 import { withFiles } from './helpers.ts';
 

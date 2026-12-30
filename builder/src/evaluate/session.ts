@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Browser, Frame, Page } from 'playwright';
 import type { CodingAgent } from '../agent/types.ts';
 import type { Ai } from '../ai/ai.ts';
-import type { Budget } from '../budget.ts';
+import type { Budget } from '../ai/budget.ts';
 import { startSimulator, type State } from '../simulator/simulator.ts';
 import { lookBack, next, type Step, type Verdict } from './person.ts';
 import type { Person } from './people.ts';

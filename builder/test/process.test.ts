@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { run } from '../src/process.ts';
+import { run } from '../src/system/process.ts';
 import { tempFolder } from './helpers.ts';
 
 test('a slow or cancelled program ends with everything it started', async (t) => {

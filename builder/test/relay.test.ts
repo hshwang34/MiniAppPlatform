@@ -4,8 +4,8 @@ import { connect } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Budget, costUsd, mostUsd } from '../src/budget.ts';
-import { claudeApi, startRelay, type RelayOptions } from '../src/relay.ts';
+import { Budget, costUsd, mostUsd } from '../src/ai/budget.ts';
+import { claudeApi, startRelay, type RelayOptions } from '../src/agent/relay.ts';
 
 const MODEL = 'claude-opus-5-6';
 const GOOD = JSON.stringify({ model: MODEL, max_tokens: 1000 });

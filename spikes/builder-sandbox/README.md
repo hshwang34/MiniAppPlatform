@@ -15,7 +15,7 @@ npm test
 
 The tests are free. They make a temporary keychain and stand-in secrets in `.run/`, then delete them. Two attacks contact the internet: a connection to 1.1.1.1 and a lookup of example.com.
 
-`npm run live` does one small task with the real model and costs money. It uses the builder's own [relay](../../builder/src/relay.ts), which refuses any request that could take the total past $0.50. The relay in this folder only plays back a script and can't reach the real API. The command reads `ANTHROPIC_API_KEY` from a git-ignored `.env` file here. **It has not been run.**
+`npm run live` does one small task with the real model and costs money. It uses the builder's own [relay](../../builder/src/agent/relay.ts), which refuses any request that could take the total past $0.50. The relay in this folder only plays back a script and can't reach the real API. The command reads `ANTHROPIC_API_KEY` from a git-ignored `.env` file here. **It has not been run.**
 
 ## What was tested
 

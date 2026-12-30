@@ -7,22 +7,22 @@ import { demoAgent } from './agent/demo.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { DRAFT_MODEL } from './ai/models.ts';
-import { packageVersion } from './deliver.ts';
-import { instructions } from './kit.ts';
+import { packageVersion } from './deliver/send.ts';
+import { instructions } from './app/kit.ts';
 import { openSearch } from './playground/local.ts';
 import type { FindSimilar } from './playground/playground.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
-import { LIMITS } from './run.ts';
+import { LIMITS } from './build/options.ts';
 import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
-import { closeSandbox } from './sandbox.ts';
+import { closeSandbox } from './system/sandbox.ts';
 import { drawing, realAgents } from './service/agents.ts';
 import { followPairing, loadPairing, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT, startServer } from './service/server.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
 import type { Traces } from './service/traces.ts';
-import { collect } from './source.ts';
-import { Versions } from './versions.ts';
+import { collect } from './app/source.ts';
+import { Versions } from './deliver/versions.ts';
 
 interface Chosen {
   agent: CodingAgent;
@@ -32,27 +32,24 @@ interface Chosen {
   /** The model that draws. */
   draws?: string;
   mostUsd?: number;
-  inSteps: boolean;
   /** Only with --trace. */
   traces?: Traces;
 }
 
 /** Reads the command line. Real AI costs money, so it is never the default. Claude runs through its own SDK, and Pi works with every service. */
 async function choose(log: (message: string) => void, similar: () => FindSimilar | undefined): Promise<Chosen> {
-  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most, builder: way, trace } } = parseArgs({
-    options: { trace: { type: 'boolean', default: false }, builder: { type: 'string', default: 'one' }, most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
+  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most, trace } } = parseArgs({
+    options: { trace: { type: 'boolean', default: false }, most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
   });
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
   if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
   // One app may cost $5 with everything made for it, as the owner chose. The stand-in costs nothing.
   const mostUsd = most !== undefined ? Number(most) : agent === 'scripted' ? undefined : LIMITS.costUsd;
-  if (way !== 'one' && way !== 'steps') throw new Error('Use --builder one or --builder steps.');
-  if (way === 'steps' && agent !== 'pi') throw new Error('--builder steps works only with --agent pi.');
   if (trace && agent !== 'pi') throw new Error('--trace works only with --agent pi.');
   if (trace && flow !== 'design') throw new Error('--trace needs the design conversation, so leave out --flow plan.');
   const design = flow === 'design';
-  const settings = { ...(mostUsd === undefined ? {} : { mostUsd }), inSteps: way === 'steps' };
+  const settings = mostUsd === undefined ? {} : { mostUsd };
   // The stand-in makes only its two prepared apps, whatever it is asked for. Real AI never runs without the safety check.
   if (agent === 'scripted') return { guard: null, agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}), ...settings };
   const drawsWith = (ai: Ai) => {
@@ -86,7 +83,7 @@ try {
   console.error((error as Error).message);
   process.exit(1);
 }
-const { agent, model, designers, draws, guard, mostUsd, inSteps, traces } = chosen;
+const { agent, model, designers, draws, guard, mostUsd, traces } = chosen;
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
@@ -111,7 +108,7 @@ const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
 const studio = new Studio({
   store, versions, agent, guard, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
-  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }), ...(inSteps ? { builder: 'steps' as const } : {}),
+  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
   ownWidget: guard !== null, testsFirst: guard !== null, ...(traces ? { traces } : {}),
 });
 

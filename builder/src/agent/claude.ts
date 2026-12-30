@@ -5,9 +5,9 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { ChildProcess } from 'node:child_process';
 import { createSdkMcpServer, query, tool, type SDKMessage, type SDKUserMessage, type SpawnedProcess } from '@anthropic-ai/claude-agent-sdk';
-import { end, start } from '../process.ts';
-import { claudeApi, MAX_TOKENS, startRelay, type Upstream } from '../relay.ts';
-import { prepareSandbox } from '../sandbox.ts';
+import { end, start } from '../system/process.ts';
+import { claudeApi, MAX_TOKENS, startRelay, type Upstream } from './relay.ts';
+import { prepareSandbox } from '../system/sandbox.ts';
 import { imageType, type AgentEvent, type AgentJob, type CodingAgent, type HostTool } from './types.ts';
 import { working } from './working.ts';
 

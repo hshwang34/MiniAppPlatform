@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { CATALOG, OWN_ADDRESSES, isOneLine, outsideProblems, asOutside, questionAbout, standIn, textProblem, usesLines, type Block, type Outside } from '../src/catalog.ts';
-import { buildersBlocks, designersBlocks, filled, instructions, kitModule, kitTexts } from '../src/kit.ts';
-import { describeApp } from '../src/manifest.ts';
+import { CATALOG, OWN_ADDRESSES, isOneLine, outsideProblems, asOutside, questionAbout, standIn, textProblem, usesLines, type Block, type Outside } from '../src/app/catalog.ts';
+import { buildersBlocks, designersBlocks, filled, instructions, kitModule, kitTexts } from '../src/app/kit.ts';
+import { describeApp } from '../src/app/manifest.ts';
 import { designerRules } from '../src/mockup/looks.ts';
 import { buildShape, changeShape } from '../src/mockup/shapes.ts';
-import { planShape, usesProblems, usesShape } from '../src/plan.ts';
-import { collect } from '../src/source.ts';
+import { planShape, usesProblems, usesShape } from '../src/app/plan.ts';
+import { collect } from '../src/app/source.ts';
 
 const file = JSON.parse(readFileSync(join(import.meta.dirname, '../../schema/catalog.json'), 'utf8')) as { ownAddresses: boolean; blocks: Block[] };
 const held = file.blocks.filter((b) => !b.released);

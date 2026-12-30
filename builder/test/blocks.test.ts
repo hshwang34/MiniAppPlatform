@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { FakeGateway, type Session } from '../src/gateway/fake.ts';
 import { OUTSIDE_LIMITS, type Conditions } from '../src/gateway/outside.ts';
-import type { Access, JsonObject, Manifest, Tool } from '../src/manifest.ts';
+import type { Access, JsonObject, Manifest, Tool } from '../src/app/manifest.ts';
 
 interface Refused { code: number; reason: string; retryAfterSeconds?: number }
 interface Exchange {

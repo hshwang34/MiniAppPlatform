@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { Part } from '../ai/ask.ts';
-import type { Shot } from '../checks.ts';
-import type { StudioEvent } from '../service/contract.ts';
-import { KIT, type Source } from '../source.ts';
+import type { Shot } from '../check/result.ts';
+import type { StudioEvent } from '../contract/events.ts';
+import { KIT, type Source } from '../app/source.ts';
 import { HELP } from './policy.ts';
 
 /** Text from somebody else, between marks that it can't know and so can't close. */
