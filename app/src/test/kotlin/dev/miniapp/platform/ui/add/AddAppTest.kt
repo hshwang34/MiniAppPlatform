@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.ReadTransaction
+import dev.miniapp.core.Store
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
@@ -15,6 +17,7 @@ import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
 import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,7 +62,7 @@ class AddAppTest {
             "access":[${reason?.let { """{"capability":"records","reason":"$it"}""" }.orEmpty()}],"dataTypes":[],"tools":[]}""",
     ).build(signer)
 
-    private fun model() = AddViewModel(
+    private fun model(gateway: Gateway = this.gateway) = AddViewModel(
         ContextWrapper(null), Installer(store, gateway, reader, clock, newApps), gateway, newApps,
         ReadyApps(reader, object : ReadyApps.Files {
             override fun names() = listOf("notes.miniapp")
@@ -171,6 +175,32 @@ class AddAppTest {
         model.new.waitFor { it == null }
         assertEquals(emptySet<String>(), model.turnedOff.value)
         assertEquals("nothing is left to tell", emptyList<String>(), kept.ids)
+    }
+
+    /** The first look at the apps can take longer than the next one. Its answer is old by then and must not come last. */
+    @Test
+    fun aSlowLookAtTheAppsDoesNotReplaceANewerOne() = runBlocking<Unit> {
+        val installer = Installer(store, gateway, reader, clock, newApps)
+        suspend fun install(name: String) =
+            installer.install(installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() }).app
+        val tea = install("Tea")
+        val hasRead = CompletableDeferred<Unit>()
+        val mayAnswer = CompletableDeferred<Unit>()
+        val slow = object : Store by store {
+            override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T {
+                val answer = store.read(block)
+                if (hasRead.complete(Unit)) mayAnswer.await()
+                return answer
+            }
+        }
+        val model = model(Gateway(slow, FakeFiles(), { error("Not used") }, clock))
+        hasRead.await()
+        install("Bread")
+        newApps.introduced(listOf(tea.appId))
+        assertEquals("Bread", model.new.waitFor { it != null }?.name)
+        mayAnswer.complete(Unit)
+        val replaced = withTimeoutOrNull(500) { model.new.first { it?.name != "Bread" }.let { true } }
+        assertNull("the older answer knows nothing of Bread", replaced)
     }
 
     @Test

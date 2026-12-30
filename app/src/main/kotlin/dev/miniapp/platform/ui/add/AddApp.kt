@@ -25,8 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /** @param from where the package comes from, for the question. */
@@ -66,17 +64,17 @@ class AddViewModel @Inject constructor(
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
     init {
-        combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
-            attempt {
-                val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
-                // Some may be gone again before anybody saw them. And once the assistant may use one, there is nothing
-                // left to tell about it.
-                newApps.introduced(waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } })
-                val next = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
-                _more.value = (alike(next).size - 1).coerceAtLeast(0)
-                _new.value = next
-            }
-        }.launchIn(viewModelScope)
+        attemptLatest(combine(gateway.version, newApps.waiting) { _, waiting -> waiting }) { waiting ->
+            val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
+            // Some may be gone again before anybody saw them. And once the assistant may use one, there is nothing left
+            // to tell about it.
+            newApps.introduced(
+                waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } },
+            )
+            val next = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+            _more.value = (alike(next).size - 1).coerceAtLeast(0)
+            _new.value = next
+        }
     }
 
     fun fromFile(file: Uri) = check { ask("a file", Arrival.FILE, null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
