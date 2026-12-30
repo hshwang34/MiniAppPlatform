@@ -1,22 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 1002 326" width="1002" height="326" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
-<title>A request goes through the tool search, the model, the checks and the gateway. A wrong call goes back to the model once, and an unclear one becomes a question to you.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 1002 122" width="1002" height="122" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>A request goes through the tool search, the model, the checks and the gateway, and is saved. A wrong call goes back to the model once.</title>
 <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#14181A"/></marker></defs>
-<rect x="0" y="100" width="140" height="88" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="70" y="140" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">You type</text><text x="70" y="161" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">a request</text>
-<rect x="172" y="100" width="140" height="88" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="242" y="130" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">Tool search</text><text x="242" y="151" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">finds up to</text><text x="242" y="171" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">8 tools</text>
-<rect x="344" y="100" width="140" height="88" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="414" y="130" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">Model</text><text x="414" y="151" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">proposes</text><text x="414" y="171" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">one call</text>
-<rect x="516" y="100" width="140" height="88" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="586" y="140" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">Checks</text><text x="586" y="161" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">in code</text>
-<rect x="688" y="100" width="140" height="88" rx="12" fill="#A9DFF6" stroke="#1580B0" stroke-width="1.5"/><text x="758" y="140" font-size="17" font-weight="650" fill="#0B1B23" text-anchor="middle">Gateway</text><text x="758" y="161" font-size="15" font-weight="400" fill="#0B1B23" text-anchor="middle">access, limits</text>
-<rect x="860" y="100" width="140" height="88" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="930" y="130" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">Saved</text><text x="930" y="151" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">and shown,</text><text x="930" y="171" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">with Undo</text>
-<polyline points="140,144 172,144" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<polyline points="312,144 344,144" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<polyline points="484,144 516,144" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<polyline points="656,144 688,144" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<polyline points="828,144 860,144" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<polyline points="586,100 586,64 434,64 434,100" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<text x="510" y="55" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">wrong: one retry</text>
-<polyline points="758,100 758,24 394,24 394,100" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<text x="586" y="15" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">only when the model has to read an item first</text>
-<polyline points="586,188 586,248" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
-<text x="598" y="223" font-size="14" font-weight="500" fill="#075F88" text-anchor="start">unclear, or two items fit</text>
-<rect x="516" y="248" width="140" height="72" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="586" y="280" font-size="17" font-weight="650" fill="#14181A" text-anchor="middle">Asks you</text><text x="586" y="301" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">one question</text>
+<rect x="0" y="56" width="140" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="70" y="94" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">You type</text>
+<rect x="172" y="56" width="140" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="242" y="94" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Tool search</text>
+<rect x="344" y="56" width="140" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="414" y="94" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Model</text>
+<rect x="516" y="56" width="140" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="586" y="94" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Checks</text>
+<rect x="688" y="56" width="140" height="64" rx="12" fill="#A9DFF6" stroke="#1580B0" stroke-width="1.5"/><text x="758" y="94" font-size="18" font-weight="650" fill="#0B1B23" text-anchor="middle">Gateway</text>
+<rect x="860" y="56" width="140" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="930" y="94" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Saved</text>
+<polyline points="140,88 172,88" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="312,88 344,88" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="484,88 516,88" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="656,88 688,88" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="828,88 860,88" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="586,56 586,24 414,24 414,56" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="500" y="15" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">wrong: one retry</text>
 </svg>

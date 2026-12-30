@@ -67,7 +67,7 @@ Three AI agents do the work. Each has one job, its own tools and its own limits,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/overview-dark.svg">
-  <img src="docs/images/diagrams/overview-light.svg" width="100%" alt="Diagram: the designer, the builder and the checks run on your computer. On the phone, Studio and fetching are in the online part. The assistant, the mini-apps and the saved items are in the offline part, and all of them go through the gateway.">
+  <img src="docs/images/diagrams/overview-light.svg" width="100%" alt="Diagram: the designer and the builder run on your computer. On the phone, Studio is in the online part. The assistant, the mini-apps and the saved items are in the offline part, behind the gateway.">
 </picture>
 
 **From a wish to a used app:**
@@ -130,7 +130,7 @@ The phone gets pictures and the places to tap, never the HTML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/builder-dark.svg">
-  <img src="docs/images/diagrams/builder-light.svg" width="100%" alt="Diagram: plan and tests, then app and tools, then widget and listing. Code checks each step and sends problems back. Then another AI checks for harm, you approve, and the app is signed.">
+  <img src="docs/images/diagrams/builder-light.svg" width="100%" alt="Diagram: tests, then the app, then the widget. Code checks each step and sends problems back. Then a safety check follows, and you approve.">
 </picture>
 
 **What it writes:** a React app, a `manifest.json` with data types and typed tools, its own test scenarios, a listing for the Playground, and a widget for Home. If only the widget or the listing can't be finished, you still get the app.
@@ -175,7 +175,7 @@ The problem: a phone with 100 mini-apps has about 3,200 tools, and a model small
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/assistant-dark.svg">
-  <img src="docs/images/diagrams/assistant-light.svg" width="100%" alt="Diagram: a request goes through the tool search, the model, the checks and the gateway, and is saved with Undo. A wrong call gets one retry, and an unclear one becomes a question to you.">
+  <img src="docs/images/diagrams/assistant-light.svg" width="100%" alt="Diagram: a request goes through the tool search, the model, the checks and the gateway, and is saved. A wrong call goes back to the model once.">
 </picture>
 
 ### Which tools the model sees
