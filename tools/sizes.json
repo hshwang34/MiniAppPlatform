@@ -100,10 +100,6 @@
     "builder/test/conditions.test.ts: conditions": [97, "A group of tests"],
     "builder/test/copies.test.ts: an app that keeps the last forecast": [99, "One long story"],
     "builder/test/evaluate.test.ts: someone who isn't real uses the real page, and is judged": [142, "One long story"],
-    "builder/test/house.test.ts: an icon is called by name, and the gallery shows every part without a mistake": [
-      98,
-      "One long story"
-    ],
     "builder/test/proof.test.ts: what the checker proves by itself": [229, "One long story"],
     "builder/test/safety.test.ts: studio": [97, "Sets up a whole story"],
     "builder/test/service.test.ts: service": [108, "Sets up a whole story"],

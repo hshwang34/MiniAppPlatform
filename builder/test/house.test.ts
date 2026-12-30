@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import { Inspector } from '../src/browser/layout.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
-import { tidyHtml } from '../src/mockup/tidy.ts';
+import { tidyCss, tidyHtml } from '../src/mockup/tidy.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
 import { numbered } from '../src/mockup/lines.ts';
 import { mistakes } from '../src/mockup/mistakes.ts';
@@ -23,7 +23,7 @@ const screen = (html: string) => [{ id: 'home', title: 'Home', html }];
 test('one file gives the values, the rules the designer reads, and the limits that are checked', async () => {
   const { values, limits, rules } = await house();
   assert.match(values, /--accent:\s*#[0-9A-F]{6}/i);
-  assert.ok(limits.ownObjects >= 1 && limits.smallestText >= 12);
+  assert.ok(limits.smallestText >= 12);
   const instructions = await designerRules();
   assert.ok(!instructions.includes('{{house}}'));
   assert.ok(
@@ -70,33 +70,76 @@ test("an instrument can't be made to draw without end, or to carry markup", () =
   assert.equal(drawn(plain), plain, 'other figures are left alone');
 });
 
-test('a drawing that leaves the house style is sent back with the reason', async () => {
+test('a design of its own is never sent back for its taste, only for what would not be drawn', async () => {
   const { limits } = await house();
   const check = (css: string, html = '<main class="page"><h1 id="t">Home</h1></main>') =>
     mistakes({ screens: screen(html), css, look: OWN, limits });
+  const free =
+    '.page{--board:#F3EBDD;--ink:#2B2118;--accent:#B5482A;--pill:6px}.tile{border-radius:0}button.main{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}' +
+    'abcdefghijklmnop'
+      .split('')
+      .map((n, i) => `.x-${n}{background:linear-gradient(#${i}${i}${i},#abcdef);color:#${i}a${i}b${i}c}`)
+      .join('');
   assert.deepEqual(
     check(
-      '.x-ticket{border-radius:28px;background:var(--sheet)}.x-ticket-hole{border-radius:50%}:root{--accent:#2F6FED}',
+      free,
+      '<i class="mark"></i><b class="tag hot">a</b><button class="hot">b</button><div class="tile accent"></div><p class="x-a"></p>',
     ),
     [],
+    'any number of things, colors and restyled parts',
   );
-  assert.match(check('.tile{border-radius:0}')[0]!, /can't restyle "\.tile"/);
-  assert.match(check('.x-a{color:red}.x-b{color:red}.x-c{color:red}.x-d{color:red}')[0]!, /4 objects/);
-  assert.match(check('.x-a{background:#123456;color:#abcdef;border-color:#fedcba}')[0]!, /3 colors/);
-  assert.match(check('.x-a{font-size:10px}')[0]!, /10px is too small/);
+  assert.equal(tidyCss(free, true, limits), free, 'and nothing of it is left out');
   assert.match(check('', '<figure data-draw="pie"></figure>')[0]!, /no instrument "pie"/);
-  assert.match(
-    check(
-      '',
-      '<i class="mark"></i><b class="tag hot">a</b><button class="hot">b</button><div class="tile accent"></div>',
-    )[0]!,
-    /color in more than/,
+});
+
+test('a part that is held in place stays there, and a button stays large enough for a finger', async () => {
+  const { limits } = await house();
+  assert.equal(
+    tidyCss(
+      '.bar{position:static;margin-top:0;background:#0A0;border-radius:0}.dock .nav{bottom:90px;gap:2px}',
+      true,
+      limits,
+    ),
+    '.bar{background:#0A0;border-radius:0}\n.dock .nav{gap:2px}',
   );
-  assert.deepEqual(
-    mistakes({ screens: screen('<p>Hi</p>'), css: '.tile{border-radius:0}', look: OWN }),
-    [],
-    'without limits, as for an old conversation, nothing of this is checked',
+  assert.equal(
+    tidyCss('.x-shelf{position:absolute;top:0}.x-nav-like{bottom:3px}', true, limits),
+    '.x-shelf{position:absolute;top:0}.x-nav-like{bottom:3px}',
+    'what the app draws itself goes anywhere',
   );
+  assert.equal(
+    tidyCss(
+      'button.main{min-height:20px;color:red}.x-go{height:18px;width:18px}.x-dot{height:8px}',
+      true,
+      limits,
+      new Set(['x-go']),
+    ),
+    'button.main{color:red}\n.x-go{width:18px}\n.x-dot{height:8px}',
+  );
+  assert.equal(
+    tidyCss('button{min-height:64px}.x-a{font-size:10px}', true, limits),
+    'button{min-height:64px}\n.x-a{font-size:13px}',
+  );
+});
+
+test('three ideas each begin somewhere else, and the same words deal the same beginnings', async () => {
+  const { starts } = await import('../src/mockup/starts.ts');
+  const { request } = await import('../src/mockup/prompt.ts');
+  for (const words of ['something for my plants', 'a countdown', '']) {
+    const three = starts(words).map((s) => s.split('; '));
+    assert.equal(three.length, 2);
+    for (const at of [0, 1, 2]) assert.equal(new Set(three.map((s) => s[at])).size, 2, `${words}, ${at}`);
+    assert.deepEqual(starts(words), starts(words));
+  }
+  const first = request({ said: ['plants'], wrong: [], missing: [] } as unknown as Parameters<typeof request>[0]);
+  assert.match(first, /The third is in the classic look/);
+  const later = request({
+    said: ['greener'],
+    wrong: [],
+    missing: [],
+    now: { id: 'v1', name: 'One', look: OWN, screens: [] },
+  } as unknown as Parameters<typeof request>[0]);
+  assert.doesNotMatch(later, /classic look/, 'once there is a draft, its design is settled');
 });
 
 test('an icon is called by name, and the gallery shows every part without a mistake', async () => {
@@ -116,22 +159,7 @@ test('an icon is called by name, and the gallery shows every part without a mist
     /no icon "unicorn"/,
   );
   const limits = (await house()).limits,
-    pots =
-      '<div class="tile x-pot"></div><div class="tile x-jar"></div><button class="main x-go"></button><p class="x-a"></p><p class="x-b"></p><p class="x-c"></p>';
-  assert.deepEqual(
-    mistakes({
-      screens: screen(pots),
-      css: '.x-pot{border-radius:12px}.x-jar{gap:0}.x-go{min-height:64px}.x-a{gap:1px}.x-b{gap:1px}.x-c{gap:1px}',
-      look: OWN,
-      limits,
-    }),
-    [],
-    'a part can be changed with a class of its own, besides three free objects',
-  );
-  assert.match(
-    mistakes({ screens: screen(pots), css: '.tile{border-radius:12px}', look: OWN, limits })[0]!,
-    /can't restyle/,
-  );
+    pots = '<div class="tile x-pot"></div>';
   assert.match(
     mistakes({
       screens: screen(pots),
@@ -145,45 +173,6 @@ test('an icon is called by name, and the gallery shows every part without a mist
     mistakes({ screens: screen(pots), css: '.x-pot::-webkit-slider-thumb{width:8px}', look: OWN, limits }),
     [],
     'a slider is drawn the same on the phone',
-  );
-  // One thing the app draws is one object, however many pieces it is made of.
-  const pot =
-    '<div class="x-pot"><i class="x-rim"></i><i class="x-soil"></i><i class="x-water"></i><svg class="x-leaf"><path class="x-stem"/></svg><span class="label">Fern</span></div>';
-  const made = (names: string[]) => names.map((n) => `.x-${n}{gap:1px}`).join('');
-  assert.deepEqual(
-    mistakes({
-      screens: screen(`${pot}<p class="x-shelf"></p><p class="x-sun"></p>`),
-      css: made(['pot', 'rim', 'soil', 'water', 'leaf', 'stem', 'shelf', 'sun']),
-      look: OWN,
-      limits,
-    }),
-    [],
-    'pieces inside an object belong to it',
-  );
-  assert.match(
-    mistakes({
-      screens: screen(`${pot}<p class="x-shelf"></p><p class="x-sun"></p><i class="x-rim"></i><p class="x-moon"></p>`),
-      css: made(['pot', 'rim', 'shelf', 'sun', 'moon']),
-      look: OWN,
-      limits,
-    })[0]!,
-    /5 objects.*x-rim/,
-    'a piece that also stands alone is an object',
-  );
-  assert.match(
-    mistakes({
-      screens: screen(
-        `<div class="x-all">${'abcdefghijkl'
-          .split('')
-          .map((n) => `<i class="x-${n}"></i>`)
-          .join('')}</div>`,
-      ),
-      css: made(['all', ...'abcdefghijkl'.split('')]),
-      look: OWN,
-      limits,
-    })[0]!,
-    /13 class names of its own.*At most 12/,
-    'one wrapper around everything is no way around it',
   );
   const page = await gallery();
   assert.ok(

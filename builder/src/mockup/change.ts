@@ -32,6 +32,12 @@ export function change(
   if (problems.length) return problems;
   // One that is there already was meant to take its place.
   for (const s of addScreens) screens.set(s.id, s);
+  const cut = cutOff(base.screens, [...screens.values()]);
+  for (const { screen, part, do: how } of cut.size ? parts : []) {
+    const to = how === 'replace' && partOf(base.screens.find((s) => s.id === screen)?.html ?? '', part)?.go;
+    const on = screens.get(screen);
+    if (to && cut.has(to) && on) screens.set(screen, { ...on, html: leading(on.html, part, to) });
+  }
   const now = [...screens.values()],
     worn = wornIn(now);
   // Rules only ever get added, so what nothing wears any more would fill the space for good.
@@ -61,6 +67,44 @@ const wornIn = (screens: { html: string }[]) =>
       )
       .filter((c) => c.startsWith('x-')),
   );
+
+/** The screens that could be reached before and that nothing leads to now. */
+function cutOff(before: Mockup['screens'], after: Mockup['screens']): Set<string> {
+  const reached = (screens: Mockup['screens']) => {
+    const found = new Set(screens.slice(0, 1).map((s) => s.id));
+    for (const id of found)
+      for (const [, to] of screens.find((s) => s.id === id)?.html.matchAll(/\bdata-go\s*=\s*["']?([^"'\s>]+)/g) ?? [])
+        found.add(to!);
+    return found;
+  };
+  const still = reached(after);
+  return new Set([...reached(before)].filter((id) => !still.has(id) && after.some((s) => s.id === id)));
+}
+
+/** The one part with this name: where it leads, and where its attributes begin. */
+function partOf(html: string, id: string): { go: string | undefined; at: number } | undefined {
+  const found: { go: string | undefined; at: number }[] = [];
+  const look = (nodes: DefaultTreeAdapterTypes.ChildNode[]) => {
+    for (const node of nodes) {
+      if (!('attrs' in node)) continue;
+      const start = node.sourceCodeLocation?.startOffset;
+      if (start !== undefined && node.attrs.some((a) => a.name === 'id' && a.value === id))
+        found.push({ go: node.attrs.find((a) => a.name === 'data-go')?.value, at: start + 1 + node.tagName.length });
+      look(node.childNodes);
+    }
+  };
+  look(parseFragment(html, { sourceCodeLocationInfo: true }).childNodes);
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/**
+ * Lets a part lead where the one before it led. A button can't hold another button, so a tile that gets one is written
+ * anew as a box, and its own link is easily forgotten. A tap on the button inside still does what the button says.
+ */
+function leading(html: string, id: string, to: string): string {
+  const part = partOf(html, id);
+  return part && !part.go ? `${html.slice(0, part.at)} data-go="${to}"${html.slice(part.at)}` : html;
+}
 
 /** A part that takes another's place without a name gets the old one, so it can be changed again. */
 function named(html: string, id: string): string {

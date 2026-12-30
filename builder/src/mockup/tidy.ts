@@ -1,6 +1,6 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { ICON_NAMES, type Limits } from './house.ts';
-import { LETTERS } from './looks.ts';
+import { OWN_LETTERS } from './looks.ts';
 
 /** One rule, or a group such as `@media` with its rules inside. `body` is what stands between the braces. */
 interface Rule {
@@ -82,10 +82,6 @@ export const split = (text: string, at: ',' | ';') => {
   return parts.map((p) => p.trim()).filter(Boolean);
 };
 const property = (declaration: string) => declaration.slice(0, declaration.indexOf(':')).trim().toLowerCase();
-
-/** The app's own class that a selector needs, such as `x-card` for `.dark .x-card-hole`. Without one, it styles parts everywhere. */
-export const ownClass = (selector: string): string | undefined =>
-  /\.(x-[a-z0-9]+)/i.exec(selector.replace(/:(not|has|is|where)\([^)]*\)/gi, ''))?.[1];
 
 /** Leaves out what a later rule for the same thing says again. It looks exactly the same afterwards. */
 export function compact(css: string): string {
@@ -229,26 +225,44 @@ export const isWhole = (css: string) => !!rulesOf(css.replace(/\/\*[\s\S]*?\*\//
 
 export const known = (font: string, own: boolean) =>
   /\binherit\b|var\(/i.test(font) ||
-  (own &&
-    ['Instrument Sans', ...Object.values(LETTERS)].some((name) => font.toLowerCase().includes(name.toLowerCase())));
+  (own && OWN_LETTERS.some((name) => font.toLowerCase().includes(name.toLowerCase())));
+
+/** The parts our sheet holds in place, and the properties that hold them. A design gives them any look, and leaves them where they are. */
+const HELD = /\.(?:nav|dock|toast|scrim|sheet|bar)(?![\w-])[^\s>+~]*$/;
+const HOLDS = new Set(['position', 'inset', 'top', 'right', 'bottom', 'left', 'z-index', 'margin-top']);
+/** A finger needs this many pixels. */
+const FINGER = 44;
+const tapped = (selector: string, taps: Set<string>) => {
+  const last = selector.split(/[\s>+~]+/).pop() ?? '';
+  return /^button(?![\w-])/i.test(last) || [...last.matchAll(/\.([\w-]+)/g)].some((m) => taps.has(m[1]!));
+};
 
 /**
  * Mends what a style sheet may not do, when leaving it out is the only answer: loading something, letters the phone
- * doesn't have, text that is too small, and rules for the ready parts as a whole.
+ * doesn't have, text that is too small, moving a part that is held in place, and a button too small for a finger.
+ * `taps` are the class names that buttons wear.
  */
-export function tidyCss(css: string, own: boolean, limits: Limits): string {
+export function tidyCss(css: string, own: boolean, limits: Limits, taps = new Set<string>()): string {
   return each(css, (rule) => {
     if (/^@(import|font-face|charset|namespace)\b/i.test(rule.head)) return undefined;
     if (rule.head.startsWith('@') || rule.body.includes('{'))
       return speaks(rule.head) || anySays(rule.body) ? undefined : rule;
     const all = split(rule.head, ',').filter((s) => !speaks(s));
-    const kept = own ? all.filter((s) => ownClass(s) || s === ':root' || /^(from|to|\d+(\.\d+)?%)$/.test(s)) : all;
-    if (!kept.length) return undefined;
+    if (!all.length) return undefined;
+    const held = own && all.some((s) => HELD.test(s)),
+      small = own && all.some((s) => tapped(s, taps));
     const before = split(rule.body, ';');
     const after = before.flatMap((declaration) => {
       const name = property(declaration),
         value = declaration.slice(declaration.indexOf(':') + 1).trim();
       if (tells(declaration)) return [];
+      if (held && HOLDS.has(name)) return [];
+      if (
+        small &&
+        /^(?:min-|max-)?height$/.test(name) &&
+        Number(/^(\d+(?:\.\d+)?)px$/.exec(value)?.[1] ?? FINGER) < FINGER
+      )
+        return [];
       if (name === 'font-family') return known(value, own) ? [declaration] : [];
       if (!own || (name !== 'font' && name !== 'font-size')) return [declaration];
       const large = value.replace(/(^|\s)(\d+(?:\.\d+)?)px/i, (whole, space: string, px: string) =>
@@ -261,9 +275,11 @@ export function tidyCss(css: string, own: boolean, limits: Limits): string {
       if (name === 'font' && !known(letters, own)) return [];
       return [letters === value ? declaration : `${name}:${letters}`];
     });
-    return kept.length === all.length && after.every((d, i) => d === before[i]) && after.length === before.length
+    return all.length === split(rule.head, ',').length &&
+      after.every((d, i) => d === before[i]) &&
+      after.length === before.length
       ? rule
-      : { ...rule, head: kept.join(','), body: after.join(';') };
+      : { ...rule, head: all.join(','), body: after.join(';') };
   });
 }
 

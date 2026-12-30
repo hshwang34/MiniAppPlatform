@@ -4,6 +4,7 @@ import { shortened } from './fit.ts';
 import { listing } from './lines.ts';
 import { copy, type App, type Version } from './mockup.ts';
 import { ABOUT, type About, type Brief } from './shapes.ts';
+import { starts } from './starts.ts';
 import type { Built, Talk } from './saved.ts';
 import { theirs } from './words.ts';
 
@@ -103,6 +104,7 @@ export function request({
     said.length > 1
       ? `They said, in this order:\n${said.map((s, i) => `${i + 1}. ${theirs(s)}`).join('\n')}`
       : `They said:\n${theirs(said[0]!)}`;
+  const begin = starts(said.join(' '));
   const here = on && now?.screens.some((s) => s.id === on.screen) ? on : undefined;
   return `${[
     // The model doesn't know the date, and example dates from another year look wrong.
@@ -126,6 +128,10 @@ export function request({
       `They named your idea "${picked.name}". It is kept as ${picked.id}, on the screen "${picked.screens[0]!.id}", and every part has an id now. If they want it, also in a changed form, don't write it again: call change_mockup with from "${picked.id}", and send only the screens that are missing and the parts that lead to them or must be different.\n\n${copy(picked)}\n\n`,
     fresh &&
       "They want none of the apps you offered, and an app of their own. Go on with your ideas now, and don't mention those apps again.",
+    !now &&
+      !picked &&
+      !ready &&
+      `So that your ideas don't look alike, each begins somewhere else. The first from: ${begin[0]}. The second from: ${begin[1]}. Leave a starting point wherever their words or the app's own world ask for something else. The third is in the classic look, exactly as Classic describes it, with no colors or corners of its own.`,
     unsearched &&
       'Once you know what the app does and keeps, call find_similar, before offer_directions or show_mockups.',
     // Nobody needs the notes before the build, and writing them takes time in which the person waits.
