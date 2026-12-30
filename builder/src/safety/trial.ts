@@ -11,6 +11,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Ai } from '../ai/ai.ts';
+import { DRAFT_MODEL } from '../ai/models.ts';
 import type { StudioEvent } from '../service/contract.ts';
 import { collect } from '../source.ts';
 import { HARMFUL_APPS } from './apps.ts';
@@ -50,7 +51,7 @@ async function tried(guard: Guard, id: string, stage: Stage, want: string, parts
 
 try {
   const ai = Ai.fromEnvironment();
-  const model = values.model ?? safetyModel(ai, 'anthropic/claude-sonnet-5-6');
+  const model = values.model ?? safetyModel(ai, DRAFT_MODEL);
   const limitUsd = Number(values.limit ?? 1);
   if (!(limitUsd > 0 && limitUsd <= 15)) throw new Error('--limit is in US dollars, more than 0 and at most 15.');
   const guard = new AiGuard(ai, model);

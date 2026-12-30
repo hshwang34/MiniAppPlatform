@@ -1,5 +1,6 @@
 import axe from 'axe-core';
 import type { CDPSession, Page } from 'playwright';
+import { MOST_BUTTONS } from '../gateway/fake.ts';
 import { HIDDEN_FIELDS } from '../safety/rules.ts';
 
 /**
@@ -69,7 +70,7 @@ export class Inspector {
 
   /** What a widget page shows, and what is wrong with it as a picture for a tile. */
   widget(): Promise<WidgetLook> {
-    return this.run(`(${widgetLook})()`);
+    return this.run(`(${widgetLook})(${MOST_BUTTONS})`);
   }
 
 }
@@ -88,7 +89,7 @@ export interface WidgetLook {
 
 // The functions below run inside the browser, so they can't use anything from this file.
 
-function widgetLook(): WidgetLook {
+function widgetLook(mostButtons: number): WidgetLook {
   const found: string[] = [];
   const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
   const root = document.querySelector('#root > *');
@@ -181,7 +182,7 @@ function widgetLook(): WidgetLook {
       if (Math.min(box.right, b.right) - Math.max(box.left, b.left) > 1 && Math.min(box.bottom, b.bottom) - Math.max(box.top, b.top) > 1) found.push(`The button ${name} lies over ${said(other.getAttribute('aria-label') ?? '')}. Each needs its own place.`);
     }
   }
-  if (presses.length > 4) found.push(`It has ${presses.length} buttons. The phone's home screen takes at most 4, and one is best.`);
+  if (presses.length > mostButtons) found.push(`It has ${presses.length} buttons. The phone's home screen takes at most ${mostButtons}, and one is best.`);
 
   const controls = [...root.querySelectorAll('button, a[href], input, select, textarea, summary, [onclick], [contenteditable], [tabindex]:not([tabindex="-1"]), [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=slider], [role=textbox]')].filter((e) => !e.matches('button[data-press]'));
   if (root.matches('button, a[href], [onclick], [tabindex]:not([tabindex="-1"])')) controls.unshift(root);

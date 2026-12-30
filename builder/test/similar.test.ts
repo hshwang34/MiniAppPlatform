@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage, fauxText, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { demoAgent } from '../src/agent/demo.ts';
 import { Ai } from '../src/ai/ai.ts';
 import { MockupChat, MOCKUP_LIMITS } from '../src/mockup/chat.ts';
@@ -14,25 +14,24 @@ import type { FindSimilar, Similar } from '../src/playground/playground.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
+import { PNG as png, call, standIn } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 
 const WISH: Wish = { purpose: 'See how your days felt', action: 'Pick a mood each day', keeps: 'Each day with its mood' };
 const app = (id: string, more: Partial<Similar> = {}): Similar => ({
   id, name: `Name ${id}`, author: 'us', mayRemix: true, about: `About ${id}`, moment: 'Evening', feel: 'Calm', statements: ['It works.'], closeness: 0.9, ...WISH, ...more,
 });
-const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const look = (wish: object = WISH) => call('find_similar', wish);
 const same = (id: string) => ({ id, same: 'You rate each day.', different: 'It shows a whole year.' });
 const offer = (...ids: string[]) => call('offer_existing', { say: 'There is already an app like this.', apps: ids.map(same) });
 const DRAWN = { name: 'One', design: 'A quilt.', css: '', description: 'Plain.', screens: [{ id: 'year', title: 'Year', html: '<h1 id="title">My year</h1>' }] };
 const show = () => call('show_mockups', { say: 'Here.', mockups: [DRAWN] });
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const quick: NonNullable<ConstructorParameters<typeof MockupChat>[0]['draw']> = async (screens) => ({
   pictures: screens.map(() => png), sharp: screens.map(() => png), parts: screens.map(() => []), seen: screens.map(() => ''), problems: [], flaws: [],
 }) as never;
 
 function start(responses: FauxResponseStep[], similar?: FindSimilar, similarMs?: number) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   const sent: string[] = [];
   faux.setResponses(responses.map((step): FauxResponseStep => (context, ...rest) => {
     sent.push(JSON.stringify(context.messages.at(-1)));

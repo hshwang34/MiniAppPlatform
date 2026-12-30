@@ -6,7 +6,7 @@ import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { z } from 'zod';
 import { ideasFor, prepared } from '../src/agent/demo.ts';
 import { PiAgent } from '../src/agent/pi.ts';
@@ -17,15 +17,15 @@ import { AppChecker } from '../src/check.ts';
 import { describeApp } from '../src/manifest.ts';
 import { runBuilder } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
+import { call, standIn } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());
 const PHOTO = Buffer.from('a stand-in photo');
 const DONE = fauxAssistantMessage('All done.');
-const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 
 function start(responses: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   const sent: string[] = [];
   faux.setResponses(responses.map((step) => (context, ...rest) => {
     sent.push(JSON.stringify(context.messages));

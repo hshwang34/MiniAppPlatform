@@ -11,7 +11,7 @@ import { buildersBlocks, designersBlocks, instructions, kitModule } from '../src
 import { readListing } from '../src/listing.ts';
 import { describeApp } from '../src/manifest.ts';
 import { designerRules } from '../src/mockup/looks.ts';
-import { changeLines, numbered, plain } from '../src/mockup/mockup.ts';
+import { changeLines, numbered, plain } from '../src/mockup/lines.ts';
 import { cantKeep } from '../src/benchmark/listing.ts';
 import { promises } from '../src/mockup/promises.ts';
 import { notAgreed } from '../src/run.ts';

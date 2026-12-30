@@ -12,16 +12,18 @@ import type { Ai, Choice } from '../ai/ai.ts';
 import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
 import { TODAY } from '../check.ts';
+import { replaceFile } from '../files.ts';
 import type { Question as Asking } from '../catalog.ts';
 import { instructions } from '../kit.ts';
 import type { AppDescription } from '../manifest.ts';
 import { MockupChat, type Offering, type Preview } from '../mockup/chat.ts';
 import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
-import { ABOUT, type App, type Approved, type Brief, type Direction, type Question } from '../mockup/mockup.ts';
+import type { App, Approved, Direction } from '../mockup/mockup.ts';
+import { ABOUT, type Brief, type Question } from '../mockup/shapes.ts';
 import { tappable } from '../mockup/tap.ts';
 import { runBuilder } from '../run.ts';
 import { moveDays } from '../samples.ts';
-import { requestText } from '../service/studio.ts';
+import { requestText } from '../request.ts';
 import { collect } from '../source.ts';
 import { newAppId, Versions } from '../versions.ts';
 
@@ -159,6 +161,8 @@ export async function startSimulator(options: SimulatorOptions) {
   let buildUsd = old.buildUsd ?? 0;
 
   let drawing: { since: number; stop: AbortController } | undefined;
+  /** The latest round, until what came of it is saved. */
+  let talking: Promise<void> | undefined;
   let building: { since: number; stop: AbortController; done: Promise<void> } | undefined;
   const early = new Map<string, Preview & { n: number }>();
   let offering: Offering | undefined;
@@ -185,10 +189,12 @@ export async function startSimulator(options: SimulatorOptions) {
     const text = `data: ${JSON.stringify(state())}\n\n`;
     for (const listener of listeners) listener.write(text);
   };
-  const keep = async () => {
-    if (!drawing) await writeFile(file('conversation.json'), chat.save(), { mode: 0o600 });
-    await writeFile(file('simulator.json'), JSON.stringify({ log, app, buildUsd }, null, 1), { mode: 0o600 });
-  };
+  // One at a time, because a drawing, a build and a new look can end together. The conversation was paid for.
+  let keeping: Promise<void> = Promise.resolve();
+  const keep = () => keeping = keeping.catch(() => {}).then(async () => {
+    if (!drawing) await replaceFile(file('conversation.json'), chat.save(), { mode: 0o600 });
+    await replaceFile(file('simulator.json'), JSON.stringify({ log, app, buildUsd }, null, 1), { mode: 0o600 });
+  });
   const failed = (error: unknown) => options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
 
   /** Tells the chat what the person has in front of them. */
@@ -305,10 +311,10 @@ export async function startSimulator(options: SimulatorOptions) {
 
   const actions: { [P in keyof typeof bodies]: (body: z.infer<(typeof bodies)[P]>) => unknown } = {
     '/say': (body) => {
-      void say(body).catch(failed);
+      talking = say(body).catch(failed);
       // What `say` refuses, it refuses before its first wait.
     },
-    '/ready': ({ at }) => { void say({ text: READY, at, photos: [] }, true).catch(failed); },
+    '/ready': ({ at }) => { talking = say({ text: READY, at, photos: [] }, true).catch(failed); },
     '/look': async ({ at, theme, color }) => {
       if (drawing) throw new Refused(409, 'Wait for the current drawing, or stop it.');
       if (!chat.versions.some((v) => v.id === at) || !isLook({ theme, color })) throw new Refused(400, 'There is no such look or draft.');
@@ -349,13 +355,13 @@ export async function startSimulator(options: SimulatorOptions) {
         else if (data !== 'empty') for (const [type, items] of Object.entries(moveDays(examples, (Date.parse(new Date().toLocaleDateString('sv')) - Date.parse(TODAY)) / 86_400_000))) gateway.seed(type, items, (i) => Date.now() - (items.length - i) * 60_000);
         open.set(number, { gateway });
       }
-      const app_ = open.get(number)!;
-      if (app_.session) {
-        app_.session.reload();
-        app_.session.closed = true;
+      const opened = open.get(number)!;
+      if (opened.session) {
+        opened.session.reload();
+        opened.session.closed = true;
       }
-      app_.session = app_.gateway.openScreen();
-      app_.session.push = (text) => { for (const listener of listeners) listener.write(`event: push\ndata: ${JSON.stringify({ number, text })}\n\n`); };
+      opened.session = opened.gateway.openScreen();
+      opened.session.push = (text) => { for (const listener of listeners) listener.write(`event: push\ndata: ${JSON.stringify({ number, text })}\n\n`); };
       return { url: appUrl(number) };
     },
     '/access': ({ number, answer, operations }) => {
@@ -479,7 +485,9 @@ export async function startSimulator(options: SimulatorOptions) {
     async close() {
       drawing?.stop.abort();
       building?.stop.abort();
-      await building?.done;
+      // What is still being saved was paid for, and the program ends right after this.
+      await Promise.all([talking, building?.done]);
+      await keeping.catch(() => {});
       for (const server of [pages, apps]) {
         server.closeAllConnections();
         await new Promise((done) => server.close(done));

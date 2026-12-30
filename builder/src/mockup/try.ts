@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { Ai } from '../ai/ai.ts';
+import { replaceFile } from '../files.ts';
 import { MockupChat, type Preview } from './chat.ts';
 import { designerRules, THEMES } from './looks.ts';
 import { tappable } from './tap.ts';
@@ -83,7 +84,7 @@ try {
         if (round.ideas) console.log(`\n  You could say: ${round.ideas.join(' / ')}`);
         console.log(`  ${seconds()}, $${round.costUsd.toFixed(3)}. In all $${chat.spentUsd.toFixed(3)}.`);
       }
-      await writeFile(file, chat.save(), { mode: 0o600 });
+      await replaceFile(file, chat.save(), { mode: 0o600 });
     } catch (error) {
       running = undefined;
       console.log((error as Error).message);
