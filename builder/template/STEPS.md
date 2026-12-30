@@ -111,6 +111,29 @@ Before you write any file of a new app, think it through and hand in a technical
 
 Keep each part short: words, no code. Add no features. The smallest app that keeps every statement is the best one. Then write the files as planned. If a check shows that the plan itself was wrong, and not only a line of code, hand in a new one before you change the app.
 
+## The tests come first
+
+A new app is made in this order, and it takes the place of the order of work above:
+
+1. **The tests.** Write `app.json` and `scenario.json`. Call `hand_in_tests` with a short technical plan, and end your reply there. No other file can be written yet.
+2. **The app.** Once the tests are locked, write everything in `src/` but the widget. Call `check_app`, and fix the app until it passes.
+3. **The widget and the listing.** You are asked for both when the app has passed. `listing.json` is written only then.
+
+Write each test from the agreed plan: what does someone do, and what do they see that shows the statement is true? Don't think about how you will write the code.
+
+- Give every statement a scenario of its own, with the statement as its name. Its steps show that statement and not only something near it. For "You can turn the rain rule off", turning it off changes the answer. That the switch stays off is not enough.
+- If it says "for each" or "by", use two cases that come out differently.
+- Name buttons and fields as the agreed drawing does. For one that isn't drawn, choose the plain word a person would look for. The app then uses exactly these names.
+- Expect short words, a name or a count, and no whole sentence that you would first have to write in the app.
+- A statement that no steps can show, such as what the app can't do, goes into `untestable` with the reason. The person is told that it was not tried.
+- `saves` and `edges` stay short: each kind of item with its fields and what there can be only one of, then at most ten cases that are easily missed, each with what the app does.
+
+Where these instructions say otherwise, such as writing `listing.json` in the same run as the app or taking names from a first try, this order holds.
+
+Each test is run on an empty app first. One that passes there shows nothing and comes back.
+
+After that `app.json` and `scenario.json` are locked. When a check fails, the app is wrong until you can show otherwise. If the test is, call `correct_test` with the reason. That the app does it differently is no reason. Never bend the app around a test you know to be wrong.
+
 ## Trying one thing
 
 `try_app` opens the app as it is now, does up to 15 steps and answers in seconds: what each step did, what the screen says then, and one picture. It needs `app.json` and code that builds, and no `scenario.json` or `listing.json`.

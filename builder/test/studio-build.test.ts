@@ -44,7 +44,7 @@ function talk(responses: FauxResponseStep[]) {
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };
 }
-async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one', plansFirst = false) {
+async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one', testsFirst = false) {
   let home = await tempFolder(t);
   let store = await Store.open(join(home, 'studio'));
   let versions = new Versions(join(home, 'apps'));
@@ -63,7 +63,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'o
     },
   });
   const start = await template();
-  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', plansFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', testsFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());
@@ -407,9 +407,11 @@ const HALF = { 'src/App.tsx': 'export function App() { return <p>Half</p>; }', '
 const WHOLE = { 'src/App.tsx': 'export function App() { return <p>Whole</p>; }', 'src/half.css': '' };
 /** What the agent found in its folder when it was asked to build. */
 const found = (h: Hands) => readFile(join(h.job.folder, 'src/App.tsx'), 'utf8');
+/** One scenario for each statement that the person agreed to. */
+const testsOf = (s: { store: Store }) => JSON.stringify({ scenarios: s.store.all()[0]!.work.plan!.statements.map((name) => ({ name, data: 'empty', steps: [{ do: 'expectText', text: name }] })) });
 const forever = () => new Promise<never>(() => {});
-async function built(t: TestContext, plansFirst = false) {
-  const s = await studio(t, [show(), propose(), propose(), propose()], 'one', plansFirst);
+async function built(t: TestContext, testsFirst = false) {
+  const s = await studio(t, [show(), propose(), propose(), propose()], 'one', testsFirst);
   await s.say('A mood a day');
   await s.ready();
   return s;
@@ -472,11 +474,11 @@ test('a crash in the middle of a build loses neither the files of the last check
   assert.match(s.agent.jobs[1]!.request, /The last check said this, and some of it may be mended already:\n\[rules\]/);
 });
 
-test('a crash before any file was written keeps the technical plan, and one before that offers another try', async (t) => {
+test('a crash before any code was written keeps the locked tests, and one before that offers another try', async (t) => {
   const s = await built(t, true);
   const planned = async (h: Hands) => {
-    const { statements } = s.store.all()[0]!.work.plan!;
-    const reply = await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The month of moods.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    await h.write({ 'scenario.json': testsOf(s) });
+    const reply = await h.call('hand_in_tests', { saves: 'A mood.', edges: ['Midnight: a new day begins.'] });
     assert.ok(!reply.isError, reply.text);
   };
   let begun = false;
@@ -489,27 +491,39 @@ test('a crash before any file was written keeps the technical plan, and one befo
   s.act = async (h) => { await planned(h); h.job.budget.reserve(0.1)!(0.1); await h.call('check_app'); done = true; await forever(); };
   const { events, work } = await s.crash(async () => { await s.pickOnly('start-over'); await until(() => done); }), asked = events.at(-1)!;
   assert.ok(asked.type === 'question' && /What was made so far is kept/.test(asked.problem), JSON.stringify(asked));
-  assert.equal(work.technical!.drawing, 'The month of moods.');
-  s.act = async (h) => { await h.write(WHOLE); };
+  assert.equal(work.technical!.saves, 'A mood.');
+  let tests = '';
+  s.act = async (h) => {
+    tests = await readFile(join(h.job.folder, 'scenario.json'), 'utf8');
+    assert.match(String(h.job.mayWrite!('scenario.json')), /locked/);
+    await h.write(WHOLE);
+  };
   const ready = await s.pick('go-on');
   assert.equal(ready.project.step, 'preview');
   assert.equal(ready.work.technical, undefined, 'it is done, so the next change is not told of it');
-  assert.match(s.agent.jobs.findLast((job) => /The technical plan/.test(job.request))!.request, /The drawing: The month of moods\./);
+  assert.equal(tests, testsOf(s), 'the same tests, not paid for again');
+  assert.ok(s.agent.jobs.some((job) => /were locked in an earlier try[\s\S]*Midnight: a new day begins/.test(job.request)));
 });
 
-test('a technical plan is not used for a draft that is agreed to later', async (t) => {
+test('locked tests are not used for a draft that is agreed to later', async (t) => {
   const s = await built(t, true);
   s.act = async (h) => {
-    const { statements } = s.store.all()[0]!.work.plan!;
-    await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The old drawing.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    await h.write({ 'scenario.json': testsOf(s) });
+    await h.call('hand_in_tests', { saves: 'The old plan.', edges: [] });
     await h.write(HALF);
     throw new Error('The line is dead');
   };
-  assert.equal((await s.pick('build')).work.technical!.drawing, 'The old drawing.');
+  assert.equal((await s.pick('build')).work.technical!.saves, 'The old plan.');
   await s.ready();
-  s.act = async (h) => { await h.write(WHOLE); };
-  await s.pick('build');
-  assert.doesNotMatch(s.agent.jobs[1]!.request, /The old drawing/);
+  s.act = async (h) => {
+    assert.match(String(h.job.mayWrite!('src/App.tsx')), /^The tests come first/);
+    await h.write({ 'scenario.json': testsOf(s) });
+    const reply = await h.call('hand_in_tests', { saves: 'The new plan.', edges: [] });
+    assert.ok(!reply.isError, reply.text);
+    await h.write(WHOLE);
+  };
+  assert.equal((await s.pick('build')).project.step, 'preview');
+  assert.doesNotMatch(s.agent.jobs[1]!.request, /The old plan/);
 });
 
 test('a shutdown in the middle of a build counts its cost once, and it can be gone on with', async (t) => {

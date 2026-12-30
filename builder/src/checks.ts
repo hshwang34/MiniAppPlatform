@@ -36,6 +36,11 @@ export type Step = 'app' | 'proof' | 'all';
 export interface Checker {
   /** Without `step`, everything is checked. */
   check(source: Source, signal: AbortSignal, step?: Step): Promise<Checked>;
+  /**
+   * What is wrong with app.json and scenario.json before there is any code. `source` is the app that every build starts
+   * from, with these two files. A scenario that passes in it shows nothing.
+   */
+  tests?(source: Source, signal: AbortSignal): Promise<string[]>;
   /** Opens an app that may not be finished and does a few steps in it. It never says that an app passed. */
   tryOut?(source: Source, asked: Try, signal: AbortSignal): Promise<Tryout>;
 }

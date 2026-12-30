@@ -174,6 +174,36 @@ export class AppChecker implements Checker {
     }
   }
 
+  async tests(source: Source, signal: AbortSignal): Promise<string[]> {
+    const { app, manifest, problems } = describeApp(source.get('app.json')?.toString() ?? '', this.options.identity);
+    if (!app || !manifest) return problems;
+    const read = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest, copiesIn(app));
+    const early = [...newAppProblems(app), ...read.problems];
+    if (early.length) return early;
+
+    const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-build-'));
+    let web: Web | undefined;
+    try {
+      const built = await buildApp(source, manifest, folder, { signal });
+      if (!built.web) return built.problems.map((p) => p.message);
+      web = built.web;
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+    signal.throwIfAborted();
+    const browser = await AppBrowser.launch();
+    const stop = () => void browser.close();
+    signal.addEventListener('abort', stop, { once: true });
+    try {
+      const trial = new Trial(browser, web, manifest, app.examples, read.scenarios, []);
+      trial.copies = copiesIn(app);
+      return (await trial.passing()).map((name) => `"${name}" passes on an empty app, so it shows nothing. Let it do something, and then expect what only a working app shows.`);
+    } finally {
+      signal.removeEventListener('abort', stop);
+      await browser.close();
+    }
+  }
+
   async check(source: Source, signal: AbortSignal = new AbortController().signal, step: BuildStep = 'all'): Promise<Checked> {
     const { identity, earlier, agreed, said } = this.options;
     const ran: Problem['group'][] = ['rules'];
@@ -492,6 +522,17 @@ class Trial {
     if (lost.length) return lost;
     const proof = [...await this.copied(), ...(this.own.length ? await this.proof() : [])];
     return proof.length ? proof : this.asDrawn();
+  }
+
+  /** The names of the scenarios whose steps all go well. Asked of an app that does nothing. */
+  async passing(): Promise<string[]> {
+    const names: string[] = [];
+    for (let i = 0; i < this.list.length; i += PRESSED_AT_ONCE) {
+      const some = this.list.slice(i, i + PRESSED_AT_ONCE);
+      const found = await Promise.all(some.map((scenario) => this.runScenario(scenario, PLACES[0]!, false)));
+      names.push(...some.flatMap((scenario, at) => (found[at]!.length ? [] : [scenario.name])));
+    }
+    return names;
   }
 
   /** What the person saves, without copies of what a service said. */

@@ -47,8 +47,8 @@ export interface StudioOptions {
   builder?: 'one' | 'steps';
   /** Widgets are made from the app's own drawing, and are no world of their own. */
   ownWidget?: boolean;
-  /** A new app begins with a technical plan by the builder. */
-  plansFirst?: boolean;
+  /** A new app begins with a short technical plan and its tests, which are locked before any code is written (D-117). */
+  testsFirst?: boolean;
   /** Notes every step of the designer, the builder and the safety check. Without it, nothing of that is kept, because what people write is private. */
   traces?: Traces;
   /** Tests only. */
@@ -712,7 +712,7 @@ export class Studio {
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
-      plansFirst: !!this.options.plansFirst && !hasBase(started), ...(technical ? { technical } : {}),
+      testsFirst: !!this.options.testsFirst && !hasBase(started), ...(technical ? { technical } : {}),
       ownWidget: this.options.ownWidget ?? false, worlds: await versions.worlds(appId),
       hasEarlier: project.version !== null, ...(earlier ? { finished: work.finished ?? 'part' } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
