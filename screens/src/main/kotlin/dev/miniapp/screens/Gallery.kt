@@ -28,12 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +47,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -66,107 +61,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Motion
-import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
-import kotlin.math.abs
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * One app in the moving gallery.
- *
- * @param maker null if nobody has made it, or if it says nothing about its maker.
- * @param words the sentence it was made from, or empty if it isn't known.
- * @param tall its height for a width of 1.
- */
-data class Piece(val id: String, val name: String, val maker: String?, val words: String, val tall: Float, val mine: Boolean = false)
-
-private const val COLUMNS = 3
-/** The columns move at different speeds, so that the wall feels loose. */
-private val SPEEDS = listOf(0.8f, 1.15f, 0.95f)
 /** How much bigger the app in the middle is. */
 private const val FOCUS_SCALE = 1.5f
 
-/** Where everything on the wall is. All in pixels. */
-private class Wall(val pieces: List<Piece>, val width: Float, gap: Float) {
-    val column = (width - gap * (COLUMNS - 1)) / COLUMNS
-    val heights = pieces.map { it.tall * column }
-    private val step = column + gap
-    private val total = FloatArray(COLUMNS)
-    private val start = FloatArray(pieces.size).also { for (i in pieces.indices) { it[i] = total[i % COLUMNS]; total[i % COLUMNS] += heights[i] + gap } }
-    private val lead = heights.max()
-
-    /** The top left corner. An app that leaves at one end comes back at the other, out of sight. */
-    fun at(i: Int, offset: Float): Offset { val c = i % COLUMNS; return Offset(c * step, (start[i] + offset * SPEEDS[c]).mod(total[c]) - lead) }
-    fun middle(i: Int, offset: Float) = at(i, offset).y + heights[i] / 2
-}
-
-/**
- * Where the gallery is and which apps are still drawings. It lasts while other screens are open, so the gallery goes on
- * where it was.
- *
- * @param ideas pieces that nobody has made. They stay drawings, and no other piece becomes one. Null to draw all of
- * them again and again.
- */
-@Stable
-class GalleryState(internal val ideas: Set<String>? = null) {
-    internal var offset by mutableFloatStateOf(0f)
-    internal var held by mutableStateOf(false)
-    internal val drafts = mutableStateListOf<String>()
-    internal var center = 0f
-    /** The app that is made in front of the person: its sentence is written on it, then its picture is drawn. */
-    internal var making by mutableStateOf<String?>(null)
-    internal var written by mutableIntStateOf(0)
-    /** How much of that picture is drawn. */
-    internal val drawn = Animatable(1f)
-    /** How many were made that way. After a few, the wall rests. */
-    internal var made = 0
-    /** The sentence that was told last. It is there again when the person comes back. */
-    internal var last: Piece? = null
-    /** The apps that were told about last. They wait before their turn comes again. */
-    private val told = ArrayDeque<String>()
-    private var wall: Wall? = null
-    private val placed = mutableMapOf<String, LayoutCoordinates>()
-    private var space: LayoutCoordinates? = null
-
-    internal fun build(pieces: List<Piece>, width: Float, gap: Float): Any {
-        if (wall == null) drafts += ideas ?: pieces.filterIndexed { i, _ -> i % 5 == 1 || i % 4 == 2 }.map { it.id }
-        return Wall(pieces, width, gap).also { wall = it }
-    }
-    internal fun place(id: String, at: LayoutCoordinates) { placed[id] = at }
-    internal fun placeSpace(at: LayoutCoordinates) { space = at }
-
-    /** Where an app is on the screen now, so that it can grow from there. */
-    fun boundsOf(id: String): Rect? = placed[id]?.takeIf { it.isAttached }?.boundsInRoot()
-    /** Where the empty space is on the screen now. */
-    fun spaceBounds(): Rect? = space?.takeIf { it.isAttached }?.boundsInRoot()
-
-    /** The place in the middle column that is closest to the center. */
-    fun closest(): Int = wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } } ?: 1
-
-    /**
-     * The next app to tell about. It is in full view. Where the gallery draws apps itself, it is one that still is a
-     * drawing if there is one. Where some are ideas for good, a real app comes first, because only that one can be
-     * shown to end in ink.
-     */
-    internal fun next(): Piece? {
-        val w = wall ?: return null
-        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
-            .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
-        return (seen.firstOrNull { (it.id in drafts) == (ideas == null) } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
-    }
-    /** Apps that are out of sight can be drawn again. */
-    internal fun renew() {
-        val w = wall?.takeIf { ideas == null } ?: return
-        for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let { it < -w.heights[i] || it > center * 2 + w.heights[i] } && w.pieces[i].id !in drafts) drafts += w.pieces[i].id
-    }
-}
-
 /** False if the person turned animations off, or finds things by touch. */
 @Composable
-private fun mayMove(): Boolean {
+internal fun mayMove(): Boolean {
     val touch = LocalContext.current.getSystemService(AccessibilityManager::class.java)
     var still by remember { mutableStateOf(touch.isTouchExplorationEnabled) }
     LaunchedEffect(Unit) { if (currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) still = true }
@@ -290,56 +195,6 @@ fun Gallery(
             ) { Text(it, color = LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 5) }
         }
     }
-}
-
-/** How many apps are made in front of the person before the wall rests. */
-private const val MADE_AT_FIRST = 3
-
-/**
- * Shows that an app starts as a sentence. A few times, a sentence is written here and on its app, and then the app's
- * picture is drawn. After that the last sentence stays and nothing more moves.
- */
-@Composable
-internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
-    var piece by remember { mutableStateOf(state.last) }
-    var letters by remember { mutableIntStateOf(state.last?.words?.length ?: 0) }
-    var done by remember { mutableStateOf(state.last?.let { it.id !in state.drafts } ?: false) }
-    val moves = mayMove()
-    LaunchedEffect(moves) {
-        delay(500)
-        while (state.made < MADE_AT_FIRST) {
-            val next = state.next()
-            if (next == null) { delay(500); continue }
-            try {
-                if (state.ideas == null && next.id !in state.drafts) state.drafts += next.id
-                done = false; letters = 0; piece = next; state.last = next
-                if (moves) {
-                    state.written = 0; state.drawn.snapTo(0f); state.making = next.id
-                    while (letters < next.words.length) { letters += 2; state.written = letters; delay(36) }
-                    delay(MotionMillis.INK_IN.toLong())
-                    state.drawn.animateTo(1f, Motion.inkIn())
-                } else letters = next.words.length
-                delay(200)
-            } finally {
-                // Also when the person goes on in the middle of it.
-                state.making = null
-                if (state.ideas == null) state.drafts -= next.id
-            }
-            // The words of an idea stay blue, like its drawing.
-            done = next.id !in state.drafts
-            state.made++
-            // Without motion one sentence is enough. It stays.
-            if (!moves) return@LaunchedEffect
-            delay(1900)
-            state.renew()
-        }
-    }
-    val colors = LocalPlatformColors.current
-    // Each app says its own sentence to a screen reader.
-    Text(
-        piece?.let { "“${it.words.take(letters)}" + if (letters >= it.words.length) "”" else "" }.orEmpty(), modifier.clearAndSetSemantics { },
-        color = if (done) colors.ink else colors.draftText, style = MaterialTheme.typography.titleMedium, minLines = 2,
-    )
 }
 
 /** Starts at another place on the screen, such as a small picture that was tapped, and grows from there. */
