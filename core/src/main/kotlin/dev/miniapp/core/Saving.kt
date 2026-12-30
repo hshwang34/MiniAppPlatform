@@ -56,7 +56,9 @@ internal class Saving(private val clock: Clock) {
             tx.deleteRecord(appId, change.recordId)
         } else {
             tx.putRecord(
-                Record(appId, change.recordId, change.type, after.version, after.data, after.createdAt, updatedAt = now),
+                Record(
+                    appId, change.recordId, change.type, after.version, after.data, after.createdAt, updatedAt = now,
+                ),
             )
         }
     }

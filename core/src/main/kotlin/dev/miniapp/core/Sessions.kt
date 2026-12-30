@@ -64,7 +64,9 @@ internal class Sessions(
         return AppScope(app, Manifest.parse(app.manifestText, catalog), forAssistant = false)
     }
 
-    private suspend fun saveByPerson(tx: Transaction, app: InstalledApp, manifest: Manifest, changes: List<RecordChange>) {
+    private suspend fun saveByPerson(
+        tx: Transaction, app: InstalledApp, manifest: Manifest, changes: List<RecordChange>,
+    ) {
         saving.save(tx, app, manifest, newId(), Actor.TOUCH, tool = null, changes = changes)
     }
 }

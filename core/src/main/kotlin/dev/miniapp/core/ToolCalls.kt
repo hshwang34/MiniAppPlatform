@@ -58,11 +58,11 @@ internal class ToolCalls(
             throw failed(chosen, before, writer?.itemExists)
         }
         val changes = writer?.staged().orEmpty()
-        // An assistant reads a hidden character as a code. Written back, the code would take the place of the character.
+        // An assistant reads a hidden character as a code. Written back, the code would take the character's place.
         if (changes.any { change -> codes(change.after) > codes(change.before) }) refuse(
             RefusalCode.INVALID_INPUT,
-            "A text holds a code such as ⟦U+200B⟧. That only stands for a character that can't be seen, so leave it out. " +
-                "Nothing was saved.",
+            "A text holds a code such as ⟦U+200B⟧. That only stands for a character that can't be seen, so leave it " +
+                "out. Nothing was saved.",
         )
         return finish(chosen, before, completed, changes)
     }

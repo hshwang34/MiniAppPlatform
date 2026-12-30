@@ -29,7 +29,7 @@ class Gateway(
     newId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
     isLocked: () -> Boolean = { false },
     outside: Outside? = null,
-    /** For a gateway without [outside] that must know the same blocks as one with it, such as the trial of an install. */
+    /** For a gateway without [outside] that must know the same blocks as one with it, such as a trial installation. */
     known: Catalog? = null,
 ) {
     init {
@@ -37,7 +37,7 @@ class Gateway(
         require(known == null || outside == null) { "The catalog comes from outside. Give only one." }
     }
 
-    /** The blocks this gateway knows. Every screen and check of the app reads this one, so none can say something else. */
+    /** The blocks this gateway knows. Every screen and check of the app reads this one, so none can say otherwise. */
     val catalog: Catalog = known ?: outside?.catalog ?: Catalog.standard
     private val versions = Versions()
     private val saving = Saving(clock)
@@ -62,7 +62,7 @@ class Gateway(
 
     // Installing
 
-    /** @param arrival how this version came to the phone. Only for the words of the question about its own addresses. */
+    /** @param arrival how this version came to the phone. Only for the question about its own addresses. */
     suspend fun install(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): InstalledApp =
         installs.install(pkg, arrival)
 

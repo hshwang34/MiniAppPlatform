@@ -44,7 +44,9 @@ internal class AccessQuestions(
                         val before = rules.grant(tx, app.appId, block)?.asked.orEmpty()
                         // The operation was asked about, so only its sending is open.
                         if (operation in before) Ask(null) else Ask(
-                            rules.useBlock(app, scope.manifest, block, asked, rules.privateOf(tx, app.appId)) { it !in before },
+                            rules.useBlock(app, scope.manifest, block, asked, rules.privateOf(tx, app.appId)) {
+                                it !in before
+                            },
                         )
                     }
                 }
@@ -60,13 +62,14 @@ internal class AccessQuestions(
                         val kinds = facts.privateKinds + block.kinds(ticked) +
                             if (first == null) setOf(block.kind(operation)) else emptySet()
                         if (!rules.addressAllowed(tx, app.appId) || facts.covers(kinds, addresses)) null
-                        else Question.SendPrivate(app, addresses, kinds, readsNow = true, covered = facts.covered(addresses))
+                        else Question.SendPrivate(app, addresses, kinds, readsNow = true, facts.covered(addresses))
                     }
                 },
                 save = { answer, sending, shown -> saveBlock(app, block, first, answer, sending, shown, addresses) },
             )
             store.read { tx ->
-                if (rules.useOfBlock(tx, app.appId, block, operation, addresses) != Use.ALLOWED) throw accessOff(app.name, block.title)
+                val use = rules.useOfBlock(tx, app.appId, block, operation, addresses)
+                if (use != Use.ALLOWED) throw accessOff(app.name, block.title)
             }
         }
 
@@ -79,7 +82,9 @@ internal class AccessQuestions(
             when (rules.useOfWeb(tx, app.appId, addresses)) {
                 Use.ALLOWED -> null
                 Use.OFF -> throw accessOff(app.name, OWN_ADDRESS)
-                Use.ASK -> if (rules.webGrant(tx, app.appId) != null) Ask(null) else Ask(rules.useAddress(tx, app, scope.manifest))
+                Use.ASK ->
+                    if (rules.webGrant(tx, app.appId) != null) Ask(null)
+                    else Ask(rules.useAddress(tx, app, scope.manifest))
             }
         } ?: return@oneAtATime
         settle(
@@ -94,7 +99,9 @@ internal class AccessQuestions(
             },
             save = { answer, sending, shown -> saveWeb(app, ask.first != null, answer, sending, shown, addresses) },
         )
-        store.read { tx -> if (rules.useOfWeb(tx, app.appId, addresses) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS) }
+        store.read { tx ->
+            if (rules.useOfWeb(tx, app.appId, addresses) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS)
+        }
     }
 
     private suspend fun oneAtATime(appId: String, ask: suspend () -> Unit) =
@@ -184,8 +191,10 @@ internal class AccessQuestions(
                 // Nobody answered about sending, because it only became a question meanwhile. Nothing is decided.
                 sending == null || shown == null -> return@transaction
                 // A yes counts for what the question named. If the app holds more by now, it is asked again.
-                sending == Sending.BOTH ->
-                    if (shown.stands(app, all, addresses)) facts = facts.withSending(shown.kinds, addresses) else return@transaction
+                sending == Sending.BOTH -> {
+                    if (!shown.stands(app, all, addresses)) return@transaction
+                    facts = facts.withSending(shown.kinds, addresses)
+                }
                 // Kept apart. An app that holds private data keeps reading it, so there the address goes off.
                 holds -> {
                     tx.turnAddressOff(app.appId, now)

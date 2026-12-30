@@ -113,7 +113,9 @@ internal class BlockSwitches(
                 operations = allowed, asked = declared, choice = press.choice ?: was?.choice, consent = block.consent,
                 decidedAt = now, kept = was?.kept,
                 // A type that was on stays with its own time. One that is turned on now starts now.
-                decided = allowed.associateWith { type -> keeps?.takeIf { type in it.operations }?.decidedAt(type) ?: now },
+                decided = allowed.associateWith { type ->
+                    keeps?.takeIf { type in it.operations }?.decidedAt(type) ?: now
+                },
             ),
         )
         if (block.isPrivate) facts = facts.copy(privateKinds = facts.privateKinds + block.kinds(allowed))

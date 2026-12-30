@@ -111,8 +111,8 @@ internal class History(
                 val app = tx.app(appId) ?: continue
                 if (app.declaresAddress()) refuse(
                     RefusalCode.UNDO_NOT_POSSIBLE,
-                    "Nothing was undone. ${visibleText(app.name)} can send what is saved in it to an address of its own, " +
-                        "so a change there can only be undone in Activity.",
+                    "Nothing was undone. ${visibleText(app.name)} can send what is saved in it to an address of its " +
+                        "own, so a change there can only be undone in Activity.",
                 )
             }
             if (receipts.any { it.incomplete }) refuse(
@@ -127,7 +127,9 @@ internal class History(
             // Read back and not worked out, so that it is what is really saved.
             tx.inWords(receipts).map { app ->
                 val items = receipts.filter { it.appId == app.appId }.flatMap { it.changes }.distinctBy { it.recordId }
-                app.copy(now = items.map { ItemNow(visibleText(it.typeTitle), tx.record(app.appId, it.recordId)?.data) })
+                app.copy(
+                    now = items.map { ItemNow(visibleText(it.typeTitle), tx.record(app.appId, it.recordId)?.data) },
+                )
             }
         }
         for (app in undone) versions.changedElsewhere(app.appId)

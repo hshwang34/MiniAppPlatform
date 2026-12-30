@@ -32,7 +32,10 @@ internal class FetchPlan(
     val perDay: Int?,
     val maxBytes: Int,
     val problem: (JsonElement) -> String?,
-    /** For an answer that holds text from outside: the most characters one text keeps. Null for numbers and fixed words. */
+    /**
+     * For an answer that holds text from outside: the most characters one text keeps. Null for numbers and fixed
+     * words.
+     */
     val outsideText: Int? = null,
     /** Everything that must hold when something is read, sent or handed to the page. */
     val guard: suspend (ReadTransaction) -> Unit,
@@ -77,8 +80,9 @@ internal class Fetches(
 
     /** What was kept on another day is not fresh: an answer about days, such as a forecast, may lack today. */
     private suspend fun fresh(tx: ReadTransaction, plan: FetchPlan, now: Long): CachedAnswer? =
-        plan.key?.let { tx.cached(appId, it) }
-            ?.takeIf { now - it.fetchedAt in 0 until plan.freshFor * 1000L && outside.dayOf(it.fetchedAt) == outside.dayOf(now) }
+        plan.key?.let { tx.cached(appId, it) }?.takeIf {
+            now - it.fetchedAt in 0 until plan.freshFor * 1000L && outside.dayOf(it.fetchedAt) == outside.dayOf(now)
+        }
 
     /** @return the line of the request that is made now, or what was kept and is still fresh. */
     private suspend fun begin(plan: FetchPlan): Pair<LoggedRequest?, CachedAnswer?> = store.transaction { tx ->
@@ -102,11 +106,16 @@ internal class Fetches(
      * kept as often as it likes, and that must not push real requests out of the log.
      */
     private suspend fun again(tx: Transaction, plan: FetchPlan, now: Long) {
-        val line = tx.requestLog(appId).firstOrNull { it.what == plan.what && it.sent == plan.sent && it.sent != null } ?: return
+        val line = tx.requestLog(appId).firstOrNull {
+            it.what == plan.what && it.sent == plan.sent && it.sent != null
+        } ?: return
         tx.putLogLine(line.copy(times = line.times + 1, lastAt = now))
     }
 
-    /** The same for a call that found the phone offline: one line for the operation, however often and with whatever values. */
+    /**
+     * The same for a call that found the phone offline: one line for the operation, however often and with whatever
+     * values.
+     */
     private suspend fun offline(tx: Transaction, plan: FetchPlan, now: Long) {
         val line = tx.requestLog(appId).firstOrNull { it.what == plan.what && it.outcome == Outcome.OFFLINE }
         if (line != null) tx.putLogLine(line.copy(times = line.times + 1, lastAt = now))
@@ -151,7 +160,9 @@ internal class Fetches(
     /** An answer that is too large or doesn't fit the catalog is refused whole. Nothing is cut out to make it fit. */
     private fun judge(plan: FetchPlan, reply: Reply, now: Long): Fetched = when (reply) {
         // The depth first, because writing out or checking something nested very deeply can use up the stack.
-        is Reply.Ok -> if (tooDeep(reply.data, Calls.MAX_DEPTH) || !fits(plan, reply.data)) Fetched.No(serviceFailed()) else {
+        is Reply.Ok -> if (tooDeep(reply.data, Calls.MAX_DEPTH) || !fits(plan, reply.data)) {
+            Fetched.No(serviceFailed())
+        } else {
             // The one place where text from outside comes in. What is kept and what a page gets is already visible.
             val data = plan.outsideText?.let { outsideText(reply.data, it) } ?: reply.data
             // A code is longer than the character it stands for, so the answer can have grown past what is allowed.
@@ -177,7 +188,8 @@ internal class Fetches(
         val hour = day.filter { it > now - HOUR_MILLIS }
         val waits = listOfNotNull(
             hour.takeIf { it.size >= plan.perHour }?.let { it[it.size - plan.perHour] + HOUR_MILLIS - now },
-            day.takeIf { plan.perDay != null && it.size >= plan.perDay }?.let { it[it.size - plan.perDay!!] + DAY_MILLIS - now },
+            day.takeIf { plan.perDay != null && it.size >= plan.perDay }
+                ?.let { it[it.size - plan.perDay!!] + DAY_MILLIS - now },
         )
         if (waits.isNotEmpty()) throw limited((waits.max() + 999) / 1000)
     }

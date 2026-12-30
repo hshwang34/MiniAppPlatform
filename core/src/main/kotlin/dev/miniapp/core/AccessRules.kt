@@ -95,7 +95,8 @@ internal class AccessRules(private val catalog: Catalog) {
             operations = block.operations.filter { it.name in asked.operations && open(it.name) },
             reason = asked.reason,
             days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
-            alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }.filter { it.kind == BlockKind.SERVICE },
+            alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
+                .filter { it.kind == BlockKind.SERVICE },
             hasOwnAddress = manifest.webAddresses.isNotEmpty(),
             // A service that comes to an app later, in an update, can be sent what the app read before.
             alsoReads = if (block.kind == BlockKind.SERVICE) reads else emptyList(),
@@ -158,7 +159,8 @@ internal class AccessRules(private val catalog: Catalog) {
             facts.privateKinds + block.kinds(declared intersect (operations ?: declared))
         }
         if (addresses.isEmpty() || kinds.isEmpty() || facts.covers(kinds, addresses)) return null
-        return Question.SendPrivate(app, addresses, kinds, readsNow(tx, app.appId) || name != Grant.WEB, facts.covered(addresses))
+        val readsNow = readsNow(tx, app.appId) || name != Grant.WEB
+        return Question.SendPrivate(app, addresses, kinds, readsNow, facts.covered(addresses))
     }
 
     suspend fun readsNow(tx: ReadTransaction, appId: String) = tx.grants(appId).any { grant ->

@@ -122,7 +122,8 @@ internal class WaitingChanges(
         for (change in waiting.values.filter { it.appId == app.appId }) {
             val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
             waiting[change.changeId] = change.copy(
-                changes = emptyList(), preview = emptyList(), conflict = null, blockedBy = saved ?: wasRemoved(app.name),
+                changes = emptyList(), preview = emptyList(), conflict = null,
+                blockedBy = saved ?: wasRemoved(app.name),
             )
         }
     }

@@ -79,7 +79,10 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         old.forEach { it.cancel() }
     }
 
-    /** The host says that this load is over, so nothing reads on for it until another page happens to send something. */
+    /**
+     * The host says that this load is over, so nothing reads on for it until another page happens to send
+     * something.
+     */
     fun ended(ended: PageLoad) {
         val old = synchronized(lock) {
             over += ended
@@ -125,7 +128,9 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
      */
     fun hide() {
         shown = false
-        val stopped = synchronized(lock) { watches + waiting.filter { (ticket, call) -> ticket in asking || call.phone } }
+        val stopped = synchronized(lock) {
+            watches + waiting.filter { (ticket, call) -> ticket in asking || call.phone }
+        }
         for ((ticket, call) in stopped) fail(ticket, call, notShown(), ScreenHidden())
     }
 
@@ -213,7 +218,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             } else {
                 val made = store.read { tx -> call.toPhone(rules.grant(tx, appId, block)) }
                 request = made
-                // Android's own question, if the block has one. Like ours it waits for the person and not for the clock.
+                // Android's own question, if the block has one. Like ours it waits for the person, not for the clock.
                 whileAsking(ticket) { visible ->
                     visible()
                     phone.prepare(made)
@@ -319,7 +324,9 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         val refusal = synchronized(lock) {
             when {
                 scope.closed -> Refusal(RefusalCode.SESSION_CLOSED, "${scope.app.name} was closed.")
-                page !== load -> Refusal(RefusalCode.SESSION_CLOSED, "This page was loaded again, so the old one gets no more answers.")
+                page !== load -> Refusal(
+                    RefusalCode.SESSION_CLOSED, "This page was loaded again, so the old one gets no more answers.",
+                )
                 waiting.size >= MAX_WAITING -> Refusal(
                     RefusalCode.LIMIT_REACHED, "${scope.app.name} is waiting for $MAX_WAITING answers already.",
                 )

@@ -108,7 +108,10 @@ internal class Installs(
                 } else if (stillAsked != grant.asked) {
                     val operations = grant.operations intersect stillAsked
                     tx.putGrant(
-                        grant.copy(operations = operations, asked = stillAsked, decided = grant.decided.filterKeys { it in operations }),
+                        grant.copy(
+                            operations = operations, asked = stillAsked,
+                            decided = grant.decided.filterKeys { it in operations },
+                        ),
                     )
                 }
             }
@@ -118,11 +121,15 @@ internal class Installs(
                 if (!same) tx.deleteCached(app.appId, name)
             }
             // The answer about sending named the addresses.
-            if (!sameAddresses) next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
+            if (!sameAddresses) {
+                next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
+            }
         }
         // A saved copy can't be told from the rest, so the mark stays when an update drops what brought the text. An
         // old description that can't be read any more may have asked for anything.
-        if (now.holdsOutsideText(catalog) || update && before?.holdsOutsideText(catalog) != false) next = next.copy(heldOutsideText = true)
+        if (now.holdsOutsideText(catalog) || update && before?.holdsOutsideText(catalog) != false) {
+            next = next.copy(heldOutsideText = true)
+        }
         if (next != facts) tx.putFacts(app.appId, next)
     }
 
