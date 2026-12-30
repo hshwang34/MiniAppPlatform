@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 1002 202" width="1002" height="202" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>The builder writes the tests, then the app, then the widget. Code checks each step and sends problems back. Then a safety check follows, and you approve.</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#F1F4F5"/></marker></defs>
+<rect x="0" y="0" width="168" height="64" rx="12" fill="#24292C" stroke="#7F8B91" stroke-width="1.5"/><text x="84" y="38" font-size="18" font-weight="650" fill="#F1F4F5" text-anchor="middle">Tests</text>
+<rect x="208" y="0" width="168" height="64" rx="12" fill="#24292C" stroke="#7F8B91" stroke-width="1.5"/><text x="292" y="38" font-size="18" font-weight="650" fill="#F1F4F5" text-anchor="middle">App</text>
+<rect x="416" y="0" width="168" height="64" rx="12" fill="#24292C" stroke="#7F8B91" stroke-width="1.5"/><text x="500" y="38" font-size="18" font-weight="650" fill="#F1F4F5" text-anchor="middle">Widget</text>
+<rect x="624" y="0" width="168" height="64" rx="12" fill="#24292C" stroke="#7F8B91" stroke-width="1.5"/><text x="708" y="38" font-size="18" font-weight="650" fill="#F1F4F5" text-anchor="middle">Safety check</text>
+<rect x="832" y="0" width="168" height="64" rx="12" fill="#24292C" stroke="#7F8B91" stroke-width="1.5"/><text x="916" y="38" font-size="18" font-weight="650" fill="#F1F4F5" text-anchor="middle">You approve</text>
+<polyline points="168,32 208,32" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="376,32 416,32" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="584,32 624,32" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="792,32 832,32" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<polyline points="84,64 84,136" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<polyline points="292,64 292,136" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<polyline points="500,64 500,136" fill="none" stroke="#F1F4F5" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<text x="306" y="105" font-size="14" font-weight="500" fill="#93D5F2" text-anchor="start">problems go back</text>
+<rect x="0" y="136" width="584" height="64" rx="12" fill="#A9DFF6" stroke="#64BFE6" stroke-width="1.5"/><text x="292" y="174" font-size="18" font-weight="650" fill="#0B1B23" text-anchor="middle">Checks, in code</text>
+</svg>
