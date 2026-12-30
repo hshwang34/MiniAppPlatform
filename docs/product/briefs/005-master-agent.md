@@ -1,6 +1,8 @@
 # 005: The master agent, one voice for every mini-app
 
-**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** history · **Owner:** PM · **PR:** none · **Updated:** 2026-12-29
+
+> The agent on a computer, LiveKit and live voice were removed on 2026-12-29 (D-116). The assistant is the one on the phone, and its panel runs in the offline part. What follows is how it was planned and first built.
 
 ## Problem
 Every mini-app is a separate place to go. To check something or add a line, a person has to stop, find the right app and type. The platform already lets a trusted caller use any mini-app while it is closed, but today only a test screen does that.
@@ -91,7 +93,7 @@ All answers below are the lead engineer's recommendations, used so that work can
 - **The approve button waits until nothing lies over it.** The panel can take a moment to move away on a slow phone, and a tap meant for it must not approve anything. The button turns off again if another window comes to the front.
 - **Both apps share one look,** the `design` module. The approve button and the draft frame are not in it, so nothing outside the platform is offered a way to show an approval.
 - **LiveKit's Android library needs JitPack** for one package, `audioswitch` (Apache-2.0). The build allows JitPack for that package only.
-- **Two parts of LiveKit's agent package are left out,** because of their licenses. See the [voice agent's notes](../../../voice-agent/README.md).
+- **Two parts of LiveKit's agent package are left out,** because of their licenses.
 - **Development stays on one computer.** The agent and its server listen only there, so for now a real phone cannot connect. That needs encryption first.
 
 ## Risks / what could go wrong for users

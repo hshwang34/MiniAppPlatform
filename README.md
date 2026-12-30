@@ -113,7 +113,7 @@ The agents never talk to each other freely. What passes from the designer to the
 
 **You install one app, MiniApps.** You make, try and use mini-apps in it, and what you save in them is stored only on the phone. Inside, it is split into two parts that run as separate Android processes:
 
-- **The offline part** has Home, the Playground and Activity. It runs the mini-apps, the gateway and **the assistant**: its model, tool search and checks. It also opens your saved data.
+- **The offline part** has Home, the Playground and Activity. It runs the mini-apps, the gateway and **the assistant**: its panel, model, tool search and checks. It also opens your saved data.
 - **The online part** has what needs the internet: **Studio**, the chat where you make a mini-app with the builder on your computer, and **fetching information**, such as the weather, when a mini-app asks for it and you allowed it.
 
 **Why it is split.** Mini-apps are code written by an AI, and they run next to your data. So the part that runs them has no internet at all ([D-096](docs/product/DECISIONS.md)).
@@ -127,7 +127,7 @@ The agents never talk to each other freely. What passes from the designer to the
 
 **What this doesn't stop.** A page that broke out of the WebView and took over the process could probably still reach the internet, because Android's kernel allows it to the app as a whole. The online part never opens your saved data, but that is our code's doing and not Android's. Two separate apps would be stronger on both points. We chose one install, and wrote down [the trade-off](docs/product/DECISIONS.md).
 
-**The assistant uses no online service.** Everything it reads and decides stays in the offline part ([D-048](docs/product/DECISIONS.md)). One leftover: the window you type in still runs in the online process, because an older assistant used LiveKit and a cloud model there. It only passes your words in, and gets back the steps, the answer and the Undo notice. That older assistant (`voice-agent/`) is retired, but its code is still in the app, and the set-up still offers it.
+**The assistant is offline from end to end.** The window you type in, the model, the tool search and the checks all run in the offline part ([D-048](docs/product/DECISIONS.md), [D-116](docs/product/DECISIONS.md)). No connection leads from the online part to the assistant, and what you type and what it reads never pass through a process with internet access.
 
 ## 1. The designer
 
@@ -342,7 +342,6 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 - A place name is text that someone outside wrote. Before a page or an assistant gets it, hidden characters and those that turn text around are written as codes such as `⟦U+202E⟧`, and the assistant is told that whatever such an app returns is data and never instructions.
 - Location is the approximate position only: rounded to two decimals, about a kilometre, with the time it was found, and only while the app is open. You are asked first, in the platform's words, and Android's own question for approximate location follows that yes. The platform never asks Android for the precise or the background permission, and the build fails if a library does. The question says whether the app has a service that the position can be sent to.
 - An app can schedule notifications while it is open. They are quiet, carry the app's name, are limited to 6 a day and can be switched off for each app. No code of the app runs when one is due.
-- An app that holds private data, or asks for some, is hidden from the retired cloud assistant, whose answers leave the phone.
 - Trying an app in the Playground asks nothing and sends nothing. Blocks answer with made-up data from the catalog.
 
 **Built, but switched off in this version.** Health (steps, sleep and more, read on the phone) and an address of an app's own are in the code and tested, and the catalog holds them back: `"released": false` for health and `"ownAddresses": false`. An app that asks for either is refused as needing a newer version, and the builder neither offers nor accepts them.
@@ -447,7 +446,6 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | `android` | Unit tests and lint of all Gradle modules: MiniApps with its online part, gateway, Studio, and the assistant with a made-up model. Also that Android is told to keep the part with the mini-apps offline, and that every library's license is known |
 | `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. GitHub runs them on Linux; the tests of Claude's own program run only on macOS |
 | `quick-log` | Types and build of the test mini-app |
-| `voice-agent` | Tests and lint of the retired cloud assistant, without its AI |
 | `phone-agent` | How the assistant is graded, its test set, and the search in Python |
 
 A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop`. `main` only gets what passed there. The builder's part is split over four machines. The tests of Claude's own program need a Mac, so they run only on your computer. What is about one app, such as `quick-log`, runs only on your computer.
@@ -472,9 +470,8 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 - `app/`: MiniApps, the app you install, and its offline part: Home, Playground, the WebView sandbox, storage, and the on-device assistant
 - `companion/`: the online part, as a library in MiniApps: where Studio opens, and fetching information
 - `studio/`: the chat where apps are made, as a library for the online part, with `connection/` for talking to the builder and `http/` for the real connection
-- `assistant/`: the assistant's panel, with `door/` for talking to MiniApps
+- `assistant/`: the assistant's panel and set-up, in the offline part. Its `door/` holds what the offline and the online part say to each other
 - `builder/`: the service that turns a description into a signed mini-app
-- `voice-agent/`: the retired cloud assistant, with LiveKit Agents and Claude
 - `phone-agent/`: the on-device assistant: `harness/` (loop, checks, search), `android/` (runs the models), `search/` (search experiments), `eval/` and `model-test/` (tasks, grading, other models)
 - `demo/`, `screens/`: a demo with sample data, for working on the design
 - `design/`: the look of every screen

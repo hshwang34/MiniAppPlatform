@@ -170,7 +170,6 @@ class PrivateDataTest {
         val updated = phone.install(RECORDS, WEB, versionCode = 2)
         assertNull(phone.grant(updated, "health"))
         assertEquals(kinds, phone.facts(updated).privateKinds)
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant(updated.appId))
         val page = phone.open(updated)
         page.ticket("web/get", FIXTURES)
         runCurrent()

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- MiniApps is one app in two processes. The main one holds the mini-apps and what they save, and Android gives it no
-     internet. The other, ":online", holds Studio, the assistant and the outside services. See D-096. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+     internet. The other, ":online", holds Studio and the outside services. See D-096 and D-116. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- For the notice about what the assistant saved, with Undo, and for notifications that mini-apps scheduled. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -13,13 +12,6 @@
 
     <!-- Lets the install screen hide windows that other apps draw on top. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
-
-    <!-- LiveKit, for the assistant in the online process, asks for these for video calls, and for Bluetooth on Android
-         versions before this app's oldest. -->
-    <uses-permission android:name="android.permission.CAMERA" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" tools:node="remove" />
-    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
 
     <!-- Android forgets alarms at a restart. The notifications that mini-apps scheduled are set again from the saved rows. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -40,12 +32,10 @@
         <processes>
             <deny-permission android:name="android.permission.INTERNET" />
             <deny-permission android:name="android.permission.RECORD_AUDIO" />
-            <deny-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
             <process android:process="${applicationId}" />
             <process android:process=":online">
                 <allow-permission android:name="android.permission.INTERNET" />
                 <allow-permission android:name="android.permission.RECORD_AUDIO" />
-                <allow-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
                 <!-- Where the phone is stays with the offline part, which passes on a rounded place for one request. -->
                 <deny-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
             </process>
@@ -72,10 +62,6 @@
                 <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
             </intent-filter>
         </activity>
-
-        <service
-            android:name=".assistant.AssistantDoorService"
-            android:exported="false" />
 
         <!-- Undo on the notice about a change. -->
         <receiver
@@ -130,10 +116,5 @@
             android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="false"
             android:theme="@style/Theme.Platform.Question" />
-
-        <service
-            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
-            tools:ignore="MissingClass"
-            tools:node="remove" />
     </application>
 </manifest>

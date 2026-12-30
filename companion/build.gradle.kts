@@ -36,7 +36,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":assistant"))
     implementation(project(":assistant:door"))
     implementation(project(":catalog"))
     implementation(project(":design"))

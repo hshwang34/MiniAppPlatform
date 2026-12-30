@@ -51,9 +51,9 @@ The search by meaning hasn't run with a real model here, and nothing of it has r
 
 ## On the phone
 
-`PhoneAssistant` in `app/` owns the conversation and connects the harness to the gateway, with the same access, notices and
-Undo as for an agent on a computer. The panel is in the online process, which has internet access. It sends the person's words
-through the door and gets back only the steps, the answer, and the notice about a change.
+`PhoneAssistant` in `app/` owns the conversation and connects the harness to the gateway, with the person's access choices, notices
+and Undo. The panel is in the same process, which has no internet. It passes the person's words on and gets back only the steps,
+the answer, and the notice about a change (`PanelDoor`).
 
 `phone-agent/android` runs the two model files with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 0.21.0.
 
