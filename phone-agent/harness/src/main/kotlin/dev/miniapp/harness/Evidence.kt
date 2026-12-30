@@ -20,9 +20,10 @@ internal object Evidence {
         )
         val said = situation.said
         if (situation.agreed(call)) return@Check Checked.Fine(call)
-        val item = situation.shown(call) ?: return@Check if (Deletion.isOrdered(said)) Checked.Fine(call) else Checked.Wrong(
-            "They didn't ask to delete anything.",
-        )
+        val item =
+            situation.shown(call) ?: return@Check if (Deletion.isOrdered(said)) Checked.Fine(call) else Checked.Wrong(
+                "They didn't ask to delete anything.",
+            )
         val title = MeantItem.title(item, call, situation)
         if (Deletion.isOrdered(said) && Deletion.isOfPart(said, title))
             return@Check Checked.Wrong(
@@ -76,9 +77,12 @@ internal object Evidence {
 
     /** They are in the forms of many apps and in most small talk. */
     private val everyday = setOf(
-        "day", "days", "date", "time", "name", "note", "notes", "title", "number", "many", "much", "what", "when", "where", "who", "how",
-        "kind", "type", "thing", "things", "good", "bad", "yes", "other", "none", "some", "any", "all", "still", "now", "one", "own", "about",
-        "today", "place", "person", "people", "last", "next", "first", "done", "last", "little", "lot", "well", "fine", "okay",
+        "day", "days", "date", "time", "name", "note", "notes", "title", "number", "many", "much", "what", "when",
+        "where", "who", "how",
+        "kind", "type", "thing", "things", "good", "bad", "yes", "other", "none", "some", "any", "all", "still",
+        "now", "one", "own", "about",
+        "today", "place", "person", "people", "last", "next", "first", "done", "last", "little", "lot", "well",
+        "fine", "okay",
     )
 
     /**
@@ -134,12 +138,15 @@ internal object Evidence {
         talk.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
             .lastOrNull { it["_id"] == call.values["_id"] }
 
-    private fun JsonElement?.nameWords(name: String) =
-        (name.replace('_', ' ') + " " + ((this as? JsonObject)?.get("title") as? JsonPrimitive)?.contentOrNull.orEmpty()).words()
+    private fun JsonElement?.nameWords(name: String) = (
+        name.replace('_', ' ') + " " +
+            ((this as? JsonObject)?.get("title") as? JsonPrimitive)?.contentOrNull.orEmpty()
+        ).words()
 
     private fun JsonElement?.choices(): List<String> {
         val field = this as? JsonObject ?: return emptyList()
-        return listOfNotNull(field["enum"], (field["items"] as? JsonObject)?.get("enum")).filterIsInstance<JsonArray>().flatten()
+        return listOfNotNull(field["enum"], (field["items"] as? JsonObject)?.get("enum")).filterIsInstance<JsonArray>()
+            .flatten()
             .filterIsInstance<JsonPrimitive>().map { it.content }
     }
 }

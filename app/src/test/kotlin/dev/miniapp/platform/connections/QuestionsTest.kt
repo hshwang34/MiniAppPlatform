@@ -341,7 +341,8 @@ class QuestionsTest {
         val phone = TestPhone(backgroundScope)
         val app = phone.install(RECORDS, WEB)
         val asked = mutableListOf<Question.UseAddress>()
-        val other = """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
+        val other =
+            """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
         val switches = AccessSwitches(
             phone.gateway,
             Asker { question ->

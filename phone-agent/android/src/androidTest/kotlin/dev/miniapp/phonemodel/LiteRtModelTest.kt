@@ -30,7 +30,8 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class LiteRtModelTest {
-    private val found = """{"found":1,"items":[{"_id":1,"_version":3,"place":"Lake","km":5.5,"wet":false,"note":null}]}"""
+    private val found =
+        """{"found":1,"items":[{"_id":1,"_version":3,"place":"Lake","km":5.5,"wet":false,"note":null}]}"""
     private val prompt = Prompts.of(
         ModelRequest(
             talk = listOf(
@@ -108,7 +109,8 @@ class LiteRtModelTest {
         assertTrue("the library must not read the calls itself", config.tools.isEmpty())
         val tools = com.google.gson.Gson().toJson(config.extraContext["tools"])
         assertEquals(
-            JsonArray(prompt.tools.map { JsonObject(mapOf("type" to JsonPrimitive("function"), "function" to it)) }).toString(),
+            JsonArray(prompt.tools.map { JsonObject(mapOf("type" to JsonPrimitive("function"), "function" to it)) })
+                .toString(),
             tools,
         )
     }

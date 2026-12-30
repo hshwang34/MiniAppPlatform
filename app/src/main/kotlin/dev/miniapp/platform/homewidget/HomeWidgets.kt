@@ -73,11 +73,13 @@ data class HomeWidgetSize(val widthDp: Int, val heightDp: Int) {
         fun of(options: Bundle, upright: Boolean): HomeWidgetSize {
             val width =
                 options.getInt(
-                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+                    else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
                 )
             val height =
                 options.getInt(
-                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+                    if (upright) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+                    else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
                 )
             return if (width > 0 && height > 0) HomeWidgetSize(width, height) else USUAL
         }
@@ -123,7 +125,8 @@ class HomeWidgets @Inject constructor(
     /** The person took these off the home screen. Their pictures show what someone saved, so they go as well. */
     fun forget(widgetIds: IntArray, done: () -> Unit) {
         chosen.edit().apply { widgetIds.forEach { remove(it.toString()) } }.apply()
-        val left = manager.getAppWidgetIds(ComponentName(context, HomeWidgetReceiver::class.java)).toSet() - widgetIds.toSet()
+        val left =
+            manager.getAppWidgetIds(ComponentName(context, HomeWidgetReceiver::class.java)).toSet() - widgetIds.toSet()
         scope.launch {
             try {
                 pictures.keepOnlyHomeWidgets(left)
@@ -198,7 +201,8 @@ class HomeWidgets @Inject constructor(
                 Pressed.FAILED
             }
             pressed -= widgetId
-            if (came != Pressed.SAVED) Toast.makeText(context, R.string.home_widget_not_saved, Toast.LENGTH_SHORT).show()
+            if (came != Pressed.SAVED) Toast.makeText(context, R.string.home_widget_not_saved, Toast.LENGTH_SHORT)
+                .show()
             settle(::finish)
         }
     }

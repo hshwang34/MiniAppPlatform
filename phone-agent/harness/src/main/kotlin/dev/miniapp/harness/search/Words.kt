@@ -9,9 +9,9 @@ import java.util.Locale
  */
 internal object Words {
     private val small = (
-        "a an and are as at be been but by did do does for from had has have i i'm i've im in is it it's its just me my of " +
-            "on or our please so some that the their them then there these they this those to up us was we were will with you " +
-            "your can could would should oh too also"
+        "a an and are as at be been but by did do does for from had has have i i'm i've im in is it it's " +
+            "its just me my of on or our please so some that the their them then there these they this those " +
+            "to up us was we were will with you your can could would should oh too also"
         ).split(" ").toSet()
 
     /**

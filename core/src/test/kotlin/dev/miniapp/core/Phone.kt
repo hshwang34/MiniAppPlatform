@@ -208,7 +208,8 @@ internal class Late(private val message: JsonObject) {
     val fetchedAt get() = result?.get("fetchedAt")?.jsonPrimitive?.content?.toLong()
     val error get() = params["error"]?.jsonObject
     val reason get() = error?.reason()
-    val retryAfterSeconds get() = error?.get("data")?.jsonObject?.get("retryAfterSeconds")?.jsonPrimitive?.content?.toInt()
+    val retryAfterSeconds get() =
+        error?.get("data")?.jsonObject?.get("retryAfterSeconds")?.jsonPrimitive?.content?.toInt()
     override fun toString() = message.toString()
 }
 
@@ -239,7 +240,8 @@ internal val LOCATION = json.parseToJsonElement(
     """,
 ).jsonObject
 
-internal const val FOLLOW = """{"capability":"block","name":"location","operations":["watch"],"reason":"Shows where you are."}"""
+internal const val FOLLOW =
+    """{"capability":"block","name":"location","operations":["watch"],"reason":"Shows where you are."}"""
 internal const val WATCH = """{"block":"location","operation":"watch","params":{}}"""
 internal fun position(found: Boolean = true) = Reply.Ok(
     json.parseToJsonElement(

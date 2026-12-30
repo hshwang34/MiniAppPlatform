@@ -111,7 +111,8 @@ class GalleryState(internal val ideas: Set<String>? = null) {
 
     /** The place in the middle column that is closest to the center. */
     fun closest(): Int =
-        wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } } ?: 1
+        wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } }
+            ?: 1
 
     /**
      * The next app to tell about. It is in full view. Where the gallery draws apps itself, it is one that still is a
@@ -122,10 +123,8 @@ class GalleryState(internal val ideas: Set<String>? = null) {
         val w = wall ?: return null
         val seen =
             w.pieces.indices.filter {
-                !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(
-                    it,
-                    offset,
-                ) + w.heights[it] / 2 < center * 2
+                !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told &&
+                    w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2
             }
                 .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
         return (

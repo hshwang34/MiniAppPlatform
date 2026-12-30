@@ -386,7 +386,8 @@ class ChecksTest {
 
     @Test fun `today is left out of a change when nobody spoke of it`() {
         fun left(said: String, values: String) =
-            (loan(said, changeLoan, """{"_id": "a", $values}""", Checks.unsaidToday) as Checked.Fine).call.values["came_back"] == null
+            (loan(said, changeLoan, """{"_id": "a", $values}""", Checks.unsaidToday) as Checked.Fine).call
+                .values["came_back"] == null
         val today = """"came_back": "2025-03-12""""
         assertTrue(left("The tent is with Priya", """"who": "Priya", $today"""))
         assertTrue("it speaks of coming back", !left("Priya gave the tent back", """"who": "Priya", $today"""))

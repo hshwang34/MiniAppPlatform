@@ -164,7 +164,11 @@ class WeatherConnectorTest {
     fun `nothing but the catalog's fields is handed on`() {
         val text = WeatherConnector.result("forecast", week, forecast).toString()
         // The position of the service's grid cell, its height and the time zone say more than was asked.
-        for (kept in listOf("13.419998", "latitude", "longitude", "elevation", "38.0", "Berlin", "timezone", "units", "generationtime")) {
+        val extra = listOf(
+            "13.419998", "latitude", "longitude", "elevation", "38.0", "Berlin", "timezone", "units",
+            "generationtime",
+        )
+        for (kept in extra) {
             assertFalse(kept, kept in text)
         }
     }

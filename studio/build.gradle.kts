@@ -26,7 +26,9 @@ android {
     }
     buildFeatures { compose = true }
     // Stand-ins that both kinds of tests use.
-    for (tests in listOf("test", "androidTest")) sourceSets.getByName(tests).kotlin.directories += "src/sharedTest/kotlin"
+    for (tests in listOf("test", "androidTest")) {
+        sourceSets.getByName(tests).kotlin.directories += "src/sharedTest/kotlin"
+    }
     // Android has its own TLS, so pairing with the real connection is tested on it too.
     sourceSets.getByName("androidTest").kotlin.directories += "http/src/sharedTest/kotlin"
     compileOptions {
@@ -65,7 +67,8 @@ abstract class SignPracticePackages : DefaultTask() {
             val manifest = source.get().file(if (version == 1) "manifest-1.json" else "manifest-2.json").asFile
             val files = sortedMapOf(
                 "manifest.json" to manifest.readText()
-                    .replace("@VERSION@", "$version").replace("\"versionCode\": 0", "\"versionCode\": $version").toByteArray(),
+                    .replace("@VERSION@", "$version").replace("\"versionCode\": 0", "\"versionCode\": $version")
+                    .toByteArray(),
             )
             web.walk().filter { it.isFile }.forEach {
                 files["web/" + it.relativeTo(web).invariantSeparatorsPath] =

@@ -96,9 +96,8 @@ internal data class Project(
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
         steps = when {
-            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(
-                MAX_STEPS,
-            )
+            event is Progress ->
+                if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
             event.endsWork -> emptyList()
             else -> steps
         },
@@ -112,14 +111,17 @@ internal data class Project(
 /** True for what ends a stretch of work or begins the next one: the person's own words and choices, and whatever waits for them. */
 private val BuilderEvent.endsWork
     get() = yourTurn || when (this) {
-        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready, is BuilderEvent.Stopped -> true
+        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready,
+        is BuilderEvent.Stopped,
+        -> true
         is BuilderEvent.Said -> from == BuilderEvent.Speaker.PERSON
         else -> false
     }
 
 /** True once a build is over, or another one is asked about. */
 private val BuilderEvent.endsBuild
-    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready || this is BuilderEvent.Stopped
+    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready ||
+        this is BuilderEvent.Stopped
 
 private const val MAX_STEPS = 30
 private const val MAX_STEP = 300

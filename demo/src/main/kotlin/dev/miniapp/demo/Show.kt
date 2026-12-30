@@ -326,7 +326,8 @@ private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composa
             check = project.done?.let {
                 CHECKS[it]
             },
-            checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready, does = project.design.does, facts = if (first != null && project.target == null) FACTS else emptyList(),
+            checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready, does = project.design.does,
+            facts = if (first != null && project.target == null) FACTS else emptyList(),
         ),
         WorkActions(
             chat, {

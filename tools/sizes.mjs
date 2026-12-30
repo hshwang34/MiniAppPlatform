@@ -47,7 +47,7 @@ export function kotlinFunctions(text) {
 export const nameOf = (line) =>
   /\b(?:test|describe)\((['"`])(.*?)\1/.exec(line)?.[2] ??
   /(?:\bfunction\*? |\b(?:const|let) )(\w+)/.exec(line)?.[1] ??
-  /^\s*(?:(?:async|static|private|override|get|set) )*(\w+)/.exec(line)?.[1] ??
+  /^\s*(?:(?:async|static|private|override|get|set|return|await) )*\*?([\w.]+)/.exec(line)?.[1] ??
   line.trim();
 
 /** Compares what was found with the list. Both are { 'path' or 'path: function': lines }. */
@@ -82,8 +82,8 @@ function measure() {
     cwd: root,
     encoding: 'utf8',
   });
-  const paths = git.stdout.split('\n').filter((path) => /\.(kts?|ts|js|mjs)$/.test(path));
-  const ours = paths.filter((path) => /\.kts?$/.test(path) || /^(builder\/(src|test\/[^/]+$)|tools\/)/.test(path));
+  const paths = git.stdout.split('\n').filter((path) => /\.(kts?|ts|js|mjs|py)$/.test(path));
+  const ours = paths.filter((path) => /\.(kts?|py)$/.test(path) || /^(builder\/(src|test\/[^/]+$)|tools\/)/.test(path));
   const files = {},
     functions = {};
   const add = (name, lines) => {

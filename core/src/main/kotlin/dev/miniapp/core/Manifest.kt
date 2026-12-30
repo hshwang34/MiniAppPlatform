@@ -45,9 +45,9 @@ data class Manifest(
     )
 
     /** The description for an assistant. It starts with who wrote it, because an app can write anything. */
-    fun describe(tool: Tool): String =
-        if (tool.provider == ToolProvider.PLATFORM) "Basic tool from the platform. ${tool.description} Field names and allowed values come from the mini-app."
-        else "The mini-app's own tool. ${tool.description}"
+    fun describe(tool: Tool): String = if (tool.provider == ToolProvider.PLATFORM)
+        "Basic tool from the platform. ${tool.description} Field names and allowed values come from the mini-app."
+    else "The mini-app's own tool. ${tool.description}"
 
     fun tool(name: String): Tool? = offeredTools.find { it.name == name }
 
@@ -90,7 +90,8 @@ data class Manifest(
      * new right, but with others it can be found for requests that were meant for another app.
      */
     internal fun asksForSameAs(other: Manifest) =
-        name == other.name && asked() == other.asked() && dataTypes == other.dataTypes && tools == other.tools && about == other.about
+        name == other.name && asked() == other.asked() && dataTypes == other.dataTypes && tools == other.tools &&
+            about == other.about
 
     /** What it asks to use, whatever the order in which it is written. */
     private fun asked(): Set<AccessRequest> =

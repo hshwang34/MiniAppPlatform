@@ -225,7 +225,8 @@ internal class Answer(
         const val AGAIN = "You already did that. Use the result you have."
         private const val REST_OF_IT =
             "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
-        private const val DO_IT = "The person told you this so that it is saved. If it is about one of the items you found, change that item now. " +
+        private const val DO_IT = "The person told you this so that it is saved. " +
+            "If it is about one of the items you found, change that item now. " +
             "Ask only if you can't tell which item it is."
 
         // For the person.
@@ -240,7 +241,8 @@ internal class Answer(
          * doubt it counts as such, because doing nothing is better than changing the wrong thing.
          */
         private val asks = Regex(
-            """\?|^\W*((and|so|ok|okay|hey|well|um|also)\W+)*(is|are|was|were|do|does|did|have|has|can|could|will|would|should|any|show|tell|list|find|look|give|read|count|check|remind|search)\b|""" +
+            """\?|^\W*((and|so|ok|okay|hey|well|um|also)\W+)*(is|are|was|were|do|does|did|have|has|""" +
+                """can|could|will|would|should|any|show|tell|list|find|look|give|read|count|check|remind|search)\b|""" +
                 """\b(who|what|when|where|which|why|how|whether|wonder(ing)?|remind me|tell me|let me know|curious|not sure|maybe|perhaps|might|some time|someday|I should|I really should)\b""",
             RegexOption.IGNORE_CASE,
         )

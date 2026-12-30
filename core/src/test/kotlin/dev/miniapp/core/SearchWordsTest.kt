@@ -22,7 +22,8 @@ class SearchWordsTest {
     private fun words(
         about: String = "Keeps short notes.",
         also: String = """["memo", "メモ"]""",
-        add: String = """{"when": "For when you want to remember something.", "tags": ["jot", "👨‍👩‍👧 family"], "asks": ["note that the key is under the mat"]}""",
+        add: String = """{"when": "For when you want to remember something.", "tags": ["jot", "👨‍👩‍👧 family"], """ +
+            """"asks": ["note that the key is under the mat"]}""",
         read: String = """{"when": "For when you want to hear a note.", "asks": ["read it to me"]}""",
         versionCode: Int = 1,
     ) = manifestText(versionCode = versionCode)
@@ -87,7 +88,11 @@ class SearchWordsTest {
             "words outside their place" to words().replace("\"about\"", "\"asks\": [\"a\"], \"about\""),
         )
         for ((reason, text) in invalid) assertInvalid(reason, text)
-        for (hidden in listOf("\\n", "\\r", "\\t", "\\u2028", "\\u200b", "\\u202e", "\\u3164", "\\ufeff", "\\udb40\\udc41")) {
+        val unseen = listOf(
+            "\\n", "\\r", "\\t", "\\u2028", "\\u200b", "\\u202e", "\\u3164", "\\ufeff",
+            "\\udb40\\udc41",
+        )
+        for (hidden in unseen) {
             assertInvalid("about", words(about = "a${hidden}b"))
             assertInvalid("other word", words(also = """["a${hidden}b"]"""))
             assertInvalid("when", words(add = """{"when": "a${hidden}b"}"""))

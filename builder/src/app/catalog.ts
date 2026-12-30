@@ -323,6 +323,7 @@ export function questionAboutSending(app: Asking, about: string, catalog = CATAL
 
 // Unassigned characters count as hidden here, also the few in emoji ranges that OneLine.kt lets through for newer emoji.
 const HIDDEN =
+  // biome-ignore lint/suspicious/noMisleadingCharacterClass: Each of these signs is looked for alone.
   /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0000}-\u{e0fff}]|(?![\u200c\u200d])\p{Cf}/u;
 /**
  * One line that can be read. Follows OneLine.kt: nothing hidden, also what is invisible without being a format

@@ -28,9 +28,8 @@ internal data class Card(
     fun words(): String {
         // Measured without these for tools that have words of their own.
         val also = if (whenToUse.isEmpty() && tags.isEmpty()) alsoCalled else emptyList()
-        return (listOf(appName, name.replace('-', ' '), title) + fields + about + does + whenToUse + tags + asks + also).joinToString(
-            " ",
-        )
+        return (listOf(appName, name.replace('-', ' '), title) + fields + about + does + whenToUse + tags + asks + also)
+            .joinToString(" ")
     }
 
     /** For the search by meaning. The tool counts with the closest one. */

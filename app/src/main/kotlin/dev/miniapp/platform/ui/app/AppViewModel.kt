@@ -61,7 +61,8 @@ class AppViewModel @Inject constructor(
             try {
                 val shown = app.session.app
                 val now = gateway.app(shown.appId)
-                if (now.revision != shown.revision || changedOutside(gateway.activity(shown.appId), since)) return@launch
+                if (now.revision != shown.revision || changedOutside(gateway.activity(shown.appId), since))
+                    return@launch
                 screens.keep(
                     app.session.app.appId,
                     look.isNightModeActive,

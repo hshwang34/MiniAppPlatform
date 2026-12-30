@@ -68,7 +68,10 @@ class LocationPermission internal constructor(
     private val waitMillis: Long = WAIT_MILLIS,
 ) {
     @Inject constructor(@ApplicationContext context: Context) : this(
-        { context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED },
+        {
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        },
     )
 
     /** Set while Android's question should be on the screen. Every call that needs the answer waits for this one. */

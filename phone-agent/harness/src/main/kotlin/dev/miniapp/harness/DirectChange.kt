@@ -67,7 +67,8 @@ internal object DirectChange {
             ) ||
             // "Add that it likes shade to the notes" keeps what the notes say.
             given.any { (name, value) ->
-                (value as? JsonPrimitive)?.isString == true && !(item[name] as? JsonPrimitive)?.contentOrNull.isNullOrBlank()
+                (value as? JsonPrimitive)?.isString == true &&
+                    !(item[name] as? JsonPrimitive)?.contentOrNull.isNullOrBlank()
             } && further.containsMatchIn(said)
     }
 

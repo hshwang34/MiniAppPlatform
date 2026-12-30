@@ -331,13 +331,13 @@ test("people's own apps are traced only when the owner asks for it", async () =>
   const again = await readFile(join(src, 'benchmark/again.ts'), 'utf8');
   assert.match(again, /trace: \{ type: 'boolean', default: false \}/);
   assert.equal(again.match(/startTrace\(/g)!.length, 1);
-  assert.match(again, /values\.trace \? await startTrace\(/);
+  assert.match(again, /values\.trace\s+\? await startTrace\(/);
   const qa = await readFile(join(src, 'quality/run.ts'), 'utf8');
   assert.match(qa, /trace: \{ type: 'boolean', default: false \}/);
   assert.equal(qa.match(/startTrace\(/g)!.length, 1);
   assert.match(
     qa,
-    /values\.model && \(planted \|\| values\.trace\) \? await startTrace\(/,
+    /values\.model && \(planted \|\| values\.trace\)\s+\? await startTrace\(/,
     'prepared apps always, those of people only when asked',
   );
   assert.deepEqual(studio.sort(), ['service/agents.ts', 'service/traces.ts']);
@@ -354,7 +354,7 @@ test("people's own apps are traced only when the owner asks for it", async () =>
     assert.equal(text.match(/tracedUsd/g)!.length, 1);
     assert.equal(text.match(/realAgents\(/g)!.length, 1);
   }
-  assert.match(agents!, /const traces = tracedUsd !== undefined && draws \? await Traces\.with\(/);
+  assert.match(agents!, /const traces =\s+tracedUsd !== undefined && draws\s+\? await Traces\.with\(/);
   assert.equal(agents!.match(/Traces\.with\(|new Traces\(/g)!.length, 1);
 });
 

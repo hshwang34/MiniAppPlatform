@@ -55,9 +55,8 @@ internal fun guesses(project: Project): List<Pair<String, Design>> {
     val things =
         listOf(
             LOOKS.getValue(form) to now.copy(form = form),
-            if (now.stand == Stand.FIRST) "By color" to now.copy(stand = Stand.COLOR) else "They come first" to now.copy(
-                stand = Stand.FIRST,
-            ),
+            if (now.stand == Stand.FIRST) "By color" to now.copy(stand = Stand.COLOR)
+            else "They come first" to now.copy(stand = Stand.FIRST),
         )
     val ground = "Another background" to now.grounded((now.ground + 1) % 5)
     return (if (Part.THINGS in project.kept) emptyList() else things) + (
@@ -108,7 +107,8 @@ internal fun wish(project: Project, text: String): Pair<String, Design>? {
             "It counts how many days in a row you kept up.",
         )
         has("surprise") -> "How about this? If you liked it better before, slide back." to now.let {
-            if (things) it.copy(form = Form.entries[(it.form.ordinal + 2) % Form.entries.size]).painted(it.paint + 1) else it
+            if (things) it.copy(form = Form.entries[(it.form.ordinal + 2) % Form.entries.size]).painted(it.paint + 1)
+            else it
         }
             .let { if (ground) it.grounded((it.ground + 2) % 5) else it }
         has("calm", "quiet") -> "Calmer now, with fewer colors." to now.let {
@@ -123,19 +123,20 @@ internal fun wish(project: Project, text: String): Pair<String, Design>? {
                 "top",
             )
             ) -> "You asked me to keep that as it is, so I left it alone." to now
-        has("dark", "night") -> if (ground) "It's night in there now." to now.grounded(NIGHT) else "You asked me to keep the background as it is, so I left it alone." to now
+        has("dark", "night") -> if (ground) "It's night in there now." to now.grounded(NIGHT)
+        else "You asked me to keep the background as it is, so I left it alone." to now
         behind && paint != null -> "The background is different now." to now.grounded(paint)
         behind && has("color", "change", "other") -> "The background is different now." to now.grounded(
             (now.ground + 1) % 5,
         )
         paint != null -> "The $many have that color now." to now.painted(paint)
         has("first", "top") -> "The ones that need you come first now." to now.copy(stand = Stand.FIRST)
-        has("big", "larger") -> if (now.scale >= 1.4f) "The $many can't get bigger without touching each other." to now else "The $many are bigger now." to now.copy(
+        has("big", "larger") -> if (now.scale >= 1.4f) "The $many can't get bigger without touching each other." to now
+        else "The $many are bigger now." to now.copy(
             scale = (now.scale + 0.2f).coerceAtMost(1.4f),
         )
-        has("small") -> if (now.scale <= 0.6f) "The $many would be hard to tap if they were any smaller." to now else "The $many are smaller now." to now.copy(
-            scale = (now.scale - 0.2f).coerceAtLeast(0.6f),
-        )
+        has("small") -> if (now.scale <= 0.6f) "The $many would be hard to tap if they were any smaller." to now
+        else "The $many are smaller now." to now.copy(scale = (now.scale - 0.2f).coerceAtLeast(0.6f))
         has("color") -> "Here's another color." to now.painted(now.paint + 1)
         form != null -> "Here they are, ${form.how}." to now.copy(form = form)
         else -> null

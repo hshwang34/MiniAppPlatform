@@ -130,11 +130,14 @@ class GuardedClientTest {
     fun `an address written as numbers is refused, also when a caller lists it as a host`() {
         val inside = internet.server(null, "127.0.0.1", "192.168.1.1", "10.0.0.1")
         val numbers = listOf(
-            "https://127.0.0.1/", "https://[::1]/", "https://192.168.1.1/", "https://10.0.0.1/", "https://169.254.169.254/",
+            "https://127.0.0.1/", "https://[::1]/", "https://192.168.1.1/", "https://10.0.0.1/",
+            "https://169.254.169.254/",
             // A private IPv4 address inside an IPv6 one.
-            "https://[::ffff:192.168.1.1]/", "https://[::ffff:c0a8:101]/", "https://[64:ff9b::c0a8:101]/", "https://[::192.168.1.1]/",
+            "https://[::ffff:192.168.1.1]/", "https://[::ffff:c0a8:101]/", "https://[64:ff9b::c0a8:101]/",
+            "https://[::192.168.1.1]/",
             // 127.0.0.1 as one number, in hexadecimal, in octal and with parts left out.
-            "https://2130706433/", "https://0x7f000001/", "https://0x7f.0.0.1/", "https://0177.0.0.1/", "https://017700000001/",
+            "https://2130706433/", "https://0x7f000001/", "https://0x7f.0.0.1/", "https://0177.0.0.1/",
+            "https://017700000001/",
             "https://127.1/", "https://0/",
             // A public address is no host of a service either.
             "https://8.8.8.8/", "https://[2606:4700::1111]/",
@@ -259,22 +262,19 @@ class GuardedClientTest {
         val small = packed("1".repeat(limit.toInt() + 1))
         assertTrue(small.size < 1_000)
         service.enqueue(
-            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(
-                small,
-            ).build(),
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(small).build(),
         )
         refused("https://api.service.test/")
         // One megabyte in about a thousand bytes.
         service.enqueue(
-            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(
-                packed("1".repeat(1024 * 1024)),
-            ).build(),
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(packed("1".repeat(1024 * 1024))).build(),
         )
         refused("https://api.service.test/")
         service.enqueue(
-            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(
-                packed("1".repeat(limit.toInt())),
-            ).build(),
+            MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip")
+                .body(packed("1".repeat(limit.toInt()))).build(),
         )
         assertEquals(limit.toInt(), get("https://api.service.test/").length)
     }

@@ -238,7 +238,8 @@ class ConnectionsScreenTest {
 
     @Test
     fun healthBesideAnApprovedAddressIsAskedAboutAndKeepingApartLeavesItOff() = runBlocking<Unit> {
-        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Shows your steps."}"""
+        val health =
+            """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Shows your steps."}"""
         val runs = install("Club runs", BlocksTest.RECORDS, health, BlocksTest.WEB)
         openAccess(runs)
         toggle("Its own address")

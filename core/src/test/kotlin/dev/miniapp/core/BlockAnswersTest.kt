@@ -102,7 +102,8 @@ class BlockAnswersTest {
 
     @Test
     fun `every number gets its one plain form`() {
-        val written = """{"a":1.0,"b":1e2,"c":-0.0,"d":0.10,"e":"1.0","f":[2.50,{"g":1e-500000000}],"h":true,"i":null,"j":-7,"k":1.5E1}"""
+        val written =
+            """{"a":1.0,"b":1e2,"c":-0.0,"d":0.10,"e":"1.0","f":[2.50,{"g":1e-500000000}],"h":true,"i":null,"j":-7,"k":1.5E1}"""
         assertEquals(
             """{"a":1,"b":100,"c":0,"d":0.1,"e":"1.0","f":[2.5,{"g":0}],"h":true,"i":null,"j":-7,"k":15}""",
             canonical(json.parseToJsonElement(written)).toString(),

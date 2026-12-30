@@ -193,7 +193,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.Found(
 ) = Scrolling {
     var asked by rememberSaveable(state.query) { mutableStateOf(false) }
     Lead(
-        if (state.apps.isEmpty()) "Nobody has made that yet" else if (state.apps.size == 1) "*This one* fits" else "*${state.apps.size} apps* fit",
+        if (state.apps.isEmpty()) "Nobody has made that yet" else if (state.apps.size == 1) "*This one* fits"
+        else "*${state.apps.size} apps* fit",
     )
     if (state.apps.isNotEmpty()) Cards(state.apps, actions.open, art)
     Text(
@@ -235,7 +236,10 @@ fun SearchBox(
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
     val keyboard = LocalSoftwareKeyboardController.current
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
-        Row(Modifier.heightIn(min = 52.dp).padding(start = Space.L.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.heightIn(min = 52.dp).padding(start = Space.L.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (onGo == null) Icon(
                 painterResource(R.drawable.ic_search),
                 null,

@@ -16,7 +16,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendingCoverageTest {
-    private val stepsOnly = """{"capability":"block","name":"health","operations":["steps"],"days":30,"reason":"Shows your steps."}"""
+    private val stepsOnly =
+        """{"capability":"block","name":"health","operations":["steps"],"days":30,"reason":"Shows your steps."}"""
     private val steps = setOf("health.steps")
     private val both = setOf("health.steps", "health.sleep")
 
@@ -197,7 +198,8 @@ class SendingCoverageTest {
 
     // A yes is for the question that was shown
 
-    private val nothingMore = """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
+    private val nothingMore =
+        """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
 
     /** Health with only steps on, the address on, and a yes to sending the steps. */
     private suspend fun stepsAndAddress(phone: Phone, vararg access: String): InstalledApp {

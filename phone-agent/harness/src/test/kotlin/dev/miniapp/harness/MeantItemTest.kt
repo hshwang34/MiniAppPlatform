@@ -99,7 +99,8 @@ class MeantItemTest {
     }
 
     @Test fun `last night is the latest of two nights`() {
-        val nights = """{"_id": "a", "_version": 1, "woke": "2025-03-12"}, {"_id": "b", "_version": 1, "woke": "2025-03-11"}"""
+        val nights =
+            """{"_id": "a", "_version": 1, "woke": "2025-03-12"}, {"_id": "b", "_version": 1, "woke": "2025-03-11"}"""
         assertTrue(among("Last night was five hours", "a", nights, "note") is Checked.Fine)
         assertTrue(among("Last night was five hours", "b", nights, "note") is Checked.Wrong)
     }
@@ -204,11 +205,8 @@ class MeantItemTest {
     @Test fun `ordinary words don't pick one of two`() {
         val two =
             walks("""{"_id": "a", "name": "Forest walk", "km": 1}, {"_id": "b", "name": "Forest walk", "km": 2}""")
-        for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk")) for (id in listOf(
-            "a",
-            "b",
-        ))
-            assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
+        for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk"))
+            for (id in listOf("a", "b")) assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
         assertTrue(delete("Delete the 2 km forest walk", "b", two) is Checked.Fine)
         for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the other one"))
             assertTrue(said, delete(said, "b", two) is Checked.Fine)

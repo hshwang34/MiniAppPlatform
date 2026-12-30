@@ -47,7 +47,8 @@ class PlaygroundTest {
     fun aSentenceThatIsNotKnownIsLeftOut() = runTest {
         assertNull(ready(mapOf("a.miniapp" to pack("test.a"))).all().single().words)
         assertNull(
-            ready(mapOf("a.miniapp" to pack("test.a"), "words.json" to "broken".encodeToByteArray())).all().single().words,
+            ready(mapOf("a.miniapp" to pack("test.a"), "words.json" to "broken".encodeToByteArray())).all()
+                .single().words,
         )
         assertEquals(emptyList<Ready>(), ready(emptyMap()).all())
     }

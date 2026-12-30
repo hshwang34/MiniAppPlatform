@@ -128,9 +128,8 @@ fun MomentumPlace(appId: String, navigation: NavController, model: YouViewModel)
 
 /** What is shared of the page: only what is true, so never an example. */
 internal fun pageInWords(state: ProfileState): String =
-    (if (state.name.isEmpty()) "I make" else "${state.name} makes") + " small apps with MiniApps: " + state.apps.joinToString(
-        ", ",
-    ) { it.name }
+    (if (state.name.isEmpty()) "I make" else "${state.name} makes") + " small apps with MiniApps: " +
+        state.apps.joinToString(", ") { it.name }
 
 /** The person picks who gets it, or nobody. */
 private fun Context.sharePage(words: String) = startActivity(

@@ -13,8 +13,10 @@ import kotlinx.serialization.json.jsonObject
  */
 internal object Compared : Check {
     private const val AMOUNT = """((?:\d+(?:[.,]\d+)*|\p{L}+)(?:[ -]\p{L}+)?)"""
-    private const val LONGER = """(?:more|longer|higher|bigger|larger|heavier|older|greater|hotter|warmer|faster|later)"""
-    private const val SHORTER = """(?:less|fewer|shorter|lower|smaller|lighter|younger|cheaper|colder|cooler|slower|earlier)"""
+    private const val LONGER =
+        """(?:more|longer|higher|bigger|larger|heavier|older|greater|hotter|warmer|faster|later)"""
+    private const val SHORTER =
+        """(?:less|fewer|shorter|lower|smaller|lighter|younger|cheaper|colder|cooler|slower|earlier)"""
     private val between = pattern("""between $AMOUNT and $AMOUNT""")
     private val atLeast =
         pattern("""(?:at least|no $SHORTER than|not $SHORTER than|minimum of) $AMOUNT|$AMOUNT or $LONGER""")
@@ -25,14 +27,19 @@ internal object Compared : Check {
 
     private val article = Regex("""^an?\b""", RegexOption.IGNORE_CASE)
 
-    private data class Limits(val low: Double?, val high: Double?, val without: Boolean, val said: Set<Double>, val counted: Boolean)
+    private data class Limits(
+        val low: Double?,
+        val high: Double?,
+        val without: Boolean,
+        val said: Set<Double>,
+        val counted: Boolean,
+    )
 
     override fun check(call: Call, situation: Situation): Checked {
         val fields = (situation.tool(call).inputs["properties"] as? JsonObject).orEmpty()
         val numbers = fields.keys.filter { "$it-min" in fields && "$it-max" in fields }
-        if (numbers.isEmpty() || numbers.any { "$it-min" in call.values || "$it-max" in call.values }) return Checked.Fine(
-            call,
-        )
+        if (numbers.isEmpty() || numbers.any { "$it-min" in call.values || "$it-max" in call.values })
+            return Checked.Fine(call)
         val limits = limits(situation.said) ?: return Checked.Fine(call)
         val given =
             numbers.filter { name ->

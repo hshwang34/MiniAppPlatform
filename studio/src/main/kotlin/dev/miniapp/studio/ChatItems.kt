@@ -289,7 +289,8 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
         Text(
             when (item.chosen) {
                 // The app has versions. What the designer drew before it has numbers of its own.
-                BuilderEvent.Proposal.BUILD -> if (number > 0) "Building from drawing $number." else "You chose to build it."
+                BuilderEvent.Proposal.BUILD ->
+                    if (number > 0) "Building from drawing $number." else "You chose to build it."
                 BuilderEvent.Proposal.NOT_YET -> "You wanted to change more before building."
                 else -> "This check is closed. Nothing was built from it."
             },
@@ -349,9 +350,8 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
         val name = layouts.find { it.choice == item.chosen }?.name
         val what = if (designing) "idea" else "layout"
         Text(
-            if (name == null) "These ${what}s were not used." else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(
-                name,
-            )}",
+            if (name == null) "These ${what}s were not used."
+            else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(name)}",
         )
         return@FromBuilder
     }
@@ -521,7 +521,8 @@ private fun Ready(
         SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Heading(there.name)
             Text(
-                if (there.version > event.version) "A newer version is already on this phone." else "Already on this phone.",
+                if (there.version > event.version) "A newer version is already on this phone."
+                else "Already on this phone.",
             )
             if (install is InstallState.Failed) Text(install.message)
             MainButton("Open ${there.name}", onClick = { model.openThere(there) })
@@ -535,8 +536,8 @@ private fun Ready(
         when (install) {
             is InstallState.Failed -> Text(install.message)
             is InstallState.Replaces -> Text(
-                "${install.app.name}, version ${install.app.version}, is on this phone and didn't come from this chat. " +
-                    "Installing replaces it.",
+                "${install.app.name}, version ${install.app.version}, is on this phone and didn't come " +
+                    "from this chat. Installing replaces it.",
             )
             else -> Unit
         }

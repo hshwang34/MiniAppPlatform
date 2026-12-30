@@ -50,7 +50,11 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
     private val weekday = weekdays.pattern()
     private val month = months.pattern()
 
-    private class Rule(pattern: String, val ignoreCase: Boolean = true, val meaning: (MatchResult, LocalDate) -> List<Days>?) {
+    private class Rule(
+        pattern: String,
+        val ignoreCase: Boolean = true,
+        val meaning: (MatchResult, LocalDate) -> List<Days>?,
+    ) {
         val regex = Regex(
             "(?<![\\p{L}\\d])(?:$pattern)(?![\\p{L}\\d])",
             if (ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet(),
@@ -89,7 +93,9 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         Rule("""(\d{1,2})(?:st|nd|rd|th|\.)?(?: of| de)? ($month),?(?: (\d{4}))?""") { m, now ->
             dayOfMonth(m, 1, 2, 3, now)
         },
-        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?""") { m, now -> dayOfMonth(m, 2, 1, 3, now) },
+        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?""") { m, now ->
+            dayOfMonth(m, 2, 1, 3, now)
+        },
         Rule("""(last|this|next)? ?($weekday)""") { m, now ->
             val name = weekdays.getValue(m.groupValues[2].lowercase())
             when (m.groupValues[1].lowercase()) {

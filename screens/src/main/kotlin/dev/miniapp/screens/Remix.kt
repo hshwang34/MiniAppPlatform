@@ -55,7 +55,14 @@ data class RemixState(
     val paintAt: Int,
 )
 
-class RemixActions(val back: () -> Unit, val about: (Int) -> Unit, val look: (Int) -> Unit, val paint: (Int) -> Unit, val keep: () -> Unit, val talk: () -> Unit)
+class RemixActions(
+    val back: () -> Unit,
+    val about: (Int) -> Unit,
+    val look: (Int) -> Unit,
+    val paint: (Int) -> Unit,
+    val keep: () -> Unit,
+    val talk: () -> Unit,
+)
 
 /** A few things to change. Each one shows in the picture at once. */
 @Composable
@@ -180,11 +187,14 @@ fun CombineScreen(
     },
 ) {
     Scrolling {
-        Box(Modifier.padding(horizontal = Space.S.dp, vertical = Space.S.dp).fillMaxWidth().height(230.dp).draftFrame()) {
+        Box(
+            Modifier.padding(horizontal = Space.S.dp, vertical = Space.S.dp).fillMaxWidth().height(230.dp).draftFrame(),
+        ) {
             Box(Modifier.fillMaxSize()) { canvas() }
         }
         Column(
-            Modifier.padding(top = Space.M.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            Modifier.padding(top = Space.M.dp)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             AnimatedContent(state.name, label = "name") { Heading(it, style = MaterialTheme.typography.headlineLarge) }
             Text(state.about, color = MaterialTheme.colorScheme.onSurfaceVariant)

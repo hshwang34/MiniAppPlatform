@@ -30,7 +30,8 @@ internal object RestOfIt {
                 !it.startsWith("_")
             }.flatMap { (name, value) -> value.texts() + name.replace('_', ' ') } +
                 used.result.orEmpty().filterKeys { it == Conversation.SAVED }.values.flatMap { it.shownTexts() } +
-                tools.filter { it.name.substringBefore('/') == used.call.tool.substringBefore('/') }.map { it.appName } +
+                tools.filter { it.name.substringBefore('/') == used.call.tool.substringBefore('/') }
+                    .map { it.appName } +
                 used.call.tool.substringAfter('/').substringAfter('-', "").replace('_', ' ')
         }.flatMap { it.words() }.toSet()
         val numbers = held.mapNotNull { it.toDoubleOrNull() }.toSet()
@@ -46,13 +47,11 @@ internal object RestOfIt {
             } || further.containsMatchIn(part) && further.replace(part, " ").split(' ').any { it.isNew() }
         }
         val listed =
-            saved.flatMap { it.call.values.values.flatMap { value -> value.texts() } }.filter { it.isNotBlank() }.any {
-                    text,
-                ->
-                Regex("\\b${Regex.escape(text)} (?:and|plus|&) (?:an? |some )?(\\p{L}+)", RegexOption.IGNORE_CASE).findAll(
-                    said,
-                ).any { it.groupValues[1].isNew() }
-            }
+            saved.flatMap { it.call.values.values.flatMap { value -> value.texts() } }.filter { it.isNotBlank() }
+                .any { text ->
+                    Regex("\\b${Regex.escape(text)} (?:and|plus|&) (?:an? |some )?(\\p{L}+)", RegexOption.IGNORE_CASE)
+                        .findAll(said).any { it.groupValues[1].isNew() }
+                }
         if (another || listed) return true
         return parts.any { part ->
             val names = LeftOut.names(part).flatMap { it.words() }

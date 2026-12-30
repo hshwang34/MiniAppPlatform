@@ -66,7 +66,8 @@ class MigrationTest {
             for (query in schema.getValue("setupQueries").jsonArray) connection.execSQL(query.jsonPrimitive.content)
 
             for (app in APPS) connection.execSQL(
-                "INSERT INTO apps (appId, packageId, name, version, versionCode, revision, signerId, manifestText, installedAt) " +
+                "INSERT INTO apps (appId, packageId, name, version, versionCode, revision, signerId, " +
+                    "manifestText, installedAt) " +
                     "VALUES (${text(app.appId)}, ${text(app.packageId)}, ${text(app.name)}, ${text(app.version)}, " +
                     "${app.versionCode}, ${text(app.revision)}, ${text(app.signerId)}, ${text(app.manifestText)}, ${app.installedAt})",
             )
@@ -80,27 +81,26 @@ class MigrationTest {
                     "${if (access.appId == CLOSET) 1 else 0}, ${if (access.appId == CLOSET) 0 else 1})",
             )
             for (tile in TILES) connection.execSQL(
-                "INSERT INTO tiles (appId, position, size) VALUES (${text(tile.appId)}, ${tile.position}, ${text(
-                    tile.size,
-                )})",
+                "INSERT INTO tiles (appId, position, size) VALUES " +
+                    "(${text(tile.appId)}, ${tile.position}, ${text(tile.size)})",
             )
             for (record in RECORDS) connection.execSQL(
                 "INSERT INTO records (appId, id, type, version, data, createdAt, updatedAt, sizeBytes) VALUES " +
-                    "(${text(record.appId)}, ${text(record.id)}, ${text(record.type)}, ${record.version}, ${text(
-                        record.data,
-                    )}, " +
-                    "${record.createdAt}, ${record.updatedAt}, ${record.sizeBytes})",
+                    "(${text(record.appId)}, ${text(record.id)}, ${text(record.type)}, ${record.version}, " +
+                    "${text(record.data)}, ${record.createdAt}, ${record.updatedAt}, ${record.sizeBytes})",
             )
             for (receipt in RECEIPTS) {
                 val since4 = if (version == 3) "" else ", requestId, incomplete, undoneBy"
                 val values4 = if (version == 3) "" else ", ${text(receipt.requestId)}, 0, NULL"
                 connection.execSQL(
-                    "INSERT INTO receipts (changeId, appId, appName, actor, toolLabel, toolProvider, changes, labels, " +
-                        "savedAt, undoneAt, sizeBytes$since4) VALUES (${text(receipt.changeId)}, ${text(receipt.appId)}, " +
-                        "${text(receipt.appName)}, ${text(receipt.actor)}, ${text(receipt.toolLabel)}, ${text(
-                            receipt.toolProvider,
-                        )}, " +
-                        "${text(receipt.changes)}, ${text(receipt.labels)}, ${receipt.savedAt}, ${receipt.undoneAt ?: "NULL"}, " +
+                    "INSERT INTO receipts (changeId, appId, appName, actor, toolLabel, toolProvider, " +
+                        "changes, labels, " +
+                        "savedAt, undoneAt, sizeBytes$since4) VALUES (${text(receipt.changeId)}, " +
+                        "${text(receipt.appId)}, " +
+                        "${text(receipt.appName)}, ${text(receipt.actor)}, ${text(receipt.toolLabel)}, " +
+                        "${text(receipt.toolProvider)}, " +
+                        "${text(receipt.changes)}, ${text(receipt.labels)}, ${receipt.savedAt}, " +
+                        "${receipt.undoneAt ?: "NULL"}, " +
                         "${receipt.sizeBytes}$values4)",
                 )
             }
@@ -261,8 +261,14 @@ class MigrationTest {
  "tools": []}"""
 
         val APPS = listOf(
-            AppRow(CLOSET, "dev.miniapp.fixture.closet", "Closet", "1.0", 1, "revision-1", "signer-1", MANIFEST_1, 1_780_000_000_000),
-            AppRow(NOTES, "dev.miniapp.fixture.notes", "Notes", "2.1", 3, "revision-7", "signer-1", MANIFEST_NOTES, 1_780_000_100_000),
+            AppRow(
+                CLOSET, "dev.miniapp.fixture.closet", "Closet", "1.0", 1, "revision-1", "signer-1",
+                MANIFEST_1, 1_780_000_000_000,
+            ),
+            AppRow(
+                NOTES, "dev.miniapp.fixture.notes", "Notes", "2.1", 3, "revision-7", "signer-1",
+                MANIFEST_NOTES, 1_780_000_100_000,
+            ),
         )
 
         /** As version 3 has them: the first app may be read and changed, the second only read. */
@@ -299,7 +305,8 @@ class MigrationTest {
             undoneAt: Long? = null,
             requestId: String? = null,
         ) = ReceiptRow(
-            changeId = changeId, appId = appId, appName = appName, actor = actor, toolLabel = tool, toolProvider = provider,
+            changeId = changeId, appId = appId, appName = appName, actor = actor, toolLabel = tool,
+            toolProvider = provider,
             changes = changes, labels = labels, savedAt = savedAt, undoneAt = undoneAt,
             sizeBytes = changes.encodeToByteArray().size, requestId = requestId,
         )

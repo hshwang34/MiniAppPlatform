@@ -145,7 +145,8 @@ class ScriptedBuilder(
                 }
                 // In the design conversation a build begins here and nowhere else.
                 is BuilderEvent.Proposal -> if (choice == BuilderEvent.Proposal.BUILD) {
-                    run.close(choice, Step.BUILDING).copy(losesConnection = run.script == Script.LOST_CONNECTION).build()
+                    run.close(choice, Step.BUILDING).copy(losesConnection = run.script == Script.LOST_CONNECTION)
+                        .build()
                 } else run.close(choice, Step.DESIGNING)
                 is BuilderEvent.Layouts ->
                     if (run.designs) run.close(choice, Step.DESIGNING).copy(idea = choice).draw(null)
@@ -235,7 +236,8 @@ class ScriptedBuilder(
         if (script == Script.IMPOSSIBLE) BuilderEvent.Ask(
             0,
             Step.DESIGNING,
-            question = "Apps can't use the camera yet. Shall I draw the closest version, where you pick a color by hand?",
+            question = "Apps can't use the camera yet. Shall I draw the closest version, " +
+                "where you pick a color by hand?",
             choices = listOf(Choice(CLOSEST, "Draw the closest version"), Choice(STOP, "Don't make it")),
         ) else BuilderEvent.Ask(
             0,

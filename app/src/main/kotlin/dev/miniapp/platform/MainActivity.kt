@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
         override fun handleOnBackPressed() {
             try {
                 startActivity(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             } catch (_: ActivityNotFoundException) {
                 moveTaskToBack(true)

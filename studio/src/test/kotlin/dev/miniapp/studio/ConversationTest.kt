@@ -203,7 +203,8 @@ class ConversationTest {
         assertEquals(listOf("Fixing"), goesOn.steps)
         assertEquals(emptyList<String>(), Conversation(goesOn).finished)
 
-        for (end in listOf(preview(7, version = 1), file(1), BuilderEvent.Stopped(7, Step.STOPPED, text = "I stopped."))) {
+        val ends = listOf(preview(7, version = 1), file(1), BuilderEvent.Stopped(7, Step.STOPPED, text = "I stopped."))
+        for (end in ends) {
             assertEquals(emptyList<String>(), goesOn.receive(end).steps)
         }
     }
@@ -215,7 +216,8 @@ class ConversationTest {
         assertEquals(1_000L, Conversation(building.copy(buildStarted = 1_000)).buildStarted)
         // Not while something else is going on.
         assertNull(Conversation(project(said).copy(buildStarted = 1_000)).buildStarted)
-        for (end in listOf(preview(3, version = 1), file(1), BuilderEvent.Stopped(3, Step.STOPPED, text = "I stopped."))) {
+        val ends = listOf(preview(3, version = 1), file(1), BuilderEvent.Stopped(3, Step.STOPPED, text = "I stopped."))
+        for (end in ends) {
             assertNull(building.copy(buildStarted = 1_000).receive(end).buildStarted)
         }
     }
@@ -275,7 +277,10 @@ class ConversationTest {
             BuilderEvent.Draft(2, Step.DESIGNING, "v1", name = "Habit year", description = "", screens = emptyList())
         assertEquals("My year", project(said, draft).copy(firstWords = "My year").title)
         val proposal =
-            BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.", emptyList(), emptyList(), emptyList(), emptyList())
+            BuilderEvent.Proposal(
+                3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.",
+                emptyList(), emptyList(), emptyList(), emptyList(),
+            )
         assertEquals(
             "the name from the check before the build",
             "Habit year",

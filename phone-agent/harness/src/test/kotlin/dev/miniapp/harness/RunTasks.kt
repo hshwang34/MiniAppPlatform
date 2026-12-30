@@ -85,7 +85,8 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
             prompts += prompt
             server.outputStream.write("$asked\n".toByteArray())
             server.outputStream.flush()
-            answers += Json.parseToJsonElement(server.inputReader().readLine() ?: error("The model stopped.")).jsonObject
+            answers += Json
+                .parseToJsonElement(server.inputReader().readLine() ?: error("The model stopped.")).jsonObject
             answers.last()["reply"]?.jsonPrimitive?.content ?: throw ModelFailed()
         },
         today = { task.text("today") },
@@ -101,7 +102,8 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
             },
             tools,
             DateFinder({ today }),
-            secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT else SecondLook.ALWAYS,
+            secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT
+            else SecondLook.ALWAYS,
         ),
         clock::monotonicMillis,
     )

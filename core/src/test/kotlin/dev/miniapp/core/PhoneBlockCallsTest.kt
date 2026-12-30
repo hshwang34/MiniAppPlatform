@@ -19,7 +19,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneBlockCallsTest {
-    private val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
+    private val where =
+        """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
     private val current = """{"block":"location","operation":"current","params":{}}"""
 
     private suspend fun TestScope.opened(allowed: Boolean = true): Triple<Phone, InstalledApp, Page> {

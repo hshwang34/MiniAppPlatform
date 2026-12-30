@@ -296,7 +296,8 @@ class ProjectSyncTest {
         act(Action.Say("My year"))
         whileSyncing { waitForChoice() }
         val other = ScriptedBuilder(File(folder.root, "empty"), { null })
-        ProjectSync(store, other, key).let { sync -> launch { sync.run() } }.also { waitFor { it.gone } }.cancelAndJoin()
+        ProjectSync(store, other, key).let { sync -> launch { sync.run() } }.also { waitFor { it.gone } }
+            .cancelAndJoin()
         val conversation = Conversation(store.read(key))
         assertTrue(conversation.items.isNotEmpty())
         assertNull(conversation.open)

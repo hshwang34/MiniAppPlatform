@@ -455,8 +455,10 @@ class BlocksTest {
             """{"capability":"block","name":"weather","operations":["forecast","past_days"],"reason":"Shows the weather."}"""
         const val ADDRESS = "https://api.example.org/v1/"
         const val WEB = """{"capability":"web","addresses":["$ADDRESS"],"reason":"Loads the fixtures."}"""
-        const val FORECAST = """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
-        const val PAST_DAYS = """{"block":"weather","operation":"past_days","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
+        const val FORECAST =
+            """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
+        const val PAST_DAYS =
+            """{"block":"weather","operation":"past_days","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
 
         fun manifest(
             name: String,
@@ -469,7 +471,8 @@ class BlocksTest {
 
         /** A page that sends what the test tells it to, and keeps what it is answered at once and later. */
         val PAGE = mapOf(
-            "index.html" to """<!doctype html><meta charset="utf-8"><title>Fixture</title><script src="app.js"></script>""",
+            "index.html" to """<!doctype html><meta charset="utf-8"><title>Fixture</title>""" +
+                """<script src="app.js"></script>""",
             "app.js" to """
                 window.got = [];
                 window.late = [];

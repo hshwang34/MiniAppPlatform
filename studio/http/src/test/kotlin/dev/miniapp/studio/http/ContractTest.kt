@@ -119,7 +119,8 @@ class ContractTest {
                 server.enqueue(
                     MockResponse(
                         200,
-                        body = """{"service":"miniapp-builder","apiVersion":1,"agent":"claude","maxRequestBytes":9$flow}""",
+                        body = """{"service":"miniapp-builder","apiVersion":1,"agent":"claude",""" +
+                            """"maxRequestBytes":9$flow}""",
                     ),
                 )
                 assertEquals(flow, designs, runBlocking { connection.status() }.designs)

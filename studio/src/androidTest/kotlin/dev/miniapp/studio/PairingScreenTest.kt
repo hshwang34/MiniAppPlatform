@@ -92,9 +92,8 @@ class PairingScreenTest {
         waitFor("Nothing answers yet.")
         tap("Setup steps")
         waitFor("Connect this phone to the computer with a USB cable.")
-        for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "makes only a prepared app")) waitFor(
-            first,
-        )
+        val steps = listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "makes only a prepared app")
+        for (first in steps) waitFor(first)
         door.instead = DoorAnswer.SomethingElse
         enter("first-ok")
         waitFor("Something else answered, so your code was not sent.")

@@ -1,1 +1,146 @@
-{ "files": {}, "functions": {} }
+{
+  "files": {
+    "app/src/androidTest/kotlin/dev/miniapp/platform/LocationTest.kt": [566, "Tests on Android, one story each"],
+    "app/src/androidTest/kotlin/dev/miniapp/platform/WidgetTest.kt": [510, "Tests on Android, one story each"],
+    "app/src/main/kotlin/dev/miniapp/platform/data/PlatformDatabase.kt": [
+      508,
+      "All tables and queries of Room, a few lines each"
+    ],
+    "app/src/main/kotlin/dev/miniapp/platform/web/MiniAppPage.kt": [
+      564,
+      "One WebView with all its guards. Could be split"
+    ],
+    "app/src/test/kotlin/dev/miniapp/platform/assistant/PhoneAssistantTest.kt": [683, "Tests, one after the other"],
+    "app/src/test/kotlin/dev/miniapp/platform/connections/LocationBlockTest.kt": [536, "Tests, one after the other"],
+    "app/src/test/kotlin/dev/miniapp/platform/data/RoomStoreTest.kt": [828, "Tests, one after the other"],
+    "builder/src/benchmark/apps.ts": [1019, "Data: made-up apps that test the comparison"],
+    "builder/src/benchmark/briefs.ts": [897, "Data with a checksum: what the comparison asks for"],
+    "builder/src/benchmark/grade.ts": [657, "Has a checksum, so old results stay comparable"],
+    "builder/src/gateway/fake.ts": [649, "The whole stand-in of the gateway. Could be split"],
+    "builder/src/gateway/outside.ts": [595, "Answers for blocks, addresses and notifications. Could be split"],
+    "builder/src/mockup/chat.ts": [1320, "The conversation with the designer and its tools. To be split"],
+    "builder/src/mockup/house.ts": [562, "The parts, instruments and icons of the look"],
+    "builder/src/quality/session.ts": [548, "One test session with its tools. Could be split"],
+    "builder/src/simulator/page.js": [1061, "The page of the simulator, one file without a build. Could be split"],
+    "builder/src/simulator/simulation.ts": [604, "The state of the simulator. Could be split"],
+    "builder/test/benchmark.test.ts": [575, "Tests, one after the other"],
+    "builder/test/check.test.ts": [603, "Tests, one after the other"],
+    "builder/test/listing.test.ts": [511, "Tests, one after the other"],
+    "builder/test/mockup.test.ts": [2368, "Tests, one after the other"],
+    "builder/test/pi.test.ts": [566, "Tests, one after the other"],
+    "builder/test/run.test.ts": [1014, "Tests, one after the other"],
+    "builder/test/safety.test.ts": [824, "Tests, one after the other"],
+    "builder/test/service.test.ts": [1429, "Tests, one after the other"],
+    "builder/test/studio-build.test.ts": [1084, "Tests, one after the other"],
+    "builder/test/tests-first.test.ts": [530, "Tests, one after the other"],
+    "builder/test/trace.test.ts": [565, "Tests, one after the other"],
+    "core/src/test/kotlin/dev/miniapp/core/AccessTest.kt": [623, "Tests, one after the other"],
+    "core/src/test/kotlin/dev/miniapp/core/DataToolsTest.kt": [771, "Tests, one after the other"],
+    "core/src/test/kotlin/dev/miniapp/core/GatewayTest.kt": [749, "Tests, one after the other"],
+    "core/src/test/kotlin/dev/miniapp/core/RequestUndoTest.kt": [548, "Tests, one after the other"],
+    "demo/src/main/kotlin/dev/miniapp/demo/Demo.kt": [1001, "The state and the words of the demo. Could be split"],
+    "phone-agent/eval/large/outcome.py": [683, "Grades one answer, one rule after the other"],
+    "phone-agent/eval/large/test_large.py": [1079, "Tests, one after the other"],
+    "phone-agent/harness/src/main/kotlin/dev/miniapp/harness/Checks.kt": [650, "One check after the other, each short"],
+    "phone-agent/harness/src/main/kotlin/dev/miniapp/harness/GatewayTools.kt": [
+      748,
+      "The tools of the assistant. Could be split"
+    ],
+    "phone-agent/harness/src/main/kotlin/dev/miniapp/harness/MeantItem.kt": [
+      609,
+      "Finds the item that is meant, with its word lists. Could be split"
+    ],
+    "phone-agent/harness/src/test/kotlin/dev/miniapp/harness/AgentTest.kt": [647, "Tests, one after the other"],
+    "phone-agent/harness/src/test/kotlin/dev/miniapp/harness/GatewayToolsTest.kt": [1116, "Tests, one after the other"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Profile.kt": [633, "Flat layouts of one place"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Sketch.kt": [570, "Data: the drawn things, and how they are drawn"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Workspace.kt": [733, "Flat layouts of one place"],
+    "screens/src/main/kotlin/dev/miniapp/screens/You.kt": [528, "Flat layouts of one place"],
+    "studio/connection/src/main/kotlin/dev/miniapp/studio/connection/ScriptedBuilder.kt": [
+      596,
+      "The whole stand-in of the builder, with what it says"
+    ],
+    "studio/src/androidTest/kotlin/dev/miniapp/studio/StudioScreenTest.kt": [595, "Tests, one after the other"],
+    "studio/src/main/kotlin/dev/miniapp/studio/ChatItems.kt": [647, "One flat layout for each kind of message"]
+  },
+  "functions": {
+    "app/src/main/kotlin/dev/miniapp/platform/ui/home/LibraryScreen.kt: LibraryScreen": [105, "A flat layout"],
+    "app/src/main/kotlin/dev/miniapp/platform/ui/question/QuestionSheet.kt: QuestionSheet": [97, "A flat layout"],
+    "builder/src/agent/claude.ts: run": [129, "One run with its hooks. Could be split"],
+    "builder/src/agent/pi.ts: run": [164, "One run with its hooks. Could be split"],
+    "builder/src/agent/relay.ts: startRelay": [96, "One server with its own helpers"],
+    "builder/src/ai/ask.ts: askFor": [85, "One question with up to two more tries"],
+    "builder/src/app/manifest.ts: describeApp": [84, "One rule for the app after the other"],
+    "builder/src/benchmark/bench.ts: makeApps": [134, "The comparison, step by step"],
+    "builder/src/browser/access.ts: alongTheWay": [106, "One walk under several conditions. Could be split"],
+    "builder/src/browser/layout.ts: measure": [110, "Runs in the page, so it needs all its helpers inside"],
+    "builder/src/browser/layout.ts: widgetLook": [186, "Runs in the page, so it needs all its helpers inside"],
+    "builder/src/browser/pictures.ts: drawScreens": [144, "One browser for all pictures. Could be split"],
+    "builder/src/browser/pictures.ts: screens.map": [103, "Inside drawScreens"],
+    "builder/src/browser/pictures.ts: withBrowser": [130, "Inside drawScreens"],
+    "builder/src/browser/scenario.ts: takeStep": [152, "One case for each kind of step"],
+    "builder/src/build/run.ts: prepare": [104, "Sets up a run, step by step"],
+    "builder/src/check/saving.ts: untyped": [107, "One trial with its own helpers. Could be split"],
+    "builder/src/check/widget.ts: drawWidget": [81, "One drawing, step by step"],
+    "builder/src/evaluate/session.ts: play": [174, "One session, step by step. Could be split"],
+    "builder/src/mockup/chat.ts: constructor": [81, "One field after the other"],
+    "builder/src/mockup/chat.ts: tools": [127, "A table of tools"],
+    "builder/src/mockup/design.ts: designApp": [83, "One design, step by step"],
+    "builder/src/mockup/tidy.ts: tidyHtml": [87, "One repair after the other"],
+    "builder/src/quality/corpus.ts: findApp": [82, "One place to look after the other"],
+    "builder/src/quality/run.ts: locked": [92, "The run, step by step"],
+    "builder/src/quality/session.ts: withAgent": [270, "One session with its tools. To be split"],
+    "builder/src/service/server.ts: startServer": [139, "One server with all its routes"],
+    "builder/src/simulator/page.js: entry": [85, "A flat layout"],
+    "builder/src/simulator/page.js: renderSide": [159, "A flat layout"],
+    "builder/src/trace/page.ts: tracePage": [144, "One page as text"],
+    "builder/test/access.test.ts: an app that uses blocks": [89, "One long story"],
+    "builder/test/ai-reads.test.ts: the designer and the safety check": [108, "One long story"],
+    "builder/test/check.test.ts: checks": [501, "A group of tests"],
+    "builder/test/conditions.test.ts: conditions": [97, "A group of tests"],
+    "builder/test/copies.test.ts: an app that keeps the last forecast": [99, "One long story"],
+    "builder/test/evaluate.test.ts: someone who isn't real uses the real page, and is judged": [142, "One long story"],
+    "builder/test/house.test.ts: an icon is called by name, and the gallery shows every part without a mistake": [
+      98,
+      "One long story"
+    ],
+    "builder/test/proof.test.ts: what the checker proves by itself": [229, "One long story"],
+    "builder/test/safety.test.ts: studio": [97, "Sets up a whole story"],
+    "builder/test/service.test.ts: service": [108, "Sets up a whole story"],
+    "builder/test/service.test.ts: the design conversation: a question, ideas, drafts, going back, the check, a build with one decision, and a change to the finished app": [
+      111,
+      "One long story"
+    ],
+    "builder/test/simulator.test.ts: in the browser: answer, pick a look, point, agree, build, and change the real app": [
+      102,
+      "One long story"
+    ],
+    "builder/test/studio-build.test.ts: studio": [147, "Sets up a whole story"],
+    "builder/test/studio-traces.test.ts: studio": [106, "Sets up a whole story"],
+    "builder/test/trace.test.ts: every step of a build is written in order, with what it cost and nothing twice": [
+      125,
+      "One long story"
+    ],
+    "builder/test/versions.test.ts: data types may only grow": [94, "One long story"],
+    "catalog/src/test/kotlin/dev/miniapp/catalog/CatalogTest.kt: refuses a catalog with a mistake": [
+      118,
+      "A table of mistakes"
+    ],
+    "demo/src/main/kotlin/dev/miniapp/demo/Show.kt: Show": [110, "A flat layout"],
+    "phone-agent/harness/src/test/kotlin/dev/miniapp/harness/RunTasks.kt: run": [
+      115,
+      "A tool run by hand, step by step"
+    ],
+    "screens/src/main/kotlin/dev/miniapp/screens/First.kt: FirstScreen": [90, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Make.kt: Composer": [115, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Places.kt: PlacesBar": [123, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Real.kt: BrowseScreen": [90, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Sketch.kt: DesignArt": [145, "The drawing, one step after the other"],
+    "screens/src/main/kotlin/dev/miniapp/screens/Workspace.kt: Talk": [97, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/You.kt: FixScreen": [81, "A flat layout"],
+    "screens/src/main/kotlin/dev/miniapp/screens/You.kt: ShareScreen": [90, "A flat layout"],
+    "studio/src/main/kotlin/dev/miniapp/studio/ChatItems.kt: Ready": [83, "A flat layout"],
+    "studio/src/main/kotlin/dev/miniapp/studio/Composer.kt: Composer": [90, "A flat layout"],
+    "studio/src/main/kotlin/dev/miniapp/studio/StartScreen.kt: StartScreen": [96, "A flat layout"]
+  }
+}

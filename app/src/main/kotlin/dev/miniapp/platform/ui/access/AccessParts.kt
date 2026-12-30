@@ -109,13 +109,10 @@ internal fun RequestLog(log: List<LoggedRequest>, catalog: Catalog) {
         line.sent?.let { Support(visibleText(it)) }
         val time = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
         val first = DateUtils.formatDateTime(context, line.at, time)
+        val last = DateUtils.formatDateTime(context, line.lastAt, time)
         Support(
             listOfNotNull(
-                if (line.times > 1) "${line.times} times, from $first to ${DateUtils.formatDateTime(
-                    context,
-                    line.lastAt,
-                    time,
-                )}" else first,
+                if (line.times > 1) "${line.times} times, from $first to $last" else first,
                 line.result(),
             ).joinToString(". "),
         )

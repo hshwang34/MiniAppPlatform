@@ -7,7 +7,8 @@ package dev.miniapp.harness
 internal object Deletion {
     /** Words for taking something out of an app. What happened to the thing itself, such as "it is gone", isn't one. */
     private val removing = Regex(
-        """\b(delet(e|ed|ing)|remov(e|ed|ing)|eras(e|ed|ing)|scrap|discard|cancel|wipe|drop .{1,60}\bfrom|get rid of|(throw|toss) .{0,60}\b(out|away)|""" +
+        """\b(delet(e|ed|ing)|remov(e|ed|ing)|eras(e|ed|ing)|scrap|discard|cancel|wipe|""" +
+            """drop .{1,60}\bfrom|get rid of|(throw|toss) .{0,60}\b(out|away)|""" +
             """(take|taken|cross|strike) .{0,60}\b(off|out))\b""",
         RegexOption.IGNORE_CASE,
     )
@@ -24,18 +25,21 @@ internal object Deletion {
     )
     private val polite = Regex("""\b(can|could|will|would) you\b""", RegexOption.IGNORE_CASE)
 
-    private const val START = """(?:^|[.,;:!?]\s*|\b(?:and|so|then|but)\s+)\W*(?:(?:please|ok|okay|hey|now|then|also|just|in|from|for|you can|(?:can|could|will|would) you|I(?:['’]d| would) like (?:you )?to|I want (?:you )?to|let['’]?s|go ahead and)\W+)*"""
+    private const val START =
+        """(?:^|[.,;:!?]\s*|\b(?:and|so|then|but)\s+)\W*(?:(?:please|ok|okay|hey|now|then|also|just|in|from|for|you can|(?:can|could|will|would) you|I(?:['’]d| would) like (?:you )?to|I want (?:you )?to|let['’]?s|go ahead and)\W+)*"""
     /** These say it alone. "Cancel Netflix" and "take the day off" can be something to note down. */
     private val plainly = Regex(START + """(?:delete|remove|erase|get rid of)\b""", RegexOption.IGNORE_CASE)
     private val ordered =
         Regex(
-            START + """(?:delete|remove|erase|get rid of|scrap|discard|cancel|wipe|throw|toss|take|cross|strike|drop|trash|bin|forget)\b""",
+            START +
+                """(?:delete|remove|erase|get rid of|scrap|discard|cancel|wipe|throw|toss|take|cross|strike|drop|trash|bin|forget)\b""",
             RegexOption.IGNORE_CASE,
         )
     /** "Drop the price to 5" is a change. */
     private val dropping =
         Regex(
-            START + """(?:drop|trash|bin|forget)(?: about)? (?:the|my|our|it|that|this)\b(?!.*\b(?:to|by|off|at|in|on)\b)""",
+            START +
+                """(?:drop|trash|bin|forget)(?: about)? (?:the|my|our|it|that|this)\b(?!.*\b(?:to|by|off|at|in|on)\b)""",
             RegexOption.IGNORE_CASE,
         )
 

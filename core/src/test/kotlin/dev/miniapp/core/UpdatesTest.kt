@@ -12,7 +12,8 @@ import org.junit.Test
 /** An update keeps what the person agreed to, and asks about everything that is new. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdatesTest {
-    private val steps = """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Shows your steps."}"""
+    private val steps =
+        """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Shows your steps."}"""
 
     private suspend fun states(phone: Phone, app: InstalledApp) =
         phone.gateway.appAccess(app.appId).blocks.associate { it.name to it.state }

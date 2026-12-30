@@ -24,7 +24,8 @@ import org.junit.Test
 class UpdatePlanTest {
     private val healthMore =
         """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
-    private val otherAddress = """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
+    private val otherAddress =
+        """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
 
     private fun installer(phone: TestPhone) = Installer(
         phone.store,
@@ -92,7 +93,8 @@ class UpdatePlanTest {
                 "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
                     "New in this update: weight, so it asks you first. The app says: Shows your steps.",
                 // The person allowed health when the app had no service. Now what it reads can go to one.
-                "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your health data. " +
+                "Weather (Open-Meteo). New in this update, so it asks you first. " +
+                    "This app also reads your health data. " +
                     "It can be sent there. The app says: Shows the weather.",
                 "https://other.example.org/v2/. New in this update: the address changed, so it asks you again. " +
                     "The app says: Loads the fixtures.",

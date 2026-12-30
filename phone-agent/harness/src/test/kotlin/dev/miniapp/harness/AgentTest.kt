@@ -525,7 +525,8 @@ class AgentTest {
     }
 
     @Test fun `a good quick answer counts when thinking ends in half a call or a needless question`() = runTest {
-        for (second in listOf(ModelReply("", listOf(Call("", json("{}")))), ModelReply("Shall I save it?", emptyList()))) {
+        val replies = listOf(ModelReply("", listOf(Call("", json("{}")))), ModelReply("Shall I save it?", emptyList()))
+        for (second in replies) {
             requests.clear()
             ran.clear()
             assertEquals(

@@ -58,7 +58,8 @@ internal fun NoticeCard(notice: Notice, actions: NoticeActions, modifier: Modifi
     val view = LocalView.current
     LaunchedEffect(notice) {
         view.performHapticFeedback(
-            if (notice.kind == Notice.Kind.NOT_UNDONE) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM,
+            if (notice.kind == Notice.Kind.NOT_UNDONE) HapticFeedbackConstants.REJECT
+            else HapticFeedbackConstants.CONFIRM,
         )
     }
     // A new notice starts in its place, also if the one before was swiped away.

@@ -129,10 +129,11 @@ internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null)
                 what + blockStands(block, request, kept) + alsoReads(block, kept, catalog) + says
             }
             // Nothing is said about what this version holds back.
-            Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(
-                manifest,
-                kept,
-            ) + says
+            Manifest.WEB ->
+                if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(
+                    manifest,
+                    kept,
+                ) + says
             else -> null
         }
     }
@@ -252,10 +253,8 @@ internal data class QuestionWords(
 internal fun words(question: Question, catalog: Catalog): QuestionWords {
     val app = visibleText(question.app.name)
     return when (question) {
-        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question, catalog) else phone(
-            app,
-            question,
-        )
+        is Question.UseBlock ->
+            if (question.block.kind == BlockKind.SERVICE) service(app, question, catalog) else phone(app, question)
         is Question.UseAddress -> QuestionWords(
             title = "Let $app connect to ${thisAddress(question.addresses)}?",
             addresses = question.addresses.map(::visibleText),
@@ -263,7 +262,8 @@ internal fun words(question: Question, catalog: Catalog): QuestionWords {
                 "Anything you save in this app can be sent there. We don't know who runs it or what they do with it.",
                 // Stronger words for an address that the person didn't pick themselves.
                 if (!question.chosenBySomeoneElse) null
-                else if (question.addresses.size == 1) "Someone else chose this address." else "Someone else chose these addresses.",
+                else if (question.addresses.size == 1) "Someone else chose this address."
+                else "Someone else chose these addresses.",
             ),
             yes = "Connect",
             no = "Not now",
@@ -362,7 +362,8 @@ private fun groupWords(kinds: List<String>, catalog: Catalog): String {
 /** What one line of the request log says happened. Values are shown only for what was sent to someone. */
 internal fun LoggedRequest.what(catalog: Catalog): String {
     if (what == Grant.WEB) return "Read its own address"
-    if (what == NOTIFICATIONS) return if (outcome == Outcome.DROPPED) "A notification was not shown" else "Showed a notification"
+    if (what == NOTIFICATIONS) return if (outcome == Outcome.DROPPED) "A notification was not shown"
+    else "Showed a notification"
     val block = catalog.block(what.substringBefore('.'))
     val operation = block?.operation(what.substringAfter('.'))
     if (block == null || operation == null) return visibleText(what)

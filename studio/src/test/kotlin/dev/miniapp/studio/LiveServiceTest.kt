@@ -97,7 +97,10 @@ class LiveServiceTest {
             val project = store.read(key)
             check(!project.gone && project.returned == null) { "Something was not taken" }
             val there = project.serverId?.let { connection.project(it) }
-            if (there != null && !there.running && there.lastEventId == project.lastEventId && project.outbox.isEmpty()) {
+            if (
+                there != null && !there.running && there.lastEventId == project.lastEventId &&
+                project.outbox.isEmpty()
+            ) {
                 return Conversation(project).also {
                     assertTrue("the phone knows that it is the person's turn", it.canWrite)
                 }
@@ -172,7 +175,8 @@ class LiveServiceTest {
         val preview = choose<BuilderEvent.Preview>(BuilderEvent.Preview.APPROVE)
         for (picture in preview.pictures) assertTrue(picture.fits(connection.file(picture.fileId, PictureLimits.BYTES)))
 
-        val ready = store.project(key).first { it.events.last() is BuilderEvent.Ready }.events.last() as BuilderEvent.Ready
+        val ready =
+            store.project(key).first { it.events.last() is BuilderEvent.Ready }.events.last() as BuilderEvent.Ready
         assertTrue("it is what was approved here", store.read(key).allows(ready))
         val reader =
             PackageReader(listOf(Base64.getMimeDecoder().decode(File(System.getProperty("studio.key")!!).readText())))

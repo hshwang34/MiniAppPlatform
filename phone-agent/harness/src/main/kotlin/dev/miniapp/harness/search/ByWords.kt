@@ -50,7 +50,8 @@ internal class ByWords(private val cards: Map<String, Card>) {
     }
 
     private fun score(wanted: Map<String, Double>, among: Set<String>): MutableMap<String, Double> {
-        val average = (among.sumOf { lengths.getValue(it) }.toDouble() / maxOf(among.size, 1)).takeIf { it != 0.0 } ?: 1.0
+        val average =
+            (among.sumOf { lengths.getValue(it) }.toDouble() / maxOf(among.size, 1)).takeIf { it != 0.0 } ?: 1.0
         val points = LinkedHashMap<String, Double>()
         for ((word, worth) in wanted) {
             val exact = word in having

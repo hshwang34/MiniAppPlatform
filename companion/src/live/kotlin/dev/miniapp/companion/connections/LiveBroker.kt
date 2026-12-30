@@ -128,7 +128,8 @@ internal class LiveBroker(
         is JsonNull -> true
         is JsonPrimitive ->
             value.isString || value.content == "true" || value.content == "false" ||
-                value.content.length <= MAX_DIGITS && number.matches(value.content) && value.content.toDouble().isFinite()
+                value.content.length <= MAX_DIGITS && number.matches(value.content) &&
+                value.content.toDouble().isFinite()
     }
 
     private companion object {

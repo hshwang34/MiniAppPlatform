@@ -35,7 +35,8 @@ class ShortToolsTest {
     )
 
     private fun tool(tool: AgentTool, said: String, vararg facts: String) =
-        Prompts.of(ModelRequest(listOf(Turn.Person(said)), listOf(tool), facts.toList(), null), "").tools.single().jsonObject
+        Prompts.of(ModelRequest(listOf(Turn.Person(said)), listOf(tool), facts.toList(), null), "").tools
+            .single().jsonObject
     private fun fields(tool: JsonObject) = tool.getValue("parameters").jsonObject.getValue("properties").jsonObject
 
     @Test fun `a search has only what the sentence can need`() {

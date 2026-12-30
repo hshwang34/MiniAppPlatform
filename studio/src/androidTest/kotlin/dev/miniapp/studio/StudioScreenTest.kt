@@ -475,11 +475,12 @@ class StudioScreenTest {
         }
 
     @Test
-    fun afterAnAttemptThatTookTooLongAMessageGoesOn() =
-        with(stopping(BuilderEvent.StopReason.LIMIT, "This took too many steps, so I stopped. Nothing was installed.")) {
-            waitFor("Write a message to go on.")
-            assertTrue(canWrite())
-        }
+    fun afterAnAttemptThatTookTooLongAMessageGoesOn() = with(
+        stopping(BuilderEvent.StopReason.LIMIT, "This took too many steps, so I stopped. Nothing was installed."),
+    ) {
+        waitFor("Write a message to go on.")
+        assertTrue(canWrite())
+    }
 
     @Test
     fun anInterruptionSaysOnceHowToGoOn() = with(

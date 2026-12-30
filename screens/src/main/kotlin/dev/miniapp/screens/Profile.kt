@@ -317,7 +317,8 @@ private fun Who(state: ProfileState, onFace: () -> Unit, onName: () -> Unit) = R
             overflow = TextOverflow.Ellipsis,
         )
         Support(
-            if (state.social == null) madeInWords(state.apps.size) else if (state.apps.size == 1) "Made 1 app" else "Made ${state.apps.size} apps",
+            if (state.social == null) madeInWords(state.apps.size) else if (state.apps.size == 1) "Made 1 app"
+            else "Made ${state.apps.size} apps",
         )
     }
 }
@@ -616,13 +617,15 @@ private fun NamePanel(name: String, onClose: () -> Unit, onSave: (String) -> Uni
         BasicTextField(
             typed,
             { typed = it.take(LONGEST_NAME) },
-            Modifier.fillMaxWidth().background(colors.sheetInset, MaterialTheme.shapes.medium).padding(Space.L.dp).focusRequester(
-                field,
-            ).semantics { contentDescription = "Your name" },
+            Modifier.fillMaxWidth().background(colors.sheetInset, MaterialTheme.shapes.medium).padding(Space.L.dp)
+                .focusRequester(field).semantics { contentDescription = "Your name" },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
             cursorBrush = SolidColor(colors.ink),
             singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(onDone = { onSave(typed) }),
         )
         MainButton("Save", { onSave(typed) }, Modifier.padding(top = Space.L.dp))

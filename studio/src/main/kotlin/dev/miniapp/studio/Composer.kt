@@ -127,7 +127,9 @@ internal fun Composer(
                     photoProblem?.let { Support(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                 }
             },
-            first = { AddPhotosButton(enabled = !adding && photos.size < MAX_PHOTOS) { model.addPhotos(it, resolver) } },
+            first = {
+                AddPhotosButton(enabled = !adding && photos.size < MAX_PHOTOS) { model.addPhotos(it, resolver) }
+            },
             words = { MessageField(model, hint, it.focusRequester(field)) },
             last = {
                 DictateButton(dictation, model::addWords)

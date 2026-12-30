@@ -128,7 +128,14 @@ fun AssistantPanel(
     notice()
 }
 
-data class HistoryEntry(val id: Int, val change: String, val app: String, val by: String, val undone: Boolean = false, val canUndo: Boolean = false)
+data class HistoryEntry(
+    val id: Int,
+    val change: String,
+    val app: String,
+    val by: String,
+    val undone: Boolean = false,
+    val canUndo: Boolean = false,
+)
 
 @Composable
 fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Activity", onBack) {

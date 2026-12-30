@@ -245,18 +245,21 @@ fun WordsBox(
     first: @Composable () -> Unit,
     words: @Composable (Modifier) -> Unit,
     last: @Composable RowScope.() -> Unit,
-) =
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = LocalPlatformColors.current.sheet) {
-        Column(Modifier.animateContentSize(tween(MotionMillis.MOVE)).padding(Space.XS.dp)) {
-            above()
-            if (tall) words(Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.Bottom) {
-                first()
-                if (tall) Spacer(Modifier.weight(1f)) else words(Modifier.weight(1f))
-                last()
-            }
+) = Surface(
+    modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.extraLarge,
+    color = LocalPlatformColors.current.sheet,
+) {
+    Column(Modifier.animateContentSize(tween(MotionMillis.MOVE)).padding(Space.XS.dp)) {
+        above()
+        if (tall) words(Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.Bottom) {
+            first()
+            if (tall) Spacer(Modifier.weight(1f)) else words(Modifier.weight(1f))
+            last()
         }
     }
+}
 
 /** The one button in a [WordsBox] that sends the words away. */
 @Composable

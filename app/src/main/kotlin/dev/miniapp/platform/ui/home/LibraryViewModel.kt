@@ -196,8 +196,10 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private fun keyOf(app: InstalledApp, look: WidgetLook, stamp: String) =
-        WidgetKey(app.appId, app.revision, stamp, look.day, look.dark, look.textSize, look.wide, look.width, look.height)
+    private fun keyOf(app: InstalledApp, look: WidgetLook, stamp: String) = WidgetKey(
+        app.appId, app.revision, stamp, look.day, look.dark, look.textSize,
+        look.wide, look.width, look.height,
+    )
 
     /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
     internal suspend fun picture(app: InstalledApp, dark: Boolean, textSize: Int): TilePicture? {

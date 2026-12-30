@@ -79,7 +79,8 @@ class FirstViewModel @Inject constructor(
         ready.forEachIndexed { i, app ->
             pieces.add(
                 (1 + 3 * i).coerceAtMost(pieces.size),
-                app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()),
+                app.pkg.manifest.id to
+                    Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()),
             )
         }
         _state.update {

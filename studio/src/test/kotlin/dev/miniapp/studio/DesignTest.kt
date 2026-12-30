@@ -103,8 +103,10 @@ class DesignTest {
             listOf(said, draft(2, 1), draft(3, 2)).fold(Project("key", serverId = "p_1")) { all, event ->
                 all.receive(event)
             }
-        fun about(about: About) =
-            (Conversation(project.copy(outbox = listOf(Outgoing("request-1", Action.Say("Bigger", about = about))))).items.last() as ChatItem.FromPerson).about
+        fun about(about: About): String? {
+            val asked = project.copy(outbox = listOf(Outgoing("request-1", Action.Say("Bigger", about = about))))
+            return (Conversation(asked).items.last() as ChatItem.FromPerson).about
+        }
         assertNull(about(About("v2")))
         assertEquals("About drawing 1", about(About("v1")))
         assertEquals("About a part of My shelf in drawing 1", about(About("v1", "shelf", "p1")))
@@ -150,7 +152,10 @@ class DesignTest {
     @Test
     fun `the demo knows which version it would build, and a real builder's is not guessed`() {
         val proposal =
-            BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Practice year", "A year.", emptyList(), emptyList(), emptyList(), emptyList())
+            BuilderEvent.Proposal(
+                3, Step.DESIGNING, "v1", "Practice year", "A year.",
+                emptyList(), emptyList(), emptyList(), emptyList(),
+            )
         val demo =
             listOf(said, draft(2, 1), proposal).fold(Project("key", serverId = "p_1", scripted = true)) { all, event ->
                 all.receive(event)

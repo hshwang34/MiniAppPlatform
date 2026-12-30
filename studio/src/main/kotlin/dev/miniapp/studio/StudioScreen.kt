@@ -357,7 +357,8 @@ private fun Felt(project: Project, install: InstallState) {
     LaunchedEffect(project.lastEventId) {
         val news = project.events.filter { it.id > known }
         known = project.lastEventId
-        if (news.any { it is BuilderEvent.Question || it is BuilderEvent.Stopped && it.reason !in OWN_STOPS }) haptics.reject()
+        if (news.any { it is BuilderEvent.Question || it is BuilderEvent.Stopped && it.reason !in OWN_STOPS })
+            haptics.reject()
     }
 }
 

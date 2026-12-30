@@ -150,7 +150,8 @@ class WidgetQueue(
                 // A press draws something newer than what is asked for meanwhile, so that waits its turn.
                 drawing = key.takeIf { press == null }
                 val result = try {
-                    withTimeoutOrNull(if (press == null) limitMillis else 2 * limitMillis) { draw(key, press) } ?: Drawing.Failed
+                    withTimeoutOrNull(if (press == null) limitMillis else 2 * limitMillis) { draw(key, press) }
+                        ?: Drawing.Failed
                 } catch (_: CancellationException) {
                     // Only if this queue itself was ended. One from inside the drawing is a failure like any other.
                     currentCoroutineContext().ensureActive()

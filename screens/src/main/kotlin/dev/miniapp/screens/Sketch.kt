@@ -61,8 +61,18 @@ enum class Glyph(
     val ground: Int,
     val form: Form,
 ) {
-    PLANT("plant", "plants", "Thirsty Plants", "Needs water", "Watered", listOf("Monstera", "Basil", "Fern", "Jade", "Ivy", "Aloe", "Pothos", "Mint", "Calathea"), "plant garden flower", 0, 0, Form.SHELF),
-    PET("pet", "pets", "Hungry Pets", "Hungry", "Fed", listOf("Miso", "Pepper", "Olive", "Biscuit", "Juno", "Fig"), "pet cat dog feed", 3, 3, Form.SHELF),
+    PLANT(
+        "plant", "plants", "Thirsty Plants", "Needs water", "Watered",
+        listOf("Monstera", "Basil", "Fern", "Jade", "Ivy", "Aloe", "Pothos", "Mint", "Calathea"),
+        "plant garden flower",
+        0, 0, Form.SHELF,
+    ),
+    PET(
+        "pet", "pets", "Hungry Pets", "Hungry", "Fed",
+        listOf("Miso", "Pepper", "Olive", "Biscuit", "Juno", "Fig"),
+        "pet cat dog feed",
+        3, 3, Form.SHELF,
+    ),
     PERSON(
         "person", "people", "Whose Turn", "Their turn", "Done",
         listOf(
@@ -77,7 +87,12 @@ enum class Glyph(
         ),
         "chore roommate turn friend family people who", 1, 3, Form.WHEEL,
     ),
-    MOON("night", "nights", "Moon Tonight", "Clear", "Cloudy", listOf("Tonight", "Tomorrow", "Thursday", "Friday"), "moon night sleep star dream", 3, 5, Form.ARC),
+    MOON(
+        "night", "nights", "Moon Tonight", "Clear", "Cloudy",
+        listOf("Tonight", "Tomorrow", "Thursday", "Friday"),
+        "moon night sleep star dream",
+        3, 5, Form.ARC,
+    ),
     DROP(
         "glass", "glasses", "Water Today", "To drink", "Drunk",
         listOf(
@@ -164,7 +179,15 @@ enum class Glyph(
         ),
         "day mood habit week year", 0, 4, Form.GRID,
     ),
-    BOOK("book", "books", "Lent Out", "Still away", "Back", listOf("The gray atlas", "Bread at home", "Short stories", "Old maps", "Garden birds", "The blue cookbook", "Knots", "Night trains", "A field guide"), "book read lent lend librar", 1, 1, Form.SHELF),
+    BOOK(
+        "book", "books", "Lent Out", "Still away", "Back",
+        listOf(
+            "The gray atlas", "Bread at home", "Short stories", "Old maps", "Garden birds",
+            "The blue cookbook", "Knots", "Night trains", "A field guide",
+        ),
+        "book read lent lend librar",
+        1, 1, Form.SHELF,
+    ),
     NOTE(
         "song", "songs", "Guitar Days", "To play", "Played",
         listOf(
@@ -232,7 +255,14 @@ data class Design(
     fun grounded(index: Int) = copy(ground = index, ownGround = null)
 }
 
-class Paint(val name: String, val main: Color, val second: Color, val accent: Color, val light: Color = Color.Unspecified, val dark: Color = Color.Unspecified)
+class Paint(
+    val name: String,
+    val main: Color,
+    val second: Color,
+    val accent: Color,
+    val light: Color = Color.Unspecified,
+    val dark: Color = Color.Unspecified,
+)
 
 val PAINTS = listOf(
     Paint("Leaf", Color(0xFF3F8A5B), Color(0xFF9BA79C), Color(0xFFE07A4F)),
@@ -403,7 +433,8 @@ fun DesignArt(
                 val people = shape.drawn(Form.WHEEL)
                 val turn = 2 * PI.toFloat() / people
                 spin.animateTo(
-                    (spin.value / turn).roundToInt() * turn + turn * (3 * people + (at.x.toInt() * 7 + at.y.toInt()) % people),
+                    (spin.value / turn).roundToInt() * turn +
+                        turn * (3 * people + (at.x.toInt() * 7 + at.y.toInt()) % people),
                     tween(2200, easing = SPIN),
                 )
                 own.add(((-(spin.value / turn).roundToInt()) % people + people) % people)

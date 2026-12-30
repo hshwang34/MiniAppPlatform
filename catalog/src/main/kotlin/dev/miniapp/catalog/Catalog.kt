@@ -130,9 +130,11 @@ class Catalog private constructor(
                         place,
                     )
                 }
-                "string" -> if (fixed || "format" in schema || "maxLength" in schema) null else "$place has no longest length"
+                "string" ->
+                    if (fixed || "format" in schema || "maxLength" in schema) null else "$place has no longest length"
                 "boolean" -> null
-                else -> if (fixed || "minimum" in schema && "maximum" in schema) null else "$place has no smallest and largest value"
+                else -> if (fixed || "minimum" in schema && "maximum" in schema) null
+                else "$place has no smallest and largest value"
             }
         }
 
@@ -231,7 +233,8 @@ data class Operation(
     /** True for a value that holds words of the app's choosing. A day, a time and a fixed word are checked by the schema. */
     private fun isFreeText(name: String): Boolean {
         val schema = (params["properties"] as? JsonObject)?.get(name) as? JsonObject ?: return false
-        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema && "const" !in schema
+        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema &&
+            "const" !in schema
     }
 
     /**

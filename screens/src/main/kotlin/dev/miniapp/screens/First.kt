@@ -123,7 +123,8 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
     val colors = LocalPlatformColors.current
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(
                 start = Space.L.dp,
                 end = Space.XS.dp,
             ),
@@ -343,7 +344,8 @@ internal fun matching(text: String, pieces: List<Piece>, most: Int = 3): List<Pi
         val name = piece.name.lowercase().split(WORD)
         val about = piece.words.lowercase().split(WORD)
         piece to said.sumOf { word ->
-            if (name.any { it.startsWith(word) }) 2 else if (word.length >= 3 && about.any { it.startsWith(word) }) 1 else 0
+            if (name.any { it.startsWith(word) }) 2 else if (word.length >= 3 && about.any { it.startsWith(word) }) 1
+            else 0
         }
     }.filter { it.second > 0 }.sortedByDescending { it.second }.take(most).map { it.first }
 }
@@ -392,10 +394,11 @@ fun MeetScreen(
         val choice = @Composable {
             SmallButton(if (state.counted) "Leave me out" else "Count me in", { onCount(!state.counted) })
         }
-        if (LocalDensity.current.fontScale >= LARGE_TEXT) Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-            Support(about)
-            choice()
-        }
+        if (LocalDensity.current.fontScale >= LARGE_TEXT)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+                Support(about)
+                choice()
+            }
         else Row(verticalAlignment = Alignment.CenterVertically) {
             Support(about, Modifier.weight(1f))
             choice()

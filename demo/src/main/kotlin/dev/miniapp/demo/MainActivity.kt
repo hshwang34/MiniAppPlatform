@@ -70,7 +70,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val phone = LocalConfiguration.current
-            val dark = demo.dark ?: (phone.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+            val dark =
+                demo.dark ?: (phone.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
             val look = remember(phone, dark) {
                 Configuration(phone).apply {
                     uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or

@@ -145,8 +145,8 @@ class LocationTest {
         all
     }
 
-    private fun JsonObject.reason() =
-        getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject?.get("reason")?.jsonPrimitive?.content
+    private fun JsonObject.reason() = getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject
+        ?.get("reason")?.jsonPrimitive?.content
 
     private fun JsonObject.data() =
         getValue("params").jsonObject.getValue("result").jsonObject.getValue("data").jsonObject
@@ -469,7 +469,8 @@ class LocationTest {
         )
         assertTrue(
             sent.third.toString(),
-            latitude.toBigDecimal().stripTrailingZeros().scale() <= 2 && longitude.toBigDecimal().stripTrailingZeros().scale() <= 2,
+            latitude.toBigDecimal().stripTrailingZeros().scale() <= 2 &&
+                longitude.toBigDecimal().stripTrailingZeros().scale() <= 2,
         )
         assertFalse(sent.third.toString(), "520008" in sent.third.toString() || "404954" in sent.third.toString())
         page.close()

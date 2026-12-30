@@ -20,8 +20,10 @@ class ManifestAccessTest {
     private val records = """{"capability":"records","reason":"Keeps your nights."}"""
     private val health =
         """{"capability":"block","name":"health","operations":["sleep","heart_rate"],"days":30,"reason":"To compare your nights."}"""
-    private val weather = """{"capability":"block","name":"weather","operations":["past_days"],"reason":"Shows how warm each night was."}"""
-    private val web = """{"capability":"web","addresses":["https://api.example.org/v1/"],"reason":"Loads the fixtures."}"""
+    private val weather =
+        """{"capability":"block","name":"weather","operations":["past_days"],"reason":"Shows how warm each night was."}"""
+    private val web =
+        """{"capability":"web","addresses":["https://api.example.org/v1/"],"reason":"Loads the fixtures."}"""
 
     private val goodAddresses = listOf(
         "https://api.example.org/",
@@ -128,8 +130,10 @@ class ManifestAccessTest {
     @Test
     fun `an app made for a newer platform says so`() {
         val unknown = mapOf(
-            "contacts" to """{"capability":"block","name":"contacts","operations":["pick"],"reason":"To find a friend."}""",
-            "weather.tomorrow" to """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
+            "contacts" to
+                """{"capability":"block","name":"contacts","operations":["pick"],"reason":"To find a friend."}""",
+            "weather.tomorrow" to
+                """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
         )
         for ((name, access) in unknown) {
             val refusal = assertThrows(name, Refusal::class.java) { parse(format2(access)) }
@@ -176,7 +180,8 @@ class ManifestAccessTest {
         for ((reason, text) in wrong) assertInvalid(reason, text)
         assertEquals(
             3,
-            parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]"""))).webAddresses.size,
+            parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]""")))
+                .webAddresses.size,
         )
     }
 
@@ -209,7 +214,8 @@ class ManifestAccessTest {
     @Test
     fun `twelve items are allowed and no more`() {
         val first =
-            json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject.getValue("blocks").jsonArray.first().jsonObject
+            json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject.getValue("blocks").jsonArray
+                .first().jsonObject
         val blocks =
             List(13) { JsonObject(first + mapOf("name" to JsonPrimitive("w$it"), "title" to JsonPrimitive("W$it"))) }
         val catalog =

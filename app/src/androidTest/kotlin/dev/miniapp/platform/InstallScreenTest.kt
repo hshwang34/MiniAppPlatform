@@ -119,12 +119,15 @@ class InstallScreenTest {
         platform.deleteFiles(old)
         sheet(InstallPlan(pkg, old, turnsAccessOff = true), installs, closes) {
             compose.onNodeWithText("Update Quick Log?").assertIsDisplayed()
-            compose.onNodeWithText("From version 0.9 to ${pkg.manifest.version}. What you saved stays.").assertIsDisplayed()
+            compose.onNodeWithText("From version 0.9 to ${pkg.manifest.version}. What you saved stays.")
+                .assertIsDisplayed()
             compose.onNodeWithText("New name. It was called Old Log.").assertIsDisplayed()
             compose.onNodeWithText("The assistant's access will be turned off").assertIsDisplayed()
-            compose.onNodeWithText("3 of the 5 change what you saved, and 2 of them can delete it.").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("3 of the 5 change what you saved, and 2 of them can delete it.").performScrollTo()
+                .assertIsDisplayed()
             compose.onNodeWithText("Show all 5").performScrollTo().performClick()
-            compose.onNodeWithText("“Add entry” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("“Add entry” (can change or delete what you saved)").performScrollTo()
+                .assertIsDisplayed()
             compose.onNodeWithText("Not now").performClick()
             compose.waitUntil(5_000) { closes.get() == 1 }
             assertEquals(0, installs.get())
@@ -177,7 +180,8 @@ class InstallScreenTest {
                 compose.onAllNodes(hasText("Install") and isEnabled()).fetchSemanticsNodes().size == 1
             }
             compose.onNodeWithText("Show all 12").performClick()
-            compose.onNodeWithText("“Tool 12” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("“Tool 12” (can change or delete what you saved)").performScrollTo()
+                .assertIsDisplayed()
             compose.onNodeWithText("Install").assertIsDisplayed().performClick()
             assertEquals(1, installs.get())
         }
@@ -187,7 +191,8 @@ class InstallScreenTest {
 
     @Test
     fun withTheShippedCatalogTheQuestionNamesNoHealthAndNoAddress() {
-        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Counts your walks."}"""
+        val health =
+            """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Counts your walks."}"""
         val pkg =
             platform.read(
                 BlocksTest.manifest("Run planner", BlocksTest.RECORDS, health, BlocksTest.WEATHER, BlocksTest.WEB),
@@ -210,7 +215,8 @@ class InstallScreenTest {
 
     @Test
     fun aPackageThatNeedsWhatTheShippedCatalogHoldsBackIsRefused() = runBlocking<Unit> {
-        val health = """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Counts your walks."}"""
+        val health =
+            """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Counts your walks."}"""
         // The gateway and the installer as the app that people get has them.
         val shipped =
             Gateway(

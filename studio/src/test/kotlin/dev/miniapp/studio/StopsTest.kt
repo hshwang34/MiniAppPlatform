@@ -45,7 +45,8 @@ class StopsTest {
 
     @Test
     fun `an interruption already says how to go on`() = assertNull(
-        stop(StopReason.INTERRUPTED, "The computer stopped before this was finished. Send a message to go on.").nextStep(),
+        stop(StopReason.INTERRUPTED, "The computer stopped before this was finished. Send a message to go on.")
+            .nextStep(),
     )
 
     @Test

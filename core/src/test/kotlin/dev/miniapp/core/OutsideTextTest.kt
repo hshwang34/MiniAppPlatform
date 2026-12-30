@@ -20,7 +20,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val PLACES = """{"capability":"block","name":"weather","operations":["find_place"],"reason":"Finds a place."}"""
+private const val PLACES =
+    """{"capability":"block","name":"weather","operations":["find_place"],"reason":"Finds a place."}"""
 private const val SEARCH = """{"block":"weather","operation":"find_place","params":{"name":"Berlin"}}"""
 
 /** A place name as a hostile service could send it: turned around, with a hidden character, a second line and an order. */
@@ -40,8 +41,10 @@ class OutsideTextTest {
     fun `hidden, turning and control characters become codes, and what scripts need stays`() {
         assertEquals(SHOWN, text(HOSTILE))
         for (hidden in listOf(
-            "\u0000", "\t", "\r", "\u001B", "\u007F", "\u0085", "\u00AD", "\u200B", "\u200E", "\u200F", "\u2028", "\u2029",
-            "\u202A", "\u202B", "\u202C", "\u202D", "\u202E", "\u2060", "\u2066", "\u2067", "\u2068", "\u2069", "\uFEFF", "\uE000",
+            "\u0000", "\t", "\r", "\u001B", "\u007F", "\u0085", "\u00AD", "\u200B", "\u200E", "\u200F", "\u2028",
+            "\u2029",
+            "\u202A", "\u202B", "\u202C", "\u202D", "\u202E", "\u2060", "\u2066", "\u2067", "\u2068", "\u2069",
+            "\uFEFF", "\uE000",
         )) {
             val code = "⟦U+%04X⟧".format(hidden[0].code)
             assertEquals(code, "a${code}b", text("a${hidden}b"))
@@ -281,10 +284,14 @@ class OutsideTextTest {
             phone.gateway.callTool(places.appId, "find-note", JsonObject(emptyMap()))
             // Proposed while it held the text, saved after the conversation: the copy is in the change already.
             val waiting =
-                (phone.gateway.callTool(other.appId, "add-note", values("text" to "copied")) as ToolOutcome.NeedsConfirmation).change
+                (
+                    phone.gateway.callTool(other.appId, "add-note", values("text" to "copied"))
+                        as ToolOutcome.NeedsConfirmation
+                    ).change
             assertEquals(
                 "fromOutside",
-                phone.saved(notes, "request-2", "add-note", "text" to "copied").forAssistant(mayRead = true).keys.first(),
+                phone.saved(notes, "request-2", "add-note", "text" to "copied").forAssistant(mayRead = true).keys
+                    .first(),
             )
             assertTrue(phone.facts(notes).heldOutsideText)
             // It is not private data, so nothing about sending changes.
@@ -338,7 +345,8 @@ class OutsideTextTest {
             page.result("records/create", """{"type":"note","data":{"text":"Milk\n\tEggs\nBread"}}""")
             // The person wrote something that looks like a code. It is theirs, and stays one code.
             val id =
-                page.result("records/create", """{"type":"note","data":{"text":"see ⟦U+200B⟧"}}""").getValue("id").jsonPrimitive.content
+                page.result("records/create", """{"type":"note","data":{"text":"see ⟦U+200B⟧"}}""")
+                    .getValue("id").jsonPrimitive.content
 
             fun JsonObject.texts() = getValue("structuredContent").jsonObject.getValue("records").jsonArray
                 .map { it.jsonObject.getValue("data").jsonObject.getValue("text").jsonPrimitive.content }.toSet()
@@ -361,7 +369,8 @@ class OutsideTextTest {
             // The summary is the one a person reads, where a code that was typed is shown as typed. The item is as it reads.
             assertEquals(
                 """"see ⟦U+200B⟧ again"""",
-                told.getValue("items").jsonArray.single().jsonObject.getValue("data").jsonObject.getValue("text").toString(),
+                told.getValue("items").jsonArray.single().jsonObject.getValue("data").jsonObject.getValue("text")
+                    .toString(),
             )
             assertEquals(setOf("Milk\n\tEggs\nBread", "see ⟦U+200B⟧ again"), read())
         }
@@ -372,7 +381,8 @@ class OutsideTextTest {
         val app = phone.install(RECORDS, PLACES)
         phone.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
         val id =
-            phone.open(app).result("records/create", """{"type":"note","data":{"text":"a\u200Bb"}}""").getValue("id").jsonPrimitive.content
+            phone.open(app).result("records/create", """{"type":"note","data":{"text":"a\u200Bb"}}""")
+                .getValue("id").jsonPrimitive.content
         // It read "a⟦U+200B⟧b". Written back like that, the code would take the place of the character.
         for ((tool, values) in listOf(
             "add-note" to values("text" to "a⟦U+200B⟧b"),
@@ -432,7 +442,8 @@ class OutsideTextTest {
         runCurrent()
         assertEquals(
             "⟦U+27E6⟧".repeat(12),
-            page.answer(short).data!!.jsonObject.getValue("places").jsonArray.single().jsonObject.getValue("name").jsonPrimitive.content,
+            page.answer(short).data!!.jsonObject.getValue("places").jsonArray.single().jsonObject
+                .getValue("name").jsonPrimitive.content,
         )
     }
 

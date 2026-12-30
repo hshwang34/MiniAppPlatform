@@ -89,7 +89,10 @@ internal class BrokerDoor(
     ) {
         // A stranger gets no reply at all: nothing is sent to an app from someone else.
         if (reply == null || !isPlatform(uid)) return
-        if (requestId == null || requestId.length > MAX_ID || request == null || request.length > ConnectionsDoor.MAX_CALL) {
+        if (
+            requestId == null || requestId.length > MAX_ID ||
+            request == null || request.length > ConnectionsDoor.MAX_CALL
+        ) {
             return reply.send(FAILED)
         }
         val pending = Pending(requestId, reply)

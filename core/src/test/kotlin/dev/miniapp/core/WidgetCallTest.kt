@@ -116,8 +116,10 @@ class WidgetCallTest {
 
     private val pressed = ask("widget/pressed", "{}")
     private fun make(text: String) = ask("records/create", """{"type":"note","data":{"text":"$text"}}""")
-    private suspend fun Phone.notes(app: InstalledApp) =
-        (open(app).result("records/list", """{"type":"note"}""").getValue("records") as kotlinx.serialization.json.JsonArray).size
+    private suspend fun Phone.notes(app: InstalledApp) = (
+        open(app).result("records/list", """{"type":"note"}""").getValue("records")
+            as kotlinx.serialization.json.JsonArray
+        ).size
     private suspend fun Phone.press(app: InstalledApp): WidgetCall {
         val session = gateway.openPress(app.appId)
         return WidgetCall(session) { gateway.savePress(session) }

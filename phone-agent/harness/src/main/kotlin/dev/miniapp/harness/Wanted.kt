@@ -15,8 +15,12 @@ internal enum class Wanted(vararg val verbs: String) {
     companion object {
         private val asking =
             Regex(
-                """\?|^\W*(what|which|who|whose|when (is|are|was|were|do|does|did|will)|where|why|how|is|are|was|were|do|does|did|has|have|show|tell|find|search|look|count|list|pull up|read me|give me|get (me )?my)\b|[:,] *(what|which|who|whose|when|where|how|show|tell me|list)\b|""" +
-                    """\b(want|like) to (see|know|hear)\b|\blet me (see|know)\b|\bremind me (what|which|who|when|where|how)\b|\bcheck (if|whether|what|which|who|when|how)\b""",
+                """\?|^\W*(what|which|who|whose|when (is|are|was|were|do|does|did|will)|where|why|how|""" +
+                    """is|are|was|were|do|does|did|has|have|show|""" +
+                    """tell|find|search|look|count|list|pull up|read me|give me|get (me )?my)\b|""" +
+                    """[:,] *(what|which|who|whose|when|where|how|show|tell me|list)\b|""" +
+                    """\b(want|like) to (see|know|hear)\b|\blet me (see|know)\b|""" +
+                    """\bremind me (what|which|who|when|where|how)\b|\bcheck (if|whether|what|which|who|when|how)\b""",
                 RegexOption.IGNORE_CASE,
             )
         private val polite =

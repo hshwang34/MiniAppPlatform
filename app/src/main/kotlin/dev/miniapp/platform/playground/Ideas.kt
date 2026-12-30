@@ -14,7 +14,14 @@ private fun idea(id: String, name: String, tagline: String, words: String, glyph
 /** Only what an app on one phone can do today: keep things and show them. No sounds, photos or other people's phones. */
 internal val IDEAS: List<DrawnIdea> = listOf(
     idea("plants", "Thirsty Plants", "Plant care", "Tell me which plants need water today.", Glyph.PLANT),
-    idea("nights", "Moon Nights", "Sleep tracking", "Draw how I slept as a moon for each night.", Glyph.MOON, Form.GRID),
+    idea(
+        "nights",
+        "Moon Nights",
+        "Sleep tracking",
+        "Draw how I slept as a moon for each night.",
+        Glyph.MOON,
+        Form.GRID,
+    ),
     idea("glasses", "Eight Glasses", "Water tracking", "Count my glasses of water.", Glyph.DROP),
     idea("turn", "Whose Turn", "Fair chores", "Pick who does the dishes, and keep it fair.", Glyph.PERSON),
     idea("reading", "Reading Pile", "Reading progress", "Show the books I still want to read.", Glyph.BOOK),
@@ -43,8 +50,9 @@ internal fun ideasBeside(apps: List<String>): List<Idea> =
     IDEAS.map { it.idea }.filter { idea -> apps.none { it.equals(idea.name, ignoreCase = true) } }
 
 private val SMALL_WORDS = setOf(
-    "the", "and", "for", "that", "this", "with", "what", "which", "who", "how", "show", "tell", "make", "app", "each", "every", "want",
-    "can", "need", "track", "keep", "from", "today", "day", "days", "have", "haven", "was", "are", "often", "many", "much", "month", "something",
+    "the", "and", "for", "that", "this", "with", "what", "which", "who", "how", "show", "tell", "make", "app", "each",
+    "every", "want", "can", "need", "track", "keep", "from", "today", "day", "days", "have", "haven", "was", "are",
+    "often", "many", "much", "month", "something",
 )
 
 /** The words that say what something is about, without their endings. */

@@ -324,7 +324,8 @@ class Agent(
             Regex("""\?|\b(let me know|if you('d| would)? (like|want)|I can|I could)\b""", RegexOption.IGNORE_CASE)
 
         // For the model.
-        const val NOT_THERE = "Nothing saved fits that. If it is something new, add it. If not, say that it isn't saved."
+        const val NOT_THERE =
+            "Nothing saved fits that. If it is something new, add it. If not, say that it isn't saved."
         const val NOT_SAVED = "Nothing was saved or changed yet. Call the tool that does it, or say what is missing."
         const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
     }

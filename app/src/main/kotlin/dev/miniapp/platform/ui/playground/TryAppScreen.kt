@@ -84,6 +84,7 @@ fun TryAppScreen(
             installed?.let {
                 navigation.open(AppRoute(it.appId))
             }
-        }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking, above = top ?: LocalPlatformColors.current.sheetInset,
+        }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking,
+        above = top ?: LocalPlatformColors.current.sheetInset,
     ) { Page(model, packageId, { start, _ -> top = start }) }
 }

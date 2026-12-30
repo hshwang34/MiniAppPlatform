@@ -28,7 +28,8 @@ private enum class Depth { PLACE, APP, INNER }
 private fun NavBackStackEntry.depth() = destination.run {
     when {
         hasRoute<AppRoute>() -> Depth.APP
-        hasRoute<LibraryRoute>() || hasRoute<PlaygroundRoute>() || hasRoute<YouRoute>() || hasRoute<FirstRoute>() -> Depth.PLACE
+        hasRoute<LibraryRoute>() || hasRoute<PlaygroundRoute>() || hasRoute<YouRoute>() || hasRoute<FirstRoute>() ->
+            Depth.PLACE
         else -> Depth.INNER
     }
 }

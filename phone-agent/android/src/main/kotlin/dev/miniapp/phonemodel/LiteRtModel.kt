@@ -48,7 +48,12 @@ internal class LiteRtModel(
         // Prompts hold saved data, and the log is no place for that.
         Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
         Engine(
-            EngineConfig(file.path, Backend.CPU(threadCount = THREADS), maxNumTokens = TOKENS, cacheDir = prepared.path),
+            EngineConfig(
+                file.path,
+                Backend.CPU(threadCount = THREADS),
+                maxNumTokens = TOKENS,
+                cacheDir = prepared.path,
+            ),
         ).also { it.initialize() }
     }
 

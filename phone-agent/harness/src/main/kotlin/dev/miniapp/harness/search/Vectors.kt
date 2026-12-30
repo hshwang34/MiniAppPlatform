@@ -92,9 +92,8 @@ class FileVectors(private val file: File) : VectorStore {
                 while (input.readFully(entry)) {
                     val key = entry.copyOf(KEY).joinToString("") { "%02x".format(it) }
                     all[key] = FloatArray(size).also {
-                        ByteBuffer.wrap(entry, KEY, entry.size - KEY).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(
-                            it,
-                        )
+                        ByteBuffer.wrap(entry, KEY, entry.size - KEY).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+                            .get(it)
                     }
                 }
                 file.length() == HEAD + all.size.toLong() * entry.size

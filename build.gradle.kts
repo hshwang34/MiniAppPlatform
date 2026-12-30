@@ -69,7 +69,8 @@ abstract class ThirdPartyNotices : DefaultTask() {
                 .findAll(files["$name-$version.pom"]?.readText().orEmpty()).map { it.value }.toList()
             when {
                 group in own -> ours.getOrPut(group) { mutableListOf() } += library
-                declared.isNotEmpty() && declared.all { Regex("(?i)apache[^<]*2\\.0").containsMatchIn(it) } -> apache += library
+                declared.isNotEmpty() && declared.all { Regex("(?i)apache[^<]*2\\.0").containsMatchIn(it) } ->
+                    apache += library
                 else -> throw GradleException(
                     "$library doesn't say that it is under Apache-2.0. Check its license, and put the text in licenses/$group.txt.\n$declared",
                 )

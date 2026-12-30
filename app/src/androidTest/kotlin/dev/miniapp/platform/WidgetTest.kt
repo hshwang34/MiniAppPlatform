@@ -200,7 +200,8 @@ class WidgetTest {
         val app = install(
             "Climber",
             widget = "history.pushState({}, '', '/index.html'); location.reload();",
-            index = "$BRIDGE call('records/create', { type: 'note', data: { text: 'from the app page' } }).then(() => drawn('the app page'));",
+            index = "$BRIDGE call('records/create', { type: 'note', data: { text: 'from the app page' } })" +
+                ".then(() => drawn('the app page'));",
         )
         val key = key(app)
 

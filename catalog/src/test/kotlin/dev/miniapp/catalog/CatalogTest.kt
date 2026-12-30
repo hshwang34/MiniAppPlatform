@@ -186,9 +186,12 @@ class CatalogTest {
 
     @Test
     fun `refuses a catalog with a mistake`() {
-        val open = """{"type":"object","additionalProperties":false,"properties":{"days":{"type":"array","maxItems":7,"items":{"type":"object","properties":{}}}}}"""
-        val endless = """{"type":"object","additionalProperties":false,"properties":{"days":{"type":"array","items":{"type":"boolean"}}}}"""
-        val anyNumber = """{"type":"object","additionalProperties":false,"properties":{"high":{"type":"number","maximum":60}}}"""
+        val open =
+            """{"type":"object","additionalProperties":false,"properties":{"days":{"type":"array","maxItems":7,"items":{"type":"object","properties":{}}}}}"""
+        val endless =
+            """{"type":"object","additionalProperties":false,"properties":{"days":{"type":"array","items":{"type":"boolean"}}}}"""
+        val anyNumber =
+            """{"type":"object","additionalProperties":false,"properties":{"high":{"type":"number","maximum":60}}}"""
         val wrong = mapOf(
             "not JSON" to "hello",
             "no blocks" to "{}",
@@ -316,11 +319,14 @@ class CatalogTest {
             assertTrue(good, Catalog.isPlainLink(good))
         }
         val bad = listOf(
-            "http://open-meteo.com/", "HTTPS://open-meteo.com/", "https://open-meteo.com", "https://open-meteo.com/?a=1",
+            "http://open-meteo.com/", "HTTPS://open-meteo.com/", "https://open-meteo.com",
+            "https://open-meteo.com/?a=1",
             "https://open-meteo.com/#a", "https://open-meteo.com:443/", "https://user@open-meteo.com/",
-            "https://open-meteo.com@evil.example/", "https://203.0.113.7/", "https://[2001:db8::1]/", "https://localhost/",
+            "https://open-meteo.com@evil.example/", "https://203.0.113.7/", "https://[2001:db8::1]/",
+            "https://localhost/",
             "https://open-meteo.com./", "https://open-meteo.com/a/../b", "https://open-meteo.com//evil.example/",
-            "https://open-meteo.com/%2e%2e/", "https://open-meteo.com/a b", "javascript:alert(1)", "intent://open-meteo.com/",
+            "https://open-meteo.com/%2e%2e/", "https://open-meteo.com/a b", "javascript:alert(1)",
+            "intent://open-meteo.com/",
             "https://Open-Meteo.com/", "https:///open-meteo.com/", "",
         )
         for (address in bad) assertFalse(address, Catalog.isPlainLink(address))

@@ -71,7 +71,8 @@ class MiniAppScreenTest : AppOnScreen() {
         scenario!!.onActivity { view.getLocationOnScreen(corner) }
         shell("input tap ${(corner[0] + x).toInt()} ${(corner[1] + y).toInt()}")
         fun set() =
-            instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.firstOrNull()
+            instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")
+                ?.firstOrNull()
         withTimeout(TIMEOUT) { while (set() == null) delay(100) }
         assertTrue(set()!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         withTimeout(TIMEOUT) { while (view.run("document.getElementById('day').value") == "\"\"") delay(100) }

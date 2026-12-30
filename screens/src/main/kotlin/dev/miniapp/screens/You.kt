@@ -89,7 +89,13 @@ data class Need(val id: String, val app: String, val title: String, val detail: 
 
 data class MadeApp(val id: String, val name: String, val reach: Reach, val usedThisWeek: Int, val version: Int)
 
-data class YouState(val name: String, val apps: List<MadeApp>, val measures: List<Measure>, val needs: List<Need>, val countUse: Boolean)
+data class YouState(
+    val name: String,
+    val apps: List<MadeApp>,
+    val measures: List<Measure>,
+    val needs: List<Need>,
+    val countUse: Boolean,
+)
 
 class YouActions(
     val open: (String) -> Unit,
@@ -404,7 +410,8 @@ class ShareActions(
 fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () -> Unit) {
     var reach by rememberSaveable {
         mutableStateOf(
-            if (state.lead != null || state.reach == Reach.DISCOVER || state.reach == Reach.CHECKING) Reach.DISCOVER else Reach.LINK,
+            if (state.lead != null || state.reach == Reach.DISCOVER || state.reach == Reach.CHECKING) Reach.DISCOVER
+            else Reach.LINK,
         )
     }
     var name by rememberSaveable { mutableStateOf(state.name) }
@@ -439,7 +446,8 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
                     MaterialTheme.typography.headlineLarge,
                 )
                 Text(
-                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy." else "We check that it's safe and honest. Then it's in the Playground.",
+                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy."
+                    else "We check that it's safe and honest. Then it's in the Playground.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 return@Scrolling

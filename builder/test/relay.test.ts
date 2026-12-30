@@ -236,7 +236,7 @@ const until = async (ready: () => boolean, what: string) => {
     assert.ok(Date.now() < end, what);
 };
 
-async function fakeApi(t: TestContext, options: Partial<RelayOptions>, answer: (response: ServerResponse) => void) {
+async function fakeApi(t: TestContext, options: Partial<RelayOptions>, answer: (response: ServerResponse) => unknown) {
   const seen = { started: 0, closedEarly: 0, counted: 0, tokens: 100 };
   const api = createServer((request, response) => {
     if (request.url === '/v1/messages/count_tokens?beta=true') {
@@ -249,7 +249,7 @@ async function fakeApi(t: TestContext, options: Partial<RelayOptions>, answer: (
     });
     request.resume().on('end', () => {
       response.setHeader('content-type', 'text/event-stream');
-      answer(response);
+      void answer(response);
     });
   });
   await new Promise<void>((done) => api.listen(0, '127.0.0.1', done));

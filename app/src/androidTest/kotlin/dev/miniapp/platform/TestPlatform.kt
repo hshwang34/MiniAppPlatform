@@ -73,7 +73,9 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
         files,
         HiddenPageExecutor(context, files),
         clock,
-        outside = outside?.run { Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone) },
+        outside = outside?.run {
+            Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone)
+        },
         known = catalog.takeIf { outside == null },
     )
 
@@ -190,7 +192,8 @@ fun tapInFront(x: Float, y: Float, flags: Int = 0) {
                     },
                 )
             val event = android.view.MotionEvent.obtain(
-                down, down + if (action == android.view.MotionEvent.ACTION_UP) 50 else 0, action, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                down, down + if (action == android.view.MotionEvent.ACTION_UP) 50 else 0, action, 1, properties,
+                coords, 0, 0, 1f, 1f, 0, 0,
                 android.view.InputDevice.SOURCE_TOUCHSCREEN, flags,
             )
             front.dispatchTouchEvent(event)
@@ -221,9 +224,8 @@ class OpenPage(val session: AppSession, val page: MiniAppPage) {
      * then lands in the new page before anything of it exists, even before the script that guards it has run.
      */
     suspend fun loaded() = withTimeout(20_000) {
-        while (run("location.origin === '${page.origin}' && document.readyState === 'complete' && !!document.body") != "true") delay(
-            50,
-        )
+        val ready = "location.origin === '${page.origin}' && document.readyState === 'complete' && !!document.body"
+        while (run(ready) != "true") delay(50)
     }
 
     suspend fun waitForText(text: String) = withTimeout(10_000) {

@@ -128,7 +128,8 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
             Sending.BOTH.name -> Sending.BOTH
             else -> Sending.APART
         },
-        Json.decodeFromString(sendingKinds), Json.decodeFromString(sendingAddresses), notificationsOn, shownDay, shownCount,
+        Json.decodeFromString(sendingKinds), Json.decodeFromString(sendingAddresses), notificationsOn, shownDay,
+        shownCount,
         heldOutsideText = HELD_OUTSIDE_TEXT in Json.decodeFromString<Set<String>>(privateKinds),
     )
 
@@ -276,7 +277,10 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         )
         if (changed == 0) {
             dao.addLogLine(
-                LogRow(0, line.id, line.appId, line.at, line.what, line.sent, line.outcome.name, line.times, line.lastAt),
+                LogRow(
+                    0, line.id, line.appId, line.at, line.what, line.sent,
+                    line.outcome.name, line.times, line.lastAt,
+                ),
             )
         }
         // Own addresses and everything else each keep their own newest lines, so neither pushes the other out.

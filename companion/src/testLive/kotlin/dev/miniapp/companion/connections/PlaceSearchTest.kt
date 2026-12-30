@@ -172,7 +172,8 @@ class PlaceSearchTest {
         val longest = "x".repeat(100)
         assertEquals(
             longest,
-            search(first("name", JsonPrimitive(longest))).getValue("places").jsonArray[0].jsonObject.getValue("name").jsonPrimitive.content,
+            search(first("name", JsonPrimitive(longest))).getValue("places").jsonArray[0].jsonObject
+                .getValue("name").jsonPrimitive.content,
         )
         for (field in listOf("name", "admin1", "country")) {
             refused(first(field, JsonPrimitive(longest + "x")))
@@ -186,7 +187,8 @@ class PlaceSearchTest {
         val written = "\u062A\u0647\u0631\u0627\u0646\u200C\u0646\u0648 \u6771\u4EAC S\u00E3o Tom\u00E9"
         assertEquals(
             written,
-            search(first("name", JsonPrimitive(written))).getValue("places").jsonArray[0].jsonObject.getValue("name").jsonPrimitive.content,
+            search(first("name", JsonPrimitive(written))).getValue("places").jsonArray[0].jsonObject
+                .getValue("name").jsonPrimitive.content,
         )
     }
 

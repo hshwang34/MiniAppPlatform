@@ -47,6 +47,9 @@ test('a function of TypeScript gets a name that a person finds again', () => {
   assert.equal(nameOf('export async function run(options) {'), 'run');
   assert.equal(nameOf('  const draw = async () => {'), 'draw');
   assert.equal(nameOf('  private async look(at) {'), 'look');
+  assert.equal(nameOf('  async *steps(job) {'), 'steps');
+  assert.equal(nameOf('    await locked(folder, async () => {'), 'locked');
+  assert.equal(nameOf('  return screens.map(async (id) => {'), 'screens.map');
 });
 
 test('what is listed may shrink but not grow, and what is new keeps to the limit', () => {

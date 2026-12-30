@@ -59,9 +59,11 @@ class ChangeNotices @Inject constructor(
 
     fun show(requestId: String, changes: List<SavedChanges>) {
         if (changes.isEmpty()) return
-        post(requestId, "Saved by the assistant", changes.joinToString(". ") { it.inWords() }, changes.map { it.appId }) {
+        val said = changes.joinToString(". ") { it.inWords() }
+        post(requestId, "Saved by the assistant", said, changes.map { it.appId }) {
             addAction(
-                Notification.Action.Builder(null, "Undo", undoIntent(requestId)).setAuthenticationRequired(true).build(),
+                Notification.Action.Builder(null, "Undo", undoIntent(requestId)).setAuthenticationRequired(true)
+                    .build(),
             )
         }
     }

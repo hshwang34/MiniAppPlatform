@@ -252,7 +252,8 @@ class QuestionSheetTest {
         } else action
         instrumentation.runOnMainSync {
             val event = MotionEvent.obtain(
-                downAt, SystemClock.uptimeMillis(), masked, ids.size, properties.toTypedArray(), coords.toTypedArray(), 0, 0, 1f, 1f,
+                downAt, SystemClock.uptimeMillis(), masked, ids.size, properties.toTypedArray(),
+                coords.toTypedArray(), 0, 0, 1f, 1f,
                 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
             sheetWindow().dispatchTouchEvent(event)

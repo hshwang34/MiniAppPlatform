@@ -32,7 +32,8 @@ class BlockExamplesTest {
         "notifications/cancel",
     )
     private val refusals = setOf(
-        "APP_ACCESS_MISSING", "ACCESS_OFF", "NEEDS_SCREEN", "PHONE_SETTING_OFF", "PHONE_UNSUPPORTED", "OFFLINE", "SERVICE_FAILED",
+        "APP_ACCESS_MISSING", "ACCESS_OFF", "NEEDS_SCREEN", "PHONE_SETTING_OFF", "PHONE_UNSUPPORTED", "OFFLINE",
+        "SERVICE_FAILED",
         "LIMIT_REACHED", "INVALID_INPUT",
     )
     private val given = setOf("access", "grants", "standIns", "web", "notifications")
@@ -46,7 +47,8 @@ class BlockExamplesTest {
         val problems = sessions.flatMap { session ->
             val wrong = mutableListOf<String>()
             if (!setOf("name", "as", "given", "exchanges").containsAll(session.keys)) wrong += "has an unknown field"
-            if (session.text("as") !in setOf("screen", "readOnlyTool", "changingTool")) wrong += "runs as something unknown"
+            if (session.text("as") !in setOf("screen", "readOnlyTool", "changingTool"))
+                wrong += "runs as something unknown"
             if (!given.containsAll(session.part("given").keys)) wrong += "is given something unknown"
             session.exchanges().forEachIndexed { i, exchange ->
                 problemWith(exchange)?.let { wrong += "exchange $i $it" }
@@ -57,11 +59,14 @@ class BlockExamplesTest {
     }
 
     private fun problemWith(exchange: JsonObject): String? {
-        val kind = exchange.keys.intersect(setOf("send", "person", "change", "wait")).singleOrNull() ?: return "is not one of the four kinds"
+        val kind = exchange.keys.intersect(setOf("send", "person", "change", "wait")).singleOrNull()
+            ?: return "is not one of the four kinds"
         val late = (exchange["later"] as? JsonArray).orEmpty().map { it.jsonObject }
         return when {
-            late.any { it.text("ticket")?.startsWith("$") != true } -> "has a late answer without the name of its ticket"
-            late.any { !it.answersOnce() || it.keys.size != 2 } -> "has a late answer that is not one result or one error"
+            late.any { it.text("ticket")?.startsWith("$") != true } ->
+                "has a late answer without the name of its ticket"
+            late.any { !it.answersOnce() || it.keys.size != 2 } ->
+                "has a late answer that is not one result or one error"
             late.any {
                 it["result"] != null && it.part("result").keys != setOf("data", "fetchedAt", "stale")
             } -> "has a late result without data, fetchedAt and stale"
@@ -78,8 +83,12 @@ class BlockExamplesTest {
                 exchange.text("person") !in setOf("allow", "not_now") -> "has an answer the person can't give"
                 else -> null
             }
-            kind == "change" -> if (exchange.keys == setOf("change") && given.containsAll(exchange.part("change").keys)) null else "changes something unknown"
-            else -> if (exchange.keys == setOf("wait") && ((exchange["wait"] as? JsonPrimitive)?.intOrNull ?: 0) > 0) null else "waits for no time"
+            kind == "change" ->
+                if (exchange.keys == setOf("change") && given.containsAll(exchange.part("change").keys)) null
+                else "changes something unknown"
+            else ->
+                if (exchange.keys == setOf("wait") && ((exchange["wait"] as? JsonPrimitive)?.intOrNull ?: 0) > 0) null
+                else "waits for no time"
         }
     }
 
@@ -141,11 +150,13 @@ class BlockExamplesTest {
             for (state in listOf(session.part("given")) + session.exchanges().map { it.part("change") }) {
                 for ((name, grant) in state.part("grants")) {
                     val allowed = (grant as? JsonObject)?.list("operations").orEmpty()
-                    if (name !in declared || !declared.getValue(name).containsAll(allowed)) wrong += "grants $name, which it didn't declare"
+                    if (name !in declared || !declared.getValue(name).containsAll(allowed))
+                        wrong += "grants $name, which it didn't declare"
                 }
                 for ((name, case) in state.part("standIns")) {
                     val standIn = StandIn.of(name.substringBefore('.'), name.substringAfter('.'))
-                    if (standIn == null || (case as JsonPrimitive).content !in standIn.caseNames) wrong += "has no stand-in $name $case"
+                    if (standIn == null || (case as JsonPrimitive).content !in standIn.caseNames)
+                        wrong += "has no stand-in $name $case"
                 }
             }
             wrong.map { "${session.text("name")}: $it" }
@@ -167,13 +178,15 @@ class BlockExamplesTest {
                     val values = call["params"] as? JsonObject
                     val fits = values != null && operation.problemWith(values) == null
                     val shouldFit = exchange.part("error").text("reason") != "INVALID_INPUT"
-                    if (fits != shouldFit) wrong += "exchange $i: the values ${if (fits) "fit" else "don't fit"} the catalog"
+                    if (fits != shouldFit)
+                        wrong += "exchange $i: the values ${if (fits) "fit" else "don't fit"} the catalog"
                     exchange.part("result").text("ticket")?.let { asked[it] = operation }
                 }
                 for (late in (exchange["later"] as? JsonArray).orEmpty().map { it.jsonObject }) {
                     val result = late["result"] as? JsonObject ?: continue
                     val stale = result["stale"] as? JsonPrimitive
-                    if (stale?.content != "*" && stale?.booleanOrNull == null) wrong += "exchange $i: stale is not true or false"
+                    if (stale?.content != "*" && stale?.booleanOrNull == null)
+                        wrong += "exchange $i: stale is not true or false"
                     val data = result["data"] as? JsonObject ?: continue
                     asked[late.text("ticket").orEmpty()]?.problemWithAnswer(data)?.let { wrong += "exchange $i: $it" }
                 }

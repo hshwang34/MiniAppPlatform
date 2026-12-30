@@ -68,7 +68,8 @@ class ModelFiles(private val folder: File) {
     /** Null if this file was not checked yet. */
     private fun remembered(file: ModelFile): Boolean? {
         val note = note(file).takeIf { it.isFile }?.readText() ?: return null
-        return if (note.substringBeforeLast(' ') == mark(file)) note.substringAfterLast(' ').toBooleanStrictOrNull() else null
+        return if (note.substringBeforeLast(' ') == mark(file)) note.substringAfterLast(' ').toBooleanStrictOrNull()
+        else null
     }
 
     private fun sha256(path: File): String {

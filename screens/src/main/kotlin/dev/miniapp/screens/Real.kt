@@ -106,8 +106,8 @@ class BrowseActions(
 fun IdeaSheet(idea: Idea, onMake: () -> Unit, onClose: () -> Unit, art: @Composable () -> Unit) =
     BottomPanel(idea.name, onClose) {
         Box(
-            Modifier.padding(top = Space.S.dp).fillMaxWidth().height(if (isShort()) 96.dp else 148.dp).draftFrame().clearAndSetSemantics {
-            },
+            Modifier.padding(top = Space.S.dp).fillMaxWidth().height(if (isShort()) 96.dp else 148.dp)
+                .draftFrame().clearAndSetSemantics {},
         ) { art() }
         // Blue alone never says that something is a draft.
         Text(
@@ -154,7 +154,9 @@ fun BrowseScreen(
     Frame(
         if (isShort()) "" else "Playground",
         bar = true,
-        actions = { IconAction(R.drawable.ic_search, "Find or describe an app") { if (open) close() else open = true } },
+        actions = {
+            IconAction(R.drawable.ic_search, "Find or describe an app") { if (open) close() else open = true }
+        },
     ) {
         val looking = state.query.isNotBlank()
         val scroll = rememberScrollState()
@@ -223,7 +225,8 @@ fun BrowseScreen(
                         if (found == 0) "Nothing fits yet." else "Not quite it?",
                         Modifier.semantics {
                             liveRegion = LiveRegionMode.Polite
-                            if (found > 0) contentDescription = if (found == 1) "1 fits. Not quite it?" else "$found fit. Not quite it?"
+                            if (found > 0) contentDescription = if (found == 1) "1 fits. Not quite it?"
+                            else "$found fit. Not quite it?"
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -345,7 +348,8 @@ fun TryScreen(
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp)) {
                 ProblemCard(problem, onDismiss)
-                val about = if (isNewer) "A new version to try. Updating keeps what you saved." else if (onHome) "A copy to try. What you saved is in yours." else "Nothing you do here is kept."
+                val about = if (isNewer) "A new version to try. Updating keeps what you saved."
+                else if (onHome) "A copy to try. What you saved is in yours." else "Nothing you do here is kept."
                 val act = @Composable { modifier: Modifier ->
                     if (checking) MainButton("Checking", {
                     }, modifier, enabled = false) else if (isNewer) MainButton(
@@ -429,9 +433,8 @@ fun SettingsScreen(apps: List<MineApp>, actions: SettingsActions, top: @Composab
                 )
                     .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
             // Only in a test build, and after everything a person came for.
-            Rows(listOf(Triple("Licenses", "Built with work that others share.", actions.licenses)) + tests) {
-                    (title, line, act),
-                ->
+            val licenses = Triple("Licenses", "Built with work that others share.", actions.licenses)
+            Rows(listOf(licenses) + tests) { (title, line, act) ->
                 Column(Modifier.fillMaxWidth().tappable(onClick = act)) {
                     Text(title, style = MaterialTheme.typography.titleSmall)
                     Support(line)
@@ -493,4 +496,5 @@ fun firstSentence(words: String): String = words.trim().split(Regex("(?<=[.!?])\
 
 /** An app doesn't have to give its tools a title. `add_book` reads as "Add book" then. */
 fun toolWords(label: String): String =
-    if (label.matches(Regex("[a-z][a-z0-9_]*"))) label.replace('_', ' ').trim().replaceFirstChar(Char::uppercase) else label
+    if (label.matches(Regex("[a-z][a-z0-9_]*"))) label.replace('_', ' ').trim().replaceFirstChar(Char::uppercase)
+    else label

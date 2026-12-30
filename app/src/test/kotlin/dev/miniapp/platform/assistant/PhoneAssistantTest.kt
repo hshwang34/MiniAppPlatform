@@ -466,9 +466,8 @@ class PhoneAssistantTest {
         assertEquals(emptyList<String>(), phone.saved(notes))
     }
 
-    @Test fun `the private data it read is carried for the whole conversation, and forgotten with it`() = phoneTest {
-            phone,
-        ->
+    @Test
+    fun `the private data it read is carried for the whole conversation, and forgotten with it`() = phoneTest { phone ->
         val notes = phone.install()
         // As after the app read the person's sleep.
         store.transaction { it.putFacts(notes.appId, it.facts(notes.appId).copy(privateKinds = setOf("health.sleep"))) }
@@ -657,7 +656,10 @@ class PhoneAssistantTest {
         store.transaction { it.putFacts(diary.appId, it.facts(diary.appId).copy(privateKinds = setOf("health.sleep"))) }
         assertTrue(phone.door.mayUseAnApp())
         val change =
-            (phone.gateway.callTool(diary.appId, "add-note", JsonObject(mapOf("text" to JsonPrimitive("tea")))) as ToolOutcome.NeedsConfirmation).change
+            (
+                phone.gateway.callTool(diary.appId, "add-note", JsonObject(mapOf("text" to JsonPrimitive("tea"))))
+                    as ToolOutcome.NeedsConfirmation
+                ).change
         phone.gateway.confirm(change.changeId, "request-1")
         val answer = backgroundScope.async { phone.door.undoShown("request-1") }
         waitUntil { answer.isCompleted }

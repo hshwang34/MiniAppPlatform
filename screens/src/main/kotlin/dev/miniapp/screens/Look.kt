@@ -150,7 +150,10 @@ fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, 
         border = outline(enabled),
         interactionSource = touch,
     ) {
-        Box(Modifier.heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp), Alignment.Center) {
+        Box(
+            Modifier.heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp),
+            Alignment.Center,
+        ) {
             Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }

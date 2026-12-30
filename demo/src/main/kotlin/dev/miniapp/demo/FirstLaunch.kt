@@ -132,7 +132,8 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         val id = app ?: return
         val marks = demo.marks[id].orEmpty()
         // The ones that need the person may come first in the picture.
-        val thing = if (demo.designOf(id)?.stand == Stand.FIRST) (marks + (0 until 28).filter { it !in marks })[i] else i
+        val thing =
+            if (demo.designOf(id)?.stand == Stand.FIRST) (marks + (0 until 28).filter { it !in marks })[i] else i
         demo.mark(id, thing)
         touched = true
     }
@@ -243,6 +244,8 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
 
 /** Words that say nothing about what an app is for. */
 private val SMALL = setOf(
-    "that", "this", "with", "which", "what", "when", "have", "haven", "many", "much", "often", "every", "each", "from", "show", "tell", "give", "keep", "count", "pick", "still", "want", "need", "does",
-    "while", "month", "week", "small", "good", "some", "something", "home", "remember", "track", "today", "tonight", "none", "where", "long", "like",
+    "that", "this", "with", "which", "what", "when", "have", "haven", "many", "much", "often", "every", "each",
+    "from", "show", "tell", "give", "keep", "count", "pick", "still", "want", "need", "does",
+    "while", "month", "week", "small", "good", "some", "something", "home", "remember", "track", "today", "tonight",
+    "none", "where", "long", "like",
 )

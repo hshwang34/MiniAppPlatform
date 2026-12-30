@@ -77,7 +77,8 @@ internal class WidgetStage(private val context: Context) {
             val window = Presentation(
                 context,
                 display.display,
-                if (dark) android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen else android.R.style.Theme_DeviceDefault_Light_NoActionBar_Fullscreen,
+                if (dark) android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen
+                else android.R.style.Theme_DeviceDefault_Light_NoActionBar_Fullscreen,
             )
             val room = LinearLayout(window.context).apply { orientation = LinearLayout.VERTICAL }
             val strip = View(window.context).apply { setBackgroundColor(Color.BLACK) }

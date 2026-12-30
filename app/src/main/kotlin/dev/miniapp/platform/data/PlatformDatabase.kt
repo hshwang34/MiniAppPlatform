@@ -253,7 +253,8 @@ interface PlatformDao {
 
     /** Just before the receipts of [appId] are deleted. Does nothing if it has no request that could be undone. */
     @Query(
-        "UPDATE receipts SET undoneBy = '$BEFORE_REMOVED' WHERE requestId IS NOT NULL AND undoneAt IS NULL AND EXISTS (" +
+        "UPDATE receipts SET undoneBy = '$BEFORE_REMOVED' WHERE requestId IS NOT NULL AND undoneAt IS NULL " +
+            "AND EXISTS (" +
             "SELECT 1 FROM (SELECT position, requestId FROM receipts WHERE appId = :appId AND requestId IS NOT NULL " +
             "AND undoneAt IS NULL ORDER BY position DESC LIMIT 1) AS newest " +
             "WHERE receipts.position < newest.position AND receipts.requestId != newest.requestId)",
@@ -429,8 +430,8 @@ interface PlatformDao {
 
     /** Of the lines for [web] or of all others, whichever [isWeb] says. */
     @Query(
-        "DELETE FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb AND position NOT IN (SELECT position " +
-            "FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb ORDER BY position DESC LIMIT :keep)",
+        "DELETE FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb AND position NOT IN " +
+            "(SELECT position FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb ORDER BY position DESC LIMIT :keep)",
     )
     suspend fun keepNewestLogLines(appId: String, web: String, isWeb: Boolean, keep: Int)
 

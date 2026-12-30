@@ -52,8 +52,8 @@ class ToolSummaryTest {
                 "tools":[{"name":"wipe","title":"None of them changes what you saved","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":false}},
                 {"name":"see","title":"$title","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}]}""",
         )
-        for (breaksOut in listOf("See” now", "See\\\" now", "See (reads)")) assertThrows(breaksOut, Refusal::class.java) {
-            manifest(breaksOut)
+        for (breaksOut in listOf("See” now", "See\\\" now", "See (reads)")) {
+            assertThrows(breaksOut, Refusal::class.java) { manifest(breaksOut) }
         }
         val shown = shownTools(manifest("See it"))
         val summary = toolSummary(shown)!!

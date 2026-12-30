@@ -42,7 +42,8 @@ val SHARED = listOf(
             "Whose turn is it?",
             "Skip Ben this week",
         ),
-        "Names, and whose turn it was.", 8210, 164, "friends", Design(Glyph.PERSON), words = "Pick who does the dishes tonight.",
+        "Names, and whose turn it was.", 8210, 164, "friends", Design(Glyph.PERSON),
+        words = "Pick who does the dishes tonight.",
     ),
     Shared(
         "plants", "Thirsty Plants", "Plant care", "Jun", "Shows which plants need water today.",
@@ -50,7 +51,8 @@ val SHARED = listOf(
             "Which plants need water?",
             "I watered the basil",
         ),
-        "Your plants, and when you watered them.", 5320, 97, "daily", Design(Glyph.PLANT), words = "Tell me which plants need water.",
+        "Your plants, and when you watered them.", 5320, 97, "daily", Design(Glyph.PLANT),
+        words = "Tell me which plants need water.",
     ),
     Shared(
         "tea", "Tea Timer", "Perfect brewing", "Priya", "Picks the right time for the tea you made.",
@@ -58,7 +60,8 @@ val SHARED = listOf(
             "Three minutes for green tea",
             "How long for oolong?",
         ),
-        "Your teas, and how long each one takes.", 3105, 41, "quiet daily", Design(Glyph.CUP), words = "How long does this tea take?",
+        "Your teas, and how long each one takes.", 3105, 41, "quiet daily", Design(Glyph.CUP),
+        words = "How long does this tea take?",
     ),
     Shared(
         LIFE, "Life in Pixels", "Life tracking", "Ola", "Your year as one picture. A color for every day.",
@@ -82,7 +85,8 @@ val SHARED = listOf(
             "Play last Tuesday",
             "Save this sound",
         ),
-        "One recording for each day.", 2270, 52, "quiet", Design(Glyph.BAR, Form.GRID, paint = 2), "sound", words = "Keep one sound from every day.",
+        "One recording for each day.", 2270, 52, "quiet", Design(Glyph.BAR, Form.GRID, paint = 2), "sound",
+        words = "Keep one sound from every day.",
     ),
     Shared(
         "sound", "Sound Diary", "Sounds of your days", "Ola", "Short sounds from your days, kept in order.",
@@ -98,7 +102,8 @@ val SHARED = listOf(
             "Am I out of mint?",
             "I finished the oolong",
         ),
-        "Your teas, and what's left of them.", 890, 6, "quiet", Design(Glyph.CUP, Form.SHELF, paint = 3, ground = 3), "tea", words = "Which teas are running low?",
+        "Your teas, and what's left of them.", 890, 6, "quiet", Design(Glyph.CUP, Form.SHELF, paint = 3, ground = 3),
+        "tea", words = "Which teas are running low?",
     ),
     Shared(
         "closet", "Closet", "What to wear", "Lena", "Knows your clothes and the weather, and suggests what to wear.",
@@ -114,7 +119,8 @@ val SHARED = listOf(
             "Pick somewhere close",
             "Add the botanical garden",
         ),
-        "The places on your list.", 1630, 19, "friends", Design(Glyph.DOOR, Form.WHEEL, paint = 4, ground = 2), HERO, words = "Choose where we go this weekend.",
+        "The places on your list.", 1630, 19, "friends", Design(Glyph.DOOR, Form.WHEEL, paint = 4, ground = 2), HERO,
+        words = "Choose where we go this weekend.",
     ),
     Shared(
         "quest", "Side Quest", "Small adventures", "Tomas", "One small thing to find on your way, every day.",
@@ -140,53 +146,61 @@ val SHARED = listOf(
         "How much you drank today.", 2980, 33, "daily", Design(Glyph.DROP), words = "Count my glasses of water.",
     ),
     Shared(
-        "nights", "Moon Nights", "Sleep tracking", "Lucia", "Every night as a moon. The better you slept, the fuller it is.",
+        "nights", "Moon Nights", "Sleep tracking", "Lucia",
+        "Every night as a moon. The better you slept, the fuller it is.",
         listOf(
             "How did I sleep this week?",
         ),
-        "One moon for each night.", 3420, 47, "daily quiet", Design(Glyph.MOON, Form.GRID), words = "Draw how I slept as little moons.",
+        "One moon for each night.", 3420, 47, "daily quiet", Design(Glyph.MOON, Form.GRID),
+        words = "Draw how I slept as little moons.",
     ),
     Shared(
         "wins", "Small Wins", "Everyday wins", "Teo", "A star for every small thing that went well.",
         listOf(
             "What went well today?",
         ),
-        "Your wins, in your own words.", 1870, 29, "daily", Design(Glyph.STAR), words = "Give me a star for every small win.",
+        "Your wins, in your own words.", 1870, 29, "daily", Design(Glyph.STAR),
+        words = "Give me a star for every small win.",
     ),
     Shared(
         "reading", "Reading Pile", "Reading progress", "Hana", "The books you still want to read, on one shelf.",
         listOf(
             "What should I read next?",
         ),
-        "Your books, and which ones you finished.", 2650, 31, "quiet", Design(Glyph.BOOK), words = "Show the books I still want to read.",
+        "Your books, and which ones you finished.", 2650, 31, "quiet", Design(Glyph.BOOK),
+        words = "Show the books I still want to read.",
     ),
     Shared(
         "songs", "Songs We Like", "Shared music", "Priya", "One song from each friend, every week.",
         listOf(
             "Whose song is this?",
         ),
-        "The songs, and who added them.", 1420, 18, "friends", Design(Glyph.NOTE, paint = 2, ground = 2), words = "A song from each of us, every week.",
+        "The songs, and who added them.", 1420, 18, "friends", Design(Glyph.NOTE, paint = 2, ground = 2),
+        words = "A song from each of us, every week.",
     ),
     Shared(
         "calls", "Call Home", "Staying in touch", "Bea", "Shows who you haven't called in a while.",
         listOf(
             "Who should I call?",
         ),
-        "Names, and when you last talked.", 2110, 22, "friends", Design(Glyph.PERSON, Form.SHELF, paint = 2, ground = 2), words = "Who haven't I called in a while?",
+        "Names, and when you last talked.", 2110, 22, "friends",
+        Design(Glyph.PERSON, Form.SHELF, paint = 2, ground = 2), words = "Who haven't I called in a while?",
     ),
     Shared(
         "cats", "Cat Moods", "Just for fun", "Sanne", "Spin to guess the cat's mood. It is often right.",
         listOf(
             "What mood is the cat in?",
         ),
-        "Every guess so far.", 5230, 81, "quiet", Design(Glyph.PET, Form.WHEEL, paint = 2, ground = 4), words = "Which mood is the cat in?",
+        "Every guess so far.", 5230, 81, "quiet", Design(Glyph.PET, Form.WHEEL, paint = 2, ground = 4),
+        words = "Which mood is the cat in?",
     ),
     Shared(
         "herbs", "Herb Wheel", "Balcony garden", "Marco", "What you can pick from the balcony this month.",
         listOf(
             "What can I pick now?",
         ),
-        "Your herbs, and their months.", 760, 9, "quiet", Design(Glyph.PLANT, Form.RING, ground = 3), words = "What can I pick this month?",
+        "Your herbs, and their months.", 760, 9, "quiet", Design(Glyph.PLANT, Form.RING, ground = 3),
+        words = "What can I pick this month?",
     ),
     Shared(
         "movies", "Movie Night", "Picking together", "Wren", "Chooses a movie that none of you has seen.",
@@ -207,7 +221,8 @@ val SHARED = listOf(
         listOf(
             "How many so far?",
         ),
-        "When you had each one.", 1990, 14, "daily", Design(Glyph.COFFEE, Form.SHELF, paint = 3, ground = 4), words = "How many coffees was that?",
+        "When you had each one.", 1990, 14, "daily", Design(Glyph.COFFEE, Form.SHELF, paint = 3, ground = 4),
+        words = "How many coffees was that?",
     ),
     Shared(
         "gooddays", "Good Days", "Mood tracking", "Tomas", "Give every day a color and see your month.",
@@ -221,7 +236,8 @@ val SHARED = listOf(
         listOf(
             "When did it last rain?",
         ),
-        "Rain, day by day.", 640, 5, "quiet", Design(Glyph.DROP, Form.WAVE, paint = 1, ground = 4), words = "Did it rain on my garden?",
+        "Rain, day by day.", 640, 5, "quiet", Design(Glyph.DROP, Form.WAVE, paint = 1, ground = 4),
+        words = "Did it rain on my garden?",
     ),
 )
 
@@ -233,8 +249,10 @@ fun glyphFor(idea: String): Glyph? {
 
 /** The apps in the moving gallery, with how tall each picture is for a width of 1. The columns fill from left to right. */
 val WALL = listOf(
-    "plants" to 1.2f, "gooddays" to 0.95f, "yearsounds" to 0.95f, "calls" to 1.25f, "glasses" to 1.05f, "cats" to 1.1f, "nights" to 0.95f, HERO to 1.1f, "coffee" to 1.2f,
-    "wins" to 0.95f, "reading" to 1.25f, "herbs" to 1.1f, "songs" to 0.95f, "where" to 1.1f, "teashelf" to 1.2f, "movies" to 1.1f, "tea" to 1.05f, "rain" to 0.95f,
+    "plants" to 1.2f, "gooddays" to 0.95f, "yearsounds" to 0.95f, "calls" to 1.25f, "glasses" to 1.05f,
+    "cats" to 1.1f, "nights" to 0.95f, HERO to 1.1f, "coffee" to 1.2f,
+    "wins" to 0.95f, "reading" to 1.25f, "herbs" to 1.1f, "songs" to 0.95f, "where" to 1.1f, "teashelf" to 1.2f,
+    "movies" to 1.1f, "tea" to 1.05f, "rain" to 0.95f,
 )
 
 /** What a new person might miss. None of the shared apps does it. */

@@ -27,7 +27,8 @@ internal class DirectInstall {
         val preview = approved.get() ?: return null
         // The answer to the approval and lines about signing come before it, and settle nothing.
         val next = project.events.firstOrNull {
-            it.id > preview.id && it !is BuilderEvent.Progress && it !is BuilderEvent.Answered && it !is BuilderEvent.Unknown
+            it.id > preview.id && it !is BuilderEvent.Progress && it !is BuilderEvent.Answered &&
+                it !is BuilderEvent.Unknown
         } ?: return null
         if (!approved.compareAndSet(preview, null)) return null
         val ready = next as? BuilderEvent.Ready ?: return null

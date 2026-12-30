@@ -318,7 +318,8 @@ class LocationBlockTest {
 
     // Through the gateway
 
-    private val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast for where you are."}"""
+    private val where =
+        """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast for where you are."}"""
     private val call = """{"block":"location","operation":"current","params":{}}"""
 
     @Test
@@ -441,7 +442,8 @@ class LocationBlockTest {
             assertEquals(
                 listOf(
                     "Your location, which you allowed. The app says: Finds the forecast for where you are.",
-                    "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your location. " +
+                    "Weather (Open-Meteo). New in this update, so it asks you first. " +
+                        "This app also reads your location. " +
                         "It can be sent there. The app says: Shows the weather.",
                 ),
                 usesLines(now, everything, kept),
@@ -483,7 +485,8 @@ class LocationBlockTest {
         assertNull(without.block(LOCATION))
         assertNull(locationSettingLine(other, without, grantedByAndroid = false))
 
-        val left = "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
+        val left =
+            "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
         assertEquals(left, locationLeftover(uses, listOf(other, null), everything, grantedByAndroid = true))
         assertNull(locationLeftover(uses, listOf(other, uses), everything, grantedByAndroid = true))
         assertNull(locationLeftover(other, listOf(other), everything, grantedByAndroid = true))

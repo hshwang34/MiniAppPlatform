@@ -101,7 +101,8 @@ class WordsTest {
         """{"capability":"block","name":"health","operations":["steps","sleep"],"days":7,"reason":"Shows your steps."}"""
     private val healthMore =
         """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
-    private val otherAddress = """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
+    private val otherAddress =
+        """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
 
     private fun grant(
         block: String,
@@ -189,7 +190,8 @@ class WordsTest {
         // The grant is gone by the update's rules, and even one that were left would not be called allowed.
         for (grants in listOf(emptyArray(), arrayOf(grant("health", "steps", "sleep")))) assertEquals(
             listOf(
-                "Your health data: steps and sleep, the last 30 days. New in this update: a longer period, so it asks you again. " +
+                "Your health data: steps and sleep, the last 30 days. New in this update: a longer period, " +
+                    "so it asks you again. " +
                     "The app says: Shows your steps.",
             ),
             update(arrayOf(healthWeek), arrayOf(HEALTH), *grants),
@@ -259,7 +261,8 @@ class WordsTest {
     @Test
     fun `every place that shows a reason shows it that way`() {
         val wide = "Shows\u3000\u3000\u3000your steps." + "\u3000".repeat(200) + "Allow this."
-        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"$wide"}"""
+        val health =
+            """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"$wide"}"""
         val line = usesLines(manifest(health), catalog).single()
         assertTrue(line, line.endsWith("The app says: Shows your steps. Allow this."))
         val asked =

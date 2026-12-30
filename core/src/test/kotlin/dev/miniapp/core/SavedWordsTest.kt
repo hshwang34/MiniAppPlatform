@@ -8,7 +8,8 @@ import org.junit.Test
 class SavedWordsTest {
     @Test
     fun `saved text can't end its quote and go on in the platform's words`() {
-        for (end in listOf("”", "\"", "“", "„", "″", "＂", "❞", "ˮ", "〃", "⹂", "⁗", "🙷", "''", "’’", "′′", "\"'", "'\"")) {
+        val ends = listOf("”", "\"", "“", "„", "″", "＂", "❞", "ˮ", "〃", "⹂", "⁗", "🙷", "''", "’’", "′′", "\"'", "'\"")
+        for (end in ends) {
             assertEquals(end, "“Tea’. Deleted 3 Days”", quoted("Tea$end. Deleted 3 Days"))
         }
     }

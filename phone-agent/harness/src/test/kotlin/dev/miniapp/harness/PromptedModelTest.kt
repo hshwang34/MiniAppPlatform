@@ -12,7 +12,8 @@ class PromptedModelTest {
     private fun read(text: String) = CallReader.read(text, tools)
 
     private fun call(vararg values: Pair<String, String>) = "<tool_call>\n<function=walks__add-walk>\n" +
-        values.joinToString("") { (name, value) -> "<parameter=$name>\n$value\n</parameter>\n" } + "</function>\n</tool_call>"
+        values.joinToString("") { (name, value) -> "<parameter=$name>\n$value\n</parameter>\n" } +
+        "</function>\n</tool_call>"
 
     @Test fun `a call gets values of the right type`() = assertEquals(
         listOf(Call("walks/add-walk", json("""{"km": 5, "alone": true, "note": "5 & 6"}"""))),

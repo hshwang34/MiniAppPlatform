@@ -226,9 +226,11 @@ internal val Project.status: String
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
-            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet" else "Installed. Drawing ${now.drafts.size} isn't built yet"
+            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet"
+            else "Installed. Drawing ${now.drafts.size} isn't built yet"
             // The same words as the card in the chat, which offers nothing to install either.
-            last is BuilderEvent.Ready && installed?.version != last.version -> if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
+            last is BuilderEvent.Ready && installed?.version != last.version ->
+                if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED
             else -> "In progress"

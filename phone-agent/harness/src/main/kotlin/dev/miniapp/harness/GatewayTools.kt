@@ -53,7 +53,13 @@ class GatewayTools(
     private val names = LinkedHashMap<String, String>()
     private val naming = Mutex()
 
-    private class Offered(val app: InstalledApp, val manifest: Manifest, val name: String, val tool: Tool, val agentTool: AgentTool)
+    private class Offered(
+        val app: InstalledApp,
+        val manifest: Manifest,
+        val name: String,
+        val tool: Tool,
+        val agentTool: AgentTool,
+    )
 
     /** All that the assistant may use now, for the search. */
     suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
@@ -91,9 +97,8 @@ class GatewayTools(
             val tool = one.agentTool
             val canChange =
                 first.any {
-                    it.isChange && it.app.appId == one.app.appId && it.tool.name.substringAfter('-') == one.tool.name.substringAfter(
-                        '-',
-                    )
+                    it.isChange && it.app.appId == one.app.appId &&
+                        it.tool.name.substringAfter('-') == one.tool.name.substringAfter('-')
                 }
             when {
                 one.isChange -> DirectChange.of(tool)
@@ -112,7 +117,8 @@ class GatewayTools(
         before: String?,
     ): List<AgentTool> {
         val verbs =
-            Wanted.of(said, values.map { visibleText(it.app.name) }.distinct(), before).flatMap { it.verbs.toList() }.distinct()
+            Wanted.of(said, values.map { visibleText(it.app.name) }.distinct(), before).flatMap { it.verbs.toList() }
+                .distinct()
         val kinds = mutableSetOf<String>()
         return ranked.mapNotNull { this[it] }.flatMap { tool ->
             val kind = "${tool.name}/${tool.tool.name.substringAfter('-')}"
@@ -122,7 +128,8 @@ class GatewayTools(
                 kinds += kind
                 verbs.mapNotNull { verb -> this["${tool.name}/$verb-${tool.tool.name.substringAfter('-')}"] }
             }
-        }.withOthers(limit).map { if (it.isChange || it.isDelete) DirectChange.of(it.agentTool) else it.agentTool } + UNDO
+        }.withOthers(limit).map { if (it.isChange || it.isDelete) DirectChange.of(it.agentTool) else it.agentTool } +
+            UNDO
     }
 
     private fun List<Offered>.withOthers(limit: Int): List<Offered> {
@@ -234,7 +241,8 @@ class GatewayTools(
         if (!gateway.holdsOutsideText(appId)) return if (own.size == result.size) this else copy(result = own)
         return copy(
             result = JsonObject(
-                mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + outsideText(own, Int.MAX_VALUE, lines = true) as JsonObject,
+                mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) +
+                    outsideText(own, Int.MAX_VALUE, lines = true) as JsonObject,
             ),
         )
     }
@@ -257,9 +265,8 @@ class GatewayTools(
             // looks among the wrong kind of items. So look at everything in this app, first the same kind, and tell the
             // model that these are only close.
             val finds = listOf(used) + offered.filter {
-                it != used && it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith(
-                    "find-",
-                )
+                it != used && it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM &&
+                    it.tool.name.startsWith("find-")
             }
             val everything = finds.mapNotNull { find ->
                 val all = gateway.callTool(
@@ -306,7 +313,8 @@ class GatewayTools(
                         ),
                     ),
                     // Something of another kind that only shares a word is hardly what should be deleted.
-                    next = offered.of(find, kind.changeTool, kind.deleteTool.takeIf { strong != null || find == used }) + add,
+                    next = offered
+                        .of(find, kind.changeTool, kind.deleteTool.takeIf { strong != null || find == used }) + add,
                     // With a good match the whole app was looked through.
                     finished = if (strong != null) finds.map {
                         it.agentTool.name
@@ -406,7 +414,8 @@ class GatewayTools(
 
     override suspend fun pick(call: Call, situation: Situation): Picked {
         val offered = offered()
-        val used = offered.find { it.agentTool.name == call.tool && (it.isChange || it.isDelete) } ?: return Picked.Nothing
+        val used =
+            offered.find { it.agentTool.name == call.tool && (it.isChange || it.isDelete) } ?: return Picked.Nothing
         val here = pick(call, used, offered, situation)
         if (here != Picked.Nothing) return here
         // An app can keep similar things in two lists, such as what was lent and what was borrowed, and a small model takes
@@ -418,7 +427,8 @@ class GatewayTools(
             tool.name.substringAfter('-').replace('_', ' ').words().any { word -> said.any { it.isLike(word) } }
         val others =
             offered.filter {
-                it.app.appId == used.app.appId && it.isChange == used.isChange && it.isDelete == used.isDelete && it != used && (it.isChange || it.isSaid())
+                it.app.appId == used.app.appId && it.isChange == used.isChange && it.isDelete == used.isDelete &&
+                    it != used && (it.isChange || it.isSaid())
             }
         suspend fun inList(other: Offered, values: JsonObject) = pick(
             Call(other.agentTool.name, values),
@@ -434,7 +444,8 @@ class GatewayTools(
         if (!used.isChange) return Picked.Nothing
         // The form was for another kind of item, so its values don't count. The model sees the item and fills in the right one.
         val which = JsonObject(call.values.filterKeys { it == DirectChange.WHICH })
-        return (found + rest.map { inList(it, which) }).filterIsInstance<Picked.ToSee>().singleOrNull() ?: Picked.Nothing
+        return (found + rest.map { inList(it, which) }).filterIsInstance<Picked.ToSee>().singleOrNull()
+            ?: Picked.Nothing
     }
 
     private suspend fun pick(call: Call, used: Offered, offered: List<Offered>, situation: Situation): Picked {
@@ -453,7 +464,8 @@ class GatewayTools(
             val written = (given[title] as? JsonPrimitive)?.content?.words().orEmpty()
             val again = written.isNotEmpty() && which.isNotBlank() && given.size > 1 && written == which.words()
             fun JsonObject.hasTitle() =
-                (this[title] as? JsonPrimitive)?.content?.letters() == (given[title] as? JsonPrimitive)?.content?.letters()
+                (this[title] as? JsonPrimitive)?.content?.letters() == (given[title] as? JsonPrimitive)?.content
+                    ?.letters()
             // "Change the Hill walk to Lake": another item may be called Lake already, and this one still gets that name.
             val isNew = written.isNotEmpty() && Regex(
                 "\\b(?:to|into|as) (?:the )?${Regex.escape((given[title] as JsonPrimitive).content)}(?!\\p{L})",
@@ -714,10 +726,12 @@ class GatewayTools(
                 """\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""",
                 RegexOption.IGNORE_CASE,
             )
-        const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
+        const val SIMILAR =
+            "This is already saved. If the person means one of these, change it. If it is a new one, add it."
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."
-        const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without asking."
+        const val CLOSE = "Nothing matches exactly. These are the closest. " +
+            "If one is what the person means, go on with it without asking."
         const val MAYBE_NOT = "This may not be saved."
         const val SAY_SO = "If it isn't what the person means, say that it isn't saved."
         /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */

@@ -93,7 +93,8 @@ class StandInTest {
         assertEquals("2026-07-10", steps.first().jsonObject.getValue("day").jsonPrimitive.content)
         assertEquals("2026-07-16", steps.last().jsonObject.getValue("day").jsonPrimitive.content)
         val tomorrow =
-            StandIn.of("weather", "forecast")!!.case(StandIn.OK, clock)!!.data!!.getValue("days").jsonArray[1].jsonObject
+            StandIn.of("weather", "forecast")!!.case(StandIn.OK, clock)!!.data!!
+                .getValue("days").jsonArray[1].jsonObject
         assertEquals("2026-07-17", tomorrow.getValue("day").jsonPrimitive.content)
         assertTrue(tomorrow.getValue("sunrise").jsonPrimitive.content.startsWith("2026-07-17T05:"))
     }
@@ -104,7 +105,8 @@ class StandInTest {
         val steps = StandIn.of("health", "steps")!!
         assertEquals(
             "2026-07-17",
-            steps.case(StandIn.OK, late)!!.data!!.getValue("days").jsonArray.last().jsonObject.getValue("day").jsonPrimitive.content,
+            steps.case(StandIn.OK, late)!!.data!!.getValue("days").jsonArray.last().jsonObject
+                .getValue("day").jsonPrimitive.content,
         )
         val march = steps.case(StandIn.OK, at("2028-03-01T10:00:00Z"))!!.data!!.getValue("days").jsonArray
         assertEquals("2028-02-29", march[march.size - 2].jsonObject.getValue("day").jsonPrimitive.content)

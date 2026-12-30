@@ -247,7 +247,8 @@ private fun ColumnScope.Tiles(
 private fun HomeState.whereabouts(id: String?, withSize: Boolean): String? {
     val place = tiles.orEmpty().indexOfFirst { it.id == id }
     val tile = tiles.orEmpty().getOrNull(place) ?: return null
-    return "${tile.name}, ${place + 1} of ${tiles?.size}" + if (withSize) (if (tile.wide) ", wide" else ", small") else ""
+    return "${tile.name}, ${place + 1} of ${tiles?.size}" + if (withSize) (if (tile.wide) ", wide" else ", small")
+    else ""
 }
 
 private val INVITE = HomeTile("invite", "", "")

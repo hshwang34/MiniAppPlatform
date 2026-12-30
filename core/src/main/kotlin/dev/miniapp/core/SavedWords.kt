@@ -25,7 +25,8 @@ data class SavedChanges(
     fun forAssistant(mayRead: Boolean): JsonObject = told(mayRead).let {
         if (!fromOutside) it
         else JsonObject(
-            mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject,
+            mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) +
+                outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject,
         )
     }
 

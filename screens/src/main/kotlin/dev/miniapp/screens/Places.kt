@@ -164,7 +164,8 @@ fun PlacesBar(
                         Modifier.weight(share).fillMaxHeight().onPlaced {
                             spots[item] = it.positionInParent().x to it.size.width.toFloat()
                         }
-                            .pressed(touch, enabled = !on).clip(MARK_SHAPE).selectable(on, touch, null, role = Role.Tab) {
+                            .pressed(touch, enabled = !on).clip(MARK_SHAPE)
+                            .selectable(on, touch, null, role = Role.Tab) {
                                 go(item)
                             }
                             .drawBehind { if (press > 0f) drawRect(colors.board, alpha = 0.16f * press) }

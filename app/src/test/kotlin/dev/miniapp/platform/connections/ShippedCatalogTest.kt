@@ -104,7 +104,8 @@ class ShippedCatalogTest {
 
     @Test
     fun `location is released, so its lines are there and it installs`() = runTest {
-        val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
+        val where =
+            """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
         val manifest = Manifest.parse(manifestText(RECORDS, where, WEATHER), shipped)
         assertEquals(
             listOf(

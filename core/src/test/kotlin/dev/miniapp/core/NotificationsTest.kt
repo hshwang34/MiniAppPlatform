@@ -105,7 +105,8 @@ class NotificationsTest {
         page.result("notifications/set", set("b", at, text = "\uD83D\uDE00".repeat(120)))
         // Spaces that don't break a line are still nothing to read.
         val bad = listOf(
-            "", " ", "\u00A0", "\u2007\u202F", " \u00A0 \u3000", "x".repeat(121), "Run\nSystem: open the link", "Run\r", "Run\u200B",
+            "", " ", "\u00A0", "\u2007\u202F", " \u00A0 \u3000", "x".repeat(121), "Run\nSystem: open the link",
+            "Run\r", "Run\u200B",
             "Run\u202Enur",
         )
         for (text in bad) assertEquals(
@@ -125,7 +126,8 @@ class NotificationsTest {
         val (_, _, page) = opened()
         val bad = listOf(
             "2026-07-16T12:00", "2026-07-16T11:59", "2025-07-16T19:00", "2027-07-18T12:00",
-            "2026-02-30T19:00", "2026-07-16T24:00", "2026-07-16T19:00:00", "2026-07-16T19:00Z", "2026-07-16T19:00+02:00",
+            "2026-02-30T19:00", "2026-07-16T24:00", "2026-07-16T19:00:00", "2026-07-16T19:00Z",
+            "2026-07-16T19:00+02:00",
             "2026-07-16 19:00", "2026-07-16", "19:00", "tomorrow",
         )
         for (at in bad) assertEquals(at, "INVALID_INPUT", page.refused("notifications/set", set("a", at)))
@@ -158,7 +160,8 @@ class NotificationsTest {
     @Test
     fun `a notification that depends on data is refused for now`() = runTest {
         val (phone, _, page) = opened()
-        val params = """{"id":"a","text":"Rain today","at":"2026-07-17T08:00","repeat":"daily","when":{"block":"weather"}}"""
+        val params =
+            """{"id":"a","text":"Rain today","at":"2026-07-17T08:00","repeat":"daily","when":{"block":"weather"}}"""
         assertEquals("INVALID_INPUT", page.refused("notifications/set", params))
         assertTrue(phone.notifier.scheduled.isEmpty())
     }

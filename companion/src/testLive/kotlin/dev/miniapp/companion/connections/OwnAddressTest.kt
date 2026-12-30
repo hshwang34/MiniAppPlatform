@@ -19,14 +19,19 @@ class OwnAddressTest {
             )
         assertEquals(emptyList<String>(), good.filterNot(::isOwnAddress))
         val bad = listOf(
-            "http://data.example.org/v1/", "HTTPS://data.example.org/v1/", "https://data.example.org", "https://data.example.org/v1",
-            "https://user@data.example.org/v1/", "https://user:word@data.example.org/v1/", "https://data.example.org:443/v1/",
+            "http://data.example.org/v1/", "HTTPS://data.example.org/v1/", "https://data.example.org",
+            "https://data.example.org/v1",
+            "https://user@data.example.org/v1/", "https://user:word@data.example.org/v1/",
+            "https://data.example.org:443/v1/",
             "https://data.example.org:/v1/", "https://data.example.org/v1/?a=b", "https://data.example.org/v1/#a",
             "https://Data.example.org/v1/", "https://127.0.0.1/v1/", "https://[::1]/v1/", "https://localhost/v1/",
-            "https://2130706433/", "https://0x7f.0.0.1/", "https://data.example.org./v1/", "https://data_x.example.org/v1/",
-            "https://data.example.org//", "https://data.example.org/v1//", "https://data.example.org/../", "https://data.example.org/./",
+            "https://2130706433/", "https://0x7f.0.0.1/", "https://data.example.org./v1/",
+            "https://data_x.example.org/v1/",
+            "https://data.example.org//", "https://data.example.org/v1//", "https://data.example.org/../",
+            "https://data.example.org/./",
             "https://data.example.org/v%31/", "https://data.example.org/a%2Fb/", "https://data.example.org/a b/",
-            "https://bücher.example/", "https://data.example.org\\@evil.test/", "", "data.example.org/v1/", "//data.example.org/v1/",
+            "https://bücher.example/", "https://data.example.org\\@evil.test/", "", "data.example.org/v1/",
+            "//data.example.org/v1/",
         )
         assertEquals(emptyList<String>(), bad.filter(::isOwnAddress))
     }
@@ -60,25 +65,33 @@ class OwnAddressTest {
     fun `nothing leads out of what was approved`() {
         val outside = listOf(
             // Above or beside it.
-            "https://data.example.org/", "https://data.example.org/v1", "https://data.example.org/v2/items", "https://data.example.org/v10/",
+            "https://data.example.org/", "https://data.example.org/v1", "https://data.example.org/v2/items",
+            "https://data.example.org/v10/",
             // Dots, also escaped ones, and escaped slashes.
-            "https://data.example.org/v1/../v2/items", "https://data.example.org/v1/..", "https://data.example.org/v1/./items",
-            "https://data.example.org/v1/%2e%2e/v2/", "https://data.example.org/v1/%2E%2E%2Fv2", "https://data.example.org/v1/a%2Fb",
-            "https://data.example.org/v1/a%5Cb", "https://data.example.org/v1//items", "https://data.example.org/v1/a\\..\\b",
+            "https://data.example.org/v1/../v2/items", "https://data.example.org/v1/..",
+            "https://data.example.org/v1/./items",
+            "https://data.example.org/v1/%2e%2e/v2/", "https://data.example.org/v1/%2E%2E%2Fv2",
+            "https://data.example.org/v1/a%2Fb",
+            "https://data.example.org/v1/a%5Cb", "https://data.example.org/v1//items",
+            "https://data.example.org/v1/a\\..\\b",
             // A user name, a port, a part after #.
             "https://user@data.example.org/v1/items", "https://data.example.org@other.test/v1/items",
             "https://user:word@data.example.org/v1/items", "https://data.example.org:443/v1/items",
-            "https://data.example.org:8443/v1/items", "https://data.example.org:/v1/items", "https://data.example.org/v1/items#part",
+            "https://data.example.org:8443/v1/items", "https://data.example.org:/v1/items",
+            "https://data.example.org/v1/items#part",
             // Another host, or the same one written another way.
-            "https://other.test/v1/items", "https://data.example.org.other.test/v1/items", "https://xdata.example.org/v1/items",
+            "https://other.test/v1/items", "https://data.example.org.other.test/v1/items",
+            "https://xdata.example.org/v1/items",
             "https://DATA.example.org/v1/items", "https://data.example.org./v1/items", "https://127.0.0.1/v1/items",
             "https://[::1]/v1/items", "https://192.168.1.1/v1/items",
             // Not HTTPS, or not an address.
             "http://data.example.org/v1/items", "HTTPS://data.example.org/v1/items", "ftp://data.example.org/v1/items",
             "//data.example.org/v1/items", "/v1/items", "", " https://data.example.org/v1/items",
             // Characters that the web client would write differently.
-            "https://data.example.org/v1/items?q=two words", "https://data.example.org/v1/items?q='a'", "https://data.example.org/v1/items?q=%zz",
-            "https://data.example.org/v1/items?q=ü", "https://data.example.org/v1/ü", "https://data.example.org/v1/items\n",
+            "https://data.example.org/v1/items?q=two words", "https://data.example.org/v1/items?q='a'",
+            "https://data.example.org/v1/items?q=%zz",
+            "https://data.example.org/v1/items?q=ü", "https://data.example.org/v1/ü",
+            "https://data.example.org/v1/items\n",
         )
         assertEquals(emptyList<String>(), outside.filter { addressToRead(it, approved) != null })
     }

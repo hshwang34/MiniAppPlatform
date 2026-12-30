@@ -244,7 +244,8 @@ class HomeScreenTest : AppOnScreen() {
         fillBoard(listOf("Sound Diary"))
         launch()
         waitFor("Sound Diary")
-        val actions = compose.onNode(hasText("Sound Diary") and hasClickAction()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        val actions = compose.onNode(hasText("Sound Diary") and hasClickAction())
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnUiThread { actions.single { it.label == "Remove" }.action() }
         waitFor("Remove Sound Diary?")
         assertTrue(

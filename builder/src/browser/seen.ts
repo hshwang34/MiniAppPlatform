@@ -8,6 +8,7 @@ export const MAX_HEIGHT = 4 * 915;
  * two letters stays, one at a time.
  */
 export const UNSHOWN =
+  // biome-ignore lint/suspicious/noMisleadingCharacterClass: Each of these signs is looked for alone.
   /(?<!\p{Extended_Pictographic}\uFE0F?)(?<![\p{L}\p{M}])[\u200C\u200D]|[\u200C\u200D](?![\p{Extended_Pictographic}\p{L}])|(?<!\p{Emoji})\uFE0F|(?![\u200C\u200D\uFE0F])[\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
 export const shownOnly = (text: string) => text.replace(UNSHOWN, '');
 

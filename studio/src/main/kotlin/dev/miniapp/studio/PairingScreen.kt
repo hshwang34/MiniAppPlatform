@@ -122,8 +122,10 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                         )
                         AnimatedVisibility(
                             steps,
-                            enter = fadeIn(Motion.move()) + expandVertically(Motion.settle(IntSize.VisibilityThreshold)),
-                            exit = fadeOut(Motion.move()) + shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                            enter = fadeIn(Motion.move()) +
+                                expandVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                            exit = fadeOut(Motion.move()) +
+                                shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)),
                         ) {
                             Box(Modifier.padding(top = Space.L.dp)) {
                                 HowToConnect(
@@ -205,10 +207,11 @@ private fun Command(command: String, onCopied: () -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(
-            start = Space.M.dp,
-            end = Space.XS.dp,
-        ),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(
+                start = Space.M.dp,
+                end = Space.XS.dp,
+            ),
         Arrangement.spacedBy(Space.S.dp),
         Alignment.CenterVertically,
     ) {

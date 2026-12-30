@@ -219,7 +219,8 @@ internal class Notifications(
         val all = store.transaction { tx ->
             tx.notifications(appId).filter { tx.facts(it.appId).notificationsOn }.map { notification ->
                 val time = localTime(notification.nextAt) ?: now
-                if (notification.repeat == Repeat.NONE || notification.nextAtMillis(zone) > clock.wallMillis()) notification
+                if (notification.repeat == Repeat.NONE || notification.nextAtMillis(zone) > clock.wallMillis())
+                    notification
                 else notification.copy(nextAt = after(time, notification.repeat, zone).toString()).also {
                     tx.putNotification(it)
                 }

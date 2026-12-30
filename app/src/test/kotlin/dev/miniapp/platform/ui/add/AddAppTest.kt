@@ -191,8 +191,8 @@ class AddAppTest {
     @Test
     fun aSlowLookAtTheAppsDoesNotReplaceANewerOne() = runBlocking<Unit> {
         val installer = Installer(store, gateway, reader, clock, newApps)
-        suspend fun install(name: String) =
-            installer.install(installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() }).app
+        suspend fun install(name: String) = installer
+            .install(installer.read { pack(1, id = "test.${name.lowercase()}", name = name).inputStream() }).app
         val tea = install("Tea")
         val hasRead = CompletableDeferred<Unit>()
         val mayAnswer = CompletableDeferred<Unit>()

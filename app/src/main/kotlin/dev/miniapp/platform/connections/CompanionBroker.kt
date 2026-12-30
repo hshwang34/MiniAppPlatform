@@ -125,8 +125,10 @@ internal class CompanionBroker(
                 return Reply.Failed
             }
             return when (reply.status) {
-                ConnectionStatus.OK -> reply.data?.takeIf { reply.retryAfterSeconds == null }?.let { Reply.Ok(it) } ?: Reply.Failed
-                ConnectionStatus.OFFLINE -> if (reply.data == null && reply.retryAfterSeconds == null) Reply.Offline else Reply.Failed
+                ConnectionStatus.OK ->
+                    reply.data?.takeIf { reply.retryAfterSeconds == null }?.let { Reply.Ok(it) } ?: Reply.Failed
+                ConnectionStatus.OFFLINE ->
+                    if (reply.data == null && reply.retryAfterSeconds == null) Reply.Offline else Reply.Failed
                 ConnectionStatus.LIMITED ->
                     if (reply.data != null) Reply.Failed
                     else Reply.Limited((reply.retryAfterSeconds ?: DEFAULT_WAIT_SECONDS).coerceIn(1, 24 * 60 * 60))

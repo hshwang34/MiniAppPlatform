@@ -263,11 +263,15 @@ class LiveBrokerTest {
         val inside = internet.server(null, "127.0.0.1", "192.168.1.1")
         val outside = listOf(
             "https://data.example.org/v2/items", "https://data.example.org/", "https://data.example.org/v1/../v2/items",
-            "https://data.example.org/v1/%2e%2e/v2/items", "https://data.example.org/v1/a%2Fb", "https://user@data.example.org/v1/items",
+            "https://data.example.org/v1/%2e%2e/v2/items", "https://data.example.org/v1/a%2Fb",
+            "https://user@data.example.org/v1/items",
             "https://data.example.org@api.open-meteo.com/v1/items", "https://data.example.org:443/v1/items",
-            "https://data.example.org:8443/v1/items", "https://api.open-meteo.com/v1/forecast", "https://data.example.org.other.test/v1/items",
-            "http://data.example.org/v1/items", "https://127.0.0.1/v1/items", "https://[::1]/v1/items", "https://192.168.1.1/v1/items",
-            "https://[::ffff:192.168.1.1]/v1/items", "https://2130706433/v1/items", "https://0x7f.0.0.1/v1/items", "https://0177.0.0.1/v1/items",
+            "https://data.example.org:8443/v1/items", "https://api.open-meteo.com/v1/forecast",
+            "https://data.example.org.other.test/v1/items",
+            "http://data.example.org/v1/items", "https://127.0.0.1/v1/items", "https://[::1]/v1/items",
+            "https://192.168.1.1/v1/items",
+            "https://[::ffff:192.168.1.1]/v1/items", "https://2130706433/v1/items", "https://0x7f.0.0.1/v1/items",
+            "https://0177.0.0.1/v1/items",
         )
         for (url in outside) assertEquals(url, failed, get(url))
         // Not even when the app's own list names such a place: the platform would never have let it through.
