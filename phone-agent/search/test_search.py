@@ -130,6 +130,22 @@ def test_a_named_app_narrows_the_search():
     assert named_apps("Put a tea in My Day", greedy) == {"day"}
 
 
+def test_the_file_that_kotlin_is_compared_with_is_what_the_search_answers_now():
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return  # the made-up vectors need it
+    import tempfile
+    from pathlib import Path
+
+    from make_golden import TEST, export_made_up
+
+    with tempfile.TemporaryDirectory() as folder:
+        export_made_up(Path(folder) / "now")
+        for kind in ("json", "f32"):
+            assert (Path(folder) / f"now.{kind}").read_bytes() == Path(f"{TEST}.{kind}").read_bytes(), "Run make_golden.py again."
+
+
 if __name__ == "__main__":
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:

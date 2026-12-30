@@ -9,7 +9,7 @@ change. The settled one, `best.py`, is written again in Kotlin for the phone, in
 | `cards.py` | A card: everything the search may read about one tool (brief 011) |
 | `by_words.py` | Ranked keyword search (BM25), with weights for the parts of a card and an option for typing slips |
 | `context.py` | Uses the conversation: earlier turns, and a head start for the tool used last |
-| `by_meaning.py` | Search by closeness of meaning. The model is replaceable, and none is included yet |
+| `by_meaning.py` | Search by closeness of meaning. The model is replaceable: `models.py` has them |
 | `combine.py` | Joins several searches into one ranking |
 | `records.py` | Meaning search over one record per app, data type, own tool and example request |
 | `compare.py` | Measures them all on the test set in `../eval/large` |

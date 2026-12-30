@@ -17,6 +17,8 @@ node_modules/
 *.key
 *.pem
 *.miniapp
-gallery/
+gallery/*
+!gallery/README.md
+!gallery/words.json
 dist/
 !core/src/test/resources/node-signed.miniapp

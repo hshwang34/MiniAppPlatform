@@ -16,25 +16,21 @@ import kotlinx.serialization.json.putJsonArray
 
 /**
  * Runs requests through the whole harness, with a model that another program answers for. One JSON object per line in and
- * out. `phone-agent/eval/run_harness.py` makes the input. Without a server it only prints the first prompt of each request.
+ * out. `phone-agent/eval/run_harness.py` makes the input.
  *
  * The test set grades the first step, so a request ends after the first calls that ran. Nothing is really saved.
  */
 fun main(args: Array<String>) = runBlocking {
     val (today, command, think) = args
-    val server = command.takeIf { it.isNotEmpty() }?.let {
-        ProcessBuilder(it.split("\n")).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-    }
+    require(command.isNotEmpty()) { "Name the program that runs the model, with -Pserver." }
+    val server = ProcessBuilder(command.split("\n")).redirectError(ProcessBuilder.Redirect.INHERIT).start()
     val dates = DateFinder({ LocalDate.parse(today) })
     try {
         for (line in generateSequence(::readLine)) {
             val case = Json.parseToJsonElement(line).jsonObject
             val answers = mutableListOf<JsonObject>()
-            var prompted: Prompt? = null
             val model = PromptedModel(
                 runtime = { prompt ->
-                    prompted = prompted ?: prompt
-                    if (server == null) return@PromptedModel ""
                     server.outputStream.write((prompt.asJson().toString() + "\n").toByteArray())
                     server.outputStream.flush()
                     val answer = server.inputReader().readLine() ?: error("The model stopped.")
@@ -61,7 +57,6 @@ fun main(args: Array<String>) = runBlocking {
             println(buildJsonObject {
                 put("id", case.text("id"))
                 put("said", case.text("said"))
-                if (server == null) put("prompt", prompted!!.asJson())
                 if (outcome == null) put("error", answers.last().text("error"))
                 else {
                     put("ending", outcome.ending.name)
@@ -81,7 +76,7 @@ fun main(args: Array<String>) = runBlocking {
             System.out.flush()
         }
     } finally {
-        server?.destroy()
+        server.destroy()
     }
 }
 

@@ -1,12 +1,11 @@
 # Other models in the assistant's model test
 
-The test itself is `../eval/run_large.py` and `grade_large.py` on branch `data-tools`. This folder holds only what was
-needed to put a model with another call format through it unchanged.
+The test itself is `run_large.py` and `grade_large.py` in [`../eval`](../eval). This folder holds only what was needed to
+put a model with another call format through it unchanged.
 
 | File | What |
 |---|---|
-| `run_large.py` | A copy of the runner with one option added, `--chat-template` |
-| `qwen3-chat-template.jinja` | The template of the Qwen3-4B file, corrected to read text that arrives as parts |
+| `qwen3-chat-template.jinja` | The template of the Qwen3-4B file, corrected to read text that arrives as parts. For `run_large.py --chat-template` |
 | `other_calls.py` | Rewrites Gemma's and Qwen's tool calls into the form the grader reads. `python3 other_calls.py` tests it |
 
 ## Qwen3-4B-Instruct-2507 against LFM3 1.7B (2026-12-23)
