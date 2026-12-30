@@ -235,6 +235,14 @@ test('an app that only waits for its safety check is handed over with the widget
   assert.deepEqual([bare.report.outcome, bare.accepted, bare.report.withoutWidget], ['ready', 1, ['It was not made.']]);
 });
 
+test('an app that only waits for its safety check, and then can\'t be kept, is looked at and paid for once', async () => {
+  const { own, seen } = guard();
+  const start = withFiles(await template(), { 'src/App.tsx': 'fine()', ...OWN_WIDGET });
+  let asked = 0;
+  const { report } = await build(own, [], { widget: undefined, start, finished: 'same', accept: async () => { asked++; throw new Error('The disk is full'); } });
+  assert.deepEqual([report.outcome, asked, seen.filter((s) => s.stage === 'app').length], ['agent-failed', 1, 1]);
+});
+
 test('an app that lacks only its listing is checked too, whichever way it is handed over', async () => {
   const bad = guard((stage) => (stage === 'app' ? { harm: 'secrets' } : undefined));
   const { report, accepted } = await build(bad.own, undefined, { checker: unlisted, limits: { repairs: 0 } });

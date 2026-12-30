@@ -63,9 +63,9 @@ export class HandOver {
     this.working = { ...rest, result: { ...rest.result, app: { ...app, source: new Map([...app.source, [LISTING_FILE, listing]]) } } };
   }
 
-  /** Hands over the app that works. */
-  async now(): Promise<void> {
-    const { result, plan, lacks, noWidget } = this.working!, { report, options } = this;
+  /** Hands over the app that works. One given here is not kept as `working`, so it isn't tried again when this fails. */
+  async now(app: Working = this.working!): Promise<void> {
+    const { result, plan, lacks, noWidget } = app, { report, options } = this;
     await this.mayGoOn('app', appParts({ request: options.request, source: result.app.source, shots: result.shots }));
     if (result.ran.includes('scenario')) {
       // A checker that doesn't say what its scenarios showed is taken at its word that they passed.

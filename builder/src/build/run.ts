@@ -139,8 +139,7 @@ async function handOverAgain({ options, report, starter, check, out, interrupted
   interrupted();
   const { app } = result;
   if (result.passed && app) {
-    out.working = { result: { ...result, app }, plan, ...(check.part === 'app' ? { noWidget: [NOT_MADE] } : {}) };
-    await out.now();
+    await out.now({ result: { ...result, app }, plan, ...(check.part === 'app' ? { noWidget: [NOT_MADE] } : {}) });
     return true;
   }
   check.part = part;

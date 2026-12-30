@@ -64,7 +64,7 @@ conflicts. The merged code still needs its tests.
 | `options.ts`, `report.ts` | What goes in, what comes out, and the limits |
 | `instructions.ts` | What the agent reads, now in `jobs.ts` and `run.ts` |
 | `turn.ts` | One turn of the agent: its limits, its cost, and how it ended |
-| `final-check.ts` | Checks, remembers what passed, and says what to repair |
+| `app-check.ts` | Checks, remembers what passed, and says what to repair |
 | `hand-over.ts` | The safety check and handing over. The only way an app gets out |
 | `run-folder.ts` | The working folder, checkpoints, the report on disk, and deleting |
 | `tests-first.ts`, `technical.ts`, `checkpoint.ts` | As today |
