@@ -9,6 +9,26 @@ data class Tile(val appId: String, val size: TileSize)
 /** One tile with what the person sees on it. */
 data class BoardApp(val app: InstalledApp, val size: TileSize, val savedItems: Int)
 
+/** The board, as the person arranged it. The assistant and mini-apps have no way to change it. */
+internal class Tiles(private val store: Store, private val versions: Versions) {
+    suspend fun board(): List<BoardApp> = store.read { tx ->
+        val apps = tx.apps()
+        val byId = apps.associateBy { it.appId }
+        arrange(tx.tiles(), apps).map {
+            BoardApp(byId.getValue(it.appId), it.size, tx.recordUsage(it.appId).count)
+        }
+    }
+
+    /** Starts from the board as it is saved now, so an app installed in the meantime keeps its tile. */
+    suspend fun change(appId: String, change: (List<Tile>) -> List<Tile>) {
+        store.transaction { tx ->
+            tx.requireApp(appId)
+            tx.setTiles(change(arrange(tx.tiles(), tx.apps())))
+        }
+        versions.changed()
+    }
+}
+
 /** Fills rows of [columns] in order, and never moves a later tile up into a gap. A tile is at most one row wide. */
 fun List<BoardApp>.rows(columns: Int): List<List<BoardApp>> {
     val rows = mutableListOf<MutableList<BoardApp>>()
