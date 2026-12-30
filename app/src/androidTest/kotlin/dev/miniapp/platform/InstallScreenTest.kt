@@ -34,7 +34,7 @@ import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.install.isFromStudio
-import dev.miniapp.platform.ui.openStudio
+import dev.miniapp.platform.ui.studio.openStudio
 import dev.miniapp.studio.door.StudioDoor
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking

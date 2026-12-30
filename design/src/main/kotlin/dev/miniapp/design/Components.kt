@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -117,22 +116,6 @@ fun WideButton(
     ) { Text(text, textAlign = TextAlign.Center) }
 }
 
-/** A small action beside something else. [description] tells a screen reader what it belongs to. */
-@Composable
-fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) {
-    val touch = remember { MutableInteractionSource() }
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = Size.TOUCH.dp).pressed(touch, enabled)
-            .semantics { if (description != null) contentDescription = description },
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.run { if (enabled) outline else outlineVariant }),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        interactionSource = touch,
-    ) { Text(text) }
-}
-
 @Composable
 fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) =
     IconButton(onClick = onClick, modifier = Modifier.size(Size.TOUCH.dp)) {
@@ -161,6 +144,20 @@ fun ProblemCard(message: String?, onDismiss: () -> Unit) {
     if (message == null) return
     Panel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(message)
-        SmallButton("Dismiss", onDismiss)
+        DismissButton(onDismiss)
     }
+}
+
+/** On the card's own ground. The small button of the screens has a ground of its own and is a little wider. */
+@Composable
+private fun DismissButton(onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = Size.TOUCH.dp).pressed(touch),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        interactionSource = touch,
+    ) { Text("Dismiss") }
 }

@@ -35,9 +35,9 @@ import dev.miniapp.platform.notify.Alarms
 import dev.miniapp.platform.notify.AppNotifier
 import dev.miniapp.platform.notify.NotificationPermission
 import dev.miniapp.platform.connections.awaitOnce
-import dev.miniapp.platform.ui.Asking
-import dev.miniapp.platform.ui.AskingViewModel
-import dev.miniapp.platform.ui.QuestionSheet
+import dev.miniapp.platform.ui.question.Asking
+import dev.miniapp.platform.ui.question.AskingViewModel
+import dev.miniapp.platform.ui.question.QuestionSheet
 import android.os.CancellationSignal
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.CompletableDeferred

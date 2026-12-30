@@ -23,8 +23,8 @@ import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.connections.QuestionWords
 import dev.miniapp.platform.connections.Tick
 import dev.miniapp.platform.connections.TouchGuard
-import dev.miniapp.platform.ui.KeyDefenses
-import dev.miniapp.platform.ui.QuestionSheet
+import dev.miniapp.platform.ui.question.KeyDefenses
+import dev.miniapp.platform.ui.question.QuestionSheet
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals

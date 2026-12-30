@@ -245,13 +245,14 @@ class StudioScreenTest {
     }
 
     @Test
-    fun theHomeScreenKeepsEveryProjectForTheNextChange() = with(StudioHost(compose)) {
+    fun theStartScreenListsAnAppAgainOnceItIsNoLongerInstalled() = with(StudioHost(compose)) {
         host = this
         show(home = true)
         tap("Try the demo")
         make("My year")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Demo. Installed")
+        waitFor("What do you want to make?")
+        assertFalse("a finished app is on Home, not here", shows("Drafts"))
 
         // Removed in the platform meanwhile.
         installer.apps = emptyList()

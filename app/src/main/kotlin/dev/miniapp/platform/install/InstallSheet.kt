@@ -32,8 +32,8 @@ import dev.miniapp.core.DataType
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
-import dev.miniapp.platform.ui.DropObscuredTouches
-import dev.miniapp.platform.ui.SheetHandle
+import dev.miniapp.platform.ui.question.DropObscuredTouches
+import dev.miniapp.platform.ui.question.SheetHandle
 import dev.miniapp.design.Heading
 import androidx.compose.ui.Alignment
 import dev.miniapp.screens.Tool

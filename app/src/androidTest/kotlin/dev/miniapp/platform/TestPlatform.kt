@@ -20,7 +20,7 @@ import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
-import dev.miniapp.platform.ui.FirstViewModel
+import dev.miniapp.platform.ui.first.FirstViewModel
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore

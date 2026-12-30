@@ -44,8 +44,8 @@ import dev.miniapp.core.ValueKind
 import dev.miniapp.design.DarkColors
 import dev.miniapp.design.LightColors
 import dev.miniapp.design.PlatformTheme
-import dev.miniapp.platform.ui.ChangeWords
-import dev.miniapp.platform.ui.ConfirmSheet
+import dev.miniapp.platform.ui.question.ChangeWords
+import dev.miniapp.platform.ui.question.ConfirmSheet
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
