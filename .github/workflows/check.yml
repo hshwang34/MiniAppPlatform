@@ -79,4 +79,5 @@ jobs:
         with:
           version: 0.11.9
           enable-cache: false
-      - run: node tools/check.mjs decisions phone-agent
+      - run: npm ci --ignore-scripts --prefix tools
+      - run: node tools/check.mjs decisions format phone-agent

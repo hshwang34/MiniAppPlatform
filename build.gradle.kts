@@ -10,6 +10,21 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.ktlint)
+}
+
+// The format of all Kotlin code. The rules are in .editorconfig, and `node tools/format.mjs` fixes what can be fixed by
+// itself. One task looks at every file, because the plugin misses the folders that a module adds to a source set.
+ktlint {
+    version = libs.versions.ktlint
+    kotlinScriptAdditionalPaths {
+        include(
+            fileTree(rootDir) {
+                include("**/*.kt", "**/*.kts")
+                exclude("**/build/**", "**/node_modules/**", ".claude/**", ".gradle/**")
+            },
+        )
+    }
 }
 
 /**

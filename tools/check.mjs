@@ -9,6 +9,7 @@ const root = resolve(import.meta.dirname, '..');
 if (spawnSync(process.execPath, [join(root, 'builder/node-version.mjs')], { stdio: 'inherit' }).status !== 0) process.exit(1);
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const python = ['uv', 'run', '--no-project', '--python', '3.13'];
+const ruff = ['uvx', `ruff@${read('phone-agent/ruff.toml').match(/==([\d.]+)/)[1]}`];
 const numpy = read('phone-agent/search/requirements.txt').match(/^numpy==.*$/m)[0];
 
 // GitHub splits these over several machines, for example PART=2/4. Each test may start its own Chrome,
@@ -20,10 +21,19 @@ const builderTests = ['builder', ...process.env.PART
 
 const parts = {
   decisions: { run: decisions },
+  // Kotlin and Python are checked for their format in the parts that have what it takes: Gradle and uv.
+  format: {
+    setup: ['tools/node_modules/@biomejs', 'npm ci --ignore-scripts --prefix tools'],
+    commands: [
+      ['.', 'tools/node_modules/.bin/biome', 'check', '--error-on-warnings', '--max-diagnostics=50'],
+      ['.', 'node', '--test', '--test-reporter=spec', 'tools/sizes.test.mjs'],
+      ['.', 'node', 'tools/sizes.mjs'],
+    ],
+  },
   android: {
     // What follows the lint Gradle otherwise runs only when it makes an app: no internet permission, no location beyond
     // the approximate one in any build, also the one for tests, and a license text for every library.
-    commands: [['.', './gradlew', '--continue', 'test', 'lint', ':app:checkDebugHasNoInternet', ':app:checkReleaseHasNoInternet',
+    commands: [['.', './gradlew', '--continue', 'ktlintCheck', 'test', 'lint', ':app:checkDebugHasNoInternet', ':app:checkReleaseHasNoInternet',
       ':app:checkDebugLocationIsApproximate', ':app:checkReleaseLocationIsApproximate', ':app:checkIsolationLocationIsApproximate',
       ':app:writeReleaseThirdPartyNotices']],
     count: gradleTests,
@@ -32,6 +42,7 @@ const parts = {
   'quick-log': { setup: ['miniapps/quick-log/node_modules', 'npm ci --prefix miniapps/quick-log'], commands: [['miniapps/quick-log', 'npm', 'run', 'build']] },
   'phone-agent': {
     commands: [
+      ['phone-agent', ...ruff, 'format', '--check'],
       ['phone-agent/eval', ...python, 'python', '-m', 'unittest'],
       ['phone-agent/eval/large', ...python, 'python', '-m', 'unittest'],
       ['phone-agent/search', ...python, '--with', numpy, 'python', 'test_search.py'],
