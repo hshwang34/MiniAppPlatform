@@ -65,41 +65,10 @@ Three AI agents do the work. Each has one job, its own tools and its own limits,
 
 ## How it fits together
 
-```mermaid
-flowchart TB
-    subgraph computer["Your computer"]
-        designer["<b>1. Designer</b><br/>asks, draws, changes"]
-        builder["<b>2. Builder</b><br/>plans, writes, repairs"]
-        checks["<b>Checks</b><br/>12 groups, in code"]
-        sign["<b>Signing</b><br/>a process of its own"]
-    end
-    subgraph phone["Phone: one app, MiniApps"]
-        subgraph online["Online part"]
-            studio["<b>Studio</b><br/>the chat to make apps"]
-            fetch["<b>Outside services</b><br/>such as the weather"]
-        end
-        subgraph offline["Offline part: Android gives it no internet"]
-            harness["<b>3. Assistant</b><br/>tool search, checks, loop"]
-            model["<b>LFM3 1.7B</b><br/>on LiteRT-LM"]
-            gateway{{"<b>Gateway</b><br/>access, limits, history, undo"}}
-            apps["<b>Mini-apps</b><br/>WebView sandbox"]
-            data[("Saved items")]
-        end
-    end
-
-    studio <-->|"wishes, drafts"| designer
-    designer -->|"agreed plan + drawing"| builder
-    builder <-->|"files, problems"| checks
-    checks -->|"passed, and you approved"| sign
-    sign -->|"signed package"| studio
-    studio -->|"install"| gateway
-    you(["<b>You</b><br/>type to the assistant"]) <-->|"words in, answer out"| harness
-    harness <--> model
-    harness <-->|"tool calls"| gateway
-    gateway -->|"asks, if you allowed it"| fetch
-    apps <-->|"JSON-RPC"| gateway
-    gateway <--> data
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/overview-dark.svg">
+  <img src="docs/images/diagrams/overview-light.svg" width="100%" alt="Diagram: the designer, the builder and the checks run on your computer. On the phone, Studio and fetching are in the online part. The assistant, the mini-apps and the saved items are in the offline part, and all of them go through the gateway.">
+</picture>
 
 **From a wish to a used app:**
 
@@ -159,15 +128,10 @@ The phone gets pictures and the places to tap, never the HTML.
 
 **Its job is to turn the agreed plan into a signed app, and code decides whether it is done.** The agent's word is never enough: when it stops, the checks run again on a fresh copy of its files.
 
-```mermaid
-flowchart LR
-    plan["<b>Plan and tests</b><br/>a test for each<br/>agreed statement,<br/>then locked"] --> write["<b>Write</b><br/>app and tools"]
-    write --> check{"<b>Checks</b><br/>in code"}
-    check -->|"problems"| write
-    check -->|"pass"| widget["<b>Widget, listing</b><br/>from the<br/>finished app"]
-    widget --> safe{"<b>Safety</b><br/>another AI"}
-    safe -->|"fine"| you["<b>You approve</b><br/>then it is signed"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/builder-dark.svg">
+  <img src="docs/images/diagrams/builder-light.svg" width="100%" alt="Diagram: plan and tests, then app and tools, then widget and listing. Code checks each step and sends problems back. Then another AI checks for harm, you approve, and the app is signed.">
+</picture>
 
 **What it writes:** a React app, a `manifest.json` with data types and typed tools, its own test scenarios, a listing for the Playground, and a widget for Home. If only the widget or the listing can't be finished, you still get the app.
 
@@ -209,17 +173,10 @@ The problem: a phone with 100 mini-apps has about 3,200 tools, and a model small
 
 **What runs where.** The model, the search and the gateway share the process that Android refuses the internet. The model answers with temperature 0 on four processor threads, and leaves memory after five idle minutes.
 
-```mermaid
-flowchart LR
-    said["What you typed"] --> search["<b>Tool search</b><br/>words + meaning"]
-    search -->|"8 tools + undo"| model["<b>Model</b><br/>proposes a call"]
-    model --> checks{"<b>Checks</b><br/>in code"}
-    checks -->|"wrong: one reason, one retry"| model
-    checks -->|"unclear, or two items fit"| ask["Asks you"]
-    checks -->|"fine"| gateway["<b>Gateway</b>"]
-    gateway -->|"only if the model has to read an item first"| model
-    gateway -->|"saved"| shown["What was written,<br/>with Undo"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/assistant-dark.svg">
+  <img src="docs/images/diagrams/assistant-light.svg" width="100%" alt="Diagram: a request goes through the tool search, the model, the checks and the gateway, and is saved with Undo. A wrong call gets one retry, and an unclear one becomes a question to you.">
+</picture>
 
 ### Which tools the model sees
 
