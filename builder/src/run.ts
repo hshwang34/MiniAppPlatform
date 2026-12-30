@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
-import { Checkpoints, usable, type Checkpoint } from './checkpoint.ts';
+import { Checkpoints, readCheckpoint, usable, type Checkpoint } from './checkpoint.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from './checks.ts';
 import { readKit, showKit, TEMPLATE } from './kit.ts';
@@ -423,6 +423,18 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     },
   }, ...(options.widget === false || ownWidget ? [] : worldTools(options.worlds ?? [], (world) => { report.world = world; }))];
 
+  const keep = async (keepIn: string) => {
+    if (report.outcome === 'declined' || report.outcome === 'not-possible') await saves.forget();
+    else {
+      // The agent may have written more since the last check, and nothing writes there any more.
+      const { source } = await collectLive(work, undefined, false).catch(() => ({ source: new Map() as Source }));
+      await save({ files: source });
+      if ((await readCheckpoint(keepIn))?.files) report.saved = true;
+    }
+    await mkdir(keepIn, { recursive: true });
+    await cp(work, join(keepIn, 'work'), { recursive: true, verbatimSymlinks: true });
+    await writeFile(join(keepIn, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  };
   const failed = async (error: unknown) => {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
     report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
@@ -563,18 +575,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   } finally {
     planned.abort();
     report.seconds = Math.round((Date.now() - started) / 1000);
-    if (options.keepIn) {
-      await mkdir(options.keepIn, { recursive: true });
-      if (report.outcome === 'declined' || report.outcome === 'not-possible') await saves.forget();
-      else {
-        // The agent may have written more since the last check, and nothing writes there any more.
-        const { source } = await collectLive(work, undefined, false).catch(() => ({ source: new Map() as Source }));
-        await save({ files: source });
-        if (point.files) report.saved = true;
-      }
-      await cp(work, join(options.keepIn, 'work'), { recursive: true, verbatimSymlinks: true });
-      await writeFile(join(options.keepIn, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-    }
+    // What was spent and what came of it matters more than a copy on the disk, which may be full.
+    if (options.keepIn) await keep(options.keepIn).catch(() => say('The files of this build could not be kept'));
     await rm(folder, { recursive: true, force: true });
   }
   return report;

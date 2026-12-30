@@ -1,8 +1,8 @@
 import './everything.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
@@ -453,6 +453,24 @@ test('a build that broke off is saved with its problems and its cost, and one th
   assert.equal(await readCheckpoint(keepIn), undefined, 'a damaged one counts as none');
   const none = await go([{ reason: 'error', async act() {} }], { plan: AGREED, keepIn: join(await tempFolder(t), 'kept') });
   assert.equal(none.report.saved, undefined);
+});
+
+test('a run folder that cannot be written loses neither the report nor what was spent, and leaves nothing behind', async (t) => {
+  const folder = await tempFolder(t), left = ({ agent }: Awaited<ReturnType<typeof go>>) => existsSync(dirname(agent.jobs[0]!.folder));
+  await writeFile(join(folder, 'taken'), 'a file, where the folder should be');
+  await mkdir(join(folder, 'half/report.json'), { recursive: true });
+  for (const keepIn of [join(folder, 'taken'), join(folder, 'half')]) {
+    const ready = await go([{ costUsd: 0.1, act: (h) => h.write({ 'src/App.tsx': 'good' }) }], { plan: AGREED, keepIn });
+    assert.equal(ready.report.outcome, 'ready');
+    assert.equal(ready.accepted.length, 1);
+    assert.ok(ready.report.estimatedCostUsd >= 0.1);
+    assert.equal(left(ready), false);
+  }
+  const broken = await go([{ costUsd: 0.1, reason: 'error', act: (h) => h.write({ 'src/App.tsx': 'half' }) }], { plan: AGREED, keepIn: join(folder, 'taken') });
+  assert.equal(broken.report.outcome, 'agent-failed');
+  assert.ok(broken.report.estimatedCostUsd >= 0.1);
+  assert.equal(broken.report.saved, undefined, 'nothing was saved, so nobody is told that there is something to go on from');
+  assert.equal(left(broken), false);
 });
 
 test('a try from before the tests came first is still read, without the plan that nobody uses any more', async (t) => {
