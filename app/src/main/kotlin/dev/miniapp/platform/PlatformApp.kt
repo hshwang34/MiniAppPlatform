@@ -18,6 +18,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.miniapp.assistant.HasPhoneDoor
 import dev.miniapp.companion.OnlineParts
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
@@ -26,6 +27,7 @@ import dev.miniapp.core.PackageReader
 import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.assistant.DoorScope
+import dev.miniapp.platform.assistant.PanelDoor
 import dev.miniapp.platform.connections.CompanionBroker
 import dev.miniapp.platform.connections.CompanionConnection
 import dev.miniapp.platform.connections.PlatformAsker
@@ -52,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @HiltAndroidApp
-class PlatformApp : Application() {
+class PlatformApp : Application(), HasPhoneDoor {
     // From the start, because notices from before a restart have to follow what is undone in the history.
     // All are lazy, because this class also starts the online process, which must never open the saved data.
     @Inject lateinit var notices: Lazy<ChangeNotices>
@@ -60,10 +62,19 @@ class PlatformApp : Application() {
     @Inject lateinit var gateway: Lazy<Gateway>
     @Inject @DoorScope lateinit var scope: Lazy<CoroutineScope>
     @Inject lateinit var homeWidgets: Lazy<HomeWidgets>
+    @Inject lateinit var panelDoor: Lazy<PanelDoor>
+
+    override val phoneDoor: PanelDoor
+        get() {
+            check(!isOnline) { "The assistant works only in the process without internet." }
+            return panelDoor.get()
+        }
+
+    private val isOnline get() = getProcessName().endsWith(ONLINE_PROCESS)
 
     override fun onCreate() {
         super.onCreate()
-        if (getProcessName().endsWith(ONLINE_PROCESS)) return OnlineParts.start(this)
+        if (isOnline) return OnlineParts.start(this)
         notices.get()
         // Widgets on the phone's home screen follow what apps save from the start, not only once Home was open.
         homeWidgets.get().watch()
@@ -81,11 +92,11 @@ class PlatformApp : Application() {
     /** Light and dark, and the text size: a widget on the home screen is drawn for each. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (!getProcessName().endsWith(ONLINE_PROCESS)) homeWidgets.get().settle {}
+        if (!isOnline) homeWidgets.get().settle {}
     }
 
     private companion object {
-        /** As the manifest names it. It has the internet, and Studio, the assistant's panel and the outside services. */
+        /** As the manifest names it. It has the internet, Studio and the outside services. */
         const val ONLINE_PROCESS = ":online"
     }
 }

@@ -43,7 +43,7 @@ object OnlineParts {
 
     private val platform by lazy { PlatformLink(context) }
 
-    /** Made only when Studio opens. The assistant has no use for it. */
+    /** Made only when Studio opens. Fetching from an outside service has no use for it. */
     private val studio by lazy {
         val folder = File(context.filesDir, "studio")
         Studio(folder, Pairing(HttpBuilderDoor(), KeystoreTokens(context)), demoBuilder(context, File(folder, "demo")), PlatformInstaller(platform))

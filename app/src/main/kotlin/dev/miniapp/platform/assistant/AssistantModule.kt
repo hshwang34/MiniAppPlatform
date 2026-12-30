@@ -33,12 +33,10 @@ object AssistantModule {
 
     @Provides
     @Singleton
-    fun door(@ApplicationContext context: Context, gateway: Gateway, notices: ChangeNotices) = AssistantDoor(
-        gateway,
-        isLocked = { isLocked(context) },
-        notice = notices::show,
-        undone = notices::showUndone,
-    )
+    fun door(
+        @ApplicationContext context: Context, gateway: Gateway, phone: PhoneAssistant, notices: ChangeNotices,
+        @DoorScope scope: CoroutineScope,
+    ) = PanelDoor(gateway, phone, scope, isLocked = { isLocked(context) }, undone = notices::showUndone)
 
     // One instance, because it holds the conversation and the model takes much memory.
     @Provides

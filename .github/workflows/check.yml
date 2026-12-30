@@ -78,6 +78,5 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.11.9
-          enable-cache: true
-          cache-dependency-glob: voice-agent/uv.lock
-      - run: node tools/check.mjs decisions voice-agent phone-agent
+          enable-cache: false
+      - run: node tools/check.mjs decisions phone-agent

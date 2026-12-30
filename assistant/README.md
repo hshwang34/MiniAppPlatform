@@ -1,16 +1,27 @@
 # The assistant
 
-The panel that opens over any app, and its set-up. It is a library in the [online part](../companion/README.md) of MiniApps,
-which explains how to try it. It talks to the platform only through [the door](door/).
+The panel that opens over any app, and its set-up. It is a library in the offline part of MiniApps and runs in the main process,
+which has no internet. The assistant that answers is the one [on the phone](../phone-agent/README.md). The panel shows what it
+does and passes on what you type. It never reads saved data itself.
 
 | Part | What it does |
 | --- | --- |
-| `Conversation.kt` | What is going on, and what each side may ask. No Android in it, so it is tested on the computer |
-| `DoorClient.kt` | The way to the platform, also after one of the two has stopped |
-| `LiveKitLine.kt`, `Computer.kt` | The way to the voice agent |
+| `Conversation.kt` | What is going on. No Android in it, so it is tested on the computer |
+| `PhoneDoor.kt` | All that the panel can ask of the platform. `PanelDoor` in `app/` answers it |
 | `Panel.kt`, `NoticeCard.kt` | What you see |
 | `Notices.kt` | The undo notice: what is on it, and for how long |
 | `AssistantService.kt` | Android's side of being the assistant |
+| `door/` | Not the assistant's: what the offline and the online part of MiniApps say to each other |
+
+## Try it on the emulator
+
+1. Install MiniApps: `./gradlew :app:installDebug`
+2. Copy the [model files](../phone-agent/harness/README.md#on-the-phone).
+3. In MiniApps, open **You**, tap **Set up the assistant** and choose MiniApps as the phone's assistant.
+4. In **You**, let the assistant use a mini-app.
+5. In any app, swipe up from a bottom corner and type.
+
+If the panel stops opening after a reinstall, choose the assistant again in Android's settings.
 
 ## The undo notice
 

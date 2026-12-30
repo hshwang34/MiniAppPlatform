@@ -89,7 +89,6 @@ class AssistantRightsTest {
         phone.gateway.callTool(diary.appId, "read", empty)
         phone.gateway.confirm(phone.propose(notes, "8421 steps").changeId)
         assertEquals(kinds, phone.facts(notes).privateKinds)
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant(notes.appId))
 
         // Reading the marked copy carries it on, also after the first app is gone.
         phone.gateway.assistantConversationEnded()
@@ -221,24 +220,5 @@ class AssistantRightsTest {
         assertRefusal(RefusalCode.UNDO_NOT_POSSIBLE) { phone.gateway.undoLastRequest() }
         assertEquals(listOf("Notes"), phone.gateway.undoRequest("request-1").map { it.appName })
         assertTrue(phone.notes(app).isEmpty())
-    }
-
-    // The older assistant, whose answers leave the phone
-
-    @Test
-    fun `the outside assistant sees no app that holds or may hold private data`() = runTest {
-        val phone = Phone(backgroundScope)
-        val weather = phone.install(RECORDS, WEATHER, id = "dev.miniapp.weather", name = "Weather")
-        val diary = phone.install(RECORDS, HEALTH, id = "dev.miniapp.diary", name = "Diary")
-        val notes = phone.install(RECORDS)
-        assertFalse(phone.gateway.hiddenFromOutsideAssistant(weather.appId))
-        assertFalse(phone.gateway.hiddenFromOutsideAssistant(notes.appId))
-        // Declaring is enough: nobody was asked yet, and it could hold some from the next moment on.
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant(diary.appId))
-        phone.store.transaction { it.putFacts(notes.appId, it.facts(notes.appId).copy(privateKinds = kinds)) }
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant(notes.appId))
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant("made-up"))
-        phone.store.transaction { it.putApp(weather.copy(manifestText = "{}")) }
-        assertTrue(phone.gateway.hiddenFromOutsideAssistant(weather.appId))
     }
 }

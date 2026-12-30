@@ -1,6 +1,8 @@
 # One app to install: implementation plan
 
-**Status:** built · **Decision:** D-096, accepted, replaces D-033 · **Updated:** 2026-12-25
+**Status:** built · **Decision:** D-096, accepted, replaces D-033 · **Updated:** 2026-12-29
+
+> Since D-116 the assistant's panel and set-up run in the main process, and `:online` holds only Studio and the outside services.
 
 > **For agentic workers:** use superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Steps use checkboxes.
 
