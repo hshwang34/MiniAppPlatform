@@ -19,15 +19,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -60,8 +62,36 @@ fun StudioApp(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit = {}
 
 @Composable
 private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(studio) { studio.telling }
+    AskWhatIsInstalled(studio)
+    val navigation = rememberNavController()
+    // True while the person arrives from the platform. The screen that answers then takes the place of the one before
+    // at once and only fades in. Two full screens of words never cross.
+    val arrival = remember { Arrival() }
+    AnswerThePlatform(studio, navigation, arrival)
+    // Whether the chat in front is one that gives way. Known at any moment, for whoever has to decide at once.
+    val front by navigation.currentBackStackEntryAsState()
+    val open = front?.takeIf { it.destination.hasRoute<ProjectRoute>() }?.toRoute<ProjectRoute>()?.key
+    LaunchedEffect(studio, open) {
+        studio.chatIsOver = false
+        if (open != null) studio.store.project(open).collect { studio.chatIsOver = !it.isUnderWay }
+    }
+    // The bar of the four places is the same in the platform and here, and the person arrives through it. So it is
+    // drawn before anything that has to be read or decided first, and under everything: the start screen then fades in
+    // over a bar that is already there, and every other screen covers it. It is only a picture. The bar that is used
+    // and read aloud is the start screen's own.
+    Box(Modifier.fillMaxSize()) {
+        if (studio.deciding || front == null || front?.destination?.hasRoute<HomeRoute>() == true) Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clearAndSetSemantics { },
+        ) { PlacesBar(Place.MAKE, { }, Modifier.align(Alignment.BottomCenter)) }
+        Screens(studio, navigation, arrival, onPlace, onShown)
+    }
+}
+
+/** Asks the platform what is installed whenever Studio comes to the screen. */
+@Composable
+private fun AskWhatIsInstalled(studio: Studio) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(studio, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             studio.pairing?.check()
@@ -80,26 +110,27 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
             studio.installedKnown.value = true
         }
     }
-    val navigation = rememberNavController()
-    val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
-    // True while the person arrives from the platform. The screen that answers then takes the place of the one before
-    // at once and only fades in. Two full screens of words never cross.
-    val arrival = remember { Arrival() }
+}
+
+/** Opens what the person chose in the platform, whichever screen is in front here. */
+@Composable
+private fun AnswerThePlatform(studio: Studio, navigation: NavController, arrival: Arrival) {
     // Words from the platform belong on the start screen, whatever is open.
     LaunchedEffect(studio, navigation) {
         studio.toStart.collect {
             if (studio.deciding) arrival.cuts = true
-            navigation.popBackStack(HomeRoute, false)
+            navigation.toStart()
         }
     }
     // Change was chosen for an app on Home. Its chat opens over the start, so Back leads to the start and then home.
     LaunchedEffect(studio, navigation) {
         for (app in studio.toChange) {
             arrival.answer(studio) {
-                val chat = studio.store.all.first().filter { it.installed?.packageId == app.packageId }.maxByOrNull { it.updatedAt }
-                navigation.popBackStack(HomeRoute, false)
+                val chat = studio.store.all.first().filter { it.installed?.packageId == app.packageId }
+                    .maxByOrNull { it.updatedAt }
+                navigation.toStart()
                 studio.noChat.value = if (chat == null) app.name else null
-                if (chat != null) navigation.navigate(ProjectRoute(chat.key)) { launchSingleTop = true }
+                if (chat != null) navigation.toChat(chat.key)
             }
         }
     }
@@ -108,10 +139,10 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
         for (key in studio.toGoOn) {
             arrival.answer(studio) {
                 val project = studio.store.read(key)
-                navigation.popBackStack(HomeRoute, false)
+                navigation.toStart()
                 // The start screen has the words that were never sent in its own box.
                 val onStart = project.isEmpty || project.isUnsent && !ProjectStore.isDemo(key)
-                if (!onStart) navigation.navigate(ProjectRoute(key)) { launchSingleTop = true }
+                if (!onStart) navigation.toChat(key)
             }
         }
     }
@@ -120,7 +151,8 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
         for (ask in studio.asked) {
             arrival.answer(studio) {
                 val open = navigation.currentBackStackEntry?.takeIf { it.destination.hasRoute<ProjectRoute>() }
-                if (open != null && !studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.popBackStack(HomeRoute, false)
+                if (open == null) return@answer
+                if (!studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.toStart()
             }
         }
     }
@@ -129,51 +161,49 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
     LaunchedEffect(studio, navigation) {
         for (left in studio.leftOver) {
             if (navigation.currentBackStackEntry?.destination?.hasRoute<ProjectRoute>() != true) continue
-            arrival.cut { navigation.popBackStack(HomeRoute, false) }
+            arrival.cut { navigation.toStart() }
         }
     }
-    // Whether the chat in front is one that gives way. Known at any moment, for whoever has to decide at once.
-    val front by navigation.currentBackStackEntryAsState()
-    val open = front?.takeIf { it.destination.hasRoute<ProjectRoute>() }?.toRoute<ProjectRoute>()?.key
-    LaunchedEffect(studio, open) {
-        studio.chatIsOver = false
-        if (open != null) studio.store.project(open).collect { studio.chatIsOver = !it.isUnderWay }
-    }
+}
+
+private fun NavController.toStart() = popBackStack(HomeRoute, false)
+
+private fun NavController.toChat(key: String) = navigate(ProjectRoute(key)) { launchSingleTop = true }
+
+@Composable
+private fun Screens(
+    studio: Studio, navigation: NavHostController, arrival: Arrival, onPlace: (Place) -> Unit, onShown: () -> Unit,
+) {
+    val shown by rememberUpdatedState(onShown)
+    val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
     // A screen further in comes a short way from the end side, and Back sends it there again. The pop pair is also
     // what a back gesture moves by hand, before it is let go.
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    val shown by rememberUpdatedState(onShown)
-    // The bar of the four places is the same in the platform and here, and the person arrives through it. So it is
-    // drawn before anything that has to be read or decided first, and under everything: the start screen then fades in
-    // over a bar that is already there, and every other screen covers it. It is only a picture. The bar that is used
-    // and read aloud is the start screen's own.
-    Box(Modifier.fillMaxSize()) {
-        if (studio.deciding || front == null || front?.destination?.hasRoute<HomeRoute>() == true) Box(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clearAndSetSemantics { },
-        ) { PlacesBar(Place.MAKE, { }, Modifier.align(Alignment.BottomCenter)) }
-        NavHost(
-            navigation, startDestination = HomeRoute,
-            modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
-            enterTransition = { slideInHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeIn(Motion.move()) },
-            exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },
-            popEnterTransition = { fadeIn(Motion.move()) },
-            popExitTransition = {
-                if (arrival.cuts) fadeOut(snap())
-                else slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move())
-            },
-        ) {
-            composable<HomeRoute> {
-                SideEffect { shown() }
-                StartScreen(studio, onPlace, openPairing) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
-            }
-            composable<ProjectRoute> {
-                SideEffect { shown() }
-                StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.popBackStack(HomeRoute, false) }, openPairing)
-            }
-            composable<PairingRoute> { entry ->
-                SideEffect { shown() }
-                // Leaving twice in a row must not leave the screen behind it too.
-                studio.pairing?.let { PairingScreen(it) { navigation.popBackStack(entry.toRoute<PairingRoute>(), true) } }
+    val slide = Motion.settle(IntOffset.VisibilityThreshold)
+    NavHost(
+        navigation, startDestination = HomeRoute,
+        modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
+        enterTransition = { slideInHorizontally(slide) { forward * it / SLIDE } + fadeIn(Motion.move()) },
+        exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },
+        popEnterTransition = { fadeIn(Motion.move()) },
+        popExitTransition = {
+            if (arrival.cuts) fadeOut(snap())
+            else slideOutHorizontally(slide) { forward * it / SLIDE } + fadeOut(Motion.move())
+        },
+    ) {
+        composable<HomeRoute> {
+            SideEffect { shown() }
+            StartScreen(studio, onPlace, openPairing) { navigation.toChat(it) }
+        }
+        composable<ProjectRoute> {
+            SideEffect { shown() }
+            StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.toStart() }, openPairing)
+        }
+        composable<PairingRoute> { entry ->
+            SideEffect { shown() }
+            // Leaving twice in a row must not leave the screen behind it too.
+            studio.pairing?.let {
+                PairingScreen(it) { navigation.popBackStack(entry.toRoute<PairingRoute>(), true) }
             }
         }
     }

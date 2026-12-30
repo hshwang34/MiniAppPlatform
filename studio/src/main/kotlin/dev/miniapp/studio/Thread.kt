@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
+import dev.miniapp.design.before
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.studio.connection.BuilderEvent
 import kotlinx.coroutines.delay
@@ -48,6 +51,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** The talk. It shows what is new by itself, unless a finger is on it. */
 @Composable
 internal fun Thread(
     model: StudioModel,
@@ -59,61 +63,7 @@ internal fun Thread(
 ) {
     val list = rememberLazyListState()
     val count = conversation.items.size + if (project.gone) 1 else 0
-    val last = conversation.items.lastOrNull()
-    // A card that waits for the person shows its action, which is at its end. The drawings above already show its top.
-    val waits = last is ChatItem.FromBuilder && (last.open || last.event is BuilderEvent.Ready && last.newest)
-    val held by list.interactionSource.collectIsDraggedAsState()
-    val finger by rememberUpdatedState(held)
-    var opened by remember { mutableStateOf(false) }
-    // One scroll for each arrival: a new last item, a card that opens, and a card that grows, as it does with what
-    // became of an install.
-    LaunchedEffect(last?.id, count, waits, install::class) {
-        if (count == 0) return@LaunchedEffect
-        // The last place in the list is the end of the talk. Any other item is shown from its top.
-        val to = if (waits) count else count - 1
-        when {
-            // What was there when the chat opened is simply there.
-            !opened -> {
-                opened = true
-                list.scrollToItem(to)
-            }
-            // A finger on the talk decides where it is.
-            !finger -> {
-                list.animateScrollToItem(to)
-                // Sending closes the keyboard, and the room for the talk changes under the words that were just sent.
-                // They stay in view while it does.
-                if (last is ChatItem.FromPerson) withTimeoutOrNull(KEYBOARD_LEAVES) {
-                    snapshotFlow { list.layoutInfo.viewportSize }.drop(1).collectLatest { list.animateScrollToItem(to) }
-                }
-            }
-        }
-    }
-    // The room for the talk changes after the words have arrived: the drawings above unfold with a spring, the keyboard
-    // comes, a line about the work appears. A talk that rested at its end keeps its end in view, by as much as the room
-    // shrank. This is no scroll of its own, so it never stops one that is under way.
-    LaunchedEffect(list) {
-        var height = -1
-        var items = 0
-        var atEnd = false
-        snapshotFlow { Triple(list.layoutInfo.viewportSize.height, list.canScrollForward, list.layoutInfo.totalItemsCount) }.collect { (now, more, total) ->
-            if (atEnd && now < height && !finger) list.dispatchRawDelta((height - now).toFloat())
-            // While the room goes on shrinking, the talk is one frame behind its end and still belongs there. A new
-            // item is another matter: it is shown from its top, by the scroll above.
-            atEnd = !more || atEnd && now != height && total == items
-            height = now
-            items = total
-        }
-    }
-    // A card at the end that changes its height, as one does that closes after a choice or turns into the installed app,
-    // has no new item for the scroll above to go to. A talk that rested at its end is measured from its end again, in
-    // the same frame, so the card never stands cut off or leaves older words in its place for a moment.
-    val rested = remember { Rested() }
-    if (opened && count > 0 && count == rested.count && (conversation !== rested.conversation || install != rested.install) &&
-        !finger && Snapshot.withoutReadObservation { !list.canScrollForward && !list.isScrollInProgress }
-    ) list.requestScrollToItem(count)
-    rested.count = count
-    rested.conversation = conversation
-    rested.install = install
+    ShowsWhatIsNew(list, conversation, install, count)
     val still = reducedMotion()
     // Words that were already here appear at once when the person comes back.
     var read by rememberSaveable { mutableIntStateOf(project.lastEventId) }
@@ -141,7 +91,10 @@ internal fun Thread(
             }
         }
         // A card that closes is another item than the open one, so the one fades out as the other fades in.
-        itemsIndexed(conversation.items, key = { _, item -> if (item is ChatItem.FromBuilder && item.open) "${item.id}-open" else item.id }) { i, item ->
+        itemsIndexed(
+            conversation.items,
+            key = { _, item -> if (item is ChatItem.FromBuilder && item.open) "${item.id}-open" else item.id },
+        ) { i, item ->
             // The person's own words come in when they are sent, and not again when the builder confirms them.
             val enters = arrivals.isNew(item.id) && (item !is ChatItem.FromPerson || item.sending)
             val scene = Scene(
@@ -150,35 +103,104 @@ internal fun Thread(
                 startsRun = conversation.items.getOrNull(i - 1) !is ChatItem.FromBuilder,
                 enters = enters,
             )
-            // What leaves fades, and what stays glides to its new place. A new item has its own way in. The person's
-            // words never fade: once the builder has them they are another item with the same look, and must not blink.
-            val fades = item !is ChatItem.FromPerson
-            val moving = if (still) Modifier else Modifier.animateItem(
-                fadeInSpec = if (fades && !enters) Motion.move<Float>() else null,
-                placementSpec = Motion.settle(IntOffset.VisibilityThreshold),
-                fadeOutSpec = if (fades) Motion.move<Float>() else null,
-            )
-            Box(moving) { ChatItemView(item, scene) }
+            Box(if (still) Modifier else moving(item, enters)) { ChatItemView(item, scene) }
         }
-        if (project.gone) item("gone") {
-            SpacedPanel {
-                Text("Your computer no longer has this app, so it can't be changed here.")
-                Text(
-                    if (project.installed != null) "The installed app still works. To change it, start a new app."
-                    else "Start a new app to go on. You can copy your words from here.",
-                )
-            }
-        }
+        if (project.gone) item("gone") { Gone(isInstalled = project.installed != null) }
         // Scrolling here shows the end of the last card, however tall it is.
         if (count > 0) item("end") { Spacer(Modifier.height(1.dp)) }
     }
 }
 
-/** What the talk showed when it was last put together. Not state: it only tells one change from the next. */
-private class Rested {
-    var count = 0
-    var conversation: Conversation? = null
-    var install: InstallState? = null
+/**
+ * What leaves fades, and what stays glides to its new place. A new item has its own way in. The person's words never
+ * fade: once the builder has them they are another item with the same look, and must not blink.
+ */
+private fun LazyItemScope.moving(item: ChatItem, enters: Boolean): Modifier {
+    val fades = item !is ChatItem.FromPerson
+    return Modifier.animateItem(
+        fadeInSpec = if (fades && !enters) Motion.move<Float>() else null,
+        placementSpec = Motion.settle(IntOffset.VisibilityThreshold),
+        fadeOutSpec = if (fades) Motion.move<Float>() else null,
+    )
+}
+
+@Composable
+private fun Gone(isInstalled: Boolean) = SpacedPanel {
+    Text("Your computer no longer has this app, so it can't be changed here.")
+    Text(
+        if (isInstalled) "The installed app still works. To change it, start a new app."
+        else "Start a new app to go on. You can copy your words from here.",
+    )
+}
+
+/** @param count how many items the talk has. The place after them is its end. */
+@Composable
+private fun ShowsWhatIsNew(list: LazyListState, conversation: Conversation, install: InstallState, count: Int) {
+    val last = conversation.items.lastOrNull()
+    // A card that waits for the person shows its action, which is at its end. The drawings above already show its top.
+    val waits = last is ChatItem.FromBuilder && (last.open || last.event is BuilderEvent.Ready && last.newest)
+    val held by list.interactionSource.collectIsDraggedAsState()
+    val finger by rememberUpdatedState(held)
+    var opened by remember { mutableStateOf(false) }
+    // One scroll for each arrival: a new last item, a card that opens, and a card that grows, as it does with what
+    // became of an install.
+    LaunchedEffect(last?.id, count, waits, install::class) {
+        if (count == 0) return@LaunchedEffect
+        // The last place in the list is the end of the talk. Any other item is shown from its top.
+        val to = if (waits) count else count - 1
+        when {
+            // What was there when the chat opened is simply there.
+            !opened -> {
+                opened = true
+                list.scrollToItem(to)
+            }
+            // A finger on the talk decides where it is.
+            !finger -> {
+                list.animateScrollToItem(to)
+                // Sending closes the keyboard, and the room for the talk changes under the words that were just sent.
+                // They stay in view while it does.
+                if (last is ChatItem.FromPerson) withTimeoutOrNull(KEYBOARD_LEAVES) {
+                    snapshotFlow { list.layoutInfo.viewportSize }.drop(1)
+                        .collectLatest { list.animateScrollToItem(to) }
+                }
+            }
+        }
+    }
+    LaunchedEffect(list) { list.keepEndInView { finger } }
+    // A card at the end that changes its height, as one does that closes after a choice or turns into the installed
+    // app, has no new item for the scroll above to go to. A talk that rested at its end is measured from its end again,
+    // in the same frame, so the card never stands cut off or leaves older words in its place for a moment. That is why
+    // this is asked for here and not in an effect.
+    val now = Told(count, conversation, install)
+    val before = before(now)
+    if (opened && count > 0 && count == before.count && now != before && !finger &&
+        Snapshot.withoutReadObservation { !list.canScrollForward && !list.isScrollInProgress }
+    ) list.requestScrollToItem(count)
+}
+
+/** What the talk shows. A [Conversation] is made anew with every change, and only equals itself. */
+private data class Told(val count: Int, val conversation: Conversation, val install: InstallState)
+
+/**
+ * The room for the talk changes after the words have arrived: the drawings above unfold with a spring, the keyboard
+ * comes, a line about the work appears. A talk that rested at its end keeps its end in view, by as much as the room
+ * shrank. This is no scroll of its own, so it never stops one that is under way.
+ *
+ * @param finger whether the person is moving the talk now.
+ */
+private suspend fun LazyListState.keepEndInView(finger: () -> Boolean) {
+    var height = -1
+    var items = 0
+    var atEnd = false
+    snapshotFlow { Triple(layoutInfo.viewportSize.height, canScrollForward, layoutInfo.totalItemsCount) }
+        .collect { (now, more, total) ->
+            if (atEnd && now < height && !finger()) dispatchRawDelta((height - now).toFloat())
+            // While the room goes on shrinking, the talk is one frame behind its end and still belongs there. A new
+            // item is another matter: it is shown from its top, by the scroll for it.
+            atEnd = !more || atEnd && now != height && total == items
+            height = now
+            items = total
+        }
 }
 
 /** Longer than the keyboard takes to leave, in milliseconds. */
