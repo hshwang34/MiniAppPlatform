@@ -1,8 +1,12 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { replaceFile } from '../files.ts';
+import { replaceFile } from '../system/files.ts';
 
-interface Line { what: string; usd: number; /** Counts in full until the real cost is known. */ open?: boolean }
+interface Line {
+  what: string;
+  usd: number /** Counts in full until the real cost is known. */;
+  open?: boolean;
+}
 
 /** Money across all runs. What may be spent is written down before it is spent, so a crash can never make it look cheaper. */
 export class Ledger {
@@ -23,7 +27,9 @@ export class Ledger {
     return new Ledger(file, limitUsd, JSON.parse(text) as Line[]);
   }
 
-  get spentUsd() { return this.lines.reduce((sum, l) => sum + l.usd, 0); }
+  get spentUsd() {
+    return this.lines.reduce((sum, l) => sum + l.usd, 0);
+  }
 
   /** Sets money aside, or returns nothing when there is not enough left. Call the result with the real cost. */
   async take(what: string, mostUsd: number): Promise<((usd: number) => Promise<void>) | undefined> {

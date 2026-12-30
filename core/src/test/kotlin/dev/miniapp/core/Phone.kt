@@ -59,6 +59,8 @@ internal class Phone(
     private val catalog: Catalog = everything,
     now: String = NOON,
     private val zone: ZoneId = ZoneOffset.UTC,
+    private val files: AppFiles = FakeFiles(),
+    report: Report = { _, _ -> },
     wrap: (Store) -> Store = { it },
 ) {
     val clock = FakeClock(wall = LocalDateTime.parse(now).toInstant(ZoneOffset.UTC).toEpochMilli())
@@ -72,20 +74,29 @@ internal class Phone(
     val cases = mutableMapOf<String, String>()
     var toolCode: suspend (ToolCall) -> JsonObject = { JsonObject(emptyMap()) }
 
-    private val files = FakeFiles()
     private val outside = Outside(
-        broker, mapOf("health" to health, "location" to location), notifier, asker, scope, catalog,
+        broker,
+        mapOf("health" to health, "location" to location),
+        notifier,
+        asker,
+        scope,
+        catalog,
     ) { zone }
 
-    val gateway = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
+    val gateway = Gateway(store, files, { toolCode(it) }, clock, outside = outside, report = report)
 
     /** The gateway of a process that started again: nothing in memory, and the same store. */
     fun restarted() = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
 
     /** The gateway of a version of the platform that knows other blocks, over the same store. */
     fun withCatalog(other: Catalog) = Gateway(
-        store, files, { toolCode(it) }, clock,
-        outside = Outside(broker, mapOf("health" to health, "location" to location), notifier, asker, scope, other) { zone },
+        store,
+        files,
+        { toolCode(it) },
+        clock,
+        outside = Outside(broker, mapOf("health" to health, "location" to location), notifier, asker, scope, other) {
+            zone
+        },
     )
 
     init {
@@ -96,7 +107,8 @@ internal class Phone(
 
     fun standIn(block: String, operation: String, case: String = cases["$block.$operation"] ?: StandIn.OK): Reply {
         val day = java.time.Clock.fixed(Instant.ofEpochMilli(clock.wall), ZoneOffset.UTC)
-        val found = checkNotNull(StandIn.of(block, operation)?.case(case, day)) { "No stand-in $block.$operation $case" }
+        val found =
+            checkNotNull(StandIn.of(block, operation)?.case(case, day)) { "No stand-in $block.$operation $case" }
         return when (found.refusal) {
             null -> Reply.Ok(found.data!!)
             "OFFLINE" -> Reply.Offline
@@ -114,8 +126,10 @@ internal class Phone(
         arrival: Arrival = Arrival.MADE_HERE,
         id: String = "dev.miniapp.notes",
         name: String = "Notes",
-    ): InstalledApp =
-        installManifest(manifestText(id, name, versionCode, access.joinToString(",", "[", "]"), formatVersion = 2), arrival)
+    ): InstalledApp = installManifest(
+        manifestText(id, name, versionCode, access.joinToString(",", "[", "]"), formatVersion = 2),
+        arrival,
+    )
 
     suspend fun installManifest(manifest: String, arrival: Arrival = Arrival.MADE_HERE): InstalledApp {
         val reader = PackageReader(listOf(signer.publicKey), catalog)
@@ -194,7 +208,8 @@ internal class Late(private val message: JsonObject) {
     val fetchedAt get() = result?.get("fetchedAt")?.jsonPrimitive?.content?.toLong()
     val error get() = params["error"]?.jsonObject
     val reason get() = error?.reason()
-    val retryAfterSeconds get() = error?.get("data")?.jsonObject?.get("retryAfterSeconds")?.jsonPrimitive?.content?.toInt()
+    val retryAfterSeconds get() =
+        error?.get("data")?.jsonObject?.get("retryAfterSeconds")?.jsonPrimitive?.content?.toInt()
     override fun toString() = message.toString()
 }
 
@@ -225,7 +240,8 @@ internal val LOCATION = json.parseToJsonElement(
     """,
 ).jsonObject
 
-internal const val FOLLOW = """{"capability":"block","name":"location","operations":["watch"],"reason":"Shows where you are."}"""
+internal const val FOLLOW =
+    """{"capability":"block","name":"location","operations":["watch"],"reason":"Shows where you are."}"""
 internal const val WATCH = """{"block":"location","operation":"watch","params":{}}"""
 internal fun position(found: Boolean = true) = Reply.Ok(
     json.parseToJsonElement(

@@ -19,7 +19,11 @@ class PythonSearchTest {
     @Test fun `puts all tools in the same order`() {
         assertTrue(python.answered.count() > 30)
         for (answered in python.answered) {
-            assertEquals("${answered.asked.said} after ${answered.asked.calledBefore}", answered.tools, python.here(answered))
+            assertEquals(
+                "${answered.asked.said} after ${answered.asked.calledBefore}",
+                answered.tools,
+                python.here(answered),
+            )
         }
     }
 }

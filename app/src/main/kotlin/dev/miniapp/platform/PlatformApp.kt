@@ -1,8 +1,5 @@
 package dev.miniapp.platform
 
-import dev.miniapp.platform.connections.LocationPermission
-import dev.miniapp.catalog.Catalog
-import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.Context
@@ -19,6 +16,7 @@ import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.assistant.HasPhoneDoor
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.companion.OnlineParts
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
@@ -30,6 +28,7 @@ import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.assistant.PanelDoor
 import dev.miniapp.platform.connections.CompanionBroker
 import dev.miniapp.platform.connections.CompanionConnection
+import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.connections.phoneBlocks
 import dev.miniapp.platform.data.DiskAppFiles
@@ -43,6 +42,7 @@ import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.install.Remover
 import dev.miniapp.platform.notify.AppNotifier
+import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.File
@@ -121,8 +121,14 @@ object PlatformModule {
     @Provides
     @Singleton
     fun gateway(
-        @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
-        asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope, catalog: Catalog,
+        @ApplicationContext context: Context,
+        store: RoomStore,
+        files: DiskAppFiles,
+        executor: HiddenPageExecutor,
+        asker: PlatformAsker,
+        notifier: AppNotifier,
+        @DoorScope scope: CoroutineScope,
+        catalog: Catalog,
         location: LocationPermission,
     ): Gateway {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
@@ -137,7 +143,15 @@ object PlatformModule {
             scope = scope,
             catalog = catalog,
         )
-        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked }, outside = outside)
+        return Gateway(
+            store,
+            files,
+            executor,
+            PhoneClock,
+            isLocked = { keyguard.isKeyguardLocked },
+            outside = outside,
+            report = ::logQuietly,
+        )
     }
 
     @Provides
@@ -152,15 +166,21 @@ object PlatformModule {
     @Provides
     @Singleton
     fun remover(
-        @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
-        notifier: AppNotifier, widgets: WidgetPictures,
+        @ApplicationContext context: Context,
+        gateway: Gateway,
+        searchWords: VectorStore,
+        pictures: LastScreens,
+        notifier: AppNotifier,
+        widgets: WidgetPictures,
     ): Remover {
         fun left(name: String, delete: suspend (String) -> Boolean) =
             LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
         return Remover(
             gateway,
             listOf(
-                pictures, widgets, Shortcuts.Icons(context),
+                pictures,
+                widgets,
+                Shortcuts.Icons(context),
                 // Alarms, shown notifications and the channel. The gateway takes them too, and this is for a removal
                 // that was cut off in between.
                 notifier,
@@ -168,14 +188,18 @@ object PlatformModule {
                 left("profiles") { withContext(Dispatchers.Main) { MiniAppPage.forget(it) } },
                 // Nobody can tell which app they belong to, so all of them go. Until the assistant has learned them
                 // again, it finds tools by words alone.
-                left("search-words") { searchWords.keepOnly(emptySet()); true },
+                left("search-words") {
+                    searchWords.keepOnly(emptySet())
+                    true
+                },
             ),
         )
     }
 
     @Provides
     @Singleton
-    fun readyApps(@ApplicationContext context: Context, reader: PackageReader) = ReadyApps(reader, ReadyApps.Assets(context))
+    fun readyApps(@ApplicationContext context: Context, reader: PackageReader) =
+        ReadyApps(reader, ReadyApps.Assets(context))
 
     @Provides
     fun packageReader(catalog: Catalog): PackageReader = PackageReader(

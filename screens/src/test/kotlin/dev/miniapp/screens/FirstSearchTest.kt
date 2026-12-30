@@ -44,7 +44,11 @@ class FirstSearchTest {
 
     @Test fun theArrowTakesThePersonsOwnWordsToMaking() {
         assertEquals(Sent.Make("count my walks"), sent("  count my walks ", pieces))
-        assertEquals("an app that only resembles the words is never opened in their place", Sent.Make("water my plants"), sent("water my plants", pieces))
+        assertEquals(
+            "an app that only resembles the words is never opened in their place",
+            Sent.Make("water my plants"),
+            sent("water my plants", pieces),
+        )
     }
 
     @Test fun theArrowOpensOnlyWhatIsNamedExactly() {

@@ -56,10 +56,16 @@ class CompanionServiceTest {
     @Test
     fun whatTheCompanionRefusesComesBackAsAFailureAndNotAsData() = runBlocking<Unit> {
         // Not in the catalog. The online part checks that again by itself.
-        val unknown = withTimeout(TIMEOUT) { broker.call("weather", "no_such_operation", Json.parseToJsonElement("{}").jsonObject) }
+        val unknown =
+            withTimeout(TIMEOUT) {
+                broker.call("weather", "no_such_operation", Json.parseToJsonElement("{}").jsonObject)
+            }
         assertEquals(Reply.Failed, unknown)
         // The test build has no web client, so an address of an app's own gets nothing.
-        val own = withTimeout(TIMEOUT) { broker.get("https://api.example.org/v1/fixtures", listOf("https://api.example.org/v1/")) }
+        val own =
+            withTimeout(TIMEOUT) {
+                broker.get("https://api.example.org/v1/fixtures", listOf("https://api.example.org/v1/"))
+            }
         assertEquals(Reply.Failed, own)
     }
 

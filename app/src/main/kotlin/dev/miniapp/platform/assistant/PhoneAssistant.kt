@@ -82,7 +82,9 @@ class PhoneAssistant(
             },
             today = { todayFor(now()) },
         ),
-        this.search, UndoesOnce(tools), DateFinder({ now().toLocalDate() }),
+        this.search,
+        UndoesOnce(tools),
+        DateFinder({ now().toLocalDate() }),
     )
 
     /** One conversation, and what has to be known about it when the next request comes. */
@@ -100,7 +102,11 @@ class PhoneAssistant(
     }
 
     /** One request. It travels with the coroutine that answers it, so no request can act in the name of another. */
-    private inner class Asked(val job: Job, val talk: Talk, val happened: (PhoneEvent) -> Unit) : AbstractCoroutineContextElement(AskedKey) {
+    private inner class Asked(
+        val job: Job,
+        val talk: Talk,
+        val happened: (PhoneEvent) -> Unit,
+    ) : AbstractCoroutineContextElement(AskedKey) {
         @Volatile var changed = false
     }
 

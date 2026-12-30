@@ -126,31 +126,48 @@ class PanelSession(private val service: PanelService) :
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
         return ComposeView(service).apply {
             setContent {
-                PlatformTheme { MainLook {
-                    val state by conversation.state.collectAsState()
-                    val notice by notices.shown.collectAsState()
-                    if (noticeOnly) Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), Alignment.BottomCenter) {
-                        notice?.let {
-                            NoticeCard(it, noticeActions, Modifier.onGloballyPositioned { card ->
-                                card.boundsInWindow().let { at ->
-                                    noticePlace.set(at.left.toInt(), at.top.toInt(), at.right.toInt(), at.bottom.toInt())
-                                }
-                            })
+                PlatformTheme {
+                    MainLook {
+                        val state by conversation.state.collectAsState()
+                        val notice by notices.shown.collectAsState()
+                        if (noticeOnly) Box(
+                            Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp),
+                            Alignment.BottomCenter,
+                        ) {
+                            notice?.let {
+                                NoticeCard(
+                                    it,
+                                    noticeActions,
+                                    Modifier.onGloballyPositioned { card ->
+                                        card.boundsInWindow().let { at ->
+                                            noticePlace.set(
+                                                at.left.toInt(),
+                                                at.top.toInt(),
+                                                at.right.toInt(),
+                                                at.bottom.toInt(),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        } else Box(
+                            Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = 0.32f))
+                                .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") {
+                                    leave()
+                                },
+                            Alignment.BottomCenter,
+                        ) {
+                            // Takes the taps that miss a button, so that they don't close the panel.
+                            PanelSheet(
+                                state,
+                                this@PanelSession,
+                                Modifier.safeDrawingPadding().imePadding().padding(8.dp)
+                                    .clickable(remember { MutableInteractionSource() }, null) {},
+                                opened,
+                            ) { notice?.let { NoticeCard(it, noticeActions) } }
                         }
-                    } else Box(
-                        Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = 0.32f))
-                            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") { leave() },
-                        Alignment.BottomCenter,
-                    ) {
-                        // Takes the taps that miss a button, so that they don't close the panel.
-                        PanelSheet(
-                            state, this@PanelSession,
-                            Modifier.safeDrawingPadding().imePadding().padding(8.dp)
-                                .clickable(remember { MutableInteractionSource() }, null) {},
-                            opened,
-                        ) { notice?.let { NoticeCard(it, noticeActions) } }
                     }
-                } }
+                }
             }
         }
     }

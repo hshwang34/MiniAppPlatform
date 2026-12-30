@@ -35,9 +35,16 @@ def best(cards: dict[str, Card], model: Embedder | None = None, average: np.ndar
     """[model] and [average] are LFM2.5 and its own average, unless a test brings others."""
     model = model or Lfm25()
     average = general_average(model) if average is None else average
-    words = InConversation(Keyword(cards, dict.fromkeys(DEFAULT, 1.0), typos=True), cards, turns=1, again=0.5, same_app=0.25)
-    both = Combined({"words": words, "meaning": ByDescribed(cards, model, head_start=0.2, request_average=average,
-                                                              examples=True, ask_share=0.5)}, k=10)
+    words = InConversation(
+        Keyword(cards, dict.fromkeys(DEFAULT, 1.0), typos=True), cards, turns=1, again=0.5, same_app=0.25
+    )
+    both = Combined(
+        {
+            "words": words,
+            "meaning": ByDescribed(cards, model, head_start=0.2, request_average=average, examples=True, ask_share=0.5),
+        },
+        k=10,
+    )
     return NamedFirst(both, cards)  # a named app's tools are the only ones searched
 
 
@@ -55,13 +62,22 @@ def main() -> None:
                 out.write(json.dumps({"id": request.id, "tools": ranked(request)[:LISTED]}) + "\n")
         return
     tiers = (*score.TIERS, "direct + in conversation")
-    print(f"{'found with five tools shown, in %':<34}" + "".join(f"{t[:8]:>9}" for t in (*score.TIERS, "dir+conv")) + "  |  all at 3, 5, 8, 12")
+    print(
+        f"{'found with five tools shown, in %':<34}"
+        + "".join(f"{t[:8]:>9}" for t in (*score.TIERS, "dir+conv"))
+        + "  |  all at 3, 5, 8, 12"
+    )
     for label, requests in wordings.items():
         requests = [r for r in requests if r.needed]
         for name, ranker in {"test set's keywords": score.keyword_ranker(), "best": ranked}.items():
             by_tier, sizes = score.tier_scores(ranker, requests), score.short_list_scores(ranker, requests)["all"]
-            print(f"{f'{label}: {name}':<34}" + "".join(f"{100 * by_tier[t][0] / by_tier[t][1]:>9.1f}" for t in tiers) + "  |"
-                  + "".join(f"{sizes[k][0] / sizes[k][1]:>6.0%}" for k in (3, 5, 8, 12)), flush=True)
+            print(
+                f"{f'{label}: {name}':<34}"
+                + "".join(f"{100 * by_tier[t][0] / by_tier[t][1]:>9.1f}" for t in tiers)
+                + "  |"
+                + "".join(f"{sizes[k][0] / sizes[k][1]:>6.0%}" for k in (3, 5, 8, 12)),
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 package dev.miniapp.platform
 
-import dev.miniapp.catalog.Catalog
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.room3.useReaderConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.catalog.StandIn
 import dev.miniapp.core.Answer
 import dev.miniapp.core.AppNotification
@@ -105,18 +105,22 @@ class BlocksTest {
         all
     }
 
-    private suspend fun OpenPage.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
+    private suspend fun OpenPage.ready() =
+        withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
 
     private suspend fun OpenPage.send(method: String, params: String) {
         run("send('$method', $params)")
     }
 
     private fun JsonObject.reason() =
-        getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject?.get("reason")?.toString()?.trim('"')
+        getValue("params").jsonObject["error"]?.jsonObject?.get("data")?.jsonObject?.get("reason")?.toString()?.trim(
+            '"',
+        )
 
     private fun JsonObject.hasResult() = "result" in getValue("params").jsonObject
 
-    private suspend fun state(app: InstalledApp, block: String) = platform.store.read { it.grant(app.appId, block) }?.state
+    private suspend fun state(app: InstalledApp, block: String) =
+        platform.store.read { it.grant(app.appId, block) }?.state
 
     // The question
 
@@ -197,7 +201,12 @@ class BlocksTest {
         assertEquals(listOf("${ADDRESS}fixtures"), broker.urls)
         page.close()
 
-        val theirs = platform.install(manifest("Club runs", WEB, id = "dev.miniapp.fixture.theirs"), PAGE, dev.miniapp.core.Arrival.FILE)
+        val theirs =
+            platform.install(
+                manifest("Club runs", WEB, id = "dev.miniapp.fixture.theirs"),
+                PAGE,
+                dev.miniapp.core.Arrival.FILE,
+            )
         val other = platform.open(theirs).also { it.ready() }
         other.send("web/get", """{"url":"${ADDRESS}fixtures"}""")
         val stronger = question()
@@ -263,7 +272,9 @@ class BlocksTest {
 
         page.run("window.old = true; 0")
         withContext(Dispatchers.Main) { page.page.view.reload() }
-        withTimeout(TIMEOUT) { while (page.run("window.old === undefined && window.ready === true") != "true") delay(20) }
+        withTimeout(TIMEOUT) {
+            while (page.run("window.old === undefined && window.ready === true") != "true") delay(20)
+        }
         // The new page counts its requests from 1 again, so only where an answer goes can keep the two apart.
         broker.call = { _, _, _ -> Reply.Offline }
         page.send("blocks/call", PAST_DAYS)
@@ -285,7 +296,9 @@ class BlocksTest {
 
     private fun alarmSet(app: InstalledApp, id: String) = listOf("awake", "asleep").all { kind ->
         PendingIntent.getBroadcast(
-            context, 0, Intent(context, DueReceiver::class.java).setData(Alarms.address(app.appId, id, kind)),
+            context,
+            0,
+            Intent(context, DueReceiver::class.java).setData(Alarms.address(app.appId, id, kind)),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         ) != null
     }
@@ -318,7 +331,10 @@ class BlocksTest {
         assertEquals("Run planner", notice.notification.extras.getString(android.app.Notification.EXTRA_TITLE))
         assertEquals("Rain today", notice.notification.extras.getString(android.app.Notification.EXTRA_TEXT))
         // Quiet: no sound, and it doesn't pop up over what the person is doing.
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(AppNotifier.channel(app.appId))
+        val channel =
+            context.getSystemService(NotificationManager::class.java).getNotificationChannel(
+                AppNotifier.channel(app.appId),
+            )
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
         assertEquals("Run planner", channel.name.toString())
         // A locked phone that hides private notifications shows no line of the app.
@@ -326,7 +342,10 @@ class BlocksTest {
         assertNull(notice.notification.publicVersion.extras.getString(android.app.Notification.EXTRA_TEXT))
         assertNotNull(notice.notification.contentIntent)
         // It was for one time, so nothing is left to come.
-        assertTrue("a notification for one time was still scheduled after it was shown", gateway.scheduledNotifications().isEmpty())
+        assertTrue(
+            "a notification for one time was still scheduled after it was shown",
+            gateway.scheduledNotifications().isEmpty(),
+        )
         // A second alarm for the same time shows nothing more.
         context.getSystemService(NotificationManager::class.java).cancel(notice.tag, notice.id)
         // Android also takes a notification off its list a moment after it was cancelled.
@@ -356,9 +375,17 @@ class BlocksTest {
         for (id in listOf("rain", "walk")) Alarms(context).cancel(app.appId, id)
         assertFalse(alarmSet(app, "rain") || alarmSet(app, "walk"))
         val restarted = Gateway(
-            platform.store, dev.miniapp.platform.data.DiskAppFiles(context.filesDir.resolve("test-miniapps")),
-            { error("No tool runs here") }, clock,
-            outside = Outside(broker, emptyMap(), AppNotifier(context, NotificationPermission(context), Alarms(context), ZoneId::systemDefault), asker, scope),
+            platform.store,
+            dev.miniapp.platform.data.DiskAppFiles(context.filesDir.resolve("test-miniapps")),
+            { error("No tool runs here") },
+            clock,
+            outside = Outside(
+                broker,
+                emptyMap(),
+                AppNotifier(context, NotificationPermission(context), Alarms(context), ZoneId::systemDefault),
+                asker,
+                scope,
+            ),
         )
         restarted.setNotificationsAgain()
         assertTrue(alarmSet(app, "rain") && alarmSet(app, "walk"))
@@ -413,7 +440,10 @@ class BlocksTest {
     }
 
     private suspend fun rows(table: String, appId: String): Int = platform.database.useReaderConnection { connection ->
-        connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") { it.step(); it.getInt(0) }
+        connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") {
+            it.step()
+            it.getInt(0)
+        }
     }
 
     companion object {
@@ -425,17 +455,24 @@ class BlocksTest {
             """{"capability":"block","name":"weather","operations":["forecast","past_days"],"reason":"Shows the weather."}"""
         const val ADDRESS = "https://api.example.org/v1/"
         const val WEB = """{"capability":"web","addresses":["$ADDRESS"],"reason":"Loads the fixtures."}"""
-        const val FORECAST = """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
-        const val PAST_DAYS = """{"block":"weather","operation":"past_days","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
+        const val FORECAST =
+            """{"block":"weather","operation":"forecast","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
+        const val PAST_DAYS =
+            """{"block":"weather","operation":"past_days","params":{"latitude":52.52,"longitude":13.4,"days":2}}"""
 
-        fun manifest(name: String, vararg access: String, id: String = "dev.miniapp.fixture." + name.lowercase().filter { it.isLetter() }) = """
+        fun manifest(
+            name: String,
+            vararg access: String,
+            id: String = "dev.miniapp.fixture." + name.lowercase().filter { it.isLetter() },
+        ) = """
             {"formatVersion": 2, "id": "$id", "name": "$name", "version": "1.0", "versionCode": 1,
              "access": ${access.joinToString(",", "[", "]")}, "dataTypes": [], "tools": []}
         """
 
         /** A page that sends what the test tells it to, and keeps what it is answered at once and later. */
         val PAGE = mapOf(
-            "index.html" to """<!doctype html><meta charset="utf-8"><title>Fixture</title><script src="app.js"></script>""",
+            "index.html" to """<!doctype html><meta charset="utf-8"><title>Fixture</title>""" +
+                """<script src="app.js"></script>""",
             "app.js" to """
                 window.got = [];
                 window.late = [];

@@ -15,13 +15,20 @@ import kotlinx.serialization.json.contentOrNull
 internal object Evidence {
     /** "I finished the milk" isn't a request to delete the milk. */
     val saidDelete = Check { call, situation ->
-        if (!call.tool.substringAfter('/').startsWith("delete-") || "_id" !in call.values) return@Check Checked.Fine(call)
+        if (!call.tool.substringAfter('/').startsWith("delete-") || "_id" !in call.values) return@Check Checked.Fine(
+            call,
+        )
         val said = situation.said
         if (situation.agreed(call)) return@Check Checked.Fine(call)
-        val item = situation.shown(call) ?: return@Check if (Deletion.isOrdered(said)) Checked.Fine(call) else Checked.Wrong("They didn't ask to delete anything.")
+        val item =
+            situation.shown(call) ?: return@Check if (Deletion.isOrdered(said)) Checked.Fine(call) else Checked.Wrong(
+                "They didn't ask to delete anything.",
+            )
         val title = MeantItem.title(item, call, situation)
         if (Deletion.isOrdered(said) && Deletion.isOfPart(said, title))
-            return@Check Checked.Wrong("They want something taken out of that item. The item itself stays. Use the change tool.")
+            return@Check Checked.Wrong(
+                "They want something taken out of that item. The item itself stays. Use the change tool.",
+            )
         if (Deletion.isOrdered(said) && !Deletion.isOnlyLike(said, title)) return@Check Checked.Fine(call)
         Checked.Ask("Should I delete ${item.inShort()}?", call.about())
     }
@@ -44,26 +51,38 @@ internal object Evidence {
             if (about.any { it == "not" || it == "never" }) continue
             if (situation.agreed(call, name)) continue
             val clauses = said.split(clauseEnd).filter { it.isNotBlank() }
-            val speaking = clauses.filter { clause -> clause.words().any { word -> about.any { it.isLike(word) } } }.ifEmpty { clauses }
+            val speaking =
+                clauses.filter { clause -> clause.words().any { word -> about.any { it.isLike(word) } } }.ifEmpty {
+                    clauses
+                }
             if (speaking.none { negated.containsMatchIn(it) }) continue
-            return@Check Checked.Ask("Should I set “${name.replace('_', ' ')}” to yes?", call.about().copy(field = name))
+            return@Check Checked.Ask(
+                "Should I set “${name.replace('_', ' ')}” to yes?",
+                call.about().copy(field = name),
+            )
         }
         Checked.Fine(call)
     }
 
     internal val adding = Regex(
-        """\b(add|log|save|note|record|track|remember|write|jot|put|enter|register|store|new|another|list|keep)\b""", RegexOption.IGNORE_CASE,
+        """\b(add|log|save|note|record|track|remember|write|jot|put|enter|register|store|new|another|list|keep)\b""",
+        RegexOption.IGNORE_CASE,
     )
     /** The name of an app doesn't count: "Lend List" has no request to list something. */
     internal fun asksToAdd(said: String, tools: List<AgentTool>) = adding.containsMatchIn(
-        tools.map { it.appName }.filter { it.isNotEmpty() }.distinct().fold(said) { text, name -> text.replace(name, " ", ignoreCase = true) },
+        tools.map {
+            it.appName
+        }.filter { it.isNotEmpty() }.distinct().fold(said) { text, name -> text.replace(name, " ", ignoreCase = true) },
     )
 
     /** They are in the forms of many apps and in most small talk. */
     private val everyday = setOf(
-        "day", "days", "date", "time", "name", "note", "notes", "title", "number", "many", "much", "what", "when", "where", "who", "how",
-        "kind", "type", "thing", "things", "good", "bad", "yes", "other", "none", "some", "any", "all", "still", "now", "one", "own", "about",
-        "today", "place", "person", "people", "last", "next", "first", "done", "last", "little", "lot", "well", "fine", "okay",
+        "day", "days", "date", "time", "name", "note", "notes", "title", "number", "many", "much", "what", "when",
+        "where", "who", "how",
+        "kind", "type", "thing", "things", "good", "bad", "yes", "other", "none", "some", "any", "all", "still",
+        "now", "one", "own", "about",
+        "today", "place", "person", "people", "last", "next", "first", "done", "last", "little", "lot", "well",
+        "fine", "okay",
     )
 
     /**
@@ -80,10 +99,15 @@ internal object Evidence {
     internal fun hasReason(tool: AgentTool, said: String): Boolean {
         if (Checks.names(said, tool) || adding.containsMatchIn(said)) return true
         val fields = (tool.inputs["properties"] as? JsonObject).orEmpty().filterKeys { !it.startsWith("_") }
-        val own = (tool.appName.words() + tool.name.substringAfter("/add-").replace('_', ' ').words() +
-            fields.flatMap { (name, field) -> field.nameWords(name) + field.choices().flatMap { it.words() } }) - everyday
+        val own = (
+            tool.appName.words() + tool.name.substringAfter("/add-").replace('_', ' ').words() +
+                fields.flatMap { (name, field) -> field.nameWords(name) + field.choices().flatMap { it.words() } }
+            ) - everyday
         // "Walked" belongs to walks, and so does "5 km" when an app keeps km.
-        if (said.words().any { word -> own.any { it.isLike(word) || it.length > 3 && word.startsWith(it.removeSuffix("s").removeSuffix("e")) } }) return true
+        if (said.words().any { word ->
+                own.any { it.isLike(word) || it.length > 3 && word.startsWith(it.removeSuffix("s").removeSuffix("e")) }
+            }
+        ) return true
         val units = fields.keys.flatMap { it.split('_') }.filter { it.length <= 3 && it.isNotEmpty() }
         return units.any { Regex("""\d\s*${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(said) }
     }
@@ -110,15 +134,19 @@ internal object Evidence {
         return (before.lastOrNull { it is Turn.Person } as? Turn.Person)?.let { "${it.said}. $said" } ?: said
     }
 
-    private fun Situation.shown(call: Call) = talk.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
-        .lastOrNull { it["_id"] == call.values["_id"] }
+    private fun Situation.shown(call: Call) =
+        talk.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
+            .lastOrNull { it["_id"] == call.values["_id"] }
 
-    private fun JsonElement?.nameWords(name: String) =
-        (name.replace('_', ' ') + " " + ((this as? JsonObject)?.get("title") as? JsonPrimitive)?.contentOrNull.orEmpty()).words()
+    private fun JsonElement?.nameWords(name: String) = (
+        name.replace('_', ' ') + " " +
+            ((this as? JsonObject)?.get("title") as? JsonPrimitive)?.contentOrNull.orEmpty()
+        ).words()
 
     private fun JsonElement?.choices(): List<String> {
         val field = this as? JsonObject ?: return emptyList()
-        return listOfNotNull(field["enum"], (field["items"] as? JsonObject)?.get("enum")).filterIsInstance<JsonArray>().flatten()
+        return listOfNotNull(field["enum"], (field["items"] as? JsonObject)?.get("enum")).filterIsInstance<JsonArray>()
+            .flatten()
             .filterIsInstance<JsonPrimitive>().map { it.content }
     }
 }

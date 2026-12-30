@@ -19,10 +19,10 @@ The technical side of [MiniAppPlatform](../README.md): how the three agents work
 | Question | Start here |
 | --- | --- |
 | How does the designer's loop work? | [`chat.ts`](../builder/src/mockup/chat.ts), and its instructions in [`MOCKUP.md`](../builder/template/MOCKUP.md) |
-| How does a build run, and what stops it? | [`run.ts`](../builder/src/run.ts), and its instructions in [`AGENT.md`](../builder/template/AGENT.md) |
-| What must an app pass? | [`check.ts`](../builder/src/check.ts) |
+| How does a build run, and what stops it? | [`run.ts`](../builder/src/build/run.ts), and its instructions in [`AGENT.md`](../builder/template/AGENT.md) |
+| What must an app pass? | [`checker.ts`](../builder/src/check/checker.ts) |
 | How does a 1.7B model use tools safely? | [`Agent.kt`](../phone-agent/harness/src/main/kotlin/dev/miniapp/harness/Agent.kt) and [`Checks.kt`](../phone-agent/harness/src/main/kotlin/dev/miniapp/harness/Checks.kt) |
-| Who decides what may be read or changed? | [`Gateway.kt`](../core/src/main/kotlin/dev/miniapp/core/Gateway.kt) |
+| Who decides what may be read or changed? | [`Gateway.kt`](../core/src/main/kotlin/dev/miniapp/core/Gateway.kt) is the one door, and [`AccessRules.kt`](../core/src/main/kotlin/dev/miniapp/core/AccessRules.kt) has the rules for the phone and the internet |
 | Why was it done this way? | The [decision log](product/DECISIONS.md), with the options we turned down |
 
 ## How it fits together
@@ -70,12 +70,12 @@ The agents never talk to each other freely. What passes from the designer to the
 | --- | --- |
 | `find_similar`, `offer_existing` | Looks for a finished app in the Playground first. Drawing a new app is refused until it has looked |
 | `ask` | One question with answers to tap. At most three before the first draft |
-| `offer_directions` | Two or three ideas as small pictures |
+| `offer_directions` | Two or three ideas as small pictures. The one you pick becomes the first draft, and only what is missing is added (D-119) |
 | `show_mockups`, `change_mockup` | A draft of up to six screens, or a change to only the parts you spoke of |
 | `read_version` | Goes back to an earlier draft |
-| `propose_build` | The summary, the statements to agree to, its guesses, and what the app needs, such as the weather |
+| `propose_build` | What it noted about you and the app, the summary, the statements to agree to, its guesses, and what the app needs, such as the weather |
 
-**How a drawing is checked.** A draft is HTML and CSS with a small list of allowed parts, in one house style ([`DESIGN.md`](../builder/template/DESIGN.md)). Code reads it, then draws it in a locked-down Chrome.
+**How a drawing is checked.** A draft is HTML and CSS. Each app gets a design of its own, and uses ready parts for what is pressed, typed into or kept at the bottom ([`DESIGN.md`](../builder/template/DESIGN.md)). Code reads it, then draws it in a locked-down Chrome.
 
 - **Refused:** forbidden parts, dead links, screens nobody can reach, empty or invisible text.
 - **One more try:** flaws of looks, such as words that overlap. After that you may see it anyway, because you can judge that better than a rule.
@@ -101,7 +101,7 @@ The phone gets pictures and the places to tap, never the HTML.
 
 **Its tools:** read, write and edit files; `hand_in_tests` and `correct_test`; `check_app`, which returns problems in words or pictures of the screens; and `not_possible` or `decline` to say no. It has no shell.
 
-**The checks** stop at the first group that fails ([`check.ts`](../builder/src/check.ts)):
+**The checks** stop at the first group that fails ([`checker.ts`](../builder/src/check/checker.ts)):
 
 | Group | What it proves |
 | --- | --- |

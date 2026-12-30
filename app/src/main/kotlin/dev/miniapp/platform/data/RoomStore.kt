@@ -102,7 +102,14 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     }
     override suspend fun requestTimes(appId: String, what: String, since: Long) = dao.requestTimes(appId, what, since)
     override suspend fun notifications(appId: String?) = dao.notifications(appId).map {
-        AppNotification(it.appId, it.id, it.text, it.at, Repeat.entries.find { known -> known.name == it.repeat } ?: Repeat.NONE, it.nextAt)
+        AppNotification(
+            it.appId,
+            it.id,
+            it.text,
+            it.at,
+            Repeat.entries.find { known -> known.name == it.repeat } ?: Repeat.NONE,
+            it.nextAt,
+        )
     }
     override suspend fun carried() = dao.carried()?.let { Json.decodeFromString<Set<String>>(it) } ?: emptySet()
 
@@ -121,7 +128,8 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
             Sending.BOTH.name -> Sending.BOTH
             else -> Sending.APART
         },
-        Json.decodeFromString(sendingKinds), Json.decodeFromString(sendingAddresses), notificationsOn, shownDay, shownCount,
+        Json.decodeFromString(sendingKinds), Json.decodeFromString(sendingAddresses), notificationsOn, shownDay,
+        shownCount,
         heldOutsideText = HELD_OUTSIDE_TEXT in Json.decodeFromString<Set<String>>(privateKinds),
     )
 
@@ -184,8 +192,14 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
 
     override suspend fun putRecord(record: Record) = dao.putRecord(
         RecordRow(
-            record.appId, record.id, record.type, record.version, record.data.toString(),
-            record.createdAt, record.updatedAt, record.sizeBytes,
+            record.appId,
+            record.id,
+            record.type,
+            record.version,
+            record.data.toString(),
+            record.createdAt,
+            record.updatedAt,
+            record.sizeBytes,
         ),
     )
 
@@ -233,7 +247,10 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
     override suspend fun putFacts(appId: String, facts: AppFacts) = dao.putFacts(
         FactsRow(
             appId, facts.arrival.name, facts.opened,
-            Json.encodeToString(if (facts.heldOutsideText) facts.privateKinds + HELD_OUTSIDE_TEXT else facts.privateKinds), facts.sending?.name,
+            Json.encodeToString(
+                if (facts.heldOutsideText) facts.privateKinds + HELD_OUTSIDE_TEXT else facts.privateKinds,
+            ),
+            facts.sending?.name,
             Json.encodeToString(facts.sendingKinds), Json.encodeToString(facts.sendingAddresses), facts.notificationsOn,
             facts.shownDay, facts.shownCount,
         ),
@@ -249,10 +266,22 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
 
     override suspend fun putLogLine(line: LoggedRequest) {
         val changed = dao.changeLogLine(
-            line.appId, line.id, line.at, line.what, line.sent, line.outcome.name, line.times, line.lastAt,
+            line.appId,
+            line.id,
+            line.at,
+            line.what,
+            line.sent,
+            line.outcome.name,
+            line.times,
+            line.lastAt,
         )
         if (changed == 0) {
-            dao.addLogLine(LogRow(0, line.id, line.appId, line.at, line.what, line.sent, line.outcome.name, line.times, line.lastAt))
+            dao.addLogLine(
+                LogRow(
+                    0, line.id, line.appId, line.at, line.what, line.sent,
+                    line.outcome.name, line.times, line.lastAt,
+                ),
+            )
         }
         // Own addresses and everything else each keep their own newest lines, so neither pushes the other out.
         for (isWeb in listOf(true, false)) dao.keepNewestLogLines(line.appId, Grant.WEB, isWeb, LoggedRequest.MAX_KEPT)
@@ -268,11 +297,16 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         dao.addRequestTime(RequestTimeRow(0, appId, what, at))
     }
 
-    override suspend fun removeRequestTime(appId: String, what: String, at: Long) = dao.removeRequestTime(appId, what, at)
+    override suspend fun removeRequestTime(appId: String, what: String, at: Long) =
+        dao.removeRequestTime(appId, what, at)
 
     override suspend fun putNotification(notification: AppNotification) = dao.putNotification(
         NotificationRow(
-            notification.appId, notification.id, notification.text, notification.at, notification.repeat.name,
+            notification.appId,
+            notification.id,
+            notification.text,
+            notification.at,
+            notification.repeat.name,
             notification.nextAt,
         ),
     )

@@ -48,7 +48,8 @@ class PhoneModelTest {
         platform.close()
     }
 
-    private fun needsAssistant() = assumeTrue("The model isn't on this phone", models.assistant.state() == ModelState.READY)
+    private fun needsAssistant() =
+        assumeTrue("The model isn't on this phone", models.assistant.state() == ModelState.READY)
 
     private suspend fun <T> timed(what: String, block: suspend () -> T): T {
         val started = SystemClock.elapsedRealtime()
@@ -62,8 +63,13 @@ class PhoneModelTest {
         platform.allow(app, read = true, change = true)
         val notices = mutableListOf<String>()
         val assistant = PhoneAssistant(
-            platform.gateway, models.assistant, scope, isLocked = { false },
-            notice = { request, _ -> notices += request }, undone = { }, clock = PhoneClock,
+            platform.gateway,
+            models.assistant,
+            scope,
+            isLocked = { false },
+            notice = { request, _ -> notices += request },
+            undone = { },
+            clock = PhoneClock,
             search = { PhoneSearch(it, InMemoryVectors(), platform.gateway, models.search, scope) },
         )
         suspend fun ask(words: String): List<PhoneEvent> {
@@ -93,7 +99,9 @@ class PhoneModelTest {
     fun oneEngineAnswersLikeANewOneForEachPrompt() = runBlocking {
         needsAssistant()
         val tool = AgentTool(
-            "walks/add-walk", "Walks", "Saves a new walk.",
+            "walks/add-walk",
+            "Walks",
+            "Saves a new walk.",
             Json.parseToJsonElement(
                 """{"type":"object","properties":{"place":{"type":"string"},"km":{"type":"number"}},"required":["place","km"]}""",
             ).jsonObject,
@@ -104,8 +112,10 @@ class PhoneModelTest {
             "Today is Wednesday, 16 December 2026, and it is 20:45. The time zone is UTC.",
         )
         val prompts = listOf(
-            prompt("I walked 5 km at the lake", think = false), prompt("Which walks can you save?", think = false),
-            prompt("I walked 5 km at the lake", think = true), prompt("I walked 5 km at the lake", think = false),
+            prompt("I walked 5 km at the lake", think = false),
+            prompt("Which walks can you save?", think = false),
+            prompt("I walked 5 km at the lake", think = true),
+            prompt("I walked 5 km at the lake", think = false),
         )
         val shared = prompts.map { timed("Shared engine") { models.assistant.generate(it) } }
         models.letGo()
@@ -123,7 +133,10 @@ class PhoneModelTest {
         assumeTrue("The search model isn't on this phone, or there is no memory for it", model != null)
         val asked = timed("One request") { model!!.embed(listOf("how far did I run"), Kind.QUERY) }.single()
         val (runs, recipes) = timed("Two documents") {
-            model!!.embed(listOf("Running log: distance and time of each run", "Recipes: ingredients and steps"), Kind.DOCUMENT)
+            model!!.embed(
+                listOf("Running log: distance and time of each run", "Recipes: ingredients and steps"),
+                Kind.DOCUMENT,
+            )
         }
         fun close(a: FloatArray, b: FloatArray): Double {
             fun dot(x: FloatArray, y: FloatArray) = x.indices.sumOf { x[it].toDouble() * y[it] }

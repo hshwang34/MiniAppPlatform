@@ -1,29 +1,29 @@
 package dev.miniapp.studio
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
 import java.io.IOException
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /**
@@ -64,8 +64,9 @@ data class Unfinished(val key: String, val name: String)
  *
  * @receiver newest change first.
  */
-internal fun List<Project>.unfinished(): Unfinished? =
-    find { it.installed == null && it.isUnderWay && it.events.none { event -> event is BuilderEvent.Ready } }?.let { Unfinished(it.key, it.title) }
+internal fun List<Project>.unfinished(): Unfinished? = find {
+    it.installed == null && it.isUnderWay && it.events.none { event -> event is BuilderEvent.Ready }
+}?.let { Unfinished(it.key, it.title) }
 
 /**
  * @param packageId and [version] are what the person approved in Studio. The package itself is unchecked.
@@ -233,8 +234,7 @@ class Studio(
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** A project stays with the builder that it was started with. */
-    internal fun connection(projectKey: String) =
-        if (ProjectStore.isDemo(projectKey)) demo else pairing?.connection
+    internal fun connection(projectKey: String) = if (ProjectStore.isDemo(projectKey)) demo else pairing?.connection
 
     /**
      * Apps can be installed or removed without Studio, and either app can stop while the platform installs.
@@ -242,7 +242,8 @@ class Studio(
      */
     internal suspend fun refreshInstalled() {
         for (project in store.all.first()) {
-            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId, project.elsewhere?.packageId)
+            val ids =
+                setOfNotNull(project.installed?.packageId, project.handedOver?.packageId, project.elsewhere?.packageId)
             if (ids.isEmpty()) continue
             val answers = ids.associateWith { installer.installed(it) }
             store.update(project.key) { it.withInstalled(answers) }

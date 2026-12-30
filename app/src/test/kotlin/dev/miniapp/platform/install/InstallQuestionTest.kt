@@ -43,19 +43,32 @@ class InstallQuestionTest {
     private val files = FakeFiles()
     private val clock = FakeClock()
     private val gateway = Gateway(store, files, { error("Not used") }, clock)
-    private val installer = Installer(store, gateway, PackageReader(listOf(signer.publicKey)), clock, NewApps(object : NewApps.Kept {
-        override fun read() = emptyList<String>()
-        override fun write(appIds: List<String>) = Unit
-    }))
+    private val installer =
+        Installer(
+            store,
+            gateway,
+            PackageReader(listOf(signer.publicKey)),
+            clock,
+            NewApps(object : NewApps.Kept {
+                override fun read() = emptyList<String>()
+                override fun write(appIds: List<String>) = Unit
+            }),
+        )
 
-    private fun pack(version: Int, name: String = "Notes", id: String = "test.notes", reason: String = "Keep notes.", by: TestSigner = signer) =
-        TestPackage(
-            """{"formatVersion":1,"id":"$id","name":"$name","version":"$version.0","versionCode":$version,
+    private fun pack(
+        version: Int,
+        name: String = "Notes",
+        id: String = "test.notes",
+        reason: String = "Keep notes.",
+        by: TestSigner = signer,
+    ) = TestPackage(
+        """{"formatVersion":1,"id":"$id","name":"$name","version":"$version.0","versionCode":$version,
             "access":[{"capability":"records","reason":"$reason"}],"dataTypes":[{"name":"note","title":"Note",
             "schema":{"type":"object","properties":{"text":{"type":"string"}},"additionalProperties":false}}],"tools":[]}""",
-        ).build(by)
+    ).build(by)
 
-    private fun ask(bytes: ByteArray, id: String = "test.notes", version: Int = 1) = ask(id, version) { bytes.inputStream() }
+    private fun ask(bytes: ByteArray, id: String = "test.notes", version: Int = 1) =
+        ask(id, version) { bytes.inputStream() }
 
     private fun ask(id: String, version: Int, open: () -> InputStream) =
         InstallQuestion(installer, CoroutineScope(Dispatchers.Default)).also { it.read(id, version, open) }
@@ -136,12 +149,15 @@ class InstallQuestionTest {
         assertRefused(ask("test.notes", 1) { throw FileNotFoundException() }, "can't be read any more")
         assertRefused(ask("test.notes", 1) { throw SecurityException() }, "can't be read any more")
         val half = pack(1).let { it.copyOf(it.size / 2) }
-        assertRefused(ask("test.notes", 1) {
-            object : InputStream() {
-                private val start = half.inputStream()
-                override fun read() = start.read().also { if (it < 0) throw IOException("Gone") }
-            }
-        }, "can't be read any more")
+        assertRefused(
+            ask("test.notes", 1) {
+                object : InputStream() {
+                    private val start = half.inputStream()
+                    override fun read() = start.read().also { if (it < 0) throw IOException("Gone") }
+                }
+            },
+            "can't be read any more",
+        )
         assertRefused(ask(half), "damaged")
     }
 
@@ -164,7 +180,8 @@ class InstallQuestionTest {
     @Test
     fun theFileIsReadOnlyOnce() = runBlocking {
         var opened = 0
-        val question = ask("test.notes", 1) { (if (opened++ == 0) pack(1) else pack(1, name = "Swapped")).inputStream() }
+        val question =
+            ask("test.notes", 1) { (if (opened++ == 0) pack(1) else pack(1, name = "Swapped")).inputStream() }
         assertEquals("Notes", question.accept().app!!.name)
         assertEquals(1, opened)
     }

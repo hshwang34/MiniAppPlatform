@@ -79,18 +79,21 @@ internal class CompanionBroker(
     }
 
     /** Waits for the one reply. A second reply to the same request goes nowhere. */
-    private suspend fun one(port: ConnectionsPort, id: String, send: (ConnectionsPort, String, (String?) -> Unit) -> Unit): String? =
-        suspendCancellableCoroutine { waiting ->
-            val answered = AtomicBoolean()
-            // The caller gave up, for example because the page closed. The online part must not go on asking the web.
-            waiting.invokeOnCancellation { stop(port, id) }
-            try {
-                send(port, id) { text -> if (answered.compareAndSet(false, true)) waiting.resume(text) }
-            } catch (_: Exception) {
-                // The online part went away or refused, which reads as no answer.
-                if (answered.compareAndSet(false, true)) waiting.resume(null)
-            }
+    private suspend fun one(
+        port: ConnectionsPort,
+        id: String,
+        send: (ConnectionsPort, String, (String?) -> Unit) -> Unit,
+    ): String? = suspendCancellableCoroutine { waiting ->
+        val answered = AtomicBoolean()
+        // The caller gave up, for example because the page closed. The online part must not go on asking the web.
+        waiting.invokeOnCancellation { stop(port, id) }
+        try {
+            send(port, id) { text -> if (answered.compareAndSet(false, true)) waiting.resume(text) }
+        } catch (_: Exception) {
+            // The online part went away or refused, which reads as no answer.
+            if (answered.compareAndSet(false, true)) waiting.resume(null)
         }
+    }
 
     private fun stop(port: ConnectionsPort, id: String) {
         try {
@@ -122,8 +125,10 @@ internal class CompanionBroker(
                 return Reply.Failed
             }
             return when (reply.status) {
-                ConnectionStatus.OK -> reply.data?.takeIf { reply.retryAfterSeconds == null }?.let { Reply.Ok(it) } ?: Reply.Failed
-                ConnectionStatus.OFFLINE -> if (reply.data == null && reply.retryAfterSeconds == null) Reply.Offline else Reply.Failed
+                ConnectionStatus.OK ->
+                    reply.data?.takeIf { reply.retryAfterSeconds == null }?.let { Reply.Ok(it) } ?: Reply.Failed
+                ConnectionStatus.OFFLINE ->
+                    if (reply.data == null && reply.retryAfterSeconds == null) Reply.Offline else Reply.Failed
                 ConnectionStatus.LIMITED ->
                     if (reply.data != null) Reply.Failed
                     else Reply.Limited((reply.retryAfterSeconds ?: DEFAULT_WAIT_SECONDS).coerceIn(1, 24 * 60 * 60))

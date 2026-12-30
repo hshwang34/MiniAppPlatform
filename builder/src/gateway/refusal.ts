@@ -1,4 +1,4 @@
-import type { JsonObject } from '../manifest.ts';
+import type { JsonObject } from '../app/manifest.ts';
 
 export class Refusal extends Error {
   readonly reason: string;
@@ -10,6 +10,9 @@ export class Refusal extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
   get data(): JsonObject {
-    return { reason: this.reason, ...(this.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: this.retryAfterSeconds }) };
+    return {
+      reason: this.reason,
+      ...(this.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: this.retryAfterSeconds }),
+    };
   }
 }

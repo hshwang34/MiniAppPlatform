@@ -10,10 +10,10 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
-import androidx.annotation.VisibleForTesting
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.platform.notify.AppNotifier
@@ -57,7 +57,10 @@ class MainActivity : ComponentActivity() {
     private val toLauncher = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             try {
-                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                startActivity(
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
             } catch (_: ActivityNotFoundException) {
                 moveTaskToBack(true)
             }
@@ -112,18 +115,17 @@ class MainActivity : ComponentActivity() {
         holdPicture(MAX_SWITCH_MILLIS)
     }
 
-    private fun requestedScreen(intent: Intent): Any? =
-        if (Shortcuts.asksForActivity(intent)) ActivityRoute
-        // From Android's settings for a notification. Any app can send this too. It only opens the access screen.
-        else if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)) {
-            AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: SettingsRoute
-        }
-        // Any app can ask for this too. It only opens one of the platform's own places.
-        else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE)).also {
-            overStudio = true
-            toLauncher.isEnabled = true
-        }
-        else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
+    private fun requestedScreen(intent: Intent): Any? = if (Shortcuts.asksForActivity(intent)) ActivityRoute
+    // From Android's settings for a notification. Any app can send this too. It only opens the access screen.
+    else if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)) {
+        AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: SettingsRoute
+    }
+    // Any app can ask for this too. It only opens one of the platform's own places.
+    else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE)).also {
+        overStudio = true
+        toLauncher.isEnabled = true
+    }
+    else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
 
     /** The making chat is in the online part, and the bar there leads back here. */
     companion object {

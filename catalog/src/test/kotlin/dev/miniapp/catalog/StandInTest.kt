@@ -92,7 +92,9 @@ class StandInTest {
         val steps = StandIn.of("health", "steps")!!.case(StandIn.OK, clock)!!.data!!.getValue("days").jsonArray
         assertEquals("2026-07-10", steps.first().jsonObject.getValue("day").jsonPrimitive.content)
         assertEquals("2026-07-16", steps.last().jsonObject.getValue("day").jsonPrimitive.content)
-        val tomorrow = StandIn.of("weather", "forecast")!!.case(StandIn.OK, clock)!!.data!!.getValue("days").jsonArray[1].jsonObject
+        val tomorrow =
+            StandIn.of("weather", "forecast")!!.case(StandIn.OK, clock)!!.data!!
+                .getValue("days").jsonArray[1].jsonObject
         assertEquals("2026-07-17", tomorrow.getValue("day").jsonPrimitive.content)
         assertTrue(tomorrow.getValue("sunrise").jsonPrimitive.content.startsWith("2026-07-17T05:"))
     }
@@ -101,7 +103,11 @@ class StandInTest {
     fun `the day is the one where the phone is, and months end where they end`() {
         val late = Clock.fixed(Instant.parse("2026-07-16T23:30:00Z"), ZoneOffset.ofHours(2))
         val steps = StandIn.of("health", "steps")!!
-        assertEquals("2026-07-17", steps.case(StandIn.OK, late)!!.data!!.getValue("days").jsonArray.last().jsonObject.getValue("day").jsonPrimitive.content)
+        assertEquals(
+            "2026-07-17",
+            steps.case(StandIn.OK, late)!!.data!!.getValue("days").jsonArray.last().jsonObject
+                .getValue("day").jsonPrimitive.content,
+        )
         val march = steps.case(StandIn.OK, at("2028-03-01T10:00:00Z"))!!.data!!.getValue("days").jsonArray
         assertEquals("2028-02-29", march[march.size - 2].jsonObject.getValue("day").jsonPrimitive.content)
     }
@@ -110,7 +116,10 @@ class StandInTest {
     fun `no day is left as it was written`() {
         for ((block, operation) in operations) {
             val standIn = StandIn.of(block.name, operation.name)!!
-            for (name in standIn.caseNames) assertFalse("${block.name}.${operation.name} $name", standIn.case(name, clock).toString().contains("\$today"))
+            for (name in standIn.caseNames) assertFalse(
+                "${block.name}.${operation.name} $name",
+                standIn.case(name, clock).toString().contains("\$today"),
+            )
         }
     }
 
@@ -131,12 +140,16 @@ class StandInTest {
             "not JSON" to "hello",
             "no cases" to """{"block":"weather","operation":"forecast"}""",
             "a case is missing" to file(good.replace(""""empty":{"data":{}},""", "")),
-            "an answer and a refusal at once" to file(good.replace("""{"refusal":"OFFLINE"}""", """{"refusal":"OFFLINE","data":{}}""")),
+            "an answer and a refusal at once" to file(
+                good.replace("""{"refusal":"OFFLINE"}""", """{"refusal":"OFFLINE","data":{}}"""),
+            ),
             "neither an answer nor a refusal" to file(good.replace("""{"refusal":"OFFLINE"}""", "{}")),
             "ok without an answer" to file(good.replace(""""ok":{"data":{}}""", """"ok":{"refusal":"OFFLINE"}""")),
             "a reason of its own" to file(good.replace("SERVICE_FAILED", "TRY_AGAIN")),
             "a limit without a time to wait" to file(good.replace(""","retryAfterSeconds":60""", "")),
-            "a time to wait without a limit" to file(good.replace("""{"refusal":"OFFLINE"}""", """{"refusal":"OFFLINE","retryAfterSeconds":60}""")),
+            "a time to wait without a limit" to file(
+                good.replace("""{"refusal":"OFFLINE"}""", """{"refusal":"OFFLINE","retryAfterSeconds":60}"""),
+            ),
             "an unknown field" to file(good).replace("""{"block"""", """{"url":"x","block""""),
         )
         for ((reason, text) in wrong) assertThrows(reason, IllegalArgumentException::class.java) { StandIn.parse(text) }

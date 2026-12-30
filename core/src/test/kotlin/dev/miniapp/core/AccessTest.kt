@@ -299,7 +299,10 @@ class AccessTest {
         val shown = phone.gateway.switchQuestion(app.appId, "weather")
         // The update asks for the same block, perhaps with other words around it.
         phone.install(WEATHER, RECORDS, versionCode = 2)
-        assertEquals("ACCESS_OFF", refusalOf { phone.gateway.setBlockAccess(app.appId, "weather", on = true, shown = shown) })
+        assertEquals(
+            "ACCESS_OFF",
+            refusalOf { phone.gateway.setBlockAccess(app.appId, "weather", on = true, shown = shown) },
+        )
         assertNull(phone.grant(app, "weather"))
         val now = phone.gateway.switchQuestion(app.appId, "weather")
         phone.gateway.setBlockAccess(app.appId, "weather", on = true, shown = now)
@@ -355,11 +358,24 @@ class AccessTest {
     @Test
     fun `a raised consent number counts as never asked`() = runTest {
         val raised = catalogWith { blocks ->
-            blocks.map { if (it.getValue("name").toString() == "\"weather\"") JsonObject(it + ("consent" to json.parseToJsonElement("2"))) else it }
+            blocks.map {
+                if (it.getValue("name").toString() == "\"weather\"") JsonObject(
+                    it + ("consent" to json.parseToJsonElement("2")),
+                ) else it
+            }
         }
         val phone = Phone(backgroundScope, raised)
         val app = phone.install(WEATHER)
-        val old = Grant(app.appId, "weather", GrantState.ALLOWED, setOf("forecast", "past_days"), setOf("forecast", "past_days"), consent = 1, decidedAt = 5)
+        val old =
+            Grant(
+                app.appId,
+                "weather",
+                GrantState.ALLOWED,
+                setOf("forecast", "past_days"),
+                setOf("forecast", "past_days"),
+                consent = 1,
+                decidedAt = 5,
+            )
         phone.store.transaction { it.putGrant(old) }
         val page = phone.open(app)
         assertTrue("not_asked" in page.result("access/list").toString())
@@ -392,7 +408,17 @@ class AccessTest {
         runCurrent()
         assertNotNull(page.answer(ticket).data)
         val access = phone.gateway.appAccess(app.appId)
-        assertEquals(listOf(BlockAccess("weather", listOf("forecast", "past_days"), AccessState.ALLOWED, listOf("forecast", "past_days"))), access.blocks)
+        assertEquals(
+            listOf(
+                BlockAccess(
+                    "weather",
+                    listOf("forecast", "past_days"),
+                    AccessState.ALLOWED,
+                    listOf("forecast", "past_days"),
+                ),
+            ),
+            access.blocks,
+        )
     }
 
     @Test
@@ -473,7 +499,8 @@ class AccessTest {
         val app = phone.install(week)
         phone.allow(app, "health")
         val page = phone.open(app)
-        fun steps(from: String, to: String) = """{"block":"health","operation":"steps","params":{"from":"$from","to":"$to"}}"""
+        fun steps(from: String, to: String) =
+            """{"block":"health","operation":"steps","params":{"from":"$from","to":"$to"}}"""
         assertEquals("INVALID_INPUT", page.refused("blocks/call", steps("2026-07-08", "2026-07-16")))
         assertEquals("INVALID_INPUT", page.refused("blocks/call", steps("2026-07-10", "2026-07-17")))
         assertEquals("INVALID_INPUT", page.refused("blocks/call", steps("2026-07-12", "2026-07-11")))

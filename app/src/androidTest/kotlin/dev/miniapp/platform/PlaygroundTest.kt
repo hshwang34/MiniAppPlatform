@@ -2,7 +2,6 @@ package dev.miniapp.platform
 
 import android.content.Context
 import android.content.Intent
-import androidx.lifecycle.Lifecycle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -24,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.lifecycle.Lifecycle
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.test.core.app.ActivityScenario
@@ -174,10 +174,16 @@ class PlaygroundTest {
         assertEquals("asking changes nothing", 0, gateway.apps().single().versionCode)
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
         click("Update")
-        compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
+        compose.waitUntil(TIMEOUT) {
+            runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode
+        }
         assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
         waitForTile(name)
-        assertEquals("an update is nothing new to the assistant", 0, count("The assistant can't use $name until you allow it."))
+        assertEquals(
+            "an update is nothing new to the assistant",
+            0,
+            count("The assistant can't use $name until you allow it."),
+        )
     }
 
     @Test
@@ -228,7 +234,12 @@ class PlaygroundTest {
             assertNull(app.asker().open.value)
 
             // And a notification is refused as switched off, so Android is given nothing to show later.
-            val set = send(FakePageLoad(), "notifications/set", """{"id":"a","text":"Rain today","at":"${java.time.LocalDate.now().plusDays(2)}T08:00","repeat":"none"}""")
+            val set =
+                send(
+                    FakePageLoad(),
+                    "notifications/set",
+                    """{"id":"a","text":"Rain today","at":"${java.time.LocalDate.now().plusDays(2)}T08:00","repeat":"none"}""",
+                )
             assertTrue(set, "ACCESS_OFF" in set)
         } finally {
             trial.close()
@@ -247,7 +258,9 @@ class PlaygroundTest {
         click("Look around")
         waitFor("Tap one you like")
         // It drifts, so it is opened as a screen reader would.
-        compose.onNode(hasContentDescription("$name, ready to try", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasContentDescription("$name, ready to try", substring = true)).performSemanticsAction(
+            SemanticsActions.OnClick,
+        )
         waitFor("Nothing you do here is kept.")
         click("Add to Home")
         waitFor("Install $name?")
@@ -292,7 +305,11 @@ class PlaygroundTest {
         compose.onNode(field).performTextInput("count my walks")
         compose.onNode(field).performImeAction()
         waitFor("Let's make yours")
-        assertEquals("no prepared idea takes the place of the words", 0, compose.onAllNodes(hasText("An idea:", substring = true)).size())
+        assertEquals(
+            "no prepared idea takes the place of the words",
+            0,
+            compose.onAllNodes(hasText("An idea:", substring = true)).size(),
+        )
         click("Keep looking")
         waitFor("Tap one you like")
         compose.onNode(field).assertTextContains("count my walks")
@@ -311,18 +328,27 @@ class PlaygroundTest {
         waitFor("Tap one you like")
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Every app starts as a sentence")
-        scenario!!.onActivity { assertTrue("Android's own Back is next", !it.onBackPressedDispatcher.hasEnabledCallbacks()) }
+        scenario!!.onActivity {
+            assertTrue("Android's own Back is next", !it.onBackPressedDispatcher.hasEnabledCallbacks())
+        }
     }
 
     @Test
     fun backOnAPlaceThatStudioOpenedLeavesForThePhonesHomeScreen() {
         MainActivity.forgetStudio()
         firstLaunchIsDone(context, true)
-        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "HOME"))
+        launch(
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(
+                MainActivity.EXTRA_PLACE,
+                "HOME",
+            ),
+        )
         waitFor("Nothing here yet")
         // Studio's task may lie under this one, so Android's own Back would show Studio. The app asks for the
         // phone's home screen by name instead.
-        scenario!!.onActivity { assertTrue("the app's own Back is next", it.onBackPressedDispatcher.hasEnabledCallbacks()) }
+        scenario!!.onActivity {
+            assertTrue("the app's own Back is next", it.onBackPressedDispatcher.hasEnabledCallbacks())
+        }
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(TIMEOUT) { scenario!!.state == Lifecycle.State.CREATED }
         MainActivity.forgetStudio()
@@ -339,13 +365,28 @@ class PlaygroundTest {
 
     @Test
     fun theCompanionCanOnlyOpenAPlace() {
-        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "YOU"))
+        launch(
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(
+                MainActivity.EXTRA_PLACE,
+                "YOU",
+            ),
+        )
         waitFor("No apps made yet")
         scenario!!.close()
-        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "SETTINGS"))
+        launch(
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(
+                MainActivity.EXTRA_PLACE,
+                "SETTINGS",
+            ),
+        )
         waitFor("The assistant")
         scenario!!.close()
-        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "anything"))
+        launch(
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(
+                MainActivity.EXTRA_PLACE,
+                "anything",
+            ),
+        )
         waitFor("Nothing here yet")
     }
 

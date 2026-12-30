@@ -3,9 +3,15 @@ import unittest
 
 from tasks import grade, problems, same
 
-DRINK = {"type": "object", "properties": {
-    "what": {"type": "string", "enum": ["water", "milk"]}, "glasses": {"type": "integer", "minimum": 1},
-    "note": {"type": "string"}}, "required": ["what", "glasses"]}
+DRINK = {
+    "type": "object",
+    "properties": {
+        "what": {"type": "string", "enum": ["water", "milk"]},
+        "glasses": {"type": "integer", "minimum": 1},
+        "note": {"type": "string"},
+    },
+    "required": ["what", "glasses"],
+}
 TOOLS = {f"sip/{verb}-drink" for verb in ("find", "add", "change", "delete")}
 
 
@@ -71,8 +77,12 @@ class Grading(unittest.TestCase):
     def test_impossible_tasks_are_found(self) -> None:
         types = {"sip/drink": DRINK}
         self.assertEqual([], problems(task(CHANGE), types, TOOLS))
-        for step in ({"said": "", "does": [{"change": "s9", "to": {}}]}, {"said": "", "does": [{"change": "s1", "to": {"glasses": 0}}]},
-                     {"said": "", "does": [{"add": "sip/drink", "data": {"what": "tea", "glasses": 1}}]}, CHANGE | {"asks": True}):
+        for step in (
+            {"said": "", "does": [{"change": "s9", "to": {}}]},
+            {"said": "", "does": [{"change": "s1", "to": {"glasses": 0}}]},
+            {"said": "", "does": [{"add": "sip/drink", "data": {"what": "tea", "glasses": 1}}]},
+            CHANGE | {"asks": True},
+        ):
             self.assertTrue(problems(task(step), types, TOOLS), step)
         self.assertTrue(problems(task(CHANGE), types, TOOLS - {"sip/change-drink"}))
 

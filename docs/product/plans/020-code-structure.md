@@ -1,11 +1,13 @@
 # Plan for the structure of the code
 
-**Status:** draft, waiting for the owner · **Updated:** 2026-12-29
+**Status:** done, in pull requests #15, #16, #18, #19 and #21 · **Updated:** 2026-12-29
 
 The code does what it should, and its rules are tested. It is hard to read because a few files and functions do too much,
 one feature exists twice, and nothing keeps the format the same. This plan changes the shape and not what the product does.
 
-## What is wrong, measured
+What is still long is listed in `tools/sizes.json`, each with a reason. The longest is `builder/src/mockup/chat.ts`.
+
+## What was wrong, measured before the work
 
 | Where | Today | Why it is a problem |
 |---|---|---|
@@ -64,7 +66,7 @@ conflicts. The merged code still needs its tests.
 | `options.ts`, `report.ts` | What goes in, what comes out, and the limits |
 | `instructions.ts` | What the agent reads, now in `jobs.ts` and `run.ts` |
 | `turn.ts` | One turn of the agent: its limits, its cost, and how it ended |
-| `final-check.ts` | Checks, remembers what passed, and says what to repair |
+| `app-check.ts` | Checks, remembers what passed, and says what to repair |
 | `hand-over.ts` | The safety check and handing over. The only way an app gets out |
 | `run-folder.ts` | The working folder, checkpoints, the report on disk, and deleting |
 | `tests-first.ts`, `technical.ts`, `checkpoint.ts` | As today |

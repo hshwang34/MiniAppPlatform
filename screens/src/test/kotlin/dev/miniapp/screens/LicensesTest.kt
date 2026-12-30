@@ -10,7 +10,11 @@ import org.junit.Test
 
 class LicensesTest {
     private val files = listOf(
-        "litertlm-android-0.21.0.txt", "instrument-sans-OFL.txt", "jakarta.inject-api-2.0.1.txt", "third-party.txt", "somewhere",
+        "litertlm-android-0.21.0.txt",
+        "instrument-sans-OFL.txt",
+        "jakarta.inject-api-2.0.1.txt",
+        "third-party.txt",
+        "somewhere",
     )
 
     private fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -24,7 +28,10 @@ class LicensesTest {
     @Test
     fun aTextIsReadOnlyWhenItIsOpened() = runBlocking {
         val read = mutableListOf<String>()
-        val licenses = Licenses(files) { read += it; "Some terms" }
+        val licenses = Licenses(files) {
+            read += it
+            "Some terms"
+        }
         licenses.all
         assertEquals(emptyList<String>(), read)
         assertEquals(listOf("Some terms"), licenses.open("third-party.txt"))
@@ -32,7 +39,8 @@ class LicensesTest {
     }
 
     @Test
-    fun aTextThatCantBeReadIsSaid() = runBlocking { assertNull(Licenses(files) { throw IOException() }.open("third-party.txt")) }
+    fun aTextThatCantBeReadIsSaid() =
+        runBlocking { assertNull(Licenses(files) { throw IOException() }.open("third-party.txt")) }
 
     @Test
     fun aTextIsCutAtItsEmptyLines() =

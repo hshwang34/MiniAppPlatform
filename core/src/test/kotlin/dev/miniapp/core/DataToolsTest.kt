@@ -5,9 +5,9 @@ import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -124,7 +124,8 @@ class DataToolsTest {
     @Test
     fun `the assistant's tool list says who provides each tool`() {
         val claim = toolText("add", readOnly = false).replace(
-            "\"description\":", "\"title\":\"Basic tool\",\"description\":",
+            "\"description\":",
+            "\"title\":\"Basic tool\",\"description\":",
         )
         val list = manifest(tools = "[$claim]", basicTools = """["find"]""").toolList().map { it.jsonObject }
         fun of(key: String) = list.map { it.getValue(key) }
@@ -350,7 +351,8 @@ class DataToolsTest {
         val long = "x".repeat(StagingWriter.MAX_PREVIEW_CHARS)
         val added = assertRefused(RefusalCode.LIMIT_REACHED) { call(app, "add-item", "name" to long) }
         assertEquals(
-            "This Item is too long to change here. Nothing was saved.", added.message,
+            "This Item is too long to change here. Nothing was saved.",
+            added.message,
         )
         val id = create(app, long)
         val changed = assertRefused(RefusalCode.LIMIT_REACHED) { change(app, id, 1, "price" to 1) }
@@ -366,8 +368,13 @@ class DataToolsTest {
         val app = install()
         allow(app)
         create(
-            app, "Black Jacket", "price" to 80, "worn" to true, "colour" to "black",
-            "bought" to "2026-01-31", "seen" to "2026-05-01T09:00:00+09:00",
+            app,
+            "Black Jacket",
+            "price" to 80,
+            "worn" to true,
+            "colour" to "black",
+            "bought" to "2026-01-31",
+            "seen" to "2026-05-01T09:00:00+09:00",
         )
         create(app, "Scarf", "price" to 12.5, "worn" to false, "colour" to "red", "bought" to "2025-12-31")
         create(app, "Cafe\u0301 apron", "seen" to "2026-05-01T09:00:00Z")

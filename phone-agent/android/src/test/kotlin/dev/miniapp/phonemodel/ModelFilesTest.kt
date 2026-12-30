@@ -8,7 +8,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 internal fun modelFile(content: String) = ModelFile(
-    "small.model", content.length.toLong(),
+    "small.model",
+    content.length.toLong(),
     MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) },
 )
 

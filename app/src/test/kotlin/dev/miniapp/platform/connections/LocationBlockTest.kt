@@ -14,8 +14,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -100,7 +100,9 @@ class LocationBlockTest {
         phone.fresh["fused"] = exact
         val reply = call() as Reply.Ok
         assertEquals(
-            Json.parseToJsonElement("""{"latitude":52.52,"longitude":13.4,"accuracyMeters":1000,"at":"2026-07-16T11:59:56Z"}"""),
+            Json.parseToJsonElement(
+                """{"latitude":52.52,"longitude":13.4,"accuracyMeters":1000,"at":"2026-07-16T11:59:56Z"}""",
+            ),
             reply.data,
         )
         // Nothing of the exact spot is left in any form.
@@ -111,8 +113,11 @@ class LocationBlockTest {
     @Test
     fun `every position fits the catalog, also at the ends of the world and with values Android should not give`() {
         val odd = listOf(
-            Fix(90.0, 180.0, 0f, 0), Fix(-90.0, -180.0, Float.NaN, 0), Fix(89.999, 179.999, 5_000_000f, 0),
-            Fix(-0.004, 0.004, 2000.2f, -60_000), Fix(91.0, -181.0, Float.POSITIVE_INFINITY, Long.MAX_VALUE),
+            Fix(90.0, 180.0, 0f, 0),
+            Fix(-90.0, -180.0, Float.NaN, 0),
+            Fix(89.999, 179.999, 5_000_000f, 0),
+            Fix(-0.004, 0.004, 2000.2f, -60_000),
+            Fix(91.0, -181.0, Float.POSITIVE_INFINITY, Long.MAX_VALUE),
         )
         val operation = everything.operation("location", "current")!!
         for (fix in odd) {
@@ -129,16 +134,17 @@ class LocationBlockTest {
     }
 
     @Test
-    fun `no position yet is an answer, and an old one that Android remembers is given only while it is young`() = runTest {
-        assertEquals(Reply.Ok(LocationBlock.NONE), call())
-        assertNull(everything.operation("location", "current")!!.problemWithAnswer(LocationBlock.NONE))
-        // Its age is the phone's own count of time, so setting the clock makes nothing younger or older.
-        phone.last["fused"] = exact.copy(ageMillis = 20 * 60_000)
-        val old = call() as Reply.Ok
-        assertEquals(JsonPrimitive("2026-07-16T11:40:00Z"), old.data.jsonObject["at"])
-        phone.last["fused"] = exact.copy(ageMillis = LocationBlock.MAX_AGE_MILLIS + 1)
-        assertEquals(Reply.Ok(LocationBlock.NONE), call())
-    }
+    fun `no position yet is an answer, and an old one that Android remembers is given only while it is young`() =
+        runTest {
+            assertEquals(Reply.Ok(LocationBlock.NONE), call())
+            assertNull(everything.operation("location", "current")!!.problemWithAnswer(LocationBlock.NONE))
+            // Its age is the phone's own count of time, so setting the clock makes nothing younger or older.
+            phone.last["fused"] = exact.copy(ageMillis = 20 * 60_000)
+            val old = call() as Reply.Ok
+            assertEquals(JsonPrimitive("2026-07-16T11:40:00Z"), old.data.jsonObject["at"])
+            phone.last["fused"] = exact.copy(ageMillis = LocationBlock.MAX_AGE_MILLIS + 1)
+            assertEquals(Reply.Ok(LocationBlock.NONE), call())
+        }
 
     @Test
     fun `an app keeps the source of its first position and is never given another while the phone has it`() = runTest {
@@ -312,57 +318,61 @@ class LocationBlockTest {
 
     // Through the gateway
 
-    private val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast for where you are."}"""
+    private val where =
+        """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast for where you are."}"""
     private val call = """{"block":"location","operation":"current","params":{}}"""
 
     @Test
-    fun `the platform's question comes first, then Android's, then a rounded position, the private mark and the kept source`() = runTest {
-        val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
-        phone.fresh["fused"] = exact
-        granted = false
-        val shown = screen { true }
-        val app = test.install(where, WEATHER, name = "Run planner")
-        val load = FakePageLoad()
-        assertTrue("ticket" in test.send(app, "blocks/call", call, load).getValue("result").jsonObject)
-        runCurrent()
-        // Only the platform's own question so far. Android was not asked, and nothing was read.
-        val question = test.asker.asked.single() as Question.UseBlock
-        assertEquals(0, shown())
-        assertEquals(emptyList<String>(), phone.asked)
-        val words = words(question, everything)
-        assertEquals("Let Run planner use your location?", words.title)
-        assertEquals(
-            listOf(
-                "It reads roughly where you are: your area, not your exact spot. Only while the app is open.",
-                "This app also uses Weather (Open-Meteo). What it reads can be sent there.",
-            ),
-            words.lines,
-        )
-        assertEquals("Finds the forecast for where you are.", words.reason)
-        assertTrue(words.ticks.isEmpty())
+    fun `the platform's question comes first, then Android's, then a rounded position, the private mark and the kept source`() =
+        runTest {
+            val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
+            phone.fresh["fused"] = exact
+            granted = false
+            val shown = screen { true }
+            val app = test.install(where, WEATHER, name = "Run planner")
+            val load = FakePageLoad()
+            assertTrue("ticket" in test.send(app, "blocks/call", call, load).getValue("result").jsonObject)
+            runCurrent()
+            // Only the platform's own question so far. Android was not asked, and nothing was read.
+            val question = test.asker.asked.single() as Question.UseBlock
+            assertEquals(0, shown())
+            assertEquals(emptyList<String>(), phone.asked)
+            val words = words(question, everything)
+            assertEquals("Let Run planner use your location?", words.title)
+            assertEquals(
+                listOf(
+                    "It reads roughly where you are: your area, not your exact spot. Only while the app is open.",
+                    "This app also uses Weather (Open-Meteo). What it reads can be sent there.",
+                ),
+                words.lines,
+            )
+            assertEquals("Finds the forecast for where you are.", words.reason)
+            assertTrue(words.ticks.isEmpty())
 
-        test.asker.answer(Answer(allowed = true))
-        runCurrent()
-        assertEquals(1, shown())
-        val late = Json.parseToJsonElement(load.posted.single()).jsonObject.getValue("params").jsonObject
-        assertEquals(
-            Json.parseToJsonElement("""{"latitude":52.52,"longitude":13.4,"accuracyMeters":1000,"at":"2026-07-16T11:59:56Z"}"""),
-            late.getValue("result").jsonObject.getValue("data"),
-        )
-        test.store.read { tx ->
-            assertEquals(setOf("location.current"), tx.facts(app.appId).privateKinds)
-            assertEquals("fused", tx.grant(app.appId, LOCATION)!!.kept)
+            test.asker.answer(Answer(allowed = true))
+            runCurrent()
+            assertEquals(1, shown())
+            val late = Json.parseToJsonElement(load.posted.single()).jsonObject.getValue("params").jsonObject
+            assertEquals(
+                Json.parseToJsonElement(
+                    """{"latitude":52.52,"longitude":13.4,"accuracyMeters":1000,"at":"2026-07-16T11:59:56Z"}""",
+                ),
+                late.getValue("result").jsonObject.getValue("data"),
+            )
+            test.store.read { tx ->
+                assertEquals(setOf("location.current"), tx.facts(app.appId).privateKinds)
+                assertEquals("fused", tx.grant(app.appId, LOCATION)!!.kept)
+            }
+            // The next call gets that source back, and no other is tried.
+            phone.asked.clear()
+            test.send(app, "blocks/call", call, FakePageLoad())
+            runCurrent()
+            assertEquals(listOf("fused"), phone.asked)
+            // The weather service is a question of its own.
+            test.send(app, "blocks/call", FORECAST, FakePageLoad())
+            runCurrent()
+            assertEquals("Let Run planner use Weather?", words(test.asker.asked.last(), everything).title)
         }
-        // The next call gets that source back, and no other is tried.
-        phone.asked.clear()
-        test.send(app, "blocks/call", call, FakePageLoad())
-        runCurrent()
-        assertEquals(listOf("fused"), phone.asked)
-        // The weather service is a question of its own.
-        test.send(app, "blocks/call", FORECAST, FakePageLoad())
-        runCurrent()
-        assertEquals("Let Run planner use Weather?", words(test.asker.asked.last(), everything).title)
-    }
 
     @Test
     fun `after not now to the platform's question, Android is never asked and nothing is read`() = runTest {
@@ -374,7 +384,10 @@ class LocationBlockTest {
         val load = FakePageLoad()
         test.send(app, "blocks/call", call, load)
         runCurrent()
-        assertEquals(listOf("This app has no way to send it anywhere."), words(test.asker.asked.single(), everything).lines.drop(1))
+        assertEquals(
+            listOf("This app has no way to send it anywhere."),
+            words(test.asker.asked.single(), everything).lines.drop(1),
+        )
         test.asker.answer(Answer.NOT_NOW)
         runCurrent()
         assertTrue(load.posted.single(), "ACCESS_OFF" in load.posted.single())
@@ -405,41 +418,53 @@ class LocationBlockTest {
     }
 
     @Test
-    fun `an update that adds Weather to an app that reads the position says so, on the sheet and in the question`() = runTest {
-        val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
-        phone.fresh["fused"] = exact
-        val app = test.install(where, name = "Run planner")
-        test.send(app, "blocks/call", call, FakePageLoad())
-        runCurrent()
-        // Asked when the app had no service: "no way to send it anywhere".
-        assertEquals("This app has no way to send it anywhere.", words(test.asker.asked.single(), everything).lines.last())
-        test.asker.answer(Answer(allowed = true))
-        runCurrent()
+    fun `an update that adds Weather to an app that reads the position says so, on the sheet and in the question`() =
+        runTest {
+            val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
+            phone.fresh["fused"] = exact
+            val app = test.install(where, name = "Run planner")
+            test.send(app, "blocks/call", call, FakePageLoad())
+            runCurrent()
+            // Asked when the app had no service: "no way to send it anywhere".
+            assertEquals(
+                "This app has no way to send it anywhere.",
+                words(test.asker.asked.single(), everything).lines.last(),
+            )
+            test.asker.answer(Answer(allowed = true))
+            runCurrent()
 
-        val before = Manifest.parse(manifestText(where, name = "Run planner"), everything)
-        val now = Manifest.parse(manifestText(where, WEATHER, name = "Run planner", version = 2), everything)
-        val kept = test.store.read { tx -> Kept.of(before, tx.grants(app.appId), everything, tx.facts(app.appId).privateKinds) }
-        assertEquals(
-            listOf(
-                "Your location, which you allowed. The app says: Finds the forecast for where you are.",
-                "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your location. " +
-                    "It can be sent there. The app says: Shows the weather.",
-            ),
-            usesLines(now, everything, kept),
-        )
+            val before = Manifest.parse(manifestText(where, name = "Run planner"), everything)
+            val now = Manifest.parse(manifestText(where, WEATHER, name = "Run planner", version = 2), everything)
+            val kept =
+                test.store.read { tx ->
+                    Kept.of(before, tx.grants(app.appId), everything, tx.facts(app.appId).privateKinds)
+                }
+            assertEquals(
+                listOf(
+                    "Your location, which you allowed. The app says: Finds the forecast for where you are.",
+                    "Weather (Open-Meteo). New in this update, so it asks you first. " +
+                        "This app also reads your location. " +
+                        "It can be sent there. The app says: Shows the weather.",
+                ),
+                usesLines(now, everything, kept),
+            )
 
-        val updated = test.gateway.install(test.pack(where, WEATHER, name = "Run planner", version = 2), dev.miniapp.core.Arrival.MADE_HERE)
-        test.send(updated, "blocks/call", FORECAST, FakePageLoad())
-        runCurrent()
-        val asked = words(test.asker.asked.last(), everything)
-        assertEquals("Let Run planner use Weather?", asked.title)
-        assertEquals("This app also reads your location. It can be sent there.", asked.lines.last())
-        // And the switch on the access screen asks with the same words.
-        test.asker.answer(Answer.NOT_NOW)
-        runCurrent()
-        val switch = test.gateway.switchQuestion(updated.appId, "weather")
-        assertEquals(asked, words(switch!!, everything))
-    }
+            val updated =
+                test.gateway.install(
+                    test.pack(where, WEATHER, name = "Run planner", version = 2),
+                    dev.miniapp.core.Arrival.MADE_HERE,
+                )
+            test.send(updated, "blocks/call", FORECAST, FakePageLoad())
+            runCurrent()
+            val asked = words(test.asker.asked.last(), everything)
+            assertEquals("Let Run planner use Weather?", asked.title)
+            assertEquals("This app also reads your location. It can be sent there.", asked.lines.last())
+            // And the switch on the access screen asks with the same words.
+            test.asker.answer(Answer.NOT_NOW)
+            runCurrent()
+            val switch = test.gateway.switchQuestion(updated.appId, "weather")
+            assertEquals(asked, words(switch!!, everything))
+        }
 
     @Test
     fun `the access screen leads to the phone's settings when Android gives no position, and removal says what stays`() {
@@ -453,12 +478,15 @@ class LocationBlockTest {
         assertNull(locationSettingLine(other, everything, grantedByAndroid = false))
         // A catalog that holds location back says nothing about it.
         val without = dev.miniapp.catalog.Catalog.parse(
-            java.io.File("../schema/catalog.json").readText().replace(Regex(""""name": "location"[\s\S]*?"released": true""")) { it.value.replace(""""released": true""", """"released": false""") },
+            java.io.File("../schema/catalog.json").readText().replace(
+                Regex(""""name": "location"[\s\S]*?"released": true"""),
+            ) { it.value.replace(""""released": true""", """"released": false""") },
         )
         assertNull(without.block(LOCATION))
         assertNull(locationSettingLine(other, without, grantedByAndroid = false))
 
-        val left = "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
+        val left =
+            "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
         assertEquals(left, locationLeftover(uses, listOf(other, null), everything, grantedByAndroid = true))
         assertNull(locationLeftover(uses, listOf(other, uses), everything, grantedByAndroid = true))
         assertNull(locationLeftover(other, listOf(other), everything, grantedByAndroid = true))
@@ -484,7 +512,12 @@ class LocationBlockTest {
             listOf("It reads roughly where you are: your area, not your exact spot. Only while the app is open."),
             location.says(listOf("current")),
         )
-        assertEquals("Read your position", dev.miniapp.core.LoggedRequest("1", "a", 0, "location.current", null, dev.miniapp.core.Outcome.OK).what(everything))
+        assertEquals(
+            "Read your position",
+            dev.miniapp.core.LoggedRequest("1", "a", 0, "location.current", null, dev.miniapp.core.Outcome.OK).what(
+                everything,
+            ),
+        )
         assertEquals("position", kindWords("location.current", everything))
         // The catalog that ships has it too.
         assertEquals(usesLines(manifest, everything), usesLines(manifest, dev.miniapp.catalog.Catalog.standard))

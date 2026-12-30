@@ -57,7 +57,9 @@ class Catalog private constructor(
         }
 
         private fun checkBlock(block: Block) {
-            block.creditUrl?.let { if (!isPlainLink(it)) wrong("${block.name}: creditUrl is not a plain https address") }
+            block.creditUrl?.let {
+                if (!isPlainLink(it)) wrong("${block.name}: creditUrl is not a plain https address")
+            }
             val operations = block.operations
             if (operations.distinctBy { it.name }.size != operations.size) wrong("${block.name} has an operation twice")
             if (operations.distinctBy { it.title.lowercase() }.size != operations.size) {
@@ -78,7 +80,9 @@ class Catalog private constructor(
                 if (operation.text != holdsText(operation.result)) {
                     wrong("$place: \"text\" must say whether the result holds text from outside")
                 }
-                if ((operation.usableFor ?: 0) < (operation.freshFor ?: 0)) wrong("$place: usableFor is less than freshFor")
+                if ((operation.usableFor ?: 0) < (operation.freshFor ?: 0)) wrong(
+                    "$place: usableFor is less than freshFor",
+                )
             }
         }
 
@@ -121,11 +125,16 @@ class Catalog private constructor(
                 }
                 "array" -> {
                     val items = schema["items"] as? JsonObject
-                    if (items == null || "maxItems" !in schema) "$place has no longest length" else looseEnd(items, place)
+                    if (items == null || "maxItems" !in schema) "$place has no longest length" else looseEnd(
+                        items,
+                        place,
+                    )
                 }
-                "string" -> if (fixed || "format" in schema || "maxLength" in schema) null else "$place has no longest length"
+                "string" ->
+                    if (fixed || "format" in schema || "maxLength" in schema) null else "$place has no longest length"
                 "boolean" -> null
-                else -> if (fixed || "minimum" in schema && "maximum" in schema) null else "$place has no smallest and largest value"
+                else -> if (fixed || "minimum" in schema && "maximum" in schema) null
+                else "$place has no smallest and largest value"
             }
         }
 
@@ -137,7 +146,8 @@ class Catalog private constructor(
             else -> false
         }
 
-        private fun wrong(problem: String): Nothing = throw IllegalArgumentException("The catalog is not valid: $problem")
+        private fun wrong(problem: String): Nothing =
+            throw IllegalArgumentException("The catalog is not valid: $problem")
     }
 }
 
@@ -213,16 +223,18 @@ data class Operation(
     private val gives by lazy { Schemas.of(result) }
 
     /** Describes the first problem, or returns null when an app may give these values. */
-    fun problemWith(values: JsonObject): String? = takes.firstProblem(values) ?: values.entries.firstNotNullOfOrNull { (name, value) ->
-        // A schema here can't say this, and a text that an app gives is sent on to a service.
-        val text = (value as? JsonPrimitive)?.takeIf { it.isString && isFreeText(name) }?.content
-        if (text == null || isOneLine(text)) null else "$name must be one line of text that can be read"
-    }
+    fun problemWith(values: JsonObject): String? =
+        takes.firstProblem(values) ?: values.entries.firstNotNullOfOrNull { (name, value) ->
+            // A schema here can't say this, and a text that an app gives is sent on to a service.
+            val text = (value as? JsonPrimitive)?.takeIf { it.isString && isFreeText(name) }?.content
+            if (text == null || isOneLine(text)) null else "$name must be one line of text that can be read"
+        }
 
     /** True for a value that holds words of the app's choosing. A day, a time and a fixed word are checked by the schema. */
     private fun isFreeText(name: String): Boolean {
         val schema = (params["properties"] as? JsonObject)?.get(name) as? JsonObject ?: return false
-        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema && "const" !in schema
+        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema &&
+            "const" !in schema
     }
 
     /**
@@ -234,7 +246,9 @@ data class Operation(
             val decimals = positions[name]
             // Read as a plain number first. A text such as 1e-500000000 fits every range, and rounding it exactly
             // would need more memory than the phone has.
-            val number = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+            val number = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf {
+                it.isFinite()
+            }
             if (decimals == null || number == null) value
             else JsonPrimitive(number.toBigDecimal().setScale(decimals, RoundingMode.HALF_EVEN).toDouble())
         },

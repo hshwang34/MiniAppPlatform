@@ -11,15 +11,20 @@ from text import slips, words
 
 def card(tool: str, title: str, description: str, asks: tuple[str, ...] = ()) -> Card:
     app = tool.split("/")[0]
-    return Card(tool, app, {"app": [app.replace("-", " ")], "title": [title], "description": [description], "asks": list(asks)})
+    return Card(
+        tool, app, {"app": [app.replace("-", " ")], "title": [title], "description": [description], "asks": list(asks)}
+    )
 
 
-CARDS = {c.tool: c for c in [
-    card("coffee-log/add-cup", "Add cup", "Saves a coffee you drank.", ("I had a latte",)),
-    card("coffee-log/find-cup", "Find cup", "Finds saved coffees."),
-    card("groceries/add-item", "Add item", "Puts something on the shopping list.", ("we need more coffee",)),
-    card("plants/water", "Water plant", "Notes that a plant was watered."),
-]}
+CARDS = {
+    c.tool: c
+    for c in [
+        card("coffee-log/add-cup", "Add cup", "Saves a coffee you drank.", ("I had a latte",)),
+        card("coffee-log/find-cup", "Find cup", "Finds saved coffees."),
+        card("groceries/add-item", "Add item", "Puts something on the shopping list.", ("we need more coffee",)),
+        card("plants/water", "Water plant", "Notes that a plant was watered."),
+    ]
+}
 ALL = set(CARDS)
 
 
@@ -64,7 +69,10 @@ def test_a_follow_up_goes_on_with_the_tool_used_before():
     before = ({"person": "I had a latte"}, {"call": {"tool": "coffee-log/add-cup"}}, {"assistant": "Saved."})
     keyword = Keyword(CARDS)
     assert first(keyword, "and another one", before) is None
-    assert first(InConversation(keyword, CARDS, again=0.5, same_app=0.25), "and another one", before) == "coffee-log/add-cup"
+    assert (
+        first(InConversation(keyword, CARDS, again=0.5, same_app=0.25), "and another one", before)
+        == "coffee-log/add-cup"
+    )
     assert first(InConversation(keyword, CARDS, turns=1), "and another one", before) == "coffee-log/add-cup"
 
 
@@ -109,7 +117,10 @@ def test_centring_takes_away_what_all_vectors_share():
                 out.append(v / np.linalg.norm(v))
             return out
 
-    cards = {name: Card(c.tool, c.app, {"summary": c.parts["description"], "asks": c.parts["asks"]}) for name, c in CARDS.items()}
+    cards = {
+        name: Card(c.tool, c.app, {"summary": c.parts["description"], "asks": c.parts["asks"]})
+        for name, c in CARDS.items()
+    }
     assert first(Meaning(cards, Shared()), "watered it") == "coffee-log/find-cup"  # the common part decides
     assert first(Meaning(cards, Shared(), centred=True), "watered it") == "plants/water"
 

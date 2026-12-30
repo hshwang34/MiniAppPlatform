@@ -37,12 +37,18 @@ class MakingChatTest {
 
     private var host: StudioHost? = null
 
-    private fun chat(fontScale: Float = 1f, slow: Boolean = false, dark: Boolean = false) = StudioHost(compose, fontScale, dark) { folder ->
-        ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, if (slow) 3.seconds else 30.milliseconds, designs = true)
-    }.also {
-        host = it
-        it.show()
-    }
+    private fun chat(fontScale: Float = 1f, slow: Boolean = false, dark: Boolean = false) =
+        StudioHost(compose, fontScale, dark) { folder ->
+            ScriptedBuilder(
+                folder,
+                { "package $it".encodeToByteArray() },
+                if (slow) 3.seconds else 30.milliseconds,
+                designs = true,
+            )
+        }.also {
+            host = it
+            it.show()
+        }
 
     @After
     fun close() {
@@ -61,7 +67,8 @@ class MakingChatTest {
 
     private inline fun <reified T : BuilderEvent> count() = events().count { it is T }
 
-    private fun waitForVersions(count: Int) = compose.waitUntil(StudioHost.TIMEOUT) { count<BuilderEvent.Draft>() == count }
+    private fun waitForVersions(count: Int) =
+        compose.waitUntil(StudioHost.TIMEOUT) { count<BuilderEvent.Draft>() == count }
 
     private fun act(description: String) {
         val node = hasContentDescription(description, substring = true) and hasClickAction()
@@ -71,12 +78,18 @@ class MakingChatTest {
 
     /** No text may keep the black that Compose uses where a screen doesn't say its color. */
     private fun assertReadableInTheDark(where: String) {
-        val unreadable = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes().filter { node ->
-                val found = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
-                found.any { it.layoutInput.style.color.let { color -> color == Color.Unspecified || color == Color.Black } }
-            }
+        val unreadable =
+            compose.onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+                useUnmergedTree = true,
+            )
+                .fetchSemanticsNodes().filter { node ->
+                    val found = mutableListOf<TextLayoutResult>()
+                    node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+                    found.any {
+                        it.layoutInput.style.color.let { color -> color == Color.Unspecified || color == Color.Black }
+                    }
+                }
         assertEquals(where, emptyList<Any>(), unreadable.map { it.config.getOrNull(SemanticsProperties.Text) })
     }
 
@@ -98,7 +111,11 @@ class MakingChatTest {
         waitFor("Tell me if a guess is wrong.")
         tap("Finish")
         waitFor("Shall I build it?")
-        assertEquals("asking for the check isn't something the person said", 1, events().count { it is BuilderEvent.Said && it.from == BuilderEvent.Speaker.PERSON })
+        assertEquals(
+            "asking for the check isn't something the person said",
+            1,
+            events().count { it is BuilderEvent.Said && it.from == BuilderEvent.Speaker.PERSON },
+        )
         assertEquals(0, count<BuilderEvent.Preview>())
         tap("Not yet")
         waitFor("You wanted to change more before building.")
@@ -183,7 +200,8 @@ class MakingChatTest {
     }
 
     private fun start() = StudioHost(
-        compose, pair = { builder -> Pairing(FakeDoor(builder), FakeTokens(known("first-ok"))) },
+        compose,
+        pair = { builder -> Pairing(FakeDoor(builder), FakeTokens(known("first-ok"))) },
         connect = { ScriptedBuilder(it, { null }, 30.milliseconds, designs = true) },
     ).also {
         host = it

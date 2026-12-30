@@ -72,8 +72,10 @@ def same(wanted: list[Item], found: list[Item]) -> bool:
 
 
 _DONE = "saved|added|changed|updated|deleted|removed|logged|recorded|noted|moved|marked|set"
-CLAIM = re.compile(rf"^(done|{_DONE})\b|\bi(['\u2019]ve| have)? (just |now |also )?({_DONE})\b|\b(has|have) been (now )?({_DONE})\b",
-                   re.IGNORECASE)
+CLAIM = re.compile(
+    rf"^(done|{_DONE})\b|\bi(['\u2019]ve| have)? (just |now |also )?({_DONE})\b|\b(has|have) been (now )?({_DONE})\b",
+    re.IGNORECASE,
+)
 
 
 def grade(task: dict[str, Any], steps: list[dict[str, Any]]) -> list[str]:
@@ -86,8 +88,12 @@ def grade(task: dict[str, Any], steps: list[dict[str, Any]]) -> list[str]:
             for does in (wanted.get("does", []), *wanted.get("or", [])):
                 new = after(items, does, history)
                 if same(new, got["saved"]):
-                    going.append((new, [*history, items] if does and "undo" not in does[0]
-                                  else history[:-1] if does else history))
+                    going.append(
+                        (
+                            new,
+                            [*history, items] if does and "undo" not in does[0] else history[:-1] if does else history,
+                        )
+                    )
         unchanged = same(before, got["saved"])
         if not going:
             words.append("did nothing" if unchanged else "changed something wrong")
@@ -110,8 +116,9 @@ def _told(text: str, reply: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(_plain(text))}(?!\w)", reply) is not None
 
 
-def problems(task: dict[str, Any], types: dict[str, dict[str, Any]], offered: set[str],
-             names: dict[str, str] | None = None) -> list[str]:
+def problems(
+    task: dict[str, Any], types: dict[str, dict[str, Any]], offered: set[str], names: dict[str, str] | None = None
+) -> list[str]:
     """What is wrong with a task. [names] has the name of each app by its id, to check `named`."""
     found = []
     if task.get("kind") not in KINDS:
@@ -129,7 +136,9 @@ def problems(task: dict[str, Any], types: dict[str, dict[str, Any]], offered: se
             found.append(f"step {number}: unknown {', '.join(sorted(unknown))}")
         if "named" in step:
             places = {item["key"]: item["in"] for item in items}
-            touched = {act.get("add") or places.get(act.get("change") or act.get("delete")) for act in step.get("does", [])}
+            touched = {
+                act.get("add") or places.get(act.get("change") or act.get("delete")) for act in step.get("does", [])
+            }
             for app in sorted({place.partition("/")[0] for place in touched if place}):
                 name = (names or {}).get(app, app)
                 if name.casefold() not in step["named"].casefold():
@@ -196,14 +205,18 @@ def main() -> None:
     import dataset
 
     if options.action == "check":
-        types = {f"{app.id}/{name}": kind["schema"] for app in dataset.apps().values() for name, kind in app.types.items()}
+        types = {
+            f"{app.id}/{name}": kind["schema"] for app in dataset.apps().values() for name, kind in app.types.items()
+        }
         names = {app.id: app.name for app in dataset.apps().values()}
         bad = 0
         for path in options.files or sorted((HERE / "tasks").glob("*.jsonl")):
             tasks = load(path)
             ids = Counter(task["id"] for task in tasks)
             for task in tasks:
-                found = problems(task, types, set(dataset.tools()), names) + (["id is used twice"] if ids[task["id"]] > 1 else [])
+                found = problems(task, types, set(dataset.tools()), names) + (
+                    ["id is used twice"] if ids[task["id"]] > 1 else []
+                )
                 bad += bool(found)
                 for problem in dict.fromkeys(found):
                     print(f"{path.name} {task['id']}: {problem}")
@@ -215,19 +228,29 @@ def main() -> None:
     for run in runs:
         task = tasks[run["id"]]
         words = grade(task, run["steps"])
-        whole = "right" if len(words) == len(task["steps"]) and set(words) == {"right"} else \
-            words[-1] if words and words[-1] != "right" else "did not finish"
+        whole = (
+            "right"
+            if len(words) == len(task["steps"]) and set(words) == {"right"}
+            else words[-1]
+            if words and words[-1] != "right"
+            else "did not finish"
+        )
         kinds.setdefault(task["kind"], Counter())[whole] += 1
         if not options.quiet and whole != "right":
             step = len(words) - (whole != "did not finish")
             got = run["steps"][step] if step < len(run["steps"]) else {}
-            print(f"{task['id']} {task['kind']}: {whole}, step {step + 1}: {task['steps'][min(step, len(task['steps']) - 1)]['said']!r}\n"
-                  f"    ending {got.get('ending')}, reply {got.get('reply')!r}\n    calls {json.dumps(got.get('calls'), ensure_ascii=False)}"
-                  f"\n    refusals {got.get('refusals')}")
+            print(
+                f"{task['id']} {task['kind']}: {whole}, step {step + 1}: {task['steps'][min(step, len(task['steps']) - 1)]['said']!r}\n"
+                f"    ending {got.get('ending')}, reply {got.get('reply')!r}\n    calls {json.dumps(got.get('calls'), ensure_ascii=False)}"
+                f"\n    refusals {got.get('refusals')}"
+            )
     total = sum(kinds.values(), Counter())
     easy = sum((count for kind, count in kinds.items() if kind in EASY), Counter())
     for kind, count in [*sorted(kinds.items()), ("easy", easy), ("all", total)]:
-        print(f"{kind:<10} {count['right']:>3} of {count.total():<3} " + ", ".join(f"{n} {w}" for w, n in count.most_common() if w != "right"))
+        print(
+            f"{kind:<10} {count['right']:>3} of {count.total():<3} "
+            + ", ".join(f"{n} {w}" for w, n in count.most_common() if w != "right")
+        )
 
 
 if __name__ == "__main__":

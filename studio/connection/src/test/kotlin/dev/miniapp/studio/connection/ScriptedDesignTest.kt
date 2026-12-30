@@ -89,7 +89,10 @@ class ScriptedDesignTest {
 
     private suspend fun turnAll(project: String): List<BuilderEvent> {
         val last = builder.project(project).lastEventId
-        return builder.events(project, 0).transformWhile { emit(it); it.id < last }.toList()
+        return builder.events(project, 0).transformWhile {
+            emit(it)
+            it.id < last
+        }.toList()
     }
 
     @Test

@@ -8,17 +8,29 @@ import org.junit.Test
 
 /** What the question about an update names as new or gone, where it says that the assistant's access is turned off. */
 class UpdateChangesTest {
-    private val day = """{"name":"day","title":"Day","schema":{"type":"object","properties":{"mood":{"type":"string","title":"Mood"}},"additionalProperties":false}}"""
+    private val day =
+        """{"name":"day","title":"Day","schema":{"type":"object","properties":{"mood":{"type":"string","title":"Mood"}},"additionalProperties":false}}"""
     private val dayWithNote =
         """{"name":"day","title":"Day","schema":{"type":"object","properties":{"mood":{"type":"string","title":"Mood"},"note":{"type":"string","title":"Note"}},"additionalProperties":false}}"""
-    private val walk = """{"name":"walk","title":"Walk","schema":{"type":"object","properties":{"km":{"type":"number","title":"Distance"}},"additionalProperties":false}}"""
+    private val walk =
+        """{"name":"walk","title":"Walk","schema":{"type":"object","properties":{"km":{"type":"number","title":"Distance"}},"additionalProperties":false}}"""
     private val clear =
         """{"name":"clear","title":"Clear all","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":true}}"""
     private val records = """{"capability":"records","reason":"Save your days."}"""
-    private val weather = """{"capability":"block","name":"weather","operations":["forecast"],"reason":"Shows the weather."}"""
+    private val weather =
+        """{"capability":"block","name":"weather","operations":["forecast"],"reason":"Shows the weather."}"""
 
-    private fun manifest(types: List<String>, tools: List<String> = emptyList(), access: List<String> = listOf(records), reason: String? = null) = Manifest.parse(
-        """{"formatVersion":2,"id":"test.a","name":"A","version":"1","versionCode":1,"access":${(reason?.let { listOf(records.replace("Save your days.", it)) } ?: access)},
+    private fun manifest(
+        types: List<String>,
+        tools: List<String> = emptyList(),
+        access: List<String> = listOf(records),
+        reason: String? = null,
+    ) = Manifest.parse(
+        """{"formatVersion":2,"id":"test.a","name":"A","version":"1","versionCode":1,"access":${(
+            reason?.let {
+                listOf(records.replace("Save your days.", it))
+            } ?: access
+            )},
             "dataTypes":$types,"tools":$tools}""",
         everything,
     )

@@ -14,7 +14,14 @@ private fun idea(id: String, name: String, tagline: String, words: String, glyph
 /** Only what an app on one phone can do today: keep things and show them. No sounds, photos or other people's phones. */
 internal val IDEAS: List<DrawnIdea> = listOf(
     idea("plants", "Thirsty Plants", "Plant care", "Tell me which plants need water today.", Glyph.PLANT),
-    idea("nights", "Moon Nights", "Sleep tracking", "Draw how I slept as a moon for each night.", Glyph.MOON, Form.GRID),
+    idea(
+        "nights",
+        "Moon Nights",
+        "Sleep tracking",
+        "Draw how I slept as a moon for each night.",
+        Glyph.MOON,
+        Form.GRID,
+    ),
     idea("glasses", "Eight Glasses", "Water tracking", "Count my glasses of water.", Glyph.DROP),
     idea("turn", "Whose Turn", "Fair chores", "Pick who does the dishes, and keep it fair.", Glyph.PERSON),
     idea("reading", "Reading Pile", "Reading progress", "Show the books I still want to read.", Glyph.BOOK),
@@ -27,21 +34,32 @@ internal val IDEAS: List<DrawnIdea> = listOf(
     idea("where", "Where Next", "Travel wishes", "Spin a wheel with the places I want to see.", Glyph.DOOR, Form.WHEEL),
     idea("closet", "Laundry Day", "Laundry tracking", "Show which clothes are clean.", Glyph.SHIRT),
     idea("calls", "Call Home", "Staying in touch", "Who haven't I called in a while?", Glyph.PERSON, Form.SHELF),
-    idea("herbs", "Herb Wheel", "Seasonal garden", "What can I pick from the balcony this month?", Glyph.PLANT, Form.RING),
+    idea(
+        "herbs",
+        "Herb Wheel",
+        "Seasonal garden",
+        "What can I pick from the balcony this month?",
+        Glyph.PLANT,
+        Form.RING,
+    ),
     idea("week", "Good Days", "Mood tracking", "Give every day of the month a color.", Glyph.DAY),
 )
 
 /** The ideas that nobody has made. One with the name of a real app isn't an idea any more. */
-internal fun ideasBeside(apps: List<String>): List<Idea> = IDEAS.map { it.idea }.filter { idea -> apps.none { it.equals(idea.name, ignoreCase = true) } }
+internal fun ideasBeside(apps: List<String>): List<Idea> =
+    IDEAS.map { it.idea }.filter { idea -> apps.none { it.equals(idea.name, ignoreCase = true) } }
 
 private val SMALL_WORDS = setOf(
-    "the", "and", "for", "that", "this", "with", "what", "which", "who", "how", "show", "tell", "make", "app", "each", "every", "want",
-    "can", "need", "track", "keep", "from", "today", "day", "days", "have", "haven", "was", "are", "often", "many", "much", "month", "something",
+    "the", "and", "for", "that", "this", "with", "what", "which", "who", "how", "show", "tell", "make", "app", "each",
+    "every", "want", "can", "need", "track", "keep", "from", "today", "day", "days", "have", "haven", "was", "are",
+    "often", "many", "much", "month", "something",
 )
 
 /** The words that say what something is about, without their endings. */
 private fun roots(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))
-    .filter { it.length > 2 && it !in SMALL_WORDS }.map { it.removeSuffix("ing").removeSuffix("es").removeSuffix("s") }.filter { it.length > 2 }.toSet()
+    .filter {
+        it.length > 2 && it !in SMALL_WORDS
+    }.map { it.removeSuffix("ing").removeSuffix("es").removeSuffix("s") }.filter { it.length > 2 }.toSet()
 
 /** Every word that was typed, however short. */
 private fun words(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
@@ -56,7 +74,9 @@ internal fun nameFit(query: String, name: String): Int {
     val has = words(name)
     return when {
         // "days" also finds a "Day".
-        typed.isEmpty() || !typed.all { word -> has.any { it.startsWith(word) || word.length > 3 && it.startsWith(word.removeSuffix("s")) } } -> 0
+        typed.isEmpty() || !typed.all { word ->
+            has.any { it.startsWith(word) || word.length > 3 && it.startsWith(word.removeSuffix("s")) }
+        } -> 0
         has.joinToString(" ").startsWith(typed.joinToString(" ")) -> 2
         else -> 1
     }
@@ -68,10 +88,16 @@ internal fun nameFit(query: String, name: String): Int {
  *
  * @param name what the thing is called. Without it, only what it is about counts.
  */
-internal fun <T> List<T>.about(query: String, name: (T) -> String = { "" }, text: (T) -> String): List<T> = matches(query, name, text).map { it.first }
+internal fun <T> List<T>.about(query: String, name: (T) -> String = { "" }, text: (T) -> String): List<T> =
+    matches(query, name, text).map { it.first }
 
 /** The one that fits best. If several fit equally well, one that is [ready] comes first. */
-internal fun <T> List<T>.closest(query: String, text: (T) -> String, name: (T) -> String = { "" }, ready: (T) -> Boolean): T? {
+internal fun <T> List<T>.closest(
+    query: String,
+    text: (T) -> String,
+    name: (T) -> String = { "" },
+    ready: (T) -> Boolean,
+): T? {
     val found = matches(query, name, text)
     val best = found.filter { it.second == found.first().second }.map { it.first }
     return best.find(ready) ?: best.firstOrNull()
@@ -85,6 +111,8 @@ private fun <T> List<T>.matches(query: String, name: (T) -> String, text: (T) ->
     val asked = roots(query)
     return map { thing ->
         val has = roots(text(thing))
-        thing to nameFit(query, name(thing)) * NAMED + asked.count { word -> has.any { it.startsWith(word) || word.startsWith(it) } }
+        thing to nameFit(query, name(thing)) * NAMED + asked.count { word ->
+            has.any { it.startsWith(word) || word.startsWith(it) }
+        }
     }.filter { it.second > 0 }.sortedByDescending { it.second }
 }

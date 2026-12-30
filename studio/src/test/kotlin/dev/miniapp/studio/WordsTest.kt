@@ -7,7 +7,10 @@ import org.junit.Test
 
 class WordsTest {
     @Test fun `a card shows the first sentence of a longer wish`() {
-        assertEquals("My year as squares, one for each day.", firstSentence(" My year as squares, one for each day. In the evening I pick one."))
+        assertEquals(
+            "My year as squares, one for each day.",
+            firstSentence(" My year as squares, one for each day. In the evening I pick one."),
+        )
         assertEquals("Count version 1.5 of my tea", firstSentence("Count version 1.5 of my tea"))
         assertEquals("", firstSentence("  "))
     }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -32,22 +33,21 @@ import dev.miniapp.core.DataType
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
-import dev.miniapp.platform.ui.DropObscuredTouches
-import dev.miniapp.platform.ui.SheetHandle
 import dev.miniapp.design.Heading
-import androidx.compose.ui.Alignment
-import dev.miniapp.screens.Tool
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
-import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.platform.connections.addressAnswer
 import dev.miniapp.platform.connections.named
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.usesLines
+import dev.miniapp.platform.ui.question.DropObscuredTouches
+import dev.miniapp.platform.ui.question.SheetHandle
 import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.Tool
 import dev.miniapp.screens.isShort
 import dev.miniapp.screens.toolWords
 import kotlinx.coroutines.delay
@@ -65,7 +65,13 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(
+    plan: InstallPlan,
+    from: String,
+    catalog: Catalog,
+    onInstall: () -> Unit,
+    onClose: () -> Unit,
+) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = rememberHaptics()
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
@@ -140,7 +146,14 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
 
 /** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
-private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String, onClose: () -> Unit) {
+private fun Contents(
+    plan: InstallPlan,
+    from: String,
+    catalog: Catalog,
+    name: String,
+    verb: String,
+    onClose: () -> Unit,
+) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
@@ -155,7 +168,9 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
                 else -> "From version ${visibleText(old.version)} to $version. What you saved stays."
             },
         )
-        plan.replaces?.takeIf { it.name != manifest.name }?.let { Text("New name. It was called ${visibleText(it.name)}.") }
+        plan.replaces?.takeIf { it.name != manifest.name }?.let {
+            Text("New name. It was called ${visibleText(it.name)}.")
+        }
     }
     if (plan.turnsAccessOff) Part("The assistant's access will be turned off") {
         val changed = remember(plan, catalog) {
@@ -169,7 +184,9 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
             }
         }
         // The names are a help only: other details can differ too, and the full list follows.
-        Text("${changed?.let { "$it All it asks for is below." } ?: "This version asks for something different."} Turn access on again after the update.")
+        Text(
+            "${changed?.let { "$it All it asks for is below." } ?: "This version asks for something different."} Turn access on again after the update.",
+        )
     }
     Part("What $name can use") {
         // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
@@ -280,10 +297,11 @@ internal fun toolSummary(tools: List<ShownTool>): ToolSummary? {
 }
 
 @Composable
-private fun Part(title: String, content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.XS.dp)) {
-    Heading(title, style = MaterialTheme.typography.titleSmall)
-    content()
-}
+private fun Part(title: String, content: @Composable () -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(Space.XS.dp)) {
+        Heading(title, style = MaterialTheme.typography.titleSmall)
+        content()
+    }
 
 private fun DataType.fieldTitles(): List<String> = (schema["properties"] as? JsonObject).orEmpty()
     .map { (key, field) -> ((field as? JsonObject)?.get("title") as? JsonPrimitive)?.content ?: key }

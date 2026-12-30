@@ -162,8 +162,10 @@ private class AndroidBinding(private val context: Context) : CompanionBinding {
     }
 
     private class Port(private val door: IConnectionsDoor) : ConnectionsPort {
-        override fun call(requestId: String, request: String, reply: (String?) -> Unit) = door.call(requestId, request, stub(reply))
-        override fun get(requestId: String, request: String, reply: (String?) -> Unit) = door.get(requestId, request, stub(reply))
+        override fun call(requestId: String, request: String, reply: (String?) -> Unit) =
+            door.call(requestId, request, stub(reply))
+        override fun get(requestId: String, request: String, reply: (String?) -> Unit) =
+            door.get(requestId, request, stub(reply))
         override fun cancel(requestId: String) = door.cancel(requestId)
 
         private fun stub(reply: (String?) -> Unit) = object : IConnectionReply.Stub() {

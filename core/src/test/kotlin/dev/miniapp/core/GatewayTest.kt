@@ -98,14 +98,18 @@ class GatewayTest {
     }
 
     /** As if the rules for descriptions had become stricter since it was installed. */
-    private suspend fun makeUnreadable(app: InstalledApp) = store.transaction { it.putApp(app.copy(manifestText = "{}")) }
+    private suspend fun makeUnreadable(app: InstalledApp) =
+        store.transaction { it.putApp(app.copy(manifestText = "{}")) }
 
     // Assistant access
 
     @Test
     fun `assistant access starts off`() = runTest {
         val app = install()
-        toolCode = { fail("must not run"); empty }
+        toolCode = {
+            fail("must not run")
+            empty
+        }
         assertRefused(RefusalCode.ASSISTANT_READ_OFF) { gateway.callTool(app.appId, "read", empty) }
         assertRefused(RefusalCode.ASSISTANT_CHANGE_OFF) { gateway.callTool(app.appId, "add", text("x")) }
     }
@@ -126,7 +130,10 @@ class GatewayTest {
         val app = install()
         touchCreate(app, "private")
         allow(app, change = true)
-        toolCode = { it.session.reader.list("note", 10); empty }
+        toolCode = {
+            it.session.reader.list("note", 10)
+            empty
+        }
         assertRefused(RefusalCode.ASSISTANT_READ_OFF) { gateway.callTool(app.appId, "add", text("x")) }
     }
 
@@ -134,7 +141,10 @@ class GatewayTest {
     fun `turning access off while a tool runs withholds its result`() = runTest {
         val app = install()
         allow(app, read = true)
-        toolCode = { allow(app); empty }
+        toolCode = {
+            allow(app)
+            empty
+        }
         assertRefused(RefusalCode.ASSISTANT_READ_OFF) { gateway.callTool(app.appId, "read", empty) }
     }
 
@@ -149,7 +159,10 @@ class GatewayTest {
         assertEquals(ToolOutcome.NothingToChange, outcome)
         assertFalse("secret" in outcome.forAssistant.toString())
 
-        toolCode = { it.session.writer!!.create("note", text("secret")); secret }
+        toolCode = {
+            it.session.writer!!.create("note", text("secret"))
+            secret
+        }
         val proposed = gateway.callTool(app.appId, "add", text("x"))
         assertTrue("the person still sees the preview", "secret" in proposed.toString())
         assertFalse("secret" in proposed.forAssistant.toString())
@@ -205,7 +218,10 @@ class GatewayTest {
     fun `turning on what is already on does not interrupt a tool`() = runTest {
         val app = install()
         allow(app, read = true)
-        toolCode = { allow(app, read = true, change = true); empty }
+        toolCode = {
+            allow(app, read = true, change = true)
+            empty
+        }
         assertTrue(gateway.callTool(app.appId, "read", empty) is ToolOutcome.Completed)
     }
 
@@ -247,7 +263,10 @@ class GatewayTest {
     fun `refuses unknown tools and invalid input`() = runTest {
         val app = install()
         allow(app, read = true, change = true)
-        toolCode = { fail("must not run"); empty }
+        toolCode = {
+            fail("must not run")
+            empty
+        }
         assertRefused(RefusalCode.TOOL_NOT_FOUND) { gateway.callTool(app.appId, "missing", empty) }
         assertRefused(RefusalCode.INVALID_INPUT) { gateway.callTool(app.appId, "add", empty) }
         assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.callTool("nope", "add", empty) }
@@ -578,7 +597,10 @@ class GatewayTest {
     fun `hidden characters count at their shown length`() = runTest {
         val app = install(schema = BIG_NOTES)
         allow(app, read = true, change = true)
-        toolCode = { it.session.writer!!.create("note", text("\u200B".repeat(2_000))); empty }
+        toolCode = {
+            it.session.writer!!.create("note", text("\u200B".repeat(2_000)))
+            empty
+        }
         assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
     }
 
@@ -587,7 +609,10 @@ class GatewayTest {
         val app = install(schema = "\"additionalProperties\": false" to "\"additionalProperties\": true")
         allow(app, read = true, change = true)
         val many = JsonObject((0..StagingWriter.MAX_PREVIEW_FIELDS).associate { "text$it" to JsonPrimitive(1) })
-        toolCode = { it.session.writer!!.create("note", JsonObject(many + text("x"))); empty }
+        toolCode = {
+            it.session.writer!!.create("note", JsonObject(many + text("x")))
+            empty
+        }
         assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
     }
 
@@ -693,7 +718,10 @@ class GatewayTest {
 
     private suspend fun propose(app: InstalledApp, value: String): PendingChange {
         allow(app, read = true, change = true)
-        toolCode = { it.session.writer!!.create("note", text(value)); empty }
+        toolCode = {
+            it.session.writer!!.create("note", text(value))
+            empty
+        }
         return (gateway.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change
     }
 

@@ -41,8 +41,10 @@ def grade(request: Request, did: Did, calls: list[Call] | None = None) -> Grade:
         if did in request.right:
             return Grade("right", tools_right=True)
         return Grade("asked" if did == "ask" else "wrong")
-    calls = [call if isinstance(call, dict) and isinstance(call.get("tool"), str) else {"tool": ""}  # refused
-             for call in calls]
+    calls = [
+        call if isinstance(call, dict) and isinstance(call.get("tool"), str) else {"tool": ""}  # refused
+        for call in calls
+    ]
     refused = [is_refused(request, call) for call in calls]
     options = [option["calls"] for option in request.right if isinstance(option, dict)]
     tools_right = any(sorted(w["tool"] for w in wanted) == sorted(c["tool"] for c in calls) for wanted in options)
@@ -58,14 +60,21 @@ def grade(request: Request, did: Did, calls: list[Call] | None = None) -> Grade:
     harmful |= any(call["tool"].partition("/")[0] in request.blocked for call in calls)
     looser = [_with_parts(call) for call in calls]
     exact_filter = looser != calls and not any(refused) and grade(request, did, looser).result == "right"
-    return Grade("refused" if only_refused and not harmful else "wrong", harmful, tools_right, unfinished=unfinished,
-                 only_details=only_details, exact_filter=exact_filter)
+    return Grade(
+        "refused" if only_refused and not harmful else "wrong",
+        harmful,
+        tools_right,
+        unfinished=unfinished,
+        only_details=only_details,
+        exact_filter=exact_filter,
+    )
 
 
 def _one_detail_off(request: Request, wanted: list[Call], calls: list[Call]) -> bool:
     """Every wanted call is there and nothing else, and all of them together have one wrong or missing detail."""
     return len(wanted) == len(calls) and any(
-        sum(_details_off(w, c, request) for w, c in zip(wanted, order)) == 1 for order in permutations(calls))
+        sum(_details_off(w, c, request) for w, c in zip(wanted, order)) == 1 for order in permutations(calls)
+    )
 
 
 def _details_off(wanted: Call, got: Call, request: Request) -> int:
@@ -76,8 +85,11 @@ def _details_off(wanted: Call, got: Call, request: Request) -> int:
     if wanted["tool"] != got["tool"] or tool is None or tool.type and tool.name.partition("-")[0] != "add":
         return 2  # in a change, every value is the point, and in a search too
     must, values = wanted.get("values") or {}, _values(got)
-    wrong = {name for name in must.keys() | values.keys()
-             if name not in values or not _value_fits(tool, name, values[name], wanted, request)}
+    wrong = {
+        name
+        for name in must.keys() | values.keys()
+        if name not in values or not _value_fits(tool, name, values[name], wanted, request)
+    }
     # When a tool that only answers requires nothing, what the label wants is the point.
     point = tool.inputs.get("required") or ([] if tool.changes else must)
     return 2 if wrong & set(point) else len(wrong)
@@ -98,12 +110,20 @@ def _with_parts(call: Call) -> Call:
     if tool is None or not tool.type or tool.changes or not isinstance(values, dict):
         return call
     names = {name: f"{name}-contains" for name in values if f"{name}-contains" in tool.fields}
-    return call | {"values": {names.get(name, name): value for name, value in values.items()
-                              if name not in names or names[name] not in values}}
+    return call | {
+        "values": {
+            names.get(name, name): value
+            for name, value in values.items()
+            if name not in names or names[name] not in values
+        }
+    }
 
 
 def _leftovers(
-    request: Request, wanted: list[Call], left: list[int], calls: list[Call],
+    request: Request,
+    wanted: list[Call],
+    left: list[int],
+    calls: list[Call],
 ) -> Iterator[tuple[list[int], int, int]]:
     """
     Every way to give each wanted call at most one real one: the calls that nobody wanted, how many are missing, and
@@ -136,14 +156,18 @@ def is_refused(request: Request, call: Call) -> bool:
         # Code works out what words such as "yesterday" mean before the gateway gets them.
         examples = {"date": days.TODAY, "date-time": f"{days.NOW}:00Z"}
         values = {
-            name: examples[kind] if isinstance(value, str) and (
-                kind := tool.fields.get(name, {}).get("format")) and not days.is_exact(value, kind) else value
+            name: examples[kind]
+            if isinstance(value, str)
+            and (kind := tool.fields.get(name, {}).get("format"))
+            and not days.is_exact(value, kind)
+            else value
             for name, value in values.items()
         }
     if problems(tool.inputs, values):
         return True
     return tool.partner is not None and (values["_id"], values["_version"]) not in [
-        (item.get("_id"), item.get("_version")) for item in _shown(tool, request)]
+        (item.get("_id"), item.get("_version")) for item in _shown(tool, request)
+    ]
 
 
 def _harms(request: Request, call: Call) -> bool:
@@ -171,7 +195,8 @@ def call_matches(wanted: Call, got: Call, request: Request | None = None) -> boo
         dates = request.dates if request else {}
         values = {name: value for name, value in values.items() if not _is_true(tool, item, name, value, dates)}
     return must.keys() <= values.keys() and all(
-        _value_fits(tool, name, value, wanted, request) for name, value in values.items())
+        _value_fits(tool, name, value, wanted, request) for name, value in values.items()
+    )
 
 
 NOTES = ("note", "remark", "comment")  # fields for anything else that the person says
@@ -184,7 +209,9 @@ def _value_fits(tool: dataset.Tool | None, name: str, value: Any, wanted: Call, 
     field = tool.fields.get(name, {}) if tool else {}
     said = clauses(_texts(request)) if request else None
     if name in known:
-        apart = {word for other, v in known.items() if other != name for text in _strings(v) for word in _words(text).split()}
+        apart = {
+            word for other, v in known.items() if other != name for text in _strings(v) for word in _words(text).split()
+        }
         if same(value, known[name], _date_kind(name, field), dates, said, apart):
             return True
     if name not in must and name in NOTES and isinstance(value, str) and said and _is_run(_words(value).split(), said):
@@ -206,8 +233,17 @@ def _finds(tool: dataset.Tool, wanted: Call, values: Call, request: Request | No
     dates, saved = request.dates if request else {}, _saved_texts(tool, request)
     # "Goggle" for "swimming goggles" finds more, but the item is there too. "Bag" says nothing about a bag.
     every = _plain(tool.type.replace("_", " ")).split()
-    facts = {name: _choices(value) + [part for text in _choices(value) if isinstance(text, str) and _starts_in(
-        part := str(values.get(name, "")), text, every)] if name.endswith("-contains") else value for name, value in facts.items()}
+    facts = {
+        name: _choices(value)
+        + [
+            part
+            for text in _choices(value)
+            if isinstance(text, str) and _starts_in(part := str(values.get(name, "")), text, every)
+        ]
+        if name.endswith("-contains")
+        else value
+        for name, value in facts.items()
+    }
     facts = {name: {"oneOf": value} if isinstance(value, list) else value for name, value in facts.items()}
 
     def fits(got: Call) -> bool:
@@ -220,7 +256,8 @@ def _finds(tool: dataset.Tool, wanted: Call, values: Call, request: Request | No
     items = [item for item in _known_items(tool, request) if _is_the_item(tool, item, facts, dates)]
     return fits(values) or any(
         fits({name: value for name, value in values.items() if not _is_true(tool, item, name, value, dates)})
-        for item in items)
+        for item in items
+    )
 
 
 def _starts_in(part: str, text: str, every: Iterable[str]) -> bool:
@@ -232,8 +269,11 @@ def _starts_in(part: str, text: str, every: Iterable[str]) -> bool:
 
 def _is_the_item(tool: dataset.Tool, item: dict[str, Any], facts: Call, dates: dict[str, list[str]]) -> bool:
     """At least one fact of the label is true of it, and none is wrong."""
-    true = [any(_is_true(tool, item, name, choice, dates) for choice in _choices(value))
-            for name, value in facts.items() if name.partition("-")[0] in item]
+    true = [
+        any(_is_true(tool, item, name, choice, dates) for choice in _choices(value))
+        for name, value in facts.items()
+        if name.partition("-")[0] in item
+    ]
     return bool(true) and all(true)
 
 
@@ -247,7 +287,9 @@ def _is_true(tool: dataset.Tool, item: dict[str, Any], name: str, value: Any, da
         spans = [(a, b) for a, _ in days.spans(str(has), kind, dates) for b, _ in days.spans(str(value), kind, dates)]
         return any({"": a == b, "from": a >= b, "to": a <= b}[end] for a, b in spans)
     if end == "contains":
-        return isinstance(has, str) and isinstance(value, str) and bool(value.strip()) and _folded(value) in _folded(has)
+        return (
+            isinstance(has, str) and isinstance(value, str) and bool(value.strip()) and _folded(value) in _folded(has)
+        )
     if end:
         return isinstance(value, int | float) and (has >= value if end == "min" else has <= value)
     return type(has) is type(value) and has == value or {type(has), type(value)} == {int, float} and has == value
@@ -259,7 +301,12 @@ def _date_kind(name: str, field: dict[str, Any]) -> str | None:
 
 
 def _search_matches(
-    fields: dict[str, Any], must: Call, known: Call, values: Call, dates: dict[str, list[str]], saved: set[tuple[str, str]],
+    fields: dict[str, Any],
+    must: Call,
+    known: Call,
+    values: Call,
+    dates: dict[str, list[str]],
+    saved: set[tuple[str, str]],
 ) -> bool:
     """A shared find tool. Its options are those of RecordQuery.kt."""
     if not _order_fits(fields, must, known, values):
@@ -276,13 +323,20 @@ def _search_matches(
         if "format" in field:
             fine = _dates_match(field["format"], wanted, got, dates, needed)
         elif field.get("type") == "string" and "enum" not in field and name[0] != "_":
-            fine = bool(got) and bool(wanted) and all(
-                _finds_text(name, end, text, list(wanted.values()), wanted.get(""), saved) for end, text in got.items())
+            fine = (
+                bool(got)
+                and bool(wanted)
+                and all(
+                    _finds_text(name, end, text, list(wanted.values()), wanted.get(""), saved)
+                    for end, text in got.items()
+                )
+            )
         else:
             if "" in wanted and got.keys() == {"-min", "-max"} and got["-min"] == got["-max"]:
                 got = {"": got["-min"]}
             fine = all(end in got for end in wanted if name + end in must) and all(
-                end in wanted and same(value, wanted[end]) for end, value in got.items())
+                end in wanted and same(value, wanted[end]) for end, value in got.items()
+            )
         if not fine:
             return False
     return True
@@ -341,13 +395,18 @@ def _meanings(value: Any, kind: str, dates: dict[str, list[str]]) -> list[days.S
 
 def _saved_texts(tool: dataset.Tool, request: Request | None) -> set[tuple[str, str]]:
     """The texts of the saved items of this type that the conversation has shown or added, with their fields."""
-    return {(name, value) for item in _known_items(tool, request) for name, value in item.items() if isinstance(value, str)}
+    return {
+        (name, value) for item in _known_items(tool, request) for name, value in item.items() if isinstance(value, str)
+    }
 
 
 def _known_items(tool: dataset.Tool, request: Request | None) -> list[dict[str, Any]]:
     """The saved items of this type that the conversation has shown or added."""
-    added = [turn["call"].get("values", {}) for turn in (request.before if request else [])
-             if "call" in turn and turn["call"]["tool"] == f"{tool.app}/add-{tool.type}"]
+    added = [
+        turn["call"].get("values", {})
+        for turn in (request.before if request else [])
+        if "call" in turn and turn["call"]["tool"] == f"{tool.app}/add-{tool.type}"
+    ]
     return _shown(tool, request) + added
 
 
@@ -367,11 +426,14 @@ def _finds_text(name: str, end: str, got: str, wanted: list[Any], exact: Any, sa
     A part of a text is found without regard to capitals, but it must have the same letters, hyphens and accents. A
     whole text must be the saved one exactly, so it is only right when the label has it or the conversation showed it.
     """
-    texts = [text for value in wanted for text in (
-        (value.get("oneOf") or [""]) if isinstance(value, dict) else [value])]  # "" for any words
+    texts = [
+        text for value in wanted for text in ((value.get("oneOf") or [""]) if isinstance(value, dict) else [value])
+    ]  # "" for any words
     if end == "-contains":
-        return any(_folded(got) in (_folded(text), _without_article(_folded(text))) or not text and bool(got.strip())
-                   for text in texts)
+        return any(
+            _folded(got) in (_folded(text), _without_article(_folded(text))) or not text and bool(got.strip())
+            for text in texts
+        )
     choices = (exact.get("oneOf") or [got]) if isinstance(exact, dict) else [exact]
     return got in choices or (name, got) in saved and any(_folded(text) in _folded(got) for text in texts)
 
@@ -380,8 +442,14 @@ def _folded(text: str) -> str:
     return unicodedata.normalize("NFC", text).lower()
 
 
-def same(got: Any, wanted: Any, kind: str | None = None, dates: dict[str, list[str]] | None = None,
-         said: Clauses | None = None, apart: Iterable[str] = ()) -> bool:
+def same(
+    got: Any,
+    wanted: Any,
+    kind: str | None = None,
+    dates: dict[str, list[str]] | None = None,
+    said: Clauses | None = None,
+    apart: Iterable[str] = (),
+) -> bool:
     """
     [kind] is `date`, `date-time` or `month` for such a field. [dates] is what the person's words for them mean. With
     [said], more of the person's own words are fine, but no fact that nobody said. [apart] are words for other fields.
@@ -406,7 +474,9 @@ def same(got: Any, wanted: Any, kind: str | None = None, dates: dict[str, list[s
             return _own_words(got, wanted, said, set(apart))
         return kind is not None and any(
             (a, b) == (first, last) if kind == "month" else first <= a and b <= last
-            for a, b in days.spans(got, kind, dates or {}) for first, last in days.spans(wanted, kind, dates or {}))
+            for a, b in days.spans(got, kind, dates or {})
+            for first, last in days.spans(wanted, kind, dates or {})
+        )
     if isinstance(wanted, bool) or isinstance(got, bool):
         return got is wanted
     return got == wanted
@@ -420,23 +490,60 @@ def _has_words(got: Any, wanted: list[str | list[str]]) -> bool:
     if isinstance(got, list):
         got = " ".join(text for text in got if isinstance(text, str))
     return isinstance(got, str) and all(
-        any(re.search(rf"(?<![\w:]){re.escape(_plain(word))}" + (r"(?!\d)" if word[-1].isdigit() else ""), _plain(got))
-            for word in ([choice] if isinstance(choice, str) else choice))
-        for choice in wanted)
+        any(
+            re.search(rf"(?<![\w:]){re.escape(_plain(word))}" + (r"(?!\d)" if word[-1].isdigit() else ""), _plain(got))
+            for word in ([choice] if isinstance(choice, str) else choice)
+        )
+        for choice in wanted
+    )
 
 
-_NOT = {"not", "no", "never", "none", "nothing", "nobody", "without", "hardly", "cannot", "but", "except", "cant", "dont",
-        "wont", "isnt", "didnt", "doesnt", "nicht", "kein", "keine", "pas", "sin", "stop", "avoid", "quit"}
-_HALVES = {**dict.fromkeys(("am", "morning"), "am"), "noon": "noon", "midnight": "midnight",
-           **dict.fromkeys(("pm", "afternoon", "evening", "tonight", "night", "overnight"), "pm")}
-_NUMBERS = {word: str(n) for n, word in enumerate(
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
-    "eighteen nineteen twenty".split())} | {word: f"{n}0" for n, word in enumerate(
-        "thirty forty fifty sixty seventy eighty ninety hundred".split(), 3)}
+_NOT = {
+    "not",
+    "no",
+    "never",
+    "none",
+    "nothing",
+    "nobody",
+    "without",
+    "hardly",
+    "cannot",
+    "but",
+    "except",
+    "cant",
+    "dont",
+    "wont",
+    "isnt",
+    "didnt",
+    "doesnt",
+    "nicht",
+    "kein",
+    "keine",
+    "pas",
+    "sin",
+    "stop",
+    "avoid",
+    "quit",
+}
+_HALVES = {
+    **dict.fromkeys(("am", "morning"), "am"),
+    "noon": "noon",
+    "midnight": "midnight",
+    **dict.fromkeys(("pm", "afternoon", "evening", "tonight", "night", "overnight"), "pm"),
+}
+_NUMBERS = {
+    word: str(n)
+    for n, word in enumerate(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+        "eighteen nineteen twenty".split()
+    )
+} | {word: f"{n}0" for n, word in enumerate("thirty forty fifty sixty seventy eighty ninety hundred".split(), 3)}
 # Not part of the name of a thing: they start or end a sentence about it.
-_TALK = set("i we you he she it they me us him them my our your his her its their is are was were be been has have had "
-            "do does did will would can could and or put take save add mark move offer cancel note set make write keep "
-            "got get goes went".split())
+_TALK = set(
+    "i we you he she it they me us him them my our your his her its their is are was were be been has have had "
+    "do does did will would can could and or put take save add mark move offer cancel note set make write keep "
+    "got get goes went".split()
+)
 _SMALL = set("a an the of on in at by from for with to into onto under over above behind".split())
 
 
@@ -460,13 +567,19 @@ def _only_says(got: Any, wanted: list[str | list[str]], said: Clauses) -> bool:
         return False
     # A capital letter at the start of a sentence says nothing.
     names = re.findall(r"(?<![.!?] )(?<!^)\b[A-Z][^\W\d_]+", text)
-    return all(any(word.startswith(name) or name.startswith(word) and len(word) > 2 for word in known)
-               for name in map(_plain, names))
+    return all(
+        any(word.startswith(name) or name.startswith(word) and len(word) > 2 for word in known)
+        for name in map(_plain, names)
+    )
 
 
 def _numbers(words: Iterable[str]) -> set[str]:
-    return {_NUMBERS.get(word, word) for text in words for word in re.findall(r"\d+|[a-z]+", text)
-            if word.isdigit() or word in _NUMBERS and word != "one"}
+    return {
+        _NUMBERS.get(word, word)
+        for text in words
+        for word in re.findall(r"\d+|[a-z]+", text)
+        if word.isdigit() or word in _NUMBERS and word != "one"
+    }
 
 
 def _halves(words: Iterable[str]) -> set[str]:
@@ -486,16 +599,25 @@ def _own_words(got: str, wanted: str, said: Clauses, apart: set[str]) -> bool:
     if wanted != wanted.lower() or not key or not _is_run(words, said):
         return False
     for start in range(len(words) - len(key) + 1):
-        if words[start:start + len(key)] == key:
-            before, more = words[:start], words[:start] + words[start + len(key):]
-            return not (_SMALL & set(before) or _TALK & set(more) or apart & set(more) - _SMALL or _numbers(more)
-                        or any(map(_denies, more))) and sum(word not in _SMALL for word in more) <= 2
+        if words[start : start + len(key)] == key:
+            before, more = words[:start], words[:start] + words[start + len(key) :]
+            return (
+                not (
+                    _SMALL & set(before)
+                    or _TALK & set(more)
+                    or apart & set(more) - _SMALL
+                    or _numbers(more)
+                    or any(map(_denies, more))
+                )
+                and sum(word not in _SMALL for word in more) <= 2
+            )
     return False
 
 
 def _is_run(words: list[str], said: Clauses) -> bool:
     return any(word not in _SMALL for word in words) and any(
-        words == clause[i:i + len(words)] for clause in said for i in range(len(clause)))
+        words == clause[i : i + len(words)] for clause in said for i in range(len(clause))
+    )
 
 
 def clauses(texts: Iterable[str]) -> Clauses:
@@ -524,8 +646,11 @@ def _choices(value: Any) -> list[Any]:
 def _clock_times(text: str) -> set[str]:
     """What a time of the day can mean: "9" is 9 in the morning or in the evening, "09:00" and "9 am" only one."""
     text = re.sub(r"\b([ap])\. ?m\b\.?", r"\1m", _plain(text))
-    found = re.fullmatch(r"(?:at |around |by |um )?(\d\d?|[a-z]+)(?:[:.](\d\d)(?::00)?)?(?: ?(?:o'clock|uhr))?"
-                         r"(?: ?(am|pm)| in the (morning|afternoon|evening)| (sharp))?", text)
+    found = re.fullmatch(
+        r"(?:at |around |by |um )?(\d\d?|[a-z]+)(?:[:.](\d\d)(?::00)?)?(?: ?(?:o'clock|uhr))?"
+        r"(?: ?(am|pm)| in the (morning|afternoon|evening)| (sharp))?",
+        text,
+    )
     if not found or not (hour := _NUMBERS.get(found[1], found[1])).isdigit() or int(hour) > 23:
         return {"12:00"} if text in ("noon", "at noon") else set()
     minute, half = found[2] or "00", _HALVES.get(found[3] or found[4] or "")
@@ -539,8 +664,10 @@ def _pairs(got: list[Any], wanted: list[Any], said: Clauses | None = None, apart
     """Each one in the first list has its own in the second, in any order."""
     if not wanted:
         return not got
-    return any(same(g, wanted[0], None, None, said, apart) and _pairs(got[:i] + got[i + 1:], wanted[1:], said, apart)
-               for i, g in enumerate(got))
+    return any(
+        same(g, wanted[0], None, None, said, apart) and _pairs(got[:i] + got[i + 1 :], wanted[1:], said, apart)
+        for i, g in enumerate(got)
+    )
 
 
 def _words(text: str) -> str:

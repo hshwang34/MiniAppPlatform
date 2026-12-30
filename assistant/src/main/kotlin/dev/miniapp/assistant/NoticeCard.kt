@@ -58,7 +58,8 @@ internal fun NoticeCard(notice: Notice, actions: NoticeActions, modifier: Modifi
     val view = LocalView.current
     LaunchedEffect(notice) {
         view.performHapticFeedback(
-            if (notice.kind == Notice.Kind.NOT_UNDONE) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM,
+            if (notice.kind == Notice.Kind.NOT_UNDONE) HapticFeedbackConstants.REJECT
+            else HapticFeedbackConstants.CONFIRM,
         )
     }
     // A new notice starts in its place, also if the one before was swiped away.
@@ -70,19 +71,23 @@ internal fun NoticeCard(notice: Notice, actions: NoticeActions, modifier: Modifi
         LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != SwipeToDismissBoxValue.Settled) actions.dismiss()
         }
-        SwipeToDismissBox(swipe, backgroundContent = {}, modifier.graphicsLayer {
-            translationY = size.height / 2 * below.value
-            alpha = 1f - below.value
-        }.pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
-                actions.hold(true)
-                do {
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                } while (event.changes.any { it.pressed })
-                actions.hold(false)
-            }
-        }) { Content(notice, actions) }
+        SwipeToDismissBox(
+            swipe,
+            backgroundContent = {},
+            modifier.graphicsLayer {
+                translationY = size.height / 2 * below.value
+                alpha = 1f - below.value
+            }.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+                    actions.hold(true)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                    actions.hold(false)
+                }
+            },
+        ) { Content(notice, actions) }
     }
 }
 
@@ -94,12 +99,22 @@ private fun Content(notice: Notice, actions: NoticeActions) {
     val frame = Modifier.fillMaxWidth()
         .border(2.dp, sheet, RoundedCornerShape(22.dp)).padding(2.dp)
         .background(ink, RoundedCornerShape(20.dp))
-        .semantics { dismiss("Close") { actions.dismiss(); true } }
+        .semantics {
+            dismiss("Close") {
+                actions.dismiss()
+                true
+            }
+        }
         .padding(if (large) 14.dp else 8.dp)
     val words: @Composable (Modifier) -> Unit = { modifier ->
         // Read aloud when it comes and when its words change.
         Column(modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-            Text(notice.title, color = sheet, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                notice.title,
+                color = sheet,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Text(notice.place, color = sheet, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -126,10 +141,12 @@ private fun Content(notice: Notice, actions: NoticeActions) {
 
 @Composable
 private fun NoticeButton(text: String, description: String, modifier: Modifier, onClick: () -> Unit) = Button(
-    onClick, modifier.heightIn(min = 56.dp).semantics { contentDescription = description },
+    onClick,
+    modifier.heightIn(min = 56.dp).semantics { contentDescription = description },
     shape = RoundedCornerShape(14.dp),
     colors = ButtonDefaults.buttonColors(
-        MaterialTheme.colorScheme.inverseOnSurface, MaterialTheme.colorScheme.inverseSurface,
+        MaterialTheme.colorScheme.inverseOnSurface,
+        MaterialTheme.colorScheme.inverseSurface,
     ),
 ) { Text(text) }
 

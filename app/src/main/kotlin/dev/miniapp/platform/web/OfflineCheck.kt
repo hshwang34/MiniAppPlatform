@@ -24,7 +24,10 @@ class OfflineCheck(
     val isOffline: Boolean by lazy { families.isNotEmpty() && families.all { open(it)?.isNotPermitted == true } }
 
     fun requireOffline() {
-        if (!isOffline) throw Refusal(RefusalCode.PHONE_UNSUPPORTED, "MiniApps can't keep apps offline on this phone, so it won't open them.")
+        if (!isOffline) throw Refusal(
+            RefusalCode.PHONE_UNSUPPORTED,
+            "MiniApps can't keep apps offline on this phone, so it won't open them.",
+        )
     }
 
     companion object {

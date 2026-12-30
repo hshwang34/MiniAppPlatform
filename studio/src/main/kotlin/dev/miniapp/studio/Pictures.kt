@@ -17,7 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The pictures of one project. They are only ever turned into pixels, and never opened as anything else. */
-internal class Pictures(private val store: ProjectStore, private val connection: BuilderConnection, private val key: String) {
+internal class Pictures(
+    private val store: ProjectStore,
+    private val connection: BuilderConnection,
+    private val key: String,
+) {
     /** The same few pictures come back all the time while someone goes through the versions. */
     private val kept = object : LruCache<String, ImageBitmap>(MAX_KEPT_BYTES) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -41,7 +45,9 @@ internal class Pictures(private val store: ProjectStore, private val connection:
             }
             // One that was kept for another event was announced with that event's size.
             if (!picture.fits(bytes)) return null
-            withContext(Dispatchers.IO) { decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), longest, onlyPng = true) }
+            withContext(Dispatchers.IO) {
+                decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), longest, onlyPng = true)
+            }
                 .also { kept.put(name, it) }
         } catch (_: IOException) {
             null

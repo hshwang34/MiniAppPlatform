@@ -20,7 +20,9 @@ import kotlinx.serialization.SerializationException
  */
 @Singleton
 class DraftOnHome(private val file: File) {
-    @Inject constructor(@ApplicationContext context: Context) : this(File(context.noBackupFilesDir, "draft-on-home.json"))
+    @Inject constructor(
+        @ApplicationContext context: Context,
+    ) : this(File(context.noBackupFilesDir, "draft-on-home.json"))
 
     private val _app = MutableStateFlow(read())
     val app: StateFlow<UnfinishedApp?> = _app.asStateFlow()

@@ -6,26 +6,30 @@ import { wcagContrast } from 'culori';
 import { KIT_FOLDER } from '../src/browser/pictures.ts';
 import { COLORS, dressed, isLook, paint, THEMES, type ColorName, type ThemeName } from '../src/mockup/looks.ts';
 
-const themes = Object.keys(THEMES) as ThemeName[], colors = Object.keys(COLORS) as ColorName[];
+const themes = Object.keys(THEMES) as ThemeName[],
+  colors = Object.keys(COLORS) as ColorName[];
 
 test('every theme can be read in every color, by day and by night', () => {
   const weak: string[] = [];
-  for (const theme of themes) for (const color of colors) for (const mode of ['light', 'dark'] as const) {
-    const c = paint({ theme, color }, mode);
-    const need = (least: number, front: string, ...backs: string[]) => {
-      for (const back of backs) {
-        const found = wcagContrast(c[front]!, c[back]!);
-        if (!(found >= least)) weak.push(`${theme} ${color} ${mode}: ${front} on ${back} is ${found.toFixed(2)}, not ${least}`);
+  for (const theme of themes)
+    for (const color of colors)
+      for (const mode of ['light', 'dark'] as const) {
+        const c = paint({ theme, color }, mode);
+        const need = (least: number, front: string, ...backs: string[]) => {
+          for (const back of backs) {
+            const found = wcagContrast(c[front]!, c[back]!);
+            if (!(found >= least))
+              weak.push(`${theme} ${color} ${mode}: ${front} on ${back} is ${found.toFixed(2)}, not ${least}`);
+          }
+        };
+        const grounds = ['board', 'sheet', ...(c.glow ? ['glow'] : [])];
+        need(4.5, 'ink', ...grounds, 'c1', 'c2', 'c3', 'c4', 'c5', 'c6');
+        need(4.5, 'ink-soft', ...grounds);
+        need(4.5, 'link', ...grounds);
+        need(4.5, 'danger', ...grounds);
+        need(4.5, 'on-accent', 'accent');
+        need(3, 'control', ...grounds);
       }
-    };
-    const grounds = ['board', 'sheet', ...(c.glow ? ['glow'] : [])];
-    need(4.5, 'ink', ...grounds, 'c1', 'c2', 'c3', 'c4', 'c5', 'c6');
-    need(4.5, 'ink-soft', ...grounds);
-    need(4.5, 'link', ...grounds);
-    need(4.5, 'danger', ...grounds);
-    need(4.5, 'on-accent', 'accent');
-    need(3, 'control', ...grounds);
-  }
   assert.deepEqual(weak, []);
 });
 

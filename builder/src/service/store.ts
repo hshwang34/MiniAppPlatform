@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Uses } from '../catalog.ts';
-import type { LayoutSketch } from '../design.ts';
-import { replaceFile } from '../files.ts';
-import type { Plan } from '../plan.ts';
-import type { Technical } from '../technical.ts';
-import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
+import type { Uses } from '../app/catalog.ts';
+import type { LayoutSketch } from '../mockup/design.ts';
+import { replaceFile } from '../system/files.ts';
+import type { Plan } from '../app/plan.ts';
+import type { Technical } from '../build/technical.ts';
+import type { About, EventBody, StudioEvent } from '../contract/events.ts';
+import { ApiError, type Accepted, type Project } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */
 export interface Work {
@@ -21,7 +22,11 @@ export interface Work {
   /** The draft that the app being built follows. */
   drawn?: string;
   /** What the person said since the last finished version. */
-  said: { text: string; photos: string[]; /** Not looked at by the safety check yet, so nobody else may hear it. */ unseen?: true }[];
+  said: {
+    text: string;
+    photos: string[] /** Not looked at by the safety check yet, so nobody else may hear it. */;
+    unseen?: true;
+  }[];
   plan?: Plan;
   /** A closer version of an impossible request that the person agreed to. */
   agreed?: string;
@@ -51,7 +56,14 @@ export interface Work {
   /** The run that is being built, until something else begins. After a crash, what it saved is found by this. `paid`: its cost was counted. */
   building?: { run: number; paid?: true };
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
-  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string; /** Whether its listing was approved with the preview. */ listed?: boolean };
+  held?: {
+    run: number;
+    version: number;
+    source: Record<string, string>;
+    web: Record<string, string>;
+    drawn?: string /** Whether its listing was approved with the preview. */;
+    listed?: boolean;
+  };
   spentUsd: number;
   /** Everything this project has cost, for all its drafts, builds and changes. */
   totalUsd?: number;
@@ -64,6 +76,13 @@ export interface Entry {
   /** Requests that were already done, so that a repeat gets the same answer. */
   requests: Record<string, { hash: string; answer: Accepted }>;
 }
+
+/** True when there is an app to change, so that no layout has to be picked. */
+export const hasBase = ({ project, work }: Entry) => !!work.held || project.version !== null;
+
+/** What the person wrote in this project. A listing may not repeat it. */
+export const saidBy = ({ events }: Pick<Entry, 'events'>) =>
+  events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
 
 const FILE = /^f_[0-9a-f]{32}$/;
 /** A younger file may belong to a request that is still being handled. */
@@ -89,10 +108,12 @@ export class Store {
     const store = new Store(folder);
     for (const name of ['projects', 'files']) await mkdir(join(folder, name), { recursive: true, mode: 0o700 });
     for (const id of await readdir(join(folder, 'projects'))) {
-      const text = await readFile(join(store.home(id), 'project.json'), 'utf8').catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return undefined; // It ended before the project was saved.
-        throw error;
-      });
+      const text = await readFile(join(store.home(id), 'project.json'), 'utf8').catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return undefined; // It ended before the project was saved.
+          throw error;
+        },
+      );
       if (text) store.entries.set(id, JSON.parse(text) as Entry);
     }
     return store;
@@ -145,7 +166,9 @@ export class Store {
 
   async file(id: string): Promise<Buffer> {
     if (!FILE.test(id)) throw new ApiError('not_found', 'There is no such file.');
-    return readFile(join(this.folder, 'files', id)).catch(() => { throw new ApiError('not_found', 'There is no such file.'); });
+    return readFile(join(this.folder, 'files', id)).catch(() => {
+      throw new ApiError('not_found', 'There is no such file.');
+    });
   }
 
   /**
@@ -167,7 +190,8 @@ export class Store {
     return this.turn(async () => {
       for (const file of await readdir(join(this.folder, 'files'))) {
         const path = join(this.folder, 'files', file);
-        if (!FILE.test(file) || Date.now() - (await stat(path)).mtimeMs < LOST_AFTER_MS || this.used().has(file)) continue;
+        if (!FILE.test(file) || Date.now() - (await stat(path)).mtimeMs < LOST_AFTER_MS || this.used().has(file))
+          continue;
         await rm(path, { force: true });
       }
     });
@@ -201,7 +225,12 @@ const filesOf = (entry: Entry) => JSON.stringify(entry).match(/f_[0-9a-f]{32}/g)
 
 /** Adds an event with the project's current step. Three kinds open a choice, and `answered` closes it. */
 export function emit(entry: Entry, body: EventBody): StudioEvent {
-  const event = { id: entry.events.length + 1, at: new Date().toISOString(), step: entry.project.step, ...body } as StudioEvent;
+  const event = {
+    id: entry.events.length + 1,
+    at: new Date().toISOString(),
+    step: entry.project.step,
+    ...body,
+  } as StudioEvent;
   entry.events.push(event);
   if ('choices' in body) entry.project.openEventId = event.id;
   if (body.type === 'answered') entry.project.openEventId = null;

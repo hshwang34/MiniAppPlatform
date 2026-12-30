@@ -81,8 +81,7 @@ class BridgeTest {
         assertEquals(3, tokens.distinct().size)
     }
 
-    private fun result(token: String, value: String) =
-        """{"jsonrpc":"2.0","id":"$token","result":{"value":"$value"}}"""
+    private fun result(token: String, value: String) = """{"jsonrpc":"2.0","id":"$token","result":{"value":"$value"}}"""
 
     private suspend fun install() = gateway.install(
         PackageReader(listOf(signer.publicKey))
@@ -94,8 +93,7 @@ class BridgeTest {
 
     private fun parse(text: String?) = json.parseToJsonElement(text!!).jsonObject
 
-    private fun code(reply: JsonObject) =
-        reply["error"]!!.jsonObject["code"]!!.jsonPrimitive.content.toInt()
+    private fun code(reply: JsonObject) = reply["error"]!!.jsonObject["code"]!!.jsonPrimitive.content.toInt()
 
     private companion object {
         const val READY_TEXT = """{"jsonrpc":"2.0","method":"notifications/initialized"}"""

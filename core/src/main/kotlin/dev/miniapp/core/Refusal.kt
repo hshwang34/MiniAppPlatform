@@ -73,3 +73,7 @@ class Refusal(
 }
 
 internal fun refuse(code: RefusalCode, message: String): Nothing = throw Refusal(code, message)
+
+/** @param name of the value in the message that a page sent. */
+internal fun wrongInput(name: String, expected: String): Nothing =
+    refuse(RefusalCode.INVALID_INPUT, "\"$name\" must be $expected.")

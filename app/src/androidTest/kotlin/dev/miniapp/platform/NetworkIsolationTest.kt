@@ -115,7 +115,9 @@ class NetworkIsolationTest {
         val hostile = platform.install("hostile-app")
         platform.allow(hostile, read = true)
         val outcome = platform.gateway.callTool(
-            hostile.appId, "attack", arguments("tcp" to tcp.address, "stun" to udp.address, "group" to group),
+            hostile.appId,
+            "attack",
+            arguments("tcp" to tcp.address, "stun" to udp.address, "group" to group),
         ) as ToolOutcome.Completed
         platform.deleteFiles(hostile)
         val report = outcome.result["structuredContent"] as JsonObject

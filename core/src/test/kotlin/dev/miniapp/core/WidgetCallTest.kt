@@ -24,12 +24,23 @@ class WidgetCallTest {
         val widget = WidgetCall(phone.gateway.openTile(app.appId))
 
         assertTrue("milk" in widget.onMessage(ask("records/list", """{"type":"note"}""")).orEmpty())
-        assertEquals("TOOL_READ_ONLY", reason(widget.onMessage(ask("records/create", """{"type":"note","data":{"text":"x"}}"""))))
-        assertEquals("TOOL_READ_ONLY", reason(widget.onMessage(ask("records/delete", """{"id":"a","expectedVersion":1}"""))))
+        assertEquals(
+            "TOOL_READ_ONLY",
+            reason(widget.onMessage(ask("records/create", """{"type":"note","data":{"text":"x"}}"""))),
+        )
+        assertEquals(
+            "TOOL_READ_ONLY",
+            reason(widget.onMessage(ask("records/delete", """{"id":"a","expectedVersion":1}"""))),
+        )
         for (method in listOf("blocks/call", "web/get", "notifications/set", "access/list")) {
             assertEquals(method, "NEEDS_SCREEN", reason(widget.onMessage(ask(method, "{}"))))
         }
-        assertEquals(1, phone.open(app).result("records/list", """{"type":"note"}""").getValue("records").let { (it as kotlinx.serialization.json.JsonArray).size })
+        assertEquals(
+            1,
+            phone.open(app).result("records/list", """{"type":"note"}""").getValue("records").let {
+                (it as kotlinx.serialization.json.JsonArray).size
+            },
+        )
     }
 
     @Test
@@ -105,8 +116,10 @@ class WidgetCallTest {
 
     private val pressed = ask("widget/pressed", "{}")
     private fun make(text: String) = ask("records/create", """{"type":"note","data":{"text":"$text"}}""")
-    private suspend fun Phone.notes(app: InstalledApp) =
-        (open(app).result("records/list", """{"type":"note"}""").getValue("records") as kotlinx.serialization.json.JsonArray).size
+    private suspend fun Phone.notes(app: InstalledApp) = (
+        open(app).result("records/list", """{"type":"note"}""").getValue("records")
+            as kotlinx.serialization.json.JsonArray
+        ).size
     private suspend fun Phone.press(app: InstalledApp): WidgetCall {
         val session = gateway.openPress(app.appId)
         return WidgetCall(session) { gateway.savePress(session) }
@@ -126,7 +139,10 @@ class WidgetCallTest {
 
         assertEquals(Pressed.SAVED, widget.pressed.await())
         assertEquals(2, phone.notes(app))
-        assertTrue("it draws what is saved now", "bread" in widget.onMessage(ask("records/list", """{"type":"note"}""")).orEmpty())
+        assertTrue(
+            "it draws what is saved now",
+            "bread" in widget.onMessage(ask("records/list", """{"type":"note"}""")).orEmpty(),
+        )
         val receipt = phone.gateway.activity(app.appId).single()
         assertEquals(Actor.TOUCH, receipt.actor)
         phone.gateway.undo(receipt.changeId)
@@ -225,13 +241,25 @@ class WidgetCallTest {
     @Test
     fun `buttons and pieces are cut to what can be true and stay the same when kept`() {
         fun read(params: String) = WidgetFacts.read(Json.parseToJsonElement(params).jsonObject)
-        fun button(name: String, more: String = "") = """{"name":"$name","label":"Add $name","left":0.5,"top":0.5,"width":0.9,"height":0.25$more}"""
-        val facts = read("""{"label":"3","buttons":[${button("a", ""","round":7""")},${button("a")},{"name":"b"},7,${button("late")}],"pieces":[{"left":0,"top":-1,"width":2,"height":0.5,"round":1},{"left":0,"top":0,"width":0,"height":1},{"left":"0"}]}""")
+        fun button(name: String, more: String = "") =
+            """{"name":"$name","label":"Add $name","left":0.5,"top":0.5,"width":0.9,"height":0.25$more}"""
+        val facts =
+            read(
+                """{"label":"3","buttons":[${button("a", ""","round":7""")},${button("a")},{"name":"b"},7,${button(
+                    "late",
+                )}],"pieces":[{"left":0,"top":-1,"width":2,"height":0.5,"round":1},{"left":0,"top":0,"width":0,"height":1},{"left":"0"}]}""",
+            )
         assertEquals(listOf(WidgetButton("a", "Add a", 0.5f, 0.5f, 0.5f, 0.25f, 1f)), facts.buttons)
         assertEquals(listOf(WidgetPiece(0f, 0f, 1f, 0.5f, 1f)), facts.pieces)
         assertEquals(facts, WidgetFacts.parse(facts.encode()))
-        assertEquals("a label that looks like JSON", WidgetFacts("{\"x\":1}"), WidgetFacts.parse(WidgetFacts("{\"x\":1}").encode()))
+        assertEquals(
+            "a label that looks like JSON",
+            WidgetFacts("{\"x\":1}"),
+            WidgetFacts.parse(WidgetFacts("{\"x\":1}").encode()),
+        )
         assertNull(WidgetFacts.parse("3 notes"))
-        assertTrue(read("""{"buttons":[{"name":"a","label":" ","left":0,"top":0,"width":1,"height":1}]}""").buttons.isEmpty())
+        assertTrue(
+            read("""{"buttons":[{"name":"a","label":" ","left":0,"top":0,"width":1,"height":1}]}""").buttons.isEmpty(),
+        )
     }
 }

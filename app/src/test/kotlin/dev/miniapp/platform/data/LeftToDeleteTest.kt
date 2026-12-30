@@ -17,12 +17,18 @@ class LeftToDeleteTest {
     private var works = true
 
     /** What a new process has. */
-    private fun place(root: File = File(folder.root, "left")) = LeftToDelete(root) { asked += it; works }
+    private fun place(root: File = File(folder.root, "left")) = LeftToDelete(root) {
+        asked += it
+        works
+    }
 
     @Test
     fun whatCantBeDeletedNowIsKnownAtTheNextStart() = runTest {
         works = false
-        place().run { before("a"); forget("a") }
+        place().run {
+            before("a")
+            forget("a")
+        }
         assertEquals(setOf("a"), place().appIds())
         works = true
         place().forget("a")
@@ -38,7 +44,11 @@ class LeftToDeleteTest {
 
     @Test
     fun nothingIsLeftAfterADeletionThatWorked() = runTest {
-        place().run { before("a"); before("b"); forget("a") }
+        place().run {
+            before("a")
+            before("b")
+            forget("a")
+        }
         assertEquals(setOf("b"), place().appIds())
     }
 

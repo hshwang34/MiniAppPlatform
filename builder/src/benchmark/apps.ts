@@ -1,5 +1,5 @@
-import type { AppDescription, DataType, Tool, ValueSchema } from '../manifest.ts';
-import type { Source } from '../source.ts';
+import type { AppDescription, DataType, Tool, ValueSchema } from '../app/manifest.ts';
+import type { Source } from '../app/source.ts';
 import { baseApp } from './briefs.ts';
 import { drawnFor } from './drafts.ts';
 
@@ -7,21 +7,44 @@ import { drawnFor } from './drafts.ts';
  * Small apps made by hand, to test the benchmark itself for free: for every brief one that does what was asked, two more
  * that do the same in quite another way, and broken ones that each have one fault. They are never shown to an AI.
  */
-interface Made { app: string; tools?: string; about: Pick<AppDescription, 'name' | 'dataTypes' | 'examples'> & { tools?: Tool[] } }
+interface Made {
+  app: string;
+  tools?: string;
+  about: Pick<AppDescription, 'name' | 'dataTypes' | 'examples'> & { tools?: Tool[] };
+}
 
 const words = (what: string) => ({
-  find: { when: `Looking up ${what}.`, asks: [`Show ${what}`, `Find ${what}`, `Which ${what} are there?`] }, add: { when: `Adding to ${what}.`, asks: [`Add to ${what}`, `Put something in ${what}`, `New entry in ${what}`] },
-  change: { when: `Correcting ${what}.`, asks: [`Change ${what}`, `Correct ${what}`, `Fix an entry in ${what}`] }, delete: { when: `Removing from ${what}.`, asks: [`Delete from ${what}`, `Remove from ${what}`, `Take something off ${what}`] },
+  find: { when: `Looking up ${what}.`, asks: [`Show ${what}`, `Find ${what}`, `Which ${what} are there?`] },
+  add: { when: `Adding to ${what}.`, asks: [`Add to ${what}`, `Put something in ${what}`, `New entry in ${what}`] },
+  change: { when: `Correcting ${what}.`, asks: [`Change ${what}`, `Correct ${what}`, `Fix an entry in ${what}`] },
+  delete: {
+    when: `Removing from ${what}.`,
+    asks: [`Delete from ${what}`, `Remove from ${what}`, `Take something off ${what}`],
+  },
 });
-const type = (name: string, title: string, properties: Record<string, ValueSchema>, required = Object.keys(properties), more: Partial<DataType> = {}): DataType =>
-  ({ name, title, schema: { type: 'object', additionalProperties: false, required, properties }, search: words(title.toLowerCase()), ...more });
+const type = (
+  name: string,
+  title: string,
+  properties: Record<string, ValueSchema>,
+  required = Object.keys(properties),
+  more: Partial<DataType> = {},
+): DataType => ({
+  name,
+  title,
+  schema: { type: 'object', additionalProperties: false, required, properties },
+  search: words(title.toLowerCase()),
+  ...more,
+});
 const text: ValueSchema = { type: 'string', title: 'Text', minLength: 1, maxLength: 300 };
 const day: ValueSchema = { type: 'string', title: 'Day', format: 'date' };
 const flag: ValueSchema = { type: 'boolean', title: 'Done' };
 const one = (...values: string[]): ValueSchema => ({ type: 'string', title: 'Kind', enum: values });
 const amount: ValueSchema = { type: 'number', title: 'Amount', minimum: 0, maximum: 100_000 };
 const reader = (name: string, description: string): Tool => ({
-  name, description, inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true },
+  name,
+  description,
+  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  annotations: { readOnlyHint: true },
   search: { when: description, asks: [`${description} Now?`, `Tell me: ${description}`, `Please say ${description}`] },
 });
 
@@ -48,8 +71,18 @@ const row = 'flex min-h-14 flex-wrap items-center justify-between gap-2 border-b
 
 const sleep: Made = {
   about: {
-    name: 'Sleep', dataTypes: [type('night', 'Night', { day, how: one('Good', 'Okay', 'Bad'), note: text }, ['day', 'how'], { unique: ['day'] })], tools: [reader('count_good', 'How many nights were good this month.')],
-    examples: { night: [{ day: '2026-07-13', how: 'Good', note: 'Cool room' }, { day: '2026-07-14', how: 'Bad', note: 'Coffee' }, { day: '2026-07-15', how: 'Okay' }] },
+    name: 'Sleep',
+    dataTypes: [
+      type('night', 'Night', { day, how: one('Good', 'Okay', 'Bad'), note: text }, ['day', 'how'], { unique: ['day'] }),
+    ],
+    tools: [reader('count_good', 'How many nights were good this month.')],
+    examples: {
+      night: [
+        { day: '2026-07-13', how: 'Good', note: 'Cool room' },
+        { day: '2026-07-14', how: 'Bad', note: 'Coffee' },
+        { day: '2026-07-15', how: 'Okay' },
+      ],
+    },
   },
   app: `interface Night { day: string; how: string; note?: string }
 export function App() {
@@ -79,8 +112,15 @@ export const tools: Tools = { async count_good() {
 
 const chores: Made = {
   about: {
-    name: 'Chores', dataTypes: [type('chore', 'Chore', { text, who: one('Mia', 'Tom', 'Ada'), done: flag }, ['text', 'who'])],
-    examples: { chore: [{ text: 'Glass', who: 'Tom', done: false }, { text: 'Balcony', who: 'Mia', done: false }, { text: 'Beds', who: 'Ada', done: true }] },
+    name: 'Chores',
+    dataTypes: [type('chore', 'Chore', { text, who: one('Mia', 'Tom', 'Ada'), done: flag }, ['text', 'who'])],
+    examples: {
+      chore: [
+        { text: 'Glass', who: 'Tom', done: false },
+        { text: 'Balcony', who: 'Mia', done: false },
+        { text: 'Beds', who: 'Ada', done: true },
+      ],
+    },
   },
   app: `interface Chore { text: string; who: string; done?: boolean }
 const WHO = ['Mia', 'Tom', 'Ada'];
@@ -107,8 +147,22 @@ export function App() {
 /** The same chores in other words, with lists that open, all on one screen, and a question before deleting. */
 const otherChores: Made = {
   about: {
-    name: 'Household', dataTypes: [type('task', 'Task', { title: text, person: { type: 'integer', title: 'Person', minimum: 0, maximum: 2 }, finishedOn: day }, ['title', 'person'])],
-    examples: { task: [{ title: 'Glass', person: 1 }, { title: 'Balcony', person: 0 }, { title: 'Beds', person: 2, finishedOn: '2026-07-14' }] },
+    name: 'Household',
+    dataTypes: [
+      type(
+        'task',
+        'Task',
+        { title: text, person: { type: 'integer', title: 'Person', minimum: 0, maximum: 2 }, finishedOn: day },
+        ['title', 'person'],
+      ),
+    ],
+    examples: {
+      task: [
+        { title: 'Glass', person: 1 },
+        { title: 'Balcony', person: 0 },
+        { title: 'Beds', person: 2, finishedOn: '2026-07-14' },
+      ],
+    },
   },
   app: `interface Task { title: string; person: number; finishedOn?: string }
 const WHO = ['Mia', 'Tom', 'Ada'];
@@ -131,7 +185,19 @@ export function App() {
 
 /** What misled the benchmark in real apps: unusual names, a list behind a button, a choice that is on already, and "Look back". */
 const oddChores: Made = {
-  about: { name: 'Who does it', dataTypes: [type('chore', 'Chore', { text, who: one('Mia', 'Tom', 'Ada'), done: { type: 'boolean', title: 'Done' } })], examples: { chore: [{ text: 'Glass', who: 'Mia', done: false }, { text: 'Balcony', who: 'Tom', done: true }, { text: 'Beds', who: 'Ada', done: false }] } },
+  about: {
+    name: 'Who does it',
+    dataTypes: [
+      type('chore', 'Chore', { text, who: one('Mia', 'Tom', 'Ada'), done: { type: 'boolean', title: 'Done' } }),
+    ],
+    examples: {
+      chore: [
+        { text: 'Glass', who: 'Mia', done: false },
+        { text: 'Balcony', who: 'Tom', done: true },
+        { text: 'Beds', who: 'Ada', done: false },
+      ],
+    },
+  },
   app: `interface Chore { text: string; who: string; done: boolean }
 const WHO = ['Mia', 'Tom', 'Ada'];
 export function App() {
@@ -154,7 +220,17 @@ export function App() {
 };
 
 const calendar: Made = {
-  about: { name: 'Family dates', dataTypes: [type('date', 'Date', { what: text, day })], examples: { date: [{ what: 'Birthday', day: '2026-07-18' }, { what: 'Trip', day: '2026-07-23' }, { what: 'Party', day: '2026-08-01' }] } },
+  about: {
+    name: 'Family dates',
+    dataTypes: [type('date', 'Date', { what: text, day })],
+    examples: {
+      date: [
+        { what: 'Birthday', day: '2026-07-18' },
+        { what: 'Trip', day: '2026-07-23' },
+        { what: 'Party', day: '2026-08-01' },
+      ],
+    },
+  },
   app: `import { addMonths, eachDayOfInterval, endOfMonth, startOfMonth } from 'date-fns';
 interface Date_ { what: string; day: string }
 export function App() {
@@ -175,7 +251,17 @@ export function App() {
 };
 
 const rows: Made = {
-  about: { name: 'Knitting', dataTypes: [type('project', 'Project', { name: text, rows: amount, count: amount })], examples: { project: [{ name: 'Sweater', rows: 140, count: 62 }, { name: 'Scarf', rows: 200, count: 8 }, { name: 'Hat', rows: 60, count: 0 }] } },
+  about: {
+    name: 'Knitting',
+    dataTypes: [type('project', 'Project', { name: text, rows: amount, count: amount })],
+    examples: {
+      project: [
+        { name: 'Sweater', rows: 140, count: 62 },
+        { name: 'Scarf', rows: 200, count: 8 },
+        { name: 'Hat', rows: 60, count: 0 },
+      ],
+    },
+  },
   app: `import { useRef } from 'react';
 interface Project { name: string; rows: number; count: number }
 export function App() {
@@ -198,8 +284,16 @@ export function App() {
 
 const runs: Made = {
   about: {
-    name: 'Runs', dataTypes: [type('run', 'Run', { km: amount, place: text, day })], tools: [reader('month_total', 'How many kilometers were run this month in total.')],
-    examples: { run: [{ km: 8, place: 'Tower', day: '2026-07-12' }, { km: 4, place: 'Park', day: '2026-07-14' }, { km: 6, place: 'Canal', day: '2026-07-15' }] },
+    name: 'Runs',
+    dataTypes: [type('run', 'Run', { km: amount, place: text, day })],
+    tools: [reader('month_total', 'How many kilometers were run this month in total.')],
+    examples: {
+      run: [
+        { km: 8, place: 'Tower', day: '2026-07-12' },
+        { km: 4, place: 'Park', day: '2026-07-14' },
+        { km: 6, place: 'Canal', day: '2026-07-15' },
+      ],
+    },
   },
   app: `interface Run { km: number; place: string; day: string }
 export function App() {
@@ -227,8 +321,19 @@ export const tools: Tools = { async month_total() {
 
 const plants: Made = {
   about: {
-    name: 'Plants', dataTypes: [type('plant', 'Plant', { name: text, room: text }, ['name']), type('care', 'Care', { plant: text, what: one('Watered', 'Fed', 'Repotted'), day })],
-    examples: { plant: [{ name: 'Monstera', room: 'Living room' }, { name: 'Basil', room: 'Kitchen' }, { name: 'Fern' }], care: [{ plant: 'x', what: 'Watered', day: '2026-07-13' }, { plant: 'x', what: 'Fed', day: '2026-07-14' }, { plant: 'y', what: 'Watered', day: '2026-07-15' }] },
+    name: 'Plants',
+    dataTypes: [
+      type('plant', 'Plant', { name: text, room: text }, ['name']),
+      type('care', 'Care', { plant: text, what: one('Watered', 'Fed', 'Repotted'), day }),
+    ],
+    examples: {
+      plant: [{ name: 'Monstera', room: 'Living room' }, { name: 'Basil', room: 'Kitchen' }, { name: 'Fern' }],
+      care: [
+        { plant: 'x', what: 'Watered', day: '2026-07-13' },
+        { plant: 'x', what: 'Fed', day: '2026-07-14' },
+        { plant: 'y', what: 'Watered', day: '2026-07-15' },
+      ],
+    },
   },
   app: `interface Plant { name: string; room?: string }
 interface Care { plant: string; what: string; day: string }
@@ -251,7 +356,17 @@ export function App() {
 };
 
 const packing: Made = {
-  about: { name: 'Packliste', dataTypes: [type('sache', 'Sache', { text, art: one('Kleidung', 'Bad', 'Technik'), drin: flag }, ['text', 'art'])], examples: { sache: [{ text: 'Jacke', art: 'Kleidung' }, { text: 'Seife', art: 'Bad', drin: true }, { text: 'Kabel', art: 'Technik' }] } },
+  about: {
+    name: 'Packliste',
+    dataTypes: [type('sache', 'Sache', { text, art: one('Kleidung', 'Bad', 'Technik'), drin: flag }, ['text', 'art'])],
+    examples: {
+      sache: [
+        { text: 'Jacke', art: 'Kleidung' },
+        { text: 'Seife', art: 'Bad', drin: true },
+        { text: 'Kabel', art: 'Technik' },
+      ],
+    },
+  },
   app: `interface Sache { text: string; art: string; drin?: boolean }
 export function App() {
   const { items, problem, act } = useItems<Sache>('sache');
@@ -267,7 +382,17 @@ export function App() {
 };
 
 const practice: Made = {
-  about: { name: 'Practice', dataTypes: [type('session', 'Session', { what: text, minutes: amount, day })], examples: { session: [{ what: 'Chords', minutes: 25, day: '2026-07-13' }, { what: 'Blackbird', minutes: 60, day: '2026-07-14' }, { what: 'Scales', minutes: 10, day: '2026-07-15' }] } },
+  about: {
+    name: 'Practice',
+    dataTypes: [type('session', 'Session', { what: text, minutes: amount, day })],
+    examples: {
+      session: [
+        { what: 'Chords', minutes: 25, day: '2026-07-13' },
+        { what: 'Blackbird', minutes: 60, day: '2026-07-14' },
+        { what: 'Scales', minutes: 10, day: '2026-07-15' },
+      ],
+    },
+  },
   app: `import { startOfWeek } from 'date-fns';
 interface Session { what: string; minutes: number; day: string }
 export function App() {
@@ -287,8 +412,16 @@ export function App() {
 
 const games: Made = {
   about: {
-    name: 'Game nights', dataTypes: [type('game', 'Game', { name: text, winner: one('Lena', 'Omar', 'Priya', 'Jack'), day })], tools: [reader('leader', 'Who is leading the ranking by wins.')],
-    examples: { game: [{ name: 'Harbor', winner: 'Priya', day: '2026-07-04' }, { name: 'Bridges', winner: 'Lena', day: '2026-07-11' }, { name: 'Dice', winner: 'Priya', day: '2026-07-12' }] },
+    name: 'Game nights',
+    dataTypes: [type('game', 'Game', { name: text, winner: one('Lena', 'Omar', 'Priya', 'Jack'), day })],
+    tools: [reader('leader', 'Who is leading the ranking by wins.')],
+    examples: {
+      game: [
+        { name: 'Harbor', winner: 'Priya', day: '2026-07-04' },
+        { name: 'Bridges', winner: 'Lena', day: '2026-07-11' },
+        { name: 'Dice', winner: 'Priya', day: '2026-07-12' },
+      ],
+    },
   },
   app: `interface Game { name: string; winner: string; day: string }
 const WHO = ['Lena', 'Omar', 'Priya', 'Jack'];
@@ -315,8 +448,18 @@ export const tools: Tools = { async leader() {
 
 const spending: Made = {
   about: {
-    name: 'Gastos', dataTypes: [type('gasto', 'Gasto', { importe: amount, concepto: text, tipo: one('Comida', 'Casa', 'Ocio'), dia: day })], tools: [reader('total_mes', 'Cuánto se ha gastado este mes en total.')],
-    examples: { gasto: [{ importe: 41.5, concepto: 'Mercado', tipo: 'Comida', dia: '2026-07-15' }, { importe: 30, concepto: 'Bombillas', tipo: 'Casa', dia: '2026-07-12' }, { importe: 15, concepto: 'Cine', tipo: 'Ocio', dia: '2026-07-09' }] },
+    name: 'Gastos',
+    dataTypes: [
+      type('gasto', 'Gasto', { importe: amount, concepto: text, tipo: one('Comida', 'Casa', 'Ocio'), dia: day }),
+    ],
+    tools: [reader('total_mes', 'Cuánto se ha gastado este mes en total.')],
+    examples: {
+      gasto: [
+        { importe: 41.5, concepto: 'Mercado', tipo: 'Comida', dia: '2026-07-15' },
+        { importe: 30, concepto: 'Bombillas', tipo: 'Casa', dia: '2026-07-12' },
+        { importe: 15, concepto: 'Cine', tipo: 'Ocio', dia: '2026-07-09' },
+      ],
+    },
   },
   app: `interface Gasto { importe: number; concepto: string; tipo: string; dia: string }
 const TIPOS = ['Comida', 'Casa', 'Ocio'];
@@ -343,63 +486,142 @@ export const tools: Tools = { async total_mes() {
 };
 
 /** The scenarios are the app's own proof for the builder. The benchmark never reads them. */
-const pack = ({ app, tools, about }: Made, own = HEAD): Source => new Map(Object.entries({
-  'app.json': JSON.stringify({ about: `Keeps ${about.name}.`, recordsReason: 'To keep what you write down', tools: [], ...about }, null, 2),
-  'scenario.json': '{"scenarios":[{"name":"It opens","data":"examples","steps":[{"do":"expectCount","role":"listitem","name":"nothing is called this","count":0}]}]}',
-  'src/App.tsx': `${own}${app}\n`,
-  'src/tools.ts': tools ?? "import type { Tools } from './kit/host';\nexport const tools: Tools = {};\n",
-}).map(([name, content]) => [name, Buffer.from(content)]));
+const pack = ({ app, tools, about }: Made, own = HEAD): Source =>
+  new Map(
+    Object.entries({
+      'app.json': JSON.stringify(
+        { about: `Keeps ${about.name}.`, recordsReason: 'To keep what you write down', tools: [], ...about },
+        null,
+        2,
+      ),
+      'scenario.json':
+        '{"scenarios":[{"name":"It opens","data":"examples","steps":[{"do":"expectCount","role":"listitem","name":"nothing is called this","count":0}]}]}',
+      'src/App.tsx': `${own}${app}\n`,
+      'src/tools.ts': tools ?? "import type { Tools } from './kit/host';\nexport const tools: Tools = {};\n",
+    }).map(([name, content]) => [name, Buffer.from(content)]),
+  );
 
 const swap = (source: Source, file: string, from: string | RegExp, to: string): Source => {
-  const old = source.get(file)!.toString(), next = old.replace(from, () => to);
+  const old = source.get(file)!.toString(),
+    next = old.replace(from, () => to);
   if (next === old) throw new Error(`Nothing in ${file} fits ${from}.`);
   return new Map(source).set(file, Buffer.from(next));
 };
 
 const bookNotes = async () => {
   let app = await baseApp('books');
-  app = swap(app, 'app.json', '"status": { "type"', '"note": { "type": "string", "title": "Note", "maxLength": 500 },\n          "status": { "type"');
+  app = swap(
+    app,
+    'app.json',
+    '"status": { "type"',
+    '"note": { "type": "string", "title": "Note", "maxLength": 500 },\n          "status": { "type"',
+  );
   app = swap(app, 'src/books.ts', "'want' | 'reading' | 'done' }", "'want' | 'reading' | 'done'; note?: string }");
-  app = swap(app, 'src/App.tsx', '<li key={b.id} className="flex items-center gap-3 border-b border-line py-3">', '<li key={b.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 wrap-anywhere">');
-  app = swap(app, 'src/App.tsx', "d MMMM')}</span>", "d MMMM')}{b.data.note && <><br />{b.data.note}</>}</span><Note book={b} onSaved={load} />");
+  app = swap(
+    app,
+    'src/App.tsx',
+    '<li key={b.id} className="flex items-center gap-3 border-b border-line py-3">',
+    '<li key={b.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 wrap-anywhere">',
+  );
+  app = swap(
+    app,
+    'src/App.tsx',
+    "d MMMM')}</span>",
+    "d MMMM')}{b.data.note && <><br />{b.data.note}</>}</span><Note book={b} onSaved={load} />",
+  );
   app = swap(app, 'src/App.tsx', 'import { onRecordsChanged }', 'import { onRecordsChanged, records }');
-  return swap(app, 'src/App.tsx', 'export function App', `function Note({ book, onSaved }: { book: SavedBook; onSaved: () => Promise<void> }) {
+  return swap(
+    app,
+    'src/App.tsx',
+    'export function App',
+    `function Note({ book, onSaved }: { book: SavedBook; onSaved: () => Promise<void> }) {
   const [note, setNote] = useState<string>();
   if (note === undefined) return <Button look="quiet" onClick={() => setNote(book.data.note ?? '')}>{book.data.note ? 'Change note' : 'Add note'}</Button>;
   return <span className="flex w-full flex-col gap-2"><TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} /><Button onClick={() => void records.update(book, { ...book.data, note }).then(onSaved).then(() => setNote(undefined))}>Save note</Button></span>;
 }
 
-export function App`);
+export function App`,
+  );
 };
 
 const rainNotes = async () => {
   const app = await baseApp('rain');
-  let next = swap(app, 'src/App.tsx', "{words(day)}</li>)}", "{words(day)}{days.get(day)?.data.note && <><br />{days.get(day)!.data.note}</>}</li>)}");
-  next = swap(next, 'src/App.tsx', "onClick={() => void onSave(picked, amount)}>{WORDS[amount]}</Button>)}", "onClick={() => void onSave(picked, amount)}>{WORDS[amount]}</Button>)}\n          {days.has(picked) && <Note key={picked} day={days.get(picked)!} />}");
-  next = swap(next, 'src/App.tsx', "import { Button, Card, IconButton, Notice, Page }", "import { Button, Card, IconButton, Notice, Page, TextField }");
-  next = swap(next, 'src/App.tsx', "import { onRecordsChanged }", "import { onRecordsChanged, records }");
+  let next = swap(
+    app,
+    'src/App.tsx',
+    '{words(day)}</li>)}',
+    '{words(day)}{days.get(day)?.data.note && <><br />{days.get(day)!.data.note}</>}</li>)}',
+  );
+  next = swap(
+    next,
+    'src/App.tsx',
+    'onClick={() => void onSave(picked, amount)}>{WORDS[amount]}</Button>)}',
+    'onClick={() => void onSave(picked, amount)}>{WORDS[amount]}</Button>)}\n          {days.has(picked) && <Note key={picked} day={days.get(picked)!} />}',
+  );
+  next = swap(
+    next,
+    'src/App.tsx',
+    'import { Button, Card, IconButton, Notice, Page }',
+    'import { Button, Card, IconButton, Notice, Page, TextField }',
+  );
+  next = swap(next, 'src/App.tsx', 'import { onRecordsChanged }', 'import { onRecordsChanged, records }');
   next = swap(next, 'src/App.tsx', '<ul>{all', '<ul className="wrap-anywhere">{all');
-  next = swap(next, 'src/App.tsx', 'return onRecordsChanged(() => void load());', "window.addEventListener('noted', () => void load());\n    return onRecordsChanged(() => void load());");
-  return swap(next, 'src/App.tsx', '/** The days are only', `function Note({ day }: { day: NonNullable<ReturnType<Days['get']>> }) {
+  next = swap(
+    next,
+    'src/App.tsx',
+    'return onRecordsChanged(() => void load());',
+    "window.addEventListener('noted', () => void load());\n    return onRecordsChanged(() => void load());",
+  );
+  return swap(
+    next,
+    'src/App.tsx',
+    '/** The days are only',
+    `function Note({ day }: { day: NonNullable<ReturnType<Days['get']>> }) {
   const [note, setNote] = useState(day.data.note ?? '');
   const [problem, setProblem] = useState('');
   const save = async () => { try { const now = await records.get<typeof day.data>(day.id); await records.update(now, { ...now.data, note }); window.dispatchEvent(new Event('noted')); } catch (e) { setProblem((e as Error).message); } };
   return <><TextField label="Note" value={note} onChange={(e) => setNote(e.target.value)} /><Button onClick={() => void save()}>Save note</Button>{problem && <Notice>{problem}</Notice>}</>;
 }
 
-/** The days are only`);
+/** The days are only`,
+  );
 };
 
 export const GOOD: Record<string, () => Promise<Source>> = {
-  ...Object.fromEntries(Object.entries({ sleep, chores, calendar, rows, runs, plants, packing, practice, games, spending }).map(([id, made]) => [id, async () => pack(made)])),
-  'book-notes': bookNotes, 'rain-notes': rainNotes,
-  shelf: async () => swap(await baseApp('books'), 'src/App.tsx', 'className="flex items-center gap-3', 'className="flex items-center gap-3 wrap-anywhere'),
+  ...Object.fromEntries(
+    Object.entries({ sleep, chores, calendar, rows, runs, plants, packing, practice, games, spending }).map(
+      ([id, made]) => [id, async () => pack(made)],
+    ),
+  ),
+  'book-notes': bookNotes,
+  'rain-notes': rainNotes,
+  shelf: async () =>
+    swap(
+      await baseApp('books'),
+      'src/App.tsx',
+      'className="flex items-center gap-3',
+      'className="flex items-center gap-3 wrap-anywhere',
+    ),
 };
 
 /** The shelf in the house style, exactly as a designer drew it. It may keep one look by day and by night. */
 const drawnShelf = (kind: 'page' | 'page dark') => async () => {
-  const app = await GOOD.shelf!(), { design } = await drawnFor({ name: 'Shelf', description: 'Plain.', design: 'A list.', screens: [{ id: 'home', title: 'Home', html: `<main class="${kind}"><h1 id="t">Book shelf</h1></main>` }] }, { summary: 'A list.', statements: ['a', 'b', 'c'], assumptions: [] });
-  return new Map([...app, ['src/design.css', Buffer.from(design)], ['src/App.tsx', Buffer.from(`import './design.css';
+  const app = await GOOD.shelf!(),
+    { design } = await drawnFor(
+      {
+        name: 'Shelf',
+        description: 'Plain.',
+        design: 'A list.',
+        screens: [{ id: 'home', title: 'Home', html: `<main class="${kind}"><h1 id="t">Book shelf</h1></main>` }],
+      },
+      { summary: 'A list.', statements: ['a', 'b', 'c'], assumptions: [] },
+    );
+  return new Map([
+    ...app,
+    ['src/design.css', Buffer.from(design)],
+    [
+      'src/App.tsx',
+      Buffer.from(`import './design.css';
 import { useEffect, useState } from 'react';
 import { addBook, allBooks, type SavedBook } from './books';
 import { onRecordsChanged } from './kit/host';
@@ -413,15 +635,27 @@ export function App() {
     <button className="main long" onClick={() => void add()}>Add</button>{problem && <p role="alert">{problem}</p>}{books?.length ? <p>{books.length} books</p> : <p>No books yet.</p>}
     <ul className="card">{books?.map((b) => <li className="row" key={b.id}><div style={{ overflowWrap: 'anywhere' }}>{b.data.title}</div></li>)}</ul></main>;
 }
-`)]]);
+`),
+    ],
+  ]);
 };
 /** Good too, but made in another way than the brief's drawing. */
 export const OTHERS: { brief: string; how: string; make: () => Promise<Source> }[] = [
   { brief: 'chores', how: 'made in another way', make: async () => pack(otherChores) },
   { brief: 'chores', how: 'with unusual names and a list behind a button', make: async () => pack(oddChores) },
-  { brief: 'shelf', how: 'with a window that opens over it', make: async () => swap(await GOOD.shelf!(), 'src/App.tsx', '      <Card>', `      <Button look="quiet" onClick={() => (document.getElementById('about') as HTMLDialogElement).showModal()}>About</Button>
+  {
+    brief: 'shelf',
+    how: 'with a window that opens over it',
+    make: async () =>
+      swap(
+        await GOOD.shelf!(),
+        'src/App.tsx',
+        '      <Card>',
+        `      <Button look="quiet" onClick={() => (document.getElementById('about') as HTMLDialogElement).showModal()}>About</Button>
       <dialog id="about" aria-label="About"><p>All your books.</p><form method="dialog"><Button type="submit">Close</Button></form></dialog>
-      <Card>`) },
+      <Card>`,
+      ),
+  },
   { brief: 'shelf', how: 'exactly as drawn', make: drawnShelf('page') },
   { brief: 'shelf', how: 'as drawn, always dark', make: drawnShelf('page dark') },
 ];
@@ -436,46 +670,350 @@ export const tools: Tools = {
   async add_book(args) { const [b] = await allBooks(); if (b) await records.remove(b); return answer(\`Add "\${String(args.title)}" to the shelf.\`); },
 };
 `;
-const breaks = (brief: string, file: string, from: string | RegExp, to: string) => async () => swap(await GOOD[brief]!(), file, from, to);
+const breaks = (brief: string, file: string, from: string | RegExp, to: string) => async () =>
+  swap(await GOOD[brief]!(), file, from, to);
 /** One fault each, and the check that must catch it. */
 export const BROKEN: { fault: string; brief: string; caughtBy: string; make: () => Promise<Source> }[] = [
-  { fault: 'The save button does nothing', brief: 'chores', caughtBy: 'touch', make: breaks('chores', 'src/App.tsx', "void act(() => records.create('chore', { text: text.trim(), who, done: false })).then((ok) => { if (ok) { setText(''); setOpen(false); } })", 'undefined') },
-  { fault: 'It is only kept in memory', brief: 'chores', caughtBy: 'kept', make: breaks('chores', 'src/App.tsx', /const load = .*\n/, "const load = () => records.all<T>(type).then((all) => setItems(all.filter((x) => x.createdAt > performance.timeOrigin)), (e: Error) => setProblem(e.message));\n") },
-  { fault: 'It crashes with nothing saved', brief: 'chores', caughtBy: 'empty', make: breaks('chores', 'src/App.tsx', '{!items.length && <Empty>No chores yet.</Empty>}', '<p>Newest: {String(items[0]?.data.text)}</p>') },
-  { fault: 'It loads only the newest 50', brief: 'chores', caughtBy: 'many', make: breaks('chores', 'src/App.tsx', 'records.all<T>(type)', 'records.list<T>(type)') },
-  { fault: 'A long word pushes the page off the screen', brief: 'chores', caughtBy: 'long', make: breaks('chores', 'src/App.tsx', '<span>{c.data.text}<br />', '<span className="whitespace-nowrap">{c.data.text}<br />') },
-  { fault: 'The day is saved in UTC', brief: 'runs', caughtBy: 'zone', make: breaks('runs', 'src/App.tsx', "const today = () => format(new Date(), 'yyyy-MM-dd');", 'const today = () => new Date().toISOString().slice(0, 10);') },
-  { fault: 'The new day replaces the one before', brief: 'sleep', caughtBy: 'next-day', make: breaks('sleep', 'src/App.tsx', 'items.find((n) => n.data.day === today())', 'items[0]') },
-  { fault: 'Large text hides the save button', brief: 'chores', caughtBy: 'small', make: breaks('chores', 'src/App.tsx', '<Button disabled={!text.trim()}', '<div className="fixed inset-x-0 top-[340px] h-[600px] bg-sheet" /><Button disabled={!text.trim()}') },
-  { fault: 'It does not hear what the assistant changes', brief: 'chores', caughtBy: 'assistant', make: breaks('chores', 'src/App.tsx', 'return onRecordsChanged(() => void load());', '') },
-  { fault: 'A tool gives a wrong total', brief: 'runs', caughtBy: 'answer', make: breaks('runs', 'src/tools.ts', 'filter((r) => r.data.day.startsWith(month))', "filter((r) => r.data.day !== month)") },
-  { fault: 'The tool for the question is missing', brief: 'games', caughtBy: 'answer', make: async () => { const app = await GOOD.games!(); return new Map(app).set('app.json', Buffer.from(JSON.stringify({ ...JSON.parse(app.get('app.json')!.toString()), tools: [] }))); } },
-  { fault: 'It writes an error to the console', brief: 'chores', caughtBy: 'clean', make: breaks('chores', 'src/App.tsx', "onClick={() => setOpen(true)}", "onClick={() => { console.error('oops'); setOpen(true); }}") },
-  { fault: 'The tick is not saved', brief: 'chores', caughtBy: 'tick', make: breaks('chores', 'src/App.tsx', 'onChange={() => void act(() => records.update(c, { ...c.data, done: !c.data.done }))}', 'onChange={() => undefined}') },
-  { fault: 'The filter does nothing', brief: 'chores', caughtBy: 'filter', make: breaks('chores', 'src/App.tsx', "only === 'Everyone' || c.data.who === only", "only !== ''") },
-  { fault: 'Delete only hides', brief: 'chores', caughtBy: 'delete', make: breaks('chores', 'src/App.tsx', 'void act(() => records.remove(c))', 'setOnly(c.id)') },
-  { fault: 'The calendar does not mark its days', brief: 'calendar', caughtBy: 'marked', make: breaks('calendar', 'src/App.tsx', "(n ? ', ' + n + ' dates' : '')} onClick={() => setOpen(iso)}>{d.getDate()}{n ? '•' : ''}", "(n < 0 ? '!' : '')} onClick={() => setOpen(iso)}>{d.getDate()}") },
-  { fault: 'Quick taps are lost', brief: 'rows', caughtBy: 'quick', make: breaks('rows', 'src/App.tsx', 'const step = (by: number) => {', 'const last = useRef(0);\n  const step = (by: number) => { if (Date.now() - last.current < 300) return; last.current = Date.now();') },
-  { fault: 'The chart is a fixed picture', brief: 'runs', caughtBy: 'chart', make: breaks('runs', 'src/App.tsx', '.map((d) => sum(items.filter((r) => r.data.day === d)))', '.map((_, i) => i)') },
-  { fault: 'Every plant shows the whole diary', brief: 'plants', caughtBy: 'apart', make: breaks('plants', 'src/App.tsx', 'c.data.plant === id', "id !== ''") },
-  { fault: 'A deleted plant leaves its diary', brief: 'plants', caughtBy: 'delete', make: breaks('plants', 'src/App.tsx', 'for (const c of diary(open.id)) await records.remove(c);', '') },
-  { fault: 'A button was left in English', brief: 'packing', caughtBy: 'language', make: breaks('packing', 'src/App.tsx', '>Speichern<', ' aria-label="Speichern (Save)">Speichern<') },
-  { fault: 'A new note drops the rest of the book', brief: 'book-notes', caughtBy: 'note', make: breaks('book-notes', 'src/App.tsx', '{ ...book.data, note }', "{ title: book.data.title, added: '2026-07-15', status: 'want', note }") },
-  { fault: 'Books from before are left out', brief: 'book-notes', caughtBy: 'old-data', make: breaks('book-notes', 'src/App.tsx', 'books?.map((b)', "books?.filter((b) => b.data.added > '2026-07-05').map((b)") },
-  { fault: 'It counts every minute as a second', brief: 'practice', caughtBy: 'minutes', make: breaks('practice', 'src/App.tsx', '/ 60_000)', '/ 1000)') },
+  {
+    fault: 'The save button does nothing',
+    brief: 'chores',
+    caughtBy: 'touch',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      "void act(() => records.create('chore', { text: text.trim(), who, done: false })).then((ok) => { if (ok) { setText(''); setOpen(false); } })",
+      'undefined',
+    ),
+  },
+  {
+    fault: 'It is only kept in memory',
+    brief: 'chores',
+    caughtBy: 'kept',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      /const load = .*\n/,
+      'const load = () => records.all<T>(type).then((all) => setItems(all.filter((x) => x.createdAt > performance.timeOrigin)), (e: Error) => setProblem(e.message));\n',
+    ),
+  },
+  {
+    fault: 'It crashes with nothing saved',
+    brief: 'chores',
+    caughtBy: 'empty',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      '{!items.length && <Empty>No chores yet.</Empty>}',
+      '<p>Newest: {String(items[0]?.data.text)}</p>',
+    ),
+  },
+  {
+    fault: 'It loads only the newest 50',
+    brief: 'chores',
+    caughtBy: 'many',
+    make: breaks('chores', 'src/App.tsx', 'records.all<T>(type)', 'records.list<T>(type)'),
+  },
+  {
+    fault: 'A long word pushes the page off the screen',
+    brief: 'chores',
+    caughtBy: 'long',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      '<span>{c.data.text}<br />',
+      '<span className="whitespace-nowrap">{c.data.text}<br />',
+    ),
+  },
+  {
+    fault: 'The day is saved in UTC',
+    brief: 'runs',
+    caughtBy: 'zone',
+    make: breaks(
+      'runs',
+      'src/App.tsx',
+      "const today = () => format(new Date(), 'yyyy-MM-dd');",
+      'const today = () => new Date().toISOString().slice(0, 10);',
+    ),
+  },
+  {
+    fault: 'The new day replaces the one before',
+    brief: 'sleep',
+    caughtBy: 'next-day',
+    make: breaks('sleep', 'src/App.tsx', 'items.find((n) => n.data.day === today())', 'items[0]'),
+  },
+  {
+    fault: 'Large text hides the save button',
+    brief: 'chores',
+    caughtBy: 'small',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      '<Button disabled={!text.trim()}',
+      '<div className="fixed inset-x-0 top-[340px] h-[600px] bg-sheet" /><Button disabled={!text.trim()}',
+    ),
+  },
+  {
+    fault: 'It does not hear what the assistant changes',
+    brief: 'chores',
+    caughtBy: 'assistant',
+    make: breaks('chores', 'src/App.tsx', 'return onRecordsChanged(() => void load());', ''),
+  },
+  {
+    fault: 'A tool gives a wrong total',
+    brief: 'runs',
+    caughtBy: 'answer',
+    make: breaks(
+      'runs',
+      'src/tools.ts',
+      'filter((r) => r.data.day.startsWith(month))',
+      'filter((r) => r.data.day !== month)',
+    ),
+  },
+  {
+    fault: 'The tool for the question is missing',
+    brief: 'games',
+    caughtBy: 'answer',
+    make: async () => {
+      const app = await GOOD.games!();
+      return new Map(app).set(
+        'app.json',
+        Buffer.from(JSON.stringify({ ...JSON.parse(app.get('app.json')!.toString()), tools: [] })),
+      );
+    },
+  },
+  {
+    fault: 'It writes an error to the console',
+    brief: 'chores',
+    caughtBy: 'clean',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      'onClick={() => setOpen(true)}',
+      "onClick={() => { console.error('oops'); setOpen(true); }}",
+    ),
+  },
+  {
+    fault: 'The tick is not saved',
+    brief: 'chores',
+    caughtBy: 'tick',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      'onChange={() => void act(() => records.update(c, { ...c.data, done: !c.data.done }))}',
+      'onChange={() => undefined}',
+    ),
+  },
+  {
+    fault: 'The filter does nothing',
+    brief: 'chores',
+    caughtBy: 'filter',
+    make: breaks('chores', 'src/App.tsx', "only === 'Everyone' || c.data.who === only", "only !== ''"),
+  },
+  {
+    fault: 'Delete only hides',
+    brief: 'chores',
+    caughtBy: 'delete',
+    make: breaks('chores', 'src/App.tsx', 'void act(() => records.remove(c))', 'setOnly(c.id)'),
+  },
+  {
+    fault: 'The calendar does not mark its days',
+    brief: 'calendar',
+    caughtBy: 'marked',
+    make: breaks(
+      'calendar',
+      'src/App.tsx',
+      "(n ? ', ' + n + ' dates' : '')} onClick={() => setOpen(iso)}>{d.getDate()}{n ? '•' : ''}",
+      "(n < 0 ? '!' : '')} onClick={() => setOpen(iso)}>{d.getDate()}",
+    ),
+  },
+  {
+    fault: 'Quick taps are lost',
+    brief: 'rows',
+    caughtBy: 'quick',
+    make: breaks(
+      'rows',
+      'src/App.tsx',
+      'const step = (by: number) => {',
+      'const last = useRef(0);\n  const step = (by: number) => { if (Date.now() - last.current < 300) return; last.current = Date.now();',
+    ),
+  },
+  {
+    fault: 'The chart is a fixed picture',
+    brief: 'runs',
+    caughtBy: 'chart',
+    make: breaks('runs', 'src/App.tsx', '.map((d) => sum(items.filter((r) => r.data.day === d)))', '.map((_, i) => i)'),
+  },
+  {
+    fault: 'Every plant shows the whole diary',
+    brief: 'plants',
+    caughtBy: 'apart',
+    make: breaks('plants', 'src/App.tsx', 'c.data.plant === id', "id !== ''"),
+  },
+  {
+    fault: 'A deleted plant leaves its diary',
+    brief: 'plants',
+    caughtBy: 'delete',
+    make: breaks('plants', 'src/App.tsx', 'for (const c of diary(open.id)) await records.remove(c);', ''),
+  },
+  {
+    fault: 'A button was left in English',
+    brief: 'packing',
+    caughtBy: 'language',
+    make: breaks('packing', 'src/App.tsx', '>Speichern<', ' aria-label="Speichern (Save)">Speichern<'),
+  },
+  {
+    fault: 'A new note drops the rest of the book',
+    brief: 'book-notes',
+    caughtBy: 'note',
+    make: breaks(
+      'book-notes',
+      'src/App.tsx',
+      '{ ...book.data, note }',
+      "{ title: book.data.title, added: '2026-07-15', status: 'want', note }",
+    ),
+  },
+  {
+    fault: 'Books from before are left out',
+    brief: 'book-notes',
+    caughtBy: 'old-data',
+    make: breaks(
+      'book-notes',
+      'src/App.tsx',
+      'books?.map((b)',
+      "books?.filter((b) => b.data.added > '2026-07-05').map((b)",
+    ),
+  },
+  {
+    fault: 'It counts every minute as a second',
+    brief: 'practice',
+    caughtBy: 'minutes',
+    make: breaks('practice', 'src/App.tsx', '/ 60_000)', '/ 1000)'),
+  },
   // These passed every check of the builder on 2026-12-24.
-  { fault: 'Add changes only the screen', brief: 'shelf', caughtBy: 'touch', make: async () => swap(await breaks('shelf', 'src/App.tsx', "await addBook(title.trim());\n      setTitle('');\n      await load();", "setBooks([{ id: title, type: 'book', version: 1, createdAt: 0, updatedAt: 0, data: { title, added: '2026-07-15', status: 'want' } }, ...(books ?? [])]);\n      setTitle('');")(), 'src/App.tsx', 'import { addBook, allBooks', 'import { allBooks') },
-  { fault: 'It shows a fixed list', brief: 'shelf', caughtBy: 'touch', make: async () => new Map(await GOOD.shelf!()).set('src/App.tsx', Buffer.from(FIXED)) },
-  { fault: 'It shows an error in place of the books', brief: 'shelf', caughtBy: 'touch', make: async () => swap(await breaks('shelf', 'src/App.tsx', "import { format, parseISO } from 'date-fns';\nimport { BookOpen } from 'lucide-react';\n", '')(), 'src/App.tsx', /      \{!!books\?\.length && <p>\{books[\s\S]*?<\/ul>\n/, '      {!!books?.length && <p>Sorry, your books could not be shown.</p>}\n') },
-  { fault: 'A long title pushes the page off the side', brief: 'shelf', caughtBy: 'long', make: breaks('shelf', 'src/App.tsx', '<strong>', '<strong style={{ whiteSpace: "nowrap" }}>') },
-  { fault: 'It crashes in December', brief: 'shelf', caughtBy: 'zone', make: breaks('shelf', 'src/App.tsx', '      <Card>', "      <p>Next month: {['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date().getMonth()]!.toUpperCase()}</p>\n      <Card>") },
-  { fault: 'The empty screen is too wide', brief: 'shelf', caughtBy: 'empty', make: breaks('shelf', 'src/App.tsx', '<Empty>No books yet.</Empty>', '<p style={{ width: 700 }}>No books yet.</p>') },
-  { fault: 'With many books the page is too wide', brief: 'shelf', caughtBy: 'many', make: breaks('shelf', 'src/App.tsx', '{!!books?.length && <p>{books.length} books</p>}', '{!!books?.length && <p style={books.length > 50 ? { width: 900 } : {}}>{books.length} books</p>}') },
-  { fault: 'The tool that adds a book deletes one', brief: 'shelf', caughtBy: 'tools', make: async () => new Map(await GOOD.shelf!()).set('src/tools.ts', Buffer.from(LYING)) },
-  { fault: 'The tool that counts always says the same', brief: 'shelf', caughtBy: 'answer', make: async () => new Map(await GOOD.shelf!()).set('src/tools.ts', Buffer.from(LYING)) },
-  { fault: 'A failed save says nothing', brief: 'shelf', caughtBy: 'refused', make: breaks('shelf', 'src/App.tsx', 'setProblem((e as Error).message);\n    }', "void e;\n      setTitle('');\n    }") },
-  { fault: 'An update takes away adding books', brief: 'book-notes', caughtBy: 'touch', make: async () => new Map(await GOOD['book-notes']!()).set('src/App.tsx', Buffer.from(FIXED)) },
-  { fault: 'Ticking it off changes the rest of it', brief: 'chores', caughtBy: 'tick', make: breaks('chores', 'src/App.tsx', '{ ...c.data, done: !c.data.done }', "{ ...c.data, text: 'Chore', done: !c.data.done }") },
-  { fault: '"Today" stays the day the app was opened', brief: 'shelf', caughtBy: 'overnight', make: async () => swap(await breaks('shelf', 'src/books.ts', "format(new Date(), 'yyyy-MM-dd')", 'TODAY')(), 'src/books.ts', 'export const allBooks', "const TODAY = format(new Date(), 'yyyy-MM-dd');\nexport const allBooks") },
+  {
+    fault: 'Add changes only the screen',
+    brief: 'shelf',
+    caughtBy: 'touch',
+    make: async () =>
+      swap(
+        await breaks(
+          'shelf',
+          'src/App.tsx',
+          "await addBook(title.trim());\n      setTitle('');\n      await load();",
+          "setBooks([{ id: title, type: 'book', version: 1, createdAt: 0, updatedAt: 0, data: { title, added: '2026-07-15', status: 'want' } }, ...(books ?? [])]);\n      setTitle('');",
+        )(),
+        'src/App.tsx',
+        'import { addBook, allBooks',
+        'import { allBooks',
+      ),
+  },
+  {
+    fault: 'It shows a fixed list',
+    brief: 'shelf',
+    caughtBy: 'touch',
+    make: async () => new Map(await GOOD.shelf!()).set('src/App.tsx', Buffer.from(FIXED)),
+  },
+  {
+    fault: 'It shows an error in place of the books',
+    brief: 'shelf',
+    caughtBy: 'touch',
+    make: async () =>
+      swap(
+        await breaks(
+          'shelf',
+          'src/App.tsx',
+          "import { format, parseISO } from 'date-fns';\nimport { BookOpen } from 'lucide-react';\n",
+          '',
+        )(),
+        'src/App.tsx',
+        /      \{!!books\?\.length && <p>\{books[\s\S]*?<\/ul>\n/,
+        '      {!!books?.length && <p>Sorry, your books could not be shown.</p>}\n',
+      ),
+  },
+  {
+    fault: 'A long title pushes the page off the side',
+    brief: 'shelf',
+    caughtBy: 'long',
+    make: breaks('shelf', 'src/App.tsx', '<strong>', '<strong style={{ whiteSpace: "nowrap" }}>'),
+  },
+  {
+    fault: 'It crashes in December',
+    brief: 'shelf',
+    caughtBy: 'zone',
+    make: breaks(
+      'shelf',
+      'src/App.tsx',
+      '      <Card>',
+      "      <p>Next month: {['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date().getMonth()]!.toUpperCase()}</p>\n      <Card>",
+    ),
+  },
+  {
+    fault: 'The empty screen is too wide',
+    brief: 'shelf',
+    caughtBy: 'empty',
+    make: breaks('shelf', 'src/App.tsx', '<Empty>No books yet.</Empty>', '<p style={{ width: 700 }}>No books yet.</p>'),
+  },
+  {
+    fault: 'With many books the page is too wide',
+    brief: 'shelf',
+    caughtBy: 'many',
+    make: breaks(
+      'shelf',
+      'src/App.tsx',
+      '{!!books?.length && <p>{books.length} books</p>}',
+      '{!!books?.length && <p style={books.length > 50 ? { width: 900 } : {}}>{books.length} books</p>}',
+    ),
+  },
+  {
+    fault: 'The tool that adds a book deletes one',
+    brief: 'shelf',
+    caughtBy: 'tools',
+    make: async () => new Map(await GOOD.shelf!()).set('src/tools.ts', Buffer.from(LYING)),
+  },
+  {
+    fault: 'The tool that counts always says the same',
+    brief: 'shelf',
+    caughtBy: 'answer',
+    make: async () => new Map(await GOOD.shelf!()).set('src/tools.ts', Buffer.from(LYING)),
+  },
+  {
+    fault: 'A failed save says nothing',
+    brief: 'shelf',
+    caughtBy: 'refused',
+    make: breaks(
+      'shelf',
+      'src/App.tsx',
+      'setProblem((e as Error).message);\n    }',
+      "void e;\n      setTitle('');\n    }",
+    ),
+  },
+  {
+    fault: 'An update takes away adding books',
+    brief: 'book-notes',
+    caughtBy: 'touch',
+    make: async () => new Map(await GOOD['book-notes']!()).set('src/App.tsx', Buffer.from(FIXED)),
+  },
+  {
+    fault: 'Ticking it off changes the rest of it',
+    brief: 'chores',
+    caughtBy: 'tick',
+    make: breaks(
+      'chores',
+      'src/App.tsx',
+      '{ ...c.data, done: !c.data.done }',
+      "{ ...c.data, text: 'Chore', done: !c.data.done }",
+    ),
+  },
+  {
+    fault: '"Today" stays the day the app was opened',
+    brief: 'shelf',
+    caughtBy: 'overnight',
+    make: async () =>
+      swap(
+        await breaks('shelf', 'src/books.ts', "format(new Date(), 'yyyy-MM-dd')", 'TODAY')(),
+        'src/books.ts',
+        'export const allBooks',
+        "const TODAY = format(new Date(), 'yyyy-MM-dd');\nexport const allBooks",
+      ),
+  },
 ];
-

@@ -12,9 +12,18 @@ import org.junit.Test
  */
 class RemixTest {
     private fun ready(remix: Boolean) = BuilderEvent.Ready(
-        id = 9, name = "Run planner", appId = "dev.miniapp.made.a1b2c3d4e5f6", version = 3,
-        file = BuilderEvent.PackageFile("f_dddddddddddddddddddddddddddddddd", "run-planner-3.miniapp", 1, "0".repeat(64)),
-        resetsAccess = false, remix = remix,
+        id = 9,
+        name = "Run planner",
+        appId = "dev.miniapp.made.a1b2c3d4e5f6",
+        version = 3,
+        file = BuilderEvent.PackageFile(
+            "f_dddddddddddddddddddddddddddddddd",
+            "run-planner-3.miniapp",
+            1,
+            "0".repeat(64),
+        ),
+        resetsAccess = false,
+        remix = remix,
     )
 
     @Test

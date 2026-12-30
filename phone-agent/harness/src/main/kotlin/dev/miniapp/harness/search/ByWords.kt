@@ -9,7 +9,11 @@ internal typealias Points = Map<String, Double>
 internal fun Points.ranked(): List<String> = entries.sortedWith(compareBy({ -it.value }, { it.key })).map { it.key }
 
 /** One request, with what came before it, newest first. */
-internal class Asked(val said: String, val saidBefore: List<String> = emptyList(), val calledBefore: List<String> = emptyList())
+internal class Asked(
+    val said: String,
+    val saidBefore: List<String> = emptyList(),
+    val calledBefore: List<String> = emptyList(),
+)
 
 /**
  * Ranked keyword search (BM25). A tool scores for each word it shares with the request, and rare words count more.
@@ -46,7 +50,8 @@ internal class ByWords(private val cards: Map<String, Card>) {
     }
 
     private fun score(wanted: Map<String, Double>, among: Set<String>): MutableMap<String, Double> {
-        val average = (among.sumOf { lengths.getValue(it) }.toDouble() / maxOf(among.size, 1)).takeIf { it != 0.0 } ?: 1.0
+        val average =
+            (among.sumOf { lengths.getValue(it) }.toDouble() / maxOf(among.size, 1)).takeIf { it != 0.0 } ?: 1.0
         val points = LinkedHashMap<String, Double>()
         for ((word, worth) in wanted) {
             val exact = word in having

@@ -20,6 +20,7 @@ def test_set(module: str = "dataset") -> Any:
         sys.path.insert(0, str(EVAL))
     return importlib.import_module(module)
 
+
 # The parts of a card. A search may weigh them differently.
 PARTS = ("app", "title", "description", "fields", "about", "alsoCalled", "asks")
 # The default since 334e226 of the test set: what a tool does, when it is for and its tags, written without sight of
@@ -49,20 +50,24 @@ def card_of(app: Any, tool: Any) -> Card:
         fields += map(str, field.get("items", {}).get("enum", []))
     also = ", ".join(app.also_called(tool))
     written = app.texts(tool) if hasattr(app, "texts") else {}
-    return Card(tool.id, app.id, {
-        "does": [written.get("does", "")],
-        "when": [written.get("when", "")],
-        "tags": list(written.get("tags", [])),
-        # One sentence for the whole tool, for the search by meaning. Single field names mislead it.
-        "summary": [f"{app.name}: {tool.title}. {tool.description} {also}".strip()],
-        "app": [app.name],
-        "title": [tool.name.replace("-", " "), tool.title],
-        "description": [tool.description],
-        "fields": fields,
-        "about": [app.words.get("about", "")],
-        "alsoCalled": list(app.also_called(tool)),
-        "asks": list(app.asks(tool)),
-    })
+    return Card(
+        tool.id,
+        app.id,
+        {
+            "does": [written.get("does", "")],
+            "when": [written.get("when", "")],
+            "tags": list(written.get("tags", [])),
+            # One sentence for the whole tool, for the search by meaning. Single field names mislead it.
+            "summary": [f"{app.name}: {tool.title}. {tool.description} {also}".strip()],
+            "app": [app.name],
+            "title": [tool.name.replace("-", " "), tool.title],
+            "description": [tool.description],
+            "fields": fields,
+            "about": [app.words.get("about", "")],
+            "alsoCalled": list(app.also_called(tool)),
+            "asks": list(app.asks(tool)),
+        },
+    )
 
 
 @cache

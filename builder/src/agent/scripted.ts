@@ -35,20 +35,23 @@ export class ScriptedAgent implements CodingAgent {
       if (signal.aborted) done('stopped');
       signal.addEventListener('abort', () => done('stopped'), { once: true });
     });
-    const work = round.act({
-      job, signal,
-      write: async (files) => {
-        for (const [name, content] of Object.entries(files)) {
-          await mkdir(dirname(join(job.folder, name)), { recursive: true });
-          await writeFile(join(job.folder, name), content);
-        }
-      },
-      call: async (name, input = {}) => {
-        const tool = job.tools.find((t) => t.name === name);
-        if (!tool) throw new Error(`No tool called ${name}`);
-        return tool.run(input);
-      },
-    }).then(() => round.reason ?? 'done');
+    const work = round
+      .act({
+        job,
+        signal,
+        write: async (files) => {
+          for (const [name, content] of Object.entries(files)) {
+            await mkdir(dirname(join(job.folder, name)), { recursive: true });
+            await writeFile(join(job.folder, name), content);
+          }
+        },
+        call: async (name, input = {}) => {
+          const tool = job.tools.find((t) => t.name === name);
+          if (!tool) throw new Error(`No tool called ${name}`);
+          return tool.run(input);
+        },
+      })
+      .then(() => round.reason ?? 'done');
     yield { ...finished, reason: await Promise.race([work, stopped]) };
   }
 }

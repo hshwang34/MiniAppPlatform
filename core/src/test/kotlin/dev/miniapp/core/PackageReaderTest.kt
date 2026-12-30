@@ -42,8 +42,7 @@ class PackageReaderTest {
     )
 
     @Test
-    fun `refuses an unknown signer`() =
-        assertRefused(RefusalCode.PACKAGE_BAD_SIGNATURE, good.build(TestSigner()))
+    fun `refuses an unknown signer`() = assertRefused(RefusalCode.PACKAGE_BAD_SIGNATURE, good.build(TestSigner()))
 
     @Test
     fun `refuses a changed hash list`() {
@@ -95,7 +94,8 @@ class PackageReaderTest {
             val widget = TestPackage(manifestText(), mapOf("index.html" to bytes("hi"), "widget.html" to page))
             assertRefused(RefusalCode.PACKAGE_UNSAFE_PAGE, widget.build(signer))
         }
-        val fine = TestPackage(manifestText(), mapOf("index.html" to bytes("hi"), "widget.html" to bytes("<div id=root>")))
+        val fine =
+            TestPackage(manifestText(), mapOf("index.html" to bytes("hi"), "widget.html" to bytes("<div id=root>")))
         assertEquals(setOf("index.html", "widget.html"), reader.read(fine.build(signer).inputStream()).webFiles.keys)
     }
 

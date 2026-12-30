@@ -14,7 +14,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** A question that is on the screen, with the place for its one answer. */
-internal class OpenQuestion(val question: Question, val words: QuestionWords, private val answer: CompletableDeferred<Answer>) {
+internal class OpenQuestion(
+    val question: Question,
+    val words: QuestionWords,
+    private val answer: CompletableDeferred<Answer>,
+) {
     /** The first answer counts. A second tap finds nothing to answer. */
     fun answer(given: Answer) {
         answer.complete(given)

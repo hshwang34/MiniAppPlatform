@@ -4,13 +4,27 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ComparedTest {
-    private fun search(vararg fields: Pair<String, String>) = AgentTool("walks/find-walk", "Walks", "", json("""{"type": "object", "properties": {${
-        fields.joinToString { (name, type) -> listOf(name, "$name-min", "$name-max").joinToString { "\"$it\": {\"type\": \"$type\"}" } }}}}"""), false)
+    private fun search(vararg fields: Pair<String, String>) = AgentTool(
+        "walks/find-walk",
+        "Walks",
+        "",
+        json(
+            """{"type": "object", "properties": {${
+                fields.joinToString { (name, type) ->
+                    listOf(name, "$name-min", "$name-max").joinToString { "\"$it\": {\"type\": \"$type\"}" }
+                }}}}""",
+        ),
+        false,
+    )
     private val oneNumber = search("km" to "integer")
     private val twoNumbers = search("km" to "number", "minutes" to "integer")
 
-    private fun check(said: String, values: String, tool: AgentTool = oneNumber) =
-        (Compared.check(Call(tool.name, json(values)), Situation(said, listOf(Turn.Person(said)), listOf(tool), emptyList())) as Checked.Fine).call.values
+    private fun check(said: String, values: String, tool: AgentTool = oneNumber) = (
+        Compared.check(
+            Call(tool.name, json(values)),
+            Situation(said, listOf(Turn.Person(said)), listOf(tool), emptyList()),
+        ) as Checked.Fine
+        ).call.values
 
     @Test fun `code reads the comparison`() {
         assertEquals(json("""{"km-min": 6}"""), check("Which walks were over 5 km?", """{"km": 5}"""))
@@ -24,7 +38,10 @@ class ComparedTest {
     @Test fun `a model that leaves the number out is helped only when one field can be meant`() {
         assertEquals(json("""{"km-min": 6}"""), check("Which walks were over 5 km?", "{}"))
         assertEquals(json("{}"), check("Which walks were over 5 km?", "{}", twoNumbers))
-        assertEquals(json("""{"minutes-min": 31}"""), check("Walks longer than 30 minutes", """{"minutes": 30}""", twoNumbers))
+        assertEquals(
+            json("""{"minutes-min": 31}"""),
+            check("Walks longer than 30 minutes", """{"minutes": 30}""", twoNumbers),
+        )
     }
 
     @Test fun `"a" is a number only when the model says so too`() {

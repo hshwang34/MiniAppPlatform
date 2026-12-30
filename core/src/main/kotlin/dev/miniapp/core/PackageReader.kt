@@ -172,8 +172,7 @@ class PackageReader(
             }
         }
 
-        private fun tooLarge(): Nothing =
-            refuse(RefusalCode.PACKAGE_TOO_LARGE, "This package is too large to install.")
+        private fun tooLarge(): Nothing = refuse(RefusalCode.PACKAGE_TOO_LARGE, "This package is too large to install.")
 
         private fun missing(path: String): Nothing =
             refuse(RefusalCode.PACKAGE_MISSING_FILE, "This package is incomplete. It has no $path.")

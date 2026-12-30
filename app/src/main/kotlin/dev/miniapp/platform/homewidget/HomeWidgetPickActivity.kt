@@ -73,44 +73,52 @@ class HomeWidgetPickActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, answer)
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
         setContent {
-            PlatformTheme { MainLook {
-                var apps by remember { mutableStateOf<List<Choice>?>(null) }
-                val dark = isSystemInDarkTheme()
-                LaunchedEffect(dark) {
-                    apps = try {
-                        val all = gateway.board().map { it.app }
-                        withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { choice(it, dark) } }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logQuietly("HomeWidgetPick", e)
-                        emptyList()
+            PlatformTheme {
+                MainLook {
+                    var apps by remember { mutableStateOf<List<Choice>?>(null) }
+                    val dark = isSystemInDarkTheme()
+                    LaunchedEffect(dark) {
+                        apps = try {
+                            val all = gateway.board().map { it.app }
+                            withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { choice(it, dark) } }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logQuietly("HomeWidgetPick", e)
+                            emptyList()
+                        }
                     }
-                }
-                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
-                    Text("Choose an app", Modifier.padding(top = 32.dp, bottom = 16.dp), style = MaterialTheme.typography.headlineMedium)
-                    val found = apps
-                    when {
-                        found == null -> Unit
-                        found.isEmpty() -> Text(
-                            "None of your apps has a widget yet. Every app you make from now on gets one.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
+                        Text(
+                            "Choose an app",
+                            Modifier.padding(top = 32.dp, bottom = 16.dp),
+                            style = MaterialTheme.typography.headlineMedium,
                         )
-                        else -> LazyVerticalGrid(
-                            GridCells.Adaptive(150.dp), contentPadding = PaddingValues(bottom = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
-                        ) {
-                            items(found, key = { it.app.appId }) { choice ->
-                                Choice(choice) {
-                                    widgets.choose(id, choice.app.appId)
-                                    setResult(RESULT_OK, answer)
-                                    finish()
+                        val found = apps
+                        when {
+                            found == null -> Unit
+                            found.isEmpty() -> Text(
+                                "None of your apps has a widget yet. Every app you make from now on gets one.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            else -> LazyVerticalGrid(
+                                GridCells.Adaptive(150.dp),
+                                contentPadding = PaddingValues(bottom = 24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                            ) {
+                                items(found, key = { it.app.appId }) { choice ->
+                                    Choice(choice) {
+                                        widgets.choose(id, choice.app.appId)
+                                        setResult(RESULT_OK, answer)
+                                        finish()
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            } }
+            }
         }
     }
 
@@ -133,14 +141,27 @@ private class Choice(val app: InstalledApp, val picture: ImageBitmap?, val shape
 @Composable
 private fun Choice(choice: Choice, onChoose: () -> Unit) {
     val shape = MaterialTheme.shapes.large
-    Column(Modifier.then(if (choice.shaped) Modifier else Modifier.clip(shape)).clickable(role = Role.Button, onClick = onChoose)) {
+    Column(
+        Modifier.then(if (choice.shaped) Modifier else Modifier.clip(shape)).clickable(
+            role = Role.Button,
+            onClick = onChoose,
+        ),
+    ) {
         val ground = if (choice.shaped) Modifier else Modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
         Box(Modifier.fillMaxWidth().aspectRatio(SMALL_TILE).then(ground)) {
-            if (choice.picture != null) Image(choice.picture, null, Modifier.fillMaxSize(), contentScale = if (choice.shaped) ContentScale.Fit else ContentScale.Crop)
+            if (choice.picture != null) Image(
+                choice.picture,
+                null,
+                Modifier.fillMaxSize(),
+                contentScale = if (choice.shaped) ContentScale.Fit else ContentScale.Crop,
+            )
         }
         Text(
-            visibleText(choice.app.name), Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            visibleText(choice.app.name),
+            Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

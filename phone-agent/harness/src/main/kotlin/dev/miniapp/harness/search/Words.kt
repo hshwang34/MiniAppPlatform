@@ -9,17 +9,16 @@ import java.util.Locale
  */
 internal object Words {
     private val small = (
-        "a an and are as at be been but by did do does for from had has have i i'm i've im in is it it's its just me my of " +
-            "on or our please so some that the their them then there these they this those to up us was we were will with you " +
-            "your can could would should oh too also"
+        "a an and are as at be been but by did do does for from had has have i i'm i've im in is it it's " +
+            "its just me my of on or our please so some that the their them then there these they this those " +
+            "to up us was we were will with you your can could would should oh too also"
         ).split(" ").toSet()
 
     /**
      * The words that count, in their short form: "Watered the plants" gives water, plant. Small words are left out
      * before accents are taken off, so that the French "thé" (tea) isn't taken for "the".
      */
-    fun of(text: String): List<String> =
-        split(lower(text)).filter { it !in small }.map { short(withoutAccents(it)) }
+    fun of(text: String): List<String> = split(lower(text)).filter { it !in small }.map { short(withoutAccents(it)) }
 
     private fun lower(text: String) =
         Normalizer.normalize(text, Normalizer.Form.NFKC).replace('’', '\'').replace('_', ' ').lowercase(Locale.ROOT)
@@ -77,7 +76,9 @@ internal object Words {
             word = word.dropLast(end.length)
             val last = word.codePointBefore(word.length)
             val twice = word.size > 3 && word.codePointBefore(word.length - Character.charCount(last)) == last
-            if (twice && last != 'l'.code && last != 's'.code && last != 'z'.code) word = word.dropLast(Character.charCount(last))
+            if (twice && last != 'l'.code && last != 's'.code && last != 'z'.code) word = word.dropLast(
+                Character.charCount(last),
+            )
         }
         return if (word.size > 3) word.removeSuffix("e") else word
     }
@@ -97,7 +98,10 @@ internal object Words {
             new[0] = i
             for (j in 1..b.size) {
                 new[j] = minOf(row[j] + 1, new[j - 1] + 1, row[j - 1] + if (a[i - 1] != b[j - 1]) 1 else 0)
-                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) new[j] = minOf(new[j], before[j - 2] + 1)
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) new[j] = minOf(
+                    new[j],
+                    before[j - 2] + 1,
+                )
             }
             if (new.min() > most) return most + 1
             before = row

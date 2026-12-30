@@ -51,13 +51,20 @@ class Keyword:
         average = sum(self.lengths[name] for name in among) / max(len(among), 1) or 1.0
         hits: dict[str, Hit] = {}
         for word, worth in wanted.items():
-            for known, factor in [(word, 1.0)] if word in self.having else [(k, TYPO_WORTH) for k in self._stands_for(word)]:
+            for known, factor in (
+                [(word, 1.0)] if word in self.having else [(k, TYPO_WORTH) for k in self._stands_for(word)]
+            ):
                 having = [name for name in self.having[known] if name in among]
                 rarity = math.log(1 + (len(among) - len(having) + 0.5) / (len(having) + 0.5))
                 for name in having:
                     count = self.counts[name][known]
-                    points = worth * factor * rarity * count * (K1 + 1) / (
-                        count + K1 * (1 - B + B * self.lengths[name] / average)
+                    points = (
+                        worth
+                        * factor
+                        * rarity
+                        * count
+                        * (K1 + 1)
+                        / (count + K1 * (1 - B + B * self.lengths[name] / average))
                     )
                     hit = hits.setdefault(name, Hit(name, 0.0))
                     hit.score += points

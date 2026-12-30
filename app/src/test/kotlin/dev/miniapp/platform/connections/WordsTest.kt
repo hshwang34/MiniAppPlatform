@@ -50,9 +50,15 @@ class WordsTest {
     @Test
     fun `the sentences are the brief's`() {
         val nothingElse = "It can't reach anything else on the internet, your files or other apps."
-        assertEquals(listOf("It can reach only Weather (Open-Meteo). $nothingElse"), reachLines(manifest(WEATHER), catalog, AddressAnswer.NOT_ASKED))
         assertEquals(
-            listOf("It can reach only Weather (Open-Meteo). $nothingElse", "It can also reach $ADDRESS, which you approved."),
+            listOf("It can reach only Weather (Open-Meteo). $nothingElse"),
+            reachLines(manifest(WEATHER), catalog, AddressAnswer.NOT_ASKED),
+        )
+        assertEquals(
+            listOf(
+                "It can reach only Weather (Open-Meteo). $nothingElse",
+                "It can also reach $ADDRESS, which you approved.",
+            ),
             reachLines(manifest(WEATHER, WEB), catalog, AddressAnswer.ALLOWED),
         )
         assertEquals(
@@ -95,10 +101,24 @@ class WordsTest {
         """{"capability":"block","name":"health","operations":["steps","sleep"],"days":7,"reason":"Shows your steps."}"""
     private val healthMore =
         """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
-    private val otherAddress = """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
+    private val otherAddress =
+        """{"capability":"web","addresses":["https://other.example.org/v2/"],"reason":"Loads the fixtures."}"""
 
-    private fun grant(block: String, vararg allowed: String, asked: Set<String> = allowed.toSet(), on: Boolean = true, consent: Int = 1) =
-        Grant("a", block, if (on) GrantState.ALLOWED else GrantState.OFF, allowed.toSet(), asked, consent = consent, decidedAt = 0)
+    private fun grant(
+        block: String,
+        vararg allowed: String,
+        asked: Set<String> = allowed.toSet(),
+        on: Boolean = true,
+        consent: Int = 1,
+    ) = Grant(
+        "a",
+        block,
+        if (on) GrantState.ALLOWED else GrantState.OFF,
+        allowed.toSet(),
+        asked,
+        consent = consent,
+        decidedAt = 0,
+    )
 
     private fun update(before: Array<String>, now: Array<String>, vararg grants: Grant) =
         usesLines(manifest(*now), catalog, Kept.of(manifest(*before), grants.toList(), catalog))
@@ -106,7 +126,8 @@ class WordsTest {
     @Test
     fun `an update says what was allowed before, and asks for nothing that was`() {
         val all = arrayOf(RECORDS, HEALTH, WEATHER, WEB)
-        val lines = update(all, all, grant("health", "steps", "sleep"), grant("weather", "forecast", "past_days"), grant("web"))
+        val lines =
+            update(all, all, grant("health", "steps", "sleep"), grant("weather", "forecast", "past_days"), grant("web"))
         assertEquals(
             listOf(
                 "Its own saved data. The app says: Keeps your notes.",
@@ -129,8 +150,11 @@ class WordsTest {
                 "$ADDRESS, which you turned off. The app says: Loads the fixtures.",
             ),
             update(
-                all, all, grant("health", "sleep", asked = setOf("steps", "sleep")),
-                grant("weather", asked = setOf("forecast", "past_days"), on = false), grant("web", on = false),
+                all,
+                all,
+                grant("health", "sleep", asked = setOf("steps", "sleep")),
+                grant("weather", asked = setOf("forecast", "past_days"), on = false),
+                grant("web", on = false),
             ),
         )
         // Nothing was answered: the same words as for a new app.
@@ -158,31 +182,48 @@ class WordsTest {
             update(arrayOf(HEALTH), arrayOf(healthMore), grant("health", "steps", "sleep")),
         )
         assertEquals(
-            listOf("Weather (Open-Meteo). You allowed forecast. New in this update: past days, so it asks you first. The app says: Shows the weather."),
+            listOf(
+                "Weather (Open-Meteo). You allowed forecast. New in this update: past days, so it asks you first. The app says: Shows the weather.",
+            ),
             update(arrayOf(weatherLess), arrayOf(WEATHER), grant("weather", "forecast")),
         )
         // The grant is gone by the update's rules, and even one that were left would not be called allowed.
         for (grants in listOf(emptyArray(), arrayOf(grant("health", "steps", "sleep")))) assertEquals(
             listOf(
-                "Your health data: steps and sleep, the last 30 days. New in this update: a longer period, so it asks you again. " +
+                "Your health data: steps and sleep, the last 30 days. New in this update: a longer period, " +
+                    "so it asks you again. " +
                     "The app says: Shows your steps.",
             ),
             update(arrayOf(healthWeek), arrayOf(HEALTH), *grants),
         )
         for (grants in listOf(emptyArray(), arrayOf(grant("web")))) assertEquals(
-            listOf("$ADDRESS. New in this update: the address changed, so it asks you again. The app says: Loads the fixtures."),
+            listOf(
+                "$ADDRESS. New in this update: the address changed, so it asks you again. The app says: Loads the fixtures.",
+            ),
             update(arrayOf(otherAddress), arrayOf(WEB), *grants),
         )
     }
 
     @Test
     fun `an answer for less than the catalog asks now, or for an old description that can't be read, counts as not asked`() {
-        val old = Kept.of(manifest(HEALTH, WEB), listOf(grant("health", "steps", "sleep", consent = 0), grant("web", consent = 0), grant("tides", "today")), catalog)
+        val old =
+            Kept.of(
+                manifest(HEALTH, WEB),
+                listOf(
+                    grant("health", "steps", "sleep", consent = 0),
+                    grant("web", consent = 0),
+                    grant("tides", "today"),
+                ),
+                catalog,
+            )
         assertEquals(emptyList<Grant>(), old.grants)
         assertEquals(AddressAnswer.NOT_ASKED, addressAnswer(old))
         assertEquals(AddressAnswer.NOT_ASKED, addressAnswer(null))
         assertEquals(AddressAnswer.ALLOWED, addressAnswer(Kept.of(manifest(WEB), listOf(grant("web")), catalog)))
-        assertEquals(AddressAnswer.OFF, addressAnswer(Kept.of(manifest(WEB), listOf(grant("web", on = false)), catalog)))
+        assertEquals(
+            AddressAnswer.OFF,
+            addressAnswer(Kept.of(manifest(WEB), listOf(grant("web", on = false)), catalog)),
+        )
         val unreadable = Kept.of(null, listOf(grant("health", "steps", "sleep"), grant("web")), catalog)
         assertEquals(usesLines(manifest(HEALTH, WEB), catalog), usesLines(manifest(HEALTH, WEB), catalog, unreadable))
     }
@@ -220,10 +261,20 @@ class WordsTest {
     @Test
     fun `every place that shows a reason shows it that way`() {
         val wide = "Shows\u3000\u3000\u3000your steps." + "\u3000".repeat(200) + "Allow this."
-        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"$wide"}"""
+        val health =
+            """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"$wide"}"""
         val line = usesLines(manifest(health), catalog).single()
         assertTrue(line, line.endsWith("The app says: Shows your steps. Allow this."))
-        val asked = Question.UseBlock(app("Steps"), this.health, listOf(this.health.operation("steps")!!), wide, 30, emptyList(), false)
+        val asked =
+            Question.UseBlock(
+                app("Steps"),
+                this.health,
+                listOf(this.health.operation("steps")!!),
+                wide,
+                30,
+                emptyList(),
+                false,
+            )
         assertEquals("Shows your steps. Allow this.", words(asked, catalog).reason)
     }
 
@@ -231,10 +282,22 @@ class WordsTest {
 
     @Test
     fun `a listed service`() {
-        val asked = Question.UseBlock(app("Run planner"), weather, listOf(weather.operation("forecast")!!), "Shows the weather.", null, emptyList(), false)
+        val asked =
+            Question.UseBlock(
+                app("Run planner"),
+                weather,
+                listOf(weather.operation("forecast")!!),
+                "Shows the weather.",
+                null,
+                emptyList(),
+                false,
+            )
         val words = words(asked, catalog)
         assertEquals("Let Run planner use Weather?", words.title)
-        assertEquals(listOf(weather.operation("forecast")!!.says, "Open-Meteo also sees your internet address."), words.lines)
+        assertEquals(
+            listOf(weather.operation("forecast")!!.says, "Open-Meteo also sees your internet address."),
+            words.lines,
+        )
         assertEquals("Allow" to "Not now", words.yes to words.no)
         // The catalog's sentence says what leaves. Nothing the app wrote is in this question.
         assertNull(words.reason)
@@ -243,8 +306,13 @@ class WordsTest {
 
     private fun healthQuestion(vararg types: String, alsoUses: Boolean = false, ownAddress: Boolean = false) = words(
         Question.UseBlock(
-            app("Sleep and weather"), health, types.map { health.operation(it)!! }, "To compare your nights.", 30,
-            if (alsoUses) listOf(weather) else emptyList(), ownAddress,
+            app("Sleep and weather"),
+            health,
+            types.map { health.operation(it)!! },
+            "To compare your nights.",
+            30,
+            if (alsoUses) listOf(weather) else emptyList(),
+            ownAddress,
         ),
         catalog,
     )
@@ -286,27 +354,56 @@ class WordsTest {
         // With an own address alone the question about sending follows, so there is no line here, and never the
         // one that says it can go nowhere.
         val lines = healthQuestion("sleep", "steps", ownAddress = true).lines
-        assertEquals(listOf("It gets a summary for each day: the last 30 days, and new days when you open the app."), lines)
+        assertEquals(
+            listOf("It gets a summary for each day: the last 30 days, and new days when you open the app."),
+            lines,
+        )
     }
 
     @Test
     fun `an own address, in stronger words when someone else chose it`() {
-        val mine = words(Question.UseAddress(app("Club board"), listOf(ADDRESS), "Loads the fixtures.", chosenBySomeoneElse = false), catalog)
+        val mine =
+            words(
+                Question.UseAddress(
+                    app("Club board"),
+                    listOf(ADDRESS),
+                    "Loads the fixtures.",
+                    chosenBySomeoneElse = false,
+                ),
+                catalog,
+            )
         assertEquals("Let Club board connect to this address?", mine.title)
         assertEquals(listOf(ADDRESS), mine.addresses)
         assertEquals(
-            listOf("Anything you save in this app can be sent there. We don't know who runs it or what they do with it."),
+            listOf(
+                "Anything you save in this app can be sent there. We don't know who runs it or what they do with it.",
+            ),
             mine.lines,
         )
         assertEquals("Connect" to "Not now", mine.yes to mine.no)
-        val theirs = words(Question.UseAddress(app("Club board"), listOf(ADDRESS), "Loads the fixtures.", chosenBySomeoneElse = true), catalog)
+        val theirs =
+            words(
+                Question.UseAddress(
+                    app("Club board"),
+                    listOf(ADDRESS),
+                    "Loads the fixtures.",
+                    chosenBySomeoneElse = true,
+                ),
+                catalog,
+            )
         assertEquals("Someone else chose this address.", theirs.lines.last())
         assertEquals(2, theirs.lines.size)
     }
 
     @Test
     fun `sending private data, where keeping apart is the main button`() {
-        val asked = Question.SendPrivate(app("Club runs"), listOf(ADDRESS), setOf("health.sleep", "health.steps"), readsNow = true)
+        val asked =
+            Question.SendPrivate(
+                app("Club runs"),
+                listOf(ADDRESS),
+                setOf("health.sleep", "health.steps"),
+                readsNow = true,
+            )
         val words = words(asked, catalog)
         assertEquals("Let Club runs send your health data to this address?", words.title)
         assertEquals(listOf(ADDRESS), words.addresses)
@@ -323,10 +420,20 @@ class WordsTest {
 
     @Test
     fun `sending what was read before access went off, and what is new since an earlier yes`() {
-        val before = words(Question.SendPrivate(app("Club runs"), listOf(ADDRESS), setOf("health.sleep"), readsNow = false), catalog)
+        val before =
+            words(
+                Question.SendPrivate(app("Club runs"), listOf(ADDRESS), setOf("health.sleep"), readsNow = false),
+                catalog,
+            )
         assertEquals("This app has read your sleep before and may have saved copies.", before.lines.first())
         val more = words(
-            Question.SendPrivate(app("Club runs"), listOf(ADDRESS), setOf("health.sleep", "health.steps"), readsNow = true, covered = setOf("health.sleep")),
+            Question.SendPrivate(
+                app("Club runs"),
+                listOf(ADDRESS),
+                setOf("health.sleep", "health.steps"),
+                readsNow = true,
+                covered = setOf("health.sleep"),
+            ),
             catalog,
         )
         assertEquals("You allowed sending before. New since then: your steps.", more.lines[1])

@@ -67,7 +67,9 @@ class AssistantBoundaryTest {
         val hostile = platform.install("hostile-app")
         val open = platform.open(hostile, on = activity)
         waitUntil { open.run("document.title") == "\"Hostile\"" }
-        open.run("document.onclick = (tap) => { if (tap.isTrusted) links({ tcp: 'x' }).then(() => { document.title = 'Tried' }) }; 0")
+        open.run(
+            "document.onclick = (tap) => { if (tap.isTrusted) links({ tcp: 'x' }).then(() => { document.title = 'Tried' }) }; 0",
+        )
         tap(activity, open.page.view)
         waitUntil { open.run("document.title") == "\"Tried\"" }
         delay(1_000)
@@ -106,7 +108,12 @@ class AssistantBoundaryTest {
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             withContext(Dispatchers.Main) {
                 val event = MotionEvent.obtain(
-                    down, SystemClock.uptimeMillis(), action, page.width / 2f, page.height / 2f, 0,
+                    down,
+                    SystemClock.uptimeMillis(),
+                    action,
+                    page.width / 2f,
+                    page.height / 2f,
+                    0,
                 )
                 page.dispatchTouchEvent(event)
                 event.recycle()

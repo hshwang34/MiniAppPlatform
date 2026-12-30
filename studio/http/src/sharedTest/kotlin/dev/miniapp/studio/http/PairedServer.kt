@@ -26,8 +26,7 @@ fun newCertificate(): HeldCertificate = HeldCertificate.Builder().commonName("mi
 private val base64Url = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
 /** Written again here, so that the tests don't trust the code that they test. */
-fun HeldCertificate.print(): String =
-    base64Url.encode(MessageDigest.getInstance("SHA-256").digest(certificate.encoded))
+fun HeldCertificate.print(): String = base64Url.encode(MessageDigest.getInstance("SHA-256").digest(certificate.encoded))
 
 fun prove(code: String, nonce: String, certificate: HeldCertificate): String = Mac.getInstance("HmacSHA256").run {
     init(SecretKeySpec(code.encodeToByteArray(), "HmacSHA256"))

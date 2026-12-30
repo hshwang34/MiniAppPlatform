@@ -4,8 +4,8 @@ import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,25 +17,39 @@ class AgentTest {
     private val ran = mutableListOf<Call>()
 
     private fun agent(vararg replies: ModelReply, result: String = "{}", think: Boolean = false) = Agent(
-        model = { requests += it; replies[requests.size - 1] },
+        model = {
+            requests += it
+            replies[requests.size - 1]
+        },
         finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
-        runner = { _, call, _ -> ran += call; Ran.Done(json(result)) },
+        runner = { _, call, _ ->
+            ran += call
+            Ran.Done(json(result))
+        },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         secondLook = if (think) SecondLook.ALWAYS else SecondLook.NEVER,
     )
 
     private val found = """{"items": [{"_id": "w1", "_version": 2, "km": 5}]}"""
     private val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
-    private val toSix = ModelReply("", listOf(Call("walks/change-walk", json("""{"_id": "w1", "_version": 2, "km": 6}"""))))
+    private val toSix =
+        ModelReply("", listOf(Call("walks/change-walk", json("""{"_id": "w1", "_version": 2, "km": 6}"""))))
 
     /** Searching offers the change, as the gateway does. [asked] is what is looked up when the model asks at once. */
     private fun finding(vararg replies: ModelReply, asked: Looked? = null) = Agent(
-        model = { requests += it; replies[requests.size - 1] },
+        model = {
+            requests += it
+            replies[requests.size - 1]
+        },
         finder = { _, _ -> listOf(addWalk, findWalk, findShoe) },
         runner = object : ToolRunner {
             override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
                 ran += call
-                return if (call.tool == "walks/find-walk") Ran.Done(json(found), next = listOf(changeWalk), finished = setOf(call.tool)) else Ran.Done(json("{}"))
+                return if (call.tool == "walks/find-walk") Ran.Done(
+                    json(found),
+                    next = listOf(changeWalk),
+                    finished = setOf(call.tool),
+                ) else Ran.Done(json("{}"))
             }
             override suspend fun lookBeforeAsking(situation: Situation) = asked
         },
@@ -56,10 +70,12 @@ class AgentTest {
         val outcome = finding(search, offer, toSix).answer("The 5 km walk was 6 in the end")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertTrue(requests.last().think)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         // It still can't tell, so the person decides.
         assertEquals(offer.text, finding(search, offer, offer).answer("The 5 km walk was 6 in the end").text)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         // A question is never pushed towards a change.
         assertEquals(offer.text, finding(search, offer).answer("How long was the walk").text)
     }
@@ -72,21 +88,30 @@ class AgentTest {
         // The item is named by its id, and its text never gets into what code tells the model.
         assertEquals(json(found).items().single()["_id"], requests.last().about)
         assertFalse("5" in requests.last().correction!!)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         assertEquals(talks.text, finding(search, talks).answer("How long was it?").text)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         // A question with something told beside it: only when the model offers it.
         assertEquals(talks.text, finding(search, talks).answer("Why is it 5 km? It was 6").text)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         val offers = ModelReply("It says 5 km. Let me know if I should make it 6.", emptyList())
         assertEquals(Ending.CHANGED, finding(search, offers, toSix).answer("Why is it 5 km? It was 6").ending)
     }
 
     @Test fun `nothing is pushed for a question in other words, for a thought, or when the item isn't clear`() = runTest {
         val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
-        for (said in listOf("Remind me how far the 5 km walk went", "Maybe I walk the 5 km again some time", "I wonder about the 5 km walk",
-            "And is the 5 km walk saved", "It was longer in the end")) {
-            requests.clear(); ran.clear()
+        for (said in listOf(
+            "Remind me how far the 5 km walk went",
+            "Maybe I walk the 5 km again some time",
+            "I wonder about the 5 km walk",
+            "And is the 5 km walk saved",
+            "It was longer in the end",
+        )) {
+            requests.clear()
+            ran.clear()
             assertEquals(said, talks.text, finding(search, talks).answer(said).text)
             assertEquals(said, listOf(search.calls.single()), ran)
         }
@@ -96,10 +121,17 @@ class AgentTest {
         val remove = changeWalk.copy(name = "walks/delete-walk")
         suspend fun offered(said: String): Set<String> {
             requests.clear()
-            val replies = listOf(search, ModelReply("Your walk is saved.", emptyList()), ModelReply("Which one?", emptyList()))
-            Agent({ requests += it; replies[requests.size - 1] }, { _, _ -> listOf(addWalk, findWalk) },
+            val replies =
+                listOf(search, ModelReply("Your walk is saved.", emptyList()), ModelReply("Which one?", emptyList()))
+            Agent(
+                {
+                    requests += it
+                    replies[requests.size - 1]
+                },
+                { _, _ -> listOf(addWalk, findWalk) },
                 { _, call, _ -> Ran.Done(json(found), next = listOf(changeWalk, remove), finished = setOf(call.tool)) },
-                DateFinder({ LocalDate.of(2025, 3, 12) })).answer(said)
+                DateFinder({ LocalDate.of(2025, 3, 12) }),
+            ).answer(said)
             return requests.last().tools.map { it.name }.toSet()
         }
         assertEquals(setOf("walks/add-walk", "walks/change-walk"), offered("The 5 km walk was 6 in the end"))
@@ -126,7 +158,10 @@ class AgentTest {
         val looked = Looked(search.calls.single(), Ran.Done(json(found), next = listOf(changeWalk)))
         // Nobody said 9, so this quick answer can't be used.
         val add = ModelReply("", listOf(add("km" to "9")))
-        val outcome = finding(add, ModelReply("Which walk?", emptyList()), toSix, toSix, asked = looked).answer("It was 6 km in the end")
+        val outcome =
+            finding(add, ModelReply("Which walk?", emptyList()), toSix, toSix, asked = looked).answer(
+                "It was 6 km in the end",
+            )
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals(listOf(toSix.calls.single()), ran)
     }
@@ -146,7 +181,10 @@ class AgentTest {
     }
 
     @Test fun `a wrong call never runs, and the model hears why without seeing it again`() = runTest {
-        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km")
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "5")))).answer(
+                "Walked 5 km",
+            )
         assertEquals(listOf(add("km" to "5")), ran)
         assertEquals(1, outcome.refusals.size)
         assertNull(requests[0].correction)
@@ -156,14 +194,19 @@ class AgentTest {
     }
 
     @Test fun `after one correction it gives up and nothing is saved`() = runTest {
-        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "9")))).answer("Walked 5 km")
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "9")))).answer(
+                "Walked 5 km",
+            )
         assertEquals(Ending.GAVE_UP, outcome.ending)
         assertEquals("I couldn't do that. Nothing was changed. Can you say it in another way?", outcome.text)
         assertTrue(ran.isEmpty())
     }
 
     @Test fun `one wrong call stops the good one beside it`() = runTest {
-        agent(ModelReply("", listOf(add("km" to "5"), add("km" to "8"))), ModelReply("Which one?", emptyList())).answer("Walked 5 km")
+        agent(ModelReply("", listOf(add("km" to "5"), add("km" to "8"))), ModelReply("Which one?", emptyList())).answer(
+            "Walked 5 km",
+        )
         assertTrue(ran.isEmpty())
     }
 
@@ -186,7 +229,10 @@ class AgentTest {
     @Test fun `what was saved is reported, even when the rest goes wrong`() = runTest {
         val search = Call("walks/find-walk", json("{}"))
         // Saved and searched, then a wrong call. There is no second try.
-        val outcome = agent(ModelReply("", listOf(add("km" to "5"), search)), ModelReply("", listOf(add("km" to "9")))).answer("Walked 5 km")
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "5"), search)), ModelReply("", listOf(add("km" to "9")))).answer(
+                "Walked 5 km",
+            )
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
         assertEquals(listOf(add("km" to "5"), search), ran)
@@ -194,10 +240,17 @@ class AgentTest {
 
     @Test fun `a refused call after a saved one is not tried again`() = runTest {
         val agent = Agent(
-            model = { requests += it; ModelReply("", listOf(add("km" to "5"), add("km" to "6"))) },
+            model = {
+                requests += it
+                ModelReply("", listOf(add("km" to "5"), add("km" to "6")))
+            },
             finder = { _, _ -> listOf(addWalk) },
-            runner = { _, call, _ -> ran += call; if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.") },
-            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
+            runner = { _, call, _ ->
+                ran += call
+                if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.")
+            },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+            secondLook = SecondLook.NEVER,
         )
         val outcome = agent.answer("Walked 5 km and 6 km")
         assertEquals(Ending.CHANGED, outcome.ending)
@@ -221,9 +274,14 @@ class AgentTest {
     }
 
     @Test fun `thinking aloud about tools never reaches the person`() = runTest {
-        val outcome = agent(ModelReply("I should use walks__add-walk with", emptyList()), ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km")
+        val outcome =
+            agent(
+                ModelReply("I should use walks__add-walk with", emptyList()),
+                ModelReply("", listOf(add("km" to "5"))),
+            ).answer("Walked 5 km")
         assertEquals(Ending.CHANGED, outcome.ending)
-        requests.clear(); ran.clear()
+        requests.clear()
+        ran.clear()
         val aloud = ModelReply("Maybe walks/add-walk?", emptyList())
         val gaveUp = agent(aloud, aloud).answer("Walked 5 km")
         assertTrue(gaveUp.text, gaveUp.text.startsWith("I couldn't do that."))
@@ -233,7 +291,8 @@ class AgentTest {
     @Test fun `it is asked for the rest of a sentence with two parts, once`() = runTest {
         val change = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
         val said = "Walked 5 km today. And how far was the last one?"
-        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), change, ModelReply("Done.", emptyList())).answer(said)
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "5"))), change, ModelReply("Done.", emptyList())).answer(said)
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals(listOf("walks/add-walk", "walks/find-walk"), ran.map { it.tool })
         assertTrue("note" in (requests[1].talk.last() as Turn.Used).result!!)
@@ -241,7 +300,11 @@ class AgentTest {
     }
 
     @Test fun `the rest of a sentence never adds with the same tool again`() = runTest {
-        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), ModelReply("", listOf(add("km" to "5", "note" to "\"nice\"")))).answer("Walked 5 km today and it was nice")
+        val outcome =
+            agent(
+                ModelReply("", listOf(add("km" to "5"))),
+                ModelReply("", listOf(add("km" to "5", "note" to "\"nice\""))),
+            ).answer("Walked 5 km today and it was nice")
         assertEquals("Saved.", outcome.text)
         assertEquals(1, ran.size)
     }
@@ -255,8 +318,15 @@ class AgentTest {
         val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
         val replies = listOf(search, search, ModelReply("", listOf(add("km" to "5"))))
         val agent = Agent(
-            model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk) },
-            runner = { _, call, _ -> ran += call; Ran.Done(json("{}"), finished = setOf("walks/find-walk")) },
+            model = {
+                requests += it
+                replies[requests.size - 1]
+            },
+            finder = { _, _ -> listOf(addWalk, findWalk) },
+            runner = { _, call, _ ->
+                ran += call
+                Ran.Done(json("{}"), finished = setOf("walks/find-walk"))
+            },
             dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         )
         assertEquals(Ending.CHANGED, agent.answer("Walked 5 km").ending)
@@ -268,7 +338,13 @@ class AgentTest {
 
     @Test fun `after an empty search code says so when the model can't`() = runTest {
         val blank = ModelReply("", emptyList())
-        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = """{"found": 0}""").answer("Delete the hill walk")
+        val outcome =
+            agent(
+                ModelReply("", listOf(Call("walks/find-walk", json("{}")))),
+                blank,
+                blank,
+                result = """{"found": 0}""",
+            ).answer("Delete the hill walk")
         assertEquals(Ending.WORDS, outcome.ending)
         assertEquals("I couldn't find that. Nothing was changed.", outcome.text)
     }
@@ -276,11 +352,15 @@ class AgentTest {
     @Test fun `when the model gives up, code names the closest thing that was found`() = runTest {
         val blank = ModelReply("", emptyList())
         suspend fun ends(said: String, result: String) = requests.clear().let {
-            agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = result).answer(said).text
+            agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = result).answer(
+                said,
+            ).text
         }
         val item = """"items": [{"_id": "a", "_version": 1, "place": "Lake", "km": 5}]"""
-        assertEquals("I couldn't find exactly that. The closest I found is “Lake, 5”. Nothing was changed.",
-            ends("Delete the lake parcel", """{"note": "close", $item}"""))
+        assertEquals(
+            "I couldn't find exactly that. The closest I found is “Lake, 5”. Nothing was changed.",
+            ends("Delete the lake parcel", """{"note": "close", $item}"""),
+        )
         assertEquals("I couldn't find that. Nothing was changed.", ends("Delete the hill walk", "{$item}"))
         // It is there, so code doesn't say that it isn't.
         assertTrue(ends("Delete the lake walk", "{$item}").startsWith("I couldn't do that."))
@@ -288,21 +368,42 @@ class AgentTest {
 
     @Test fun `a claim that something was saved is no answer when nothing was`() = runTest {
         val claim = ModelReply("Done, I added 5 km.", emptyList())
-        assertEquals(Ending.CHANGED, agent(claim, ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km").ending)
-        requests.clear(); ran.clear()
+        assertEquals(
+            Ending.CHANGED,
+            agent(claim, ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km").ending,
+        )
+        requests.clear()
+        ran.clear()
         val outcome = agent(claim, claim).answer("Walked 5 km")
         assertEquals("I couldn't do that. Nothing was changed. Can you say it in another way?", outcome.text)
         requests.clear()
-        assertEquals("Yes, it has been saved.", agent(ModelReply("Yes, it has been saved.", emptyList())).answer("Is the walk saved?").text)
+        assertEquals(
+            "Yes, it has been saved.",
+            agent(ModelReply("Yes, it has been saved.", emptyList())).answer("Is the walk saved?").text,
+        )
     }
 
     @Test fun `after a save the person still gets the question about the rest`() = runTest {
-        val ask = Check { call, _ -> if (call.tool == "walks/find-walk") Checked.Ask("Which one?") else Checked.Fine(call) }
-        val replies = listOf(ModelReply("", listOf(add("km" to "5"))), ModelReply("", listOf(Call("walks/find-walk", json("{}")))))
+        val ask =
+            Check { call, _ -> if (call.tool == "walks/find-walk") Checked.Ask("Which one?") else Checked.Fine(call) }
+        val replies =
+            listOf(
+                ModelReply("", listOf(add("km" to "5"))),
+                ModelReply("", listOf(Call("walks/find-walk", json("{}")))),
+            )
         val outcome = Agent(
-            model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk) },
-            runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
-            checks = listOf(ask), secondLook = SecondLook.NEVER,
+            model = {
+                requests += it
+                replies[requests.size - 1]
+            },
+            finder = { _, _ -> listOf(addWalk, findWalk) },
+            runner = { _, call, _ ->
+                ran += call
+                Ran.Done(json("{}"))
+            },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+            checks = listOf(ask),
+            secondLook = SecondLook.NEVER,
         ).answer("Walked 5 km and delete the old one")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Which one?", outcome.text)
@@ -310,44 +411,97 @@ class AgentTest {
 
     @Test fun `what was saved is reported when the model fails afterwards`() = runTest {
         val outcome = Agent(
-            model = { requests += it; if (requests.size == 1) ModelReply("", listOf(add("km" to "5"))) else error("Out of memory") },
-            finder = { _, _ -> listOf(addWalk) }, runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) },
-            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
+            model = {
+                requests += it
+                if (requests.size == 1) ModelReply("", listOf(add("km" to "5"))) else error("Out of memory")
+            },
+            finder = { _, _ -> listOf(addWalk) },
+            runner = { _, call, _ ->
+                ran += call
+                Ran.Done(json("{}"))
+            },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+            secondLook = SecondLook.NEVER,
         ).answer("Walked 5 km and yesterday 9")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
     }
 
-    private val trip = AgentTool("trips/add-trip", "Trips", "", json("""{"properties": {"place": {"type": "string"}, "by_night": {"type": "boolean"},
-        "with": {"type": "array", "items": {"type": "string"}}}, "required": ["place"]}"""), true)
+    private val trip =
+        AgentTool(
+            "trips/add-trip",
+            "Trips",
+            "",
+            json(
+                """{"properties": {"place": {"type": "string"}, "by_night": {"type": "boolean"},
+        "with": {"type": "array", "items": {"type": "string"}}}, "required": ["place"]}""",
+            ),
+            true,
+        )
 
     private suspend fun trip(said: String, vararg values: String) = requests.clear().let {
         ran.clear()
-        Agent(model = { requests += it; ModelReply("", listOf(Call(trip.name, json(values[requests.size - 1])))) }, finder = { _, _ -> listOf(trip) },
-            runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
+        Agent(
+            model = {
+                requests += it
+                ModelReply("", listOf(Call(trip.name, json(values[requests.size - 1]))))
+            },
+            finder = { _, _ -> listOf(trip) },
+            runner = { _, call, _ ->
+                ran += call
+                Ran.Done(json("{}"))
+            },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+            secondLook = SecondLook.NEVER,
         ).answer(said)
         ran.single().values
     }
 
     @Test fun `what the person said and the model forgot is filled in`() = runTest {
-        assertEquals(json("""{"place": "Kelp Bay", "with": ["Amir"]}"""),
-            trip("For Trips: Amir and I went to Kelp Bay last Sunday", """{"place": "Kelp Bay"}""", """{"place": "the bay", "with": ["Amir"]}"""))
+        assertEquals(
+            json("""{"place": "Kelp Bay", "with": ["Amir"]}"""),
+            trip(
+                "For Trips: Amir and I went to Kelp Bay last Sunday",
+                """{"place": "Kelp Bay"}""",
+                """{"place": "the bay", "with": ["Amir"]}""",
+            ),
+        )
         assertTrue("Amir" in requests[1].correction!!)
-        assertEquals(json("""{"place": "Old Mill", "by_night": true}"""),
-            trip("Add to Trips: went to the Old Mill at night", """{"place": "Old Mill"}""", """{"place": "Old Mill", "by_night": true}"""))
+        assertEquals(
+            json("""{"place": "Old Mill", "by_night": true}"""),
+            trip(
+                "Add to Trips: went to the Old Mill at night",
+                """{"place": "Old Mill"}""",
+                """{"place": "Old Mill", "by_night": true}""",
+            ),
+        )
     }
 
     @Test fun `nothing is made up when it looks again, and it doesn't look again for nothing`() = runTest {
         val alone = json("""{"place": "Kelp Bay"}""")
-        assertEquals(alone, trip("Trips: went to Kelp Bay with Amir", """{"place": "Kelp Bay"}""", """{"place": "Kelp Bay", "with": ["Bea"]}"""))
+        assertEquals(
+            alone,
+            trip(
+                "Trips: went to Kelp Bay with Amir",
+                """{"place": "Kelp Bay"}""",
+                """{"place": "Kelp Bay", "with": ["Bea"]}""",
+            ),
+        )
         assertEquals(alone, trip("Went to Kelp Bay on Sunday, add it to Trips", """{"place": "Kelp Bay"}"""))
         assertEquals(1, requests.size)
     }
 
     @Test fun `a change of a shown item under another name still reaches it, and a delete doesn't`() = runTest {
         val shown = Turn.Used(Call("walks/find-hike", json("{}")), json("""{"items": [{"_id": "w1", "km": 5}]}"""))
-        fun known(tool: String) = Checks.knownTool.check(Call(tool, json("""{"_id": "w1", "km": 6}""")),
-            Situation("It was 6", listOf(Turn.Person("It was 6"), shown), listOf(addWalk, findWalk, changeWalk), emptyList()))
+        fun known(tool: String) = Checks.knownTool.check(
+            Call(tool, json("""{"_id": "w1", "km": 6}""")),
+            Situation(
+                "It was 6",
+                listOf(Turn.Person("It was 6"), shown),
+                listOf(addWalk, findWalk, changeWalk),
+                emptyList(),
+            ),
+        )
         assertEquals("walks/change-walk", (known("walks/change-hike") as Checked.Fine).call.tool)
         assertTrue(known("walks/delete-hike") is Checked.Wrong)
         assertTrue(known("runs/change-hike") is Checked.Wrong)
@@ -361,17 +515,24 @@ class AgentTest {
     }
 
     @Test fun `it thinks before a change, and the quick answer never runs`() = runTest {
-        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), ModelReply("Nice!", emptyList()), think = true).answer("If only I had walked 5 km")
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "5"))), ModelReply("Nice!", emptyList()), think = true).answer(
+                "If only I had walked 5 km",
+            )
         assertEquals(Ending.WORDS, outcome.ending)
         assertEquals(listOf(false, true), requests.map { it.think })
         assertTrue(ran.isEmpty())
     }
 
     @Test fun `a good quick answer counts when thinking ends in half a call or a needless question`() = runTest {
-        for (second in listOf(ModelReply("", listOf(Call("", json("{}")))), ModelReply("Shall I save it?", emptyList()))) {
+        val replies = listOf(ModelReply("", listOf(Call("", json("{}")))), ModelReply("Shall I save it?", emptyList()))
+        for (second in replies) {
             requests.clear()
             ran.clear()
-            assertEquals(Ending.CHANGED, agent(ModelReply("", listOf(add("km" to "5"))), second, think = true).answer("Walked 5 km").ending)
+            assertEquals(
+                Ending.CHANGED,
+                agent(ModelReply("", listOf(add("km" to "5"))), second, think = true).answer("Walked 5 km").ending,
+            )
             assertEquals(listOf(add("km" to "5")), ran)
         }
     }
@@ -379,14 +540,22 @@ class AgentTest {
     @Test fun `a question before a change of something saved reaches the person`() = runTest {
         val change = Call("walks/change-walk", json("""{"_id": "a", "_version": 1, "km": 5}"""))
         val found = """{"items": [{"_id": "a", "_version": 1, "km": 4}]}"""
-        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("", listOf(change)),
-            ModelReply("Which walk?", emptyList()), result = found, think = true).answer("Make it 5 km")
+        val outcome = agent(
+            ModelReply("", listOf(Call("walks/find-walk", json("{}")))),
+            ModelReply("", listOf(change)),
+            ModelReply("Which walk?", emptyList()),
+            result = found,
+            think = true,
+        ).answer("Make it 5 km")
         assertEquals("Which walk?", outcome.text)
         assertEquals(1, ran.size)
     }
 
     @Test fun `a wrong quick answer doesn't come back`() = runTest {
-        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("How far?", emptyList()), think = true).answer("Went for a walk")
+        val outcome =
+            agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("How far?", emptyList()), think = true).answer(
+                "Went for a walk",
+            )
         assertEquals("How far?", outcome.text)
         assertTrue(ran.isEmpty())
     }
@@ -394,11 +563,20 @@ class AgentTest {
     @Test fun `by itself it thinks only when code sees a doubt`() = runTest {
         val good = ModelReply("", listOf(add("km" to "5")))
         fun agent(vararg replies: ModelReply, similar: Looked? = null) = Agent(
-            model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
+            model = {
+                requests += it
+                replies[requests.size - 1]
+            },
+            finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
             runner = object : ToolRunner {
-                override suspend fun run(requestId: String, call: Call, situation: Situation): Ran { ran += call; return Ran.Done(json("{}")) }
-                override suspend fun lookBefore(call: Call, situation: Situation) = similar.takeIf { requests.size == 1 }
-            }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+                override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
+                    ran += call
+                    return Ran.Done(json("{}"))
+                }
+                override suspend fun lookBefore(call: Call, situation: Situation) =
+                    similar.takeIf { requests.size == 1 }
+            },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         )
         agent(good).answer("Walked 5 km")
         assertEquals(listOf(false), requests.map { it.think })
@@ -413,7 +591,11 @@ class AgentTest {
     }
 
     @Test fun `it doesn't think for a search or for words`() = runTest {
-        agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("None.", emptyList()), think = true).answer("My walks?")
+        agent(
+            ModelReply("", listOf(Call("walks/find-walk", json("{}")))),
+            ModelReply("None.", emptyList()),
+            think = true,
+        ).answer("My walks?")
         assertEquals(listOf(false, false), requests.map { it.think })
     }
 
@@ -426,22 +608,40 @@ class AgentTest {
 
     @Test fun `the model gets the days already worked out`() = runTest {
         agent(ModelReply("ok", emptyList())).answer("I walked on Sunday")
-        assertEquals(listOf("\"Sunday\" is 2025-03-09 if it is over, or 2025-03-16 if it is still to come."), requests[0].facts)
+        assertEquals(
+            listOf("\"Sunday\" is 2025-03-09 if it is over, or 2025-03-16 if it is still to come."),
+            requests[0].facts,
+        )
     }
 }
 
 internal fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-internal fun add(vararg values: Pair<String, String>) =
-    Call("walks/add-walk", json(values.joinToString(prefix = "{", postfix = "}") { (name, value) -> "\"$name\": $value" }))
+internal fun add(vararg values: Pair<String, String>) = Call(
+    "walks/add-walk",
+    json(values.joinToString(prefix = "{", postfix = "}") { (name, value) -> "\"$name\": $value" }),
+)
 
 private const val FIELDS = """
     "km": {"type": "number"}, "day": {"type": "string", "format": "date"}, "minutes": {"type": "integer"},
     "mood": {"type": "string", "enum": ["Good", "Bad"]}, "alone": {"type": "boolean"}, "note": {"type": "string"}"""
 
-internal val addWalk = AgentTool("walks/add-walk", "Walk Log", "Saves a walk.", json("""{"properties": {$FIELDS}, "required": ["km"]}"""), true)
-internal val findWalk = AgentTool("walks/find-walk", "Walk Log", "Finds walks.", json("""{"properties": {$FIELDS}}"""), false)
+internal val addWalk =
+    AgentTool(
+        "walks/add-walk",
+        "Walk Log",
+        "Saves a walk.",
+        json("""{"properties": {$FIELDS}, "required": ["km"]}"""),
+        true,
+    )
+internal val findWalk =
+    AgentTool("walks/find-walk", "Walk Log", "Finds walks.", json("""{"properties": {$FIELDS}}"""), false)
 internal val changeWalk = AgentTool(
-    "walks/change-walk", "Walk Log", "Changes a walk.",
-    json("""{"properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}, $FIELDS}, "required": ["_id", "_version"]}"""), true,
+    "walks/change-walk",
+    "Walk Log",
+    "Changes a walk.",
+    json(
+        """{"properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}, $FIELDS}, "required": ["_id", "_version"]}""",
+    ),
+    true,
 )

@@ -134,7 +134,10 @@ internal fun stageName(stage: Stage, problem: Problem?): String = when (stage) {
 
 @Composable
 private fun StageLine(state: PanelState, modifier: Modifier) = Row(
-    modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; heading() },
+    modifier.semantics(mergeDescendants = true) {
+        liveRegion = LiveRegionMode.Polite
+        heading()
+    },
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -142,9 +145,14 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
     Column {
         Text(
             stageName(state.stage, state.problem),
-            Modifier.testTag("stage"), style = MaterialTheme.typography.titleLarge,
+            Modifier.testTag("stage"),
+            style = MaterialTheme.typography.titleLarge,
         )
-        Text("On this phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "On this phone",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -156,7 +164,10 @@ private fun StageMark(stage: Stage) {
     val moving = stage == Stage.STARTING || stage == Stage.LOADING || stage == Stage.THINKING
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), "beat",
+            0f,
+            1f,
+            infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+            "beat",
         ).value
     } else {
         0.5f
@@ -164,14 +175,27 @@ private fun StageMark(stage: Stage) {
     Canvas(Modifier.size(28.dp)) {
         val line = 2.dp.toPx()
         fun bar(height: Float) = drawLine(
-            ink, Offset(center.x, size.height * (0.5f - height / 2)), Offset(center.x, size.height * (0.5f + height / 2)), line,
+            ink,
+            Offset(center.x, size.height * (0.5f - height / 2)),
+            Offset(center.x, size.height * (0.5f + height / 2)),
+            line,
         )
         when (stage) {
             Stage.READY -> bar(0.7f)
             Stage.THINKING, Stage.STARTING, Stage.LOADING -> squares(soft, stage, beat, line)
             Stage.DONE -> {
-                drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
-                drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)
+                drawLine(
+                    ink,
+                    Offset(size.width * 0.12f, center.y),
+                    Offset(size.width * 0.4f, size.height * 0.78f),
+                    line,
+                )
+                drawLine(
+                    ink,
+                    Offset(size.width * 0.4f, size.height * 0.78f),
+                    Offset(size.width * 0.9f, size.height * 0.22f),
+                    line,
+                )
             }
             Stage.FAILED, Stage.STOPPED -> {
                 drawCircle(ink, size.width * 0.4f, style = Stroke(line))
@@ -188,7 +212,8 @@ private fun DrawScope.squares(color: Color, stage: Stage, beat: Float, line: Flo
         val on = 1f - kotlin.math.abs(beat * 2 - i) * 0.4f
         drawRect(
             color.copy(alpha = on.coerceIn(0.25f, 1f)),
-            Offset(size.width * (0.05f + i * 0.35f), center.y - side / 2), Size(side, side),
+            Offset(size.width * (0.05f + i * 0.35f), center.y - side / 2),
+            Size(side, side),
             style = if (stage == Stage.THINKING) androidx.compose.ui.graphics.drawscope.Fill else Stroke(line),
         )
     }
@@ -213,7 +238,11 @@ private fun Answer(text: String) {
     val (lines, more) = remember(text) { answerLines(text) }
     Column {
         Text(lines.joinToString("\n"), style = MaterialTheme.typography.bodyLarge)
-        if (more) Text("The answer is longer than this.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (more) Text(
+            "The answer is longer than this.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -225,8 +254,11 @@ private fun Answer(text: String) {
  */
 internal fun answerLines(text: String): Pair<List<String>, Boolean> {
     val whole = text.trim()
-    val lines = whole.take(MAX_ANSWER).trimEnd { it.isHighSurrogate() }.replace("\r\n", "\n").replace('\t', ' ').split('\n')
-    return lines.take(MAX_ANSWER_LINES).map { visibleText(it.trimEnd()) } to (whole.length > MAX_ANSWER || lines.size > MAX_ANSWER_LINES)
+    val lines =
+        whole.take(MAX_ANSWER).trimEnd { it.isHighSurrogate() }.replace("\r\n", "\n").replace('\t', ' ').split('\n')
+    return lines.take(MAX_ANSWER_LINES).map {
+        visibleText(it.trimEnd())
+    } to (whole.length > MAX_ANSWER || lines.size > MAX_ANSWER_LINES)
 }
 
 internal const val MAX_ANSWER_LINES = 40
@@ -249,7 +281,11 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
     val (text, button, action) = when (problem) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
         Problem.NO_MODEL -> Triple("The model I need is missing or damaged.", "Try again", actions::retry)
-        Problem.NO_APPS -> Triple("I can't use any of your apps yet. Choose what I may read and change.", "Choose access", actions::openAccess)
+        Problem.NO_APPS -> Triple(
+            "I can't use any of your apps yet. Choose what I may read and change.",
+            "Choose access",
+            actions::openAccess,
+        )
         Problem.BROKEN -> Triple("Activity shows whether anything was saved.", "Try again", actions::retry)
     }
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -284,7 +320,9 @@ private fun Composer(enabled: Boolean, opened: Int, onSend: (String) -> Unit) {
             text, { text = it },
             // Enter on a keyboard with real keys.
             Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent {
-                (it.key == Key.Enter && !it.isShiftPressed).also { enter -> if (enter && it.type == KeyEventType.KeyDown) send() }
+                (it.key == Key.Enter && !it.isShiftPressed).also { enter ->
+                    if (enter && it.type == KeyEventType.KeyDown) send()
+                }
             }.padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { contentDescription = "Type to the assistant" },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),

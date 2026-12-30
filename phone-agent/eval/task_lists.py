@@ -27,10 +27,16 @@ from tasks import load  # noqa: E402
 
 def of_named_apps(said: str, names: dict[str, str]) -> set[str]:
     """The apps that the sentence names. One ordinary word needs its capital, and the longest name counts."""
-    found = {app: name for app, name in names.items()
-             if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", said, re.IGNORECASE if " " in name else 0)}
-    return {app for app, name in found.items()
-            if not any(name != other and name.lower() in other.lower() for other in found.values())}
+    found = {
+        app: name
+        for app, name in names.items()
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", said, re.IGNORECASE if " " in name else 0)
+    }
+    return {
+        app
+        for app, name in found.items()
+        if not any(name != other and name.lower() in other.lower() for other in found.values())
+    }
 
 
 def main() -> None:
@@ -45,8 +51,12 @@ def main() -> None:
             for number, step in enumerate(task["steps"], 1):
                 said = step.get("named", step["said"]) if NAMED else step["said"]
                 apps = of_named_apps(said, names)
-                hits = search(Asked(said, tuple(before)), {name for name in everything if not apps or cards[name].app in apps})
-                file.write(json.dumps({"id": f"{task['id']}/{number}", "tools": [hit.tool for hit in hits[:30]]}) + "\n")
+                hits = search(
+                    Asked(said, tuple(before)), {name for name in everything if not apps or cards[name].app in apps}
+                )
+                file.write(
+                    json.dumps({"id": f"{task['id']}/{number}", "tools": [hit.tool for hit in hits[:30]]}) + "\n"
+                )
                 before.append({"person": said})
                 for act in step.get("does", []):
                     verb = next(iter(act.keys() & {"add", "change", "delete"}), None)

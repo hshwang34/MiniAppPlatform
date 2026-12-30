@@ -67,10 +67,11 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | Part | What it checks |
 | --- | --- |
 | `decisions` | The decision log says the same as the architecture page |
-| `android` | Unit tests and lint of all Gradle modules: MiniApps with its online part, gateway, Studio, and the assistant with a made-up model. Also that Android is told to keep the part with the mini-apps offline, and that every library's license is known |
+| `format` | The format of TypeScript and JavaScript, mistakes that a linter finds in them, and the size of files and functions in all code |
+| `android` | The format of the Kotlin code. Unit tests and lint of all Gradle modules: MiniApps with its online part, its database with every upgrade of it, gateway, Studio, and the assistant with a made-up model. Also that Android is told to keep the part with the mini-apps offline, and that every library's license is known |
 | `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. GitHub runs them on Linux; the tests of Claude's own program run only on macOS |
 | `quick-log` | Types and build of the test mini-app |
-| `phone-agent` | How the assistant is graded, its test set, and the search in Python |
+| `phone-agent` | The format of the Python code, how the assistant is graded, its test set, and the search in Python |
 
 A [workflow](../.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop`. `main` only gets what passed there. The builder's part is split over four machines. The tests of Claude's own program need a Mac, so they run only on your computer. What is about one app, such as `quick-log`, runs only on your computer.
 
@@ -78,7 +79,7 @@ These need an emulator or a running service, so they are not part of it:
 
 ```sh
 ./gradlew :studio:connectedDebugAndroidTest   # Studio's screens
-./gradlew :app:connectedIsolationAndroidTest  # WebView isolation, storage and the platform's screens
+./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and the platform's screens
 # Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no AI key.
 BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
 ```

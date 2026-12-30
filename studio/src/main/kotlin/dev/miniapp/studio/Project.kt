@@ -96,7 +96,8 @@ internal data class Project(
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
         steps = when {
-            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
+            event is Progress ->
+                if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
             event.endsWork -> emptyList()
             else -> steps
         },
@@ -110,14 +111,17 @@ internal data class Project(
 /** True for what ends a stretch of work or begins the next one: the person's own words and choices, and whatever waits for them. */
 private val BuilderEvent.endsWork
     get() = yourTurn || when (this) {
-        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready, is BuilderEvent.Stopped -> true
+        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready,
+        is BuilderEvent.Stopped,
+        -> true
         is BuilderEvent.Said -> from == BuilderEvent.Speaker.PERSON
         else -> false
     }
 
 /** True once a build is over, or another one is asked about. */
 private val BuilderEvent.endsBuild
-    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready || this is BuilderEvent.Stopped
+    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready ||
+        this is BuilderEvent.Stopped
 
 private const val MAX_STEPS = 30
 private const val MAX_STEP = 300
@@ -266,7 +270,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     private suspend fun loaded(): Map<String, Project> = projects.value ?: withContext(Dispatchers.IO) {
         root.listFiles().orEmpty().mapNotNull { folder ->
             try {
-                ContractJson.decodeFromString<Project>(File(folder, PROJECT).readText()).takeIf { it.key == folder.name }
+                ContractJson.decodeFromString<Project>(File(folder, PROJECT).readText()).takeIf {
+                    it.key == folder.name
+                }
             } catch (_: IOException) {
                 null // Closed before anything was written.
             } catch (_: IllegalArgumentException) {
@@ -276,7 +282,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     }.also { projects.value = it }
 
     private fun removeOldPhotos(project: Project) {
-        val used = project.draft.photos + project.returned?.photos.orEmpty() + project.outbox.flatMap { (it.action as? Action.Say)?.photos.orEmpty() }
+        val used = project.draft.photos + project.returned?.photos.orEmpty() + project.outbox.flatMap {
+            (it.action as? Action.Say)?.photos.orEmpty()
+        }
         val old = System.currentTimeMillis() - PHOTO_GRACE_MILLIS
         folder(project.key).listFiles { file -> photoName.matches(file.name) && file.name !in used }.orEmpty()
             // A photo is written just before it is added to the draft.

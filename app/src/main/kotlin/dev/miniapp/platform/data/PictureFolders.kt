@@ -46,7 +46,9 @@ internal class PictureFolders(private val root: File) : KeptForApps {
 
     /** Deletes the pictures that [unwanted] picks, in every app. */
     suspend fun delete(unwanted: (File) -> Boolean) = onDisk {
-        root.listFiles().orEmpty().flatMap { it.listFiles().orEmpty().asList() }.filter(unwanted).forEach { it.delete() }
+        root.listFiles().orEmpty().flatMap { it.listFiles().orEmpty().asList() }.filter(unwanted).forEach {
+            it.delete()
+        }
     }
 
     override suspend fun appIds(): Set<String> = onDisk { root.list().orEmpty().toSet() }

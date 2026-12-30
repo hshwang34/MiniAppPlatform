@@ -1,0 +1,78 @@
+{
+  // The format of TypeScript, JavaScript and JSON, and a few rules that find real mistakes. `node tools/format.mjs` fixes
+  // the format. The compiler already looks for much else, see builder/tsconfig.json.
+  // Biome (MIT or Apache-2.0) is one program for both, without the dozens of packages that ESLint and Prettier need.
+  "$schema": "./tools/node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "builder/**",
+      "tools/**",
+      "app/src/androidTest/*.mjs",
+      "biome.jsonc",
+      // An AI reads these, or they are packed, signed or compared byte by byte.
+      "!builder/template",
+      "!builder/worlds",
+      "!builder/evals",
+      "!builder/contract/**/*.json",
+      "!builder/test/apps",
+      // npm writes them.
+      "!**/package-lock.json",
+      "!**/*.md"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "quoteProperties": "preserve" } },
+  "css": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  "html": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  // It would sort imports and keys.
+  "assist": { "enabled": false },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noConstantCondition": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noSelfAssign": "error",
+        "noSwitchDeclarations": "error",
+        "noUndeclaredVariables": "error",
+        "noUnreachable": "error",
+        "noUnsafeFinally": "error",
+        "noUnsafeOptionalChaining": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "useIsNan": "error"
+      },
+      "suspicious": {
+        "noAsyncPromiseExecutor": "error",
+        "noConstantBinaryExpressions": "error",
+        "noDoubleEquals": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateElseIf": "error",
+        "noDuplicateObjectKeys": "error",
+        "noFallthroughSwitchClause": "error",
+        "noMisleadingCharacterClass": "error",
+        "noSelfCompare": "error",
+        "noUnsafeNegation": "error",
+        "noVar": "error"
+      },
+      "nursery": {
+        // An error in a promise that nobody waits for is lost, or ends the service.
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The benchmark takes a hash of these four and compares only runs that were graded by the same ones.
+      "includes": [
+        "builder/src/benchmark/briefs.ts",
+        "builder/src/benchmark/grade.ts",
+        "builder/src/benchmark/hand.ts",
+        "builder/src/benchmark/listing.ts"
+      ],
+      "formatter": { "enabled": false }
+    }
+  ]
+}

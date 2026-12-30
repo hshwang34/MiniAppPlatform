@@ -22,7 +22,9 @@ import okhttp3.TlsVersion
 private val thisDevice = setOf("127.0.0.1", "localhost", "::1")
 
 internal fun builderAddress(address: String): HttpUrl = address.toHttpUrl().also {
-    require(it.isHttps && it.host in thisDevice) { "The builder must be reached with HTTPS through this device's own address" }
+    require(it.isHttps && it.host in thisDevice) {
+        "The builder must be reached with HTTPS through this device's own address"
+    }
 }
 
 /**
@@ -35,7 +37,9 @@ internal fun secureClient(trust: X509TrustManager): OkHttpClient.Builder {
         .sslSocketFactory(tls.socketFactory, trust)
         // The certificate as a whole is what counts, not the name in it.
         .hostnameVerifier { _, _ -> true }
-        .connectionSpecs(listOf(ConnectionSpec.Builder(ConnectionSpec.RESTRICTED_TLS).tlsVersions(TlsVersion.TLS_1_3).build()))
+        .connectionSpecs(
+            listOf(ConnectionSpec.Builder(ConnectionSpec.RESTRICTED_TLS).tlsVersions(TlsVersion.TLS_1_3).build()),
+        )
         .protocols(listOf(Protocol.HTTP_1_1))
         // A redirect could carry the request to another place.
         .followRedirects(false)

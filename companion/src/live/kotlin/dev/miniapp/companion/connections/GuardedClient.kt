@@ -18,7 +18,9 @@ import okhttp3.Response
 
 /** A host name in small letters whose last part starts with a letter. So an address written as numbers is never one. */
 internal val hostName =
-    Regex("""[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?""")
+    Regex(
+        """[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?""",
+    )
 
 /** One of this app's own rules said no, or the answer is not one that may be handed on. [message] holds no value. */
 internal class Refused(why: String) : IOException(why)

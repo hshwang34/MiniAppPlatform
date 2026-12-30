@@ -36,7 +36,7 @@ class WebGetTest {
             "${ADDRESS}teams/7/fixtures.json",
             "${ADDRESS}fixtures?team=7&from=2026-07-16",
             "${ADDRESS}search?q=made%20up&x=a/b?c",
-            "${ADDRESS}?team=7",
+            "$ADDRESS?team=7",
             "https://data.example.net/a_b/~c/1.0",
             ADDRESS + "x".repeat(2048),
         )
@@ -49,7 +49,7 @@ class WebGetTest {
             "another path" to "https://api.example.org/v2/fixtures",
             "the address without its slash" to "https://api.example.org/v1",
             "a longer name that starts the same" to "https://api.example.org/v10/fixtures",
-            "a way up" to "${ADDRESS}../v2/fixtures",
+            "a way up" to "$ADDRESS../v2/fixtures",
             "a way up at the end" to "$ADDRESS..",
             "a dot as a part" to "$ADDRESS./fixtures",
             "an escaped way up" to "$ADDRESS%2e%2e/v2/fixtures",

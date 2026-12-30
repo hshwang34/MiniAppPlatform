@@ -68,7 +68,10 @@ class LocationPermission internal constructor(
     private val waitMillis: Long = WAIT_MILLIS,
 ) {
     @Inject constructor(@ApplicationContext context: Context) : this(
-        { context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED },
+        {
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        },
     )
 
     /** Set while Android's question should be on the screen. Every call that needs the answer waits for this one. */
@@ -157,7 +160,8 @@ internal class LocationBlock(
         const val MAX_AGE_MILLIS = 60 * 60 * 1000L
 
         /** The combined source first, where a phone has it. */
-        val ORDER = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        val ORDER =
+            listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
         val NONE = JsonObject(emptyMap())
 
         private const val MIN_ACCURACY = 1_000
@@ -210,9 +214,10 @@ internal class AndroidLocation(private val context: Context) : PhoneLocation {
 
     // The block looks at the permission before it comes here. If it was taken away in between, there is no position.
     @SuppressLint("MissingPermission")
-    override suspend fun fresh(source: String, waitMillis: Long): Fix? = awaitOnce<Location>(waitMillis) { signal, found ->
-        manager!!.getCurrentLocation(source, signal, context.mainExecutor) { found(it) }
-    }?.toFix()
+    override suspend fun fresh(source: String, waitMillis: Long): Fix? =
+        awaitOnce<Location>(waitMillis) { signal, found ->
+            manager!!.getCurrentLocation(source, signal, context.mainExecutor) { found(it) }
+        }?.toFix()
 
     @SuppressLint("MissingPermission")
     override fun last(source: String): Fix? = try {
@@ -222,7 +227,9 @@ internal class AndroidLocation(private val context: Context) : PhoneLocation {
     }
 
     private fun Location.toFix() = Fix(
-        latitude, longitude, if (hasAccuracy()) accuracy else Float.NaN,
+        latitude,
+        longitude,
+        if (hasAccuracy()) accuracy else Float.NaN,
         ((SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1_000_000).coerceAtLeast(0),
     )
 }

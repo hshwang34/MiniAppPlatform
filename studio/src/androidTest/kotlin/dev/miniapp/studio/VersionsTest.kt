@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -39,10 +42,22 @@ class VersionsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** The empty test window has a title bar, which lies over whatever is at the top. */
+    /**
+     * The empty test window has a title bar, which lies over whatever is at the top. Always light, also on a phone in
+     * dark mode, where drawings are dimmed.
+     */
     @Composable
-    private fun InTheMiddle(content: @Composable () -> Unit) = PlatformTheme {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) { content() }
+    private fun InTheMiddle(content: @Composable () -> Unit) {
+        val light = Configuration(LocalConfiguration.current).apply {
+            uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_NO
+        }
+        CompositionLocalProvider(LocalConfiguration provides light) {
+            PlatformTheme {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) {
+                    content()
+                }
+            }
+        }
     }
 
     private fun picture(color: Color) = ImageBitmap(40, 40).also { image ->
@@ -76,7 +91,9 @@ class VersionsTest {
         for (color in listOf(Color.Black, Color.White)) {
             drawing = color
             for (i in 0..1) {
-                compose.onNodeWithContentDescription("Version ${i + 1}").performSemanticsAction(SemanticsActions.OnClick)
+                compose.onNodeWithContentDescription("Version ${i + 1}").performSemanticsAction(
+                    SemanticsActions.OnClick,
+                )
                 compose.waitForIdle()
                 compose.onNodeWithContentDescription("Version ${i + 1}").assertIsSelected()
                 assertTrue("$color, chosen", changes("Version ${i + 1}") >= 1)

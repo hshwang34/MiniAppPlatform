@@ -85,11 +85,23 @@ def main() -> None:
         calls = read_calls(text)
         graded = grade(case, calls)
         results.append((case, calls, graded))
-        print(json.dumps({
-            "right": graded.right, "chosen": graded.chosen, "valid": graded.valid, "kind": case.kind,
-            "request": case.request, "calls": [[c.tool, c.values] for c in calls], "seconds": round(seconds[-1], 1),
-            "reply": text[:400], "thought": len((reply.get("channels") or {}).get("thought", "")),
-        }, ensure_ascii=False), flush=True)
+        print(
+            json.dumps(
+                {
+                    "right": graded.right,
+                    "chosen": graded.chosen,
+                    "valid": graded.valid,
+                    "kind": case.kind,
+                    "request": case.request,
+                    "calls": [[c.tool, c.values] for c in calls],
+                    "seconds": round(seconds[-1], 1),
+                    "reply": text[:400],
+                    "thought": len((reply.get("channels") or {}).get("thought", "")),
+                },
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
     if not options.only:
         print(report(results), file=sys.stderr)
     middle = sorted(seconds)[len(seconds) // 2]

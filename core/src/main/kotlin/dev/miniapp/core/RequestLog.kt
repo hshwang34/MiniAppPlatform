@@ -3,7 +3,13 @@ package dev.miniapp.core
 import kotlinx.serialization.json.JsonElement
 
 /** An answer that an app keeps for a while. Each app has its own, so none learns what another one asked. */
-data class CachedAnswer(val appId: String, val block: String, val key: String, val data: JsonElement, val fetchedAt: Long) {
+data class CachedAnswer(
+    val appId: String,
+    val block: String,
+    val key: String,
+    val data: JsonElement,
+    val fetchedAt: Long,
+) {
     companion object {
         const val MAX_KEPT = 30
     }

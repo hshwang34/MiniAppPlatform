@@ -84,7 +84,10 @@ class BoardTest {
     fun `an unknown app changes nothing`() = runTest {
         install("a")
         val before = store.read { it.tiles() }
-        for (change in listOf<suspend () -> Unit>({ gateway.moveTile("x", 0) }, { gateway.resizeTile("x", TileSize.SMALL) })) {
+        for (change in listOf<suspend () -> Unit>(
+            { gateway.moveTile("x", 0) },
+            { gateway.resizeTile("x", TileSize.SMALL) },
+        )) {
             try {
                 change()
                 fail("Expected a refusal")

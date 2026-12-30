@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import dev.miniapp.design.Heading
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.design.QuietButton
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.MainLook
-import dev.miniapp.design.QuietButton
 import dev.miniapp.screens.Scrolling
 import kotlinx.coroutines.launch
 
@@ -44,25 +44,29 @@ class SetUpActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SetUp() = Frame("Assistant", onBack = ::finish) { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-        Step(
-            "Open it from any app",
-            if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
-            else "Choose MiniApps as the phone's digital assistant. It replaces the one you use now.",
-        ) {
-            if (!isAssistant) QuietButton("Choose the assistant", {
-                startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-            })
+    private fun SetUp() = Frame("Assistant", onBack = ::finish) {
+        Scrolling {
+            Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
+                Step(
+                    "Open it from any app",
+                    if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
+                    else "Choose MiniApps as the phone's digital assistant. It replaces the one you use now.",
+                ) {
+                    if (!isAssistant) QuietButton("Choose the assistant", {
+                        startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+                    })
+                }
+                Step(
+                    "It answers on this phone",
+                    when (answers) {
+                        PhoneAnswers.MISSING -> "Its model isn't on this phone yet."
+                        PhoneAnswers.DAMAGED -> "Its model on this phone is damaged."
+                        else -> "It works offline. Nothing you type leaves the phone."
+                    },
+                )
+            }
         }
-        Step(
-            "It answers on this phone",
-            when (answers) {
-                PhoneAnswers.MISSING -> "Its model isn't on this phone yet."
-                PhoneAnswers.DAMAGED -> "Its model on this phone is damaged."
-                else -> "It works offline. Nothing you type leaves the phone."
-            },
-        )
-    } } }
+    }
 
     @Composable
     private fun Step(title: String, text: String, content: @Composable () -> Unit = {}) =

@@ -24,29 +24,38 @@ data class SavedChanges(
     /** For the assistant, which gets the contents only while it may read the app. */
     fun forAssistant(mayRead: Boolean): JsonObject = told(mayRead).let {
         if (!fromOutside) it
-        else JsonObject(mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject)
+        else JsonObject(
+            mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) +
+                outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject,
+        )
     }
 
     private fun told(mayRead: Boolean): JsonObject = buildJsonObject {
         if (now != null) {
             // Never the contents that were taken back. The assistant would tell them as if they were still there.
             put("takenBack", inWords(names = mayRead))
-            if (mayRead) put("items", buildJsonArray {
-                for (item in now) addJsonObject {
-                    put("type", item.typeTitle)
-                    if (item.data == null) put("now", "not there any more") else put("now", item.data)
-                }
-            })
+            if (mayRead) put(
+                "items",
+                buildJsonArray {
+                    for (item in now) addJsonObject {
+                        put("type", item.typeTitle)
+                        if (item.data == null) put("now", "not there any more") else put("now", item.data)
+                    }
+                },
+            )
             return@buildJsonObject
         }
         put("summary", inWords(names = mayRead))
-        if (mayRead) put("items", buildJsonArray {
-            for (change in changes) addJsonObject {
-                put("change", change.kind.name.lowercase())
-                put("type", change.typeTitle)
-                put("data", change.data)
-            }
-        })
+        if (mayRead) put(
+            "items",
+            buildJsonArray {
+                for (change in changes) addJsonObject {
+                    put("change", change.kind.name.lowercase())
+                    put("type", change.typeTitle)
+                    put("data", change.data)
+                }
+            },
+        )
     }
 }
 
@@ -101,8 +110,7 @@ fun List<SavedChanges>.asNotice(undone: Boolean, mayName: (appId: String) -> Boo
     return NoticeWords(title, "$place $apps", deletes = !undone && ChangeKind.DELETE in kinds)
 }
 
-fun List<String>.inOneLine(): String =
-    if (size < 2) joinToString() else dropLast(1).joinToString() + " and " + last()
+fun List<String>.inOneLine(): String = if (size < 2) joinToString() else dropLast(1).joinToString() + " and " + last()
 
 /**
  * @property name how the person would recognise the item, made safe to show. Null when nothing in it helps.
@@ -111,7 +119,10 @@ fun List<String>.inOneLine(): String =
 data class SavedChange(val kind: ChangeKind, val typeTitle: String, val name: String?, val data: JsonObject)
 
 internal fun RecordChange.saved(types: List<DataType>) = SavedChange(
-    kind, visibleText(typeTitle), name(types.find { it.name == type }), (after ?: before)?.data ?: JsonObject(emptyMap()),
+    kind,
+    visibleText(typeTitle),
+    name(types.find { it.name == type }),
+    (after ?: before)?.data ?: JsonObject(emptyMap()),
 )
 
 /** The values that must be unique, or else the first text or number that the item has. */

@@ -60,8 +60,17 @@ class RemoverTest {
     }
 
     private fun gateway() = Gateway(store, files, { error("Not used") }, FakeClock())
-    private fun remover(gateway: Gateway = this.gateway, words: VectorStore = this.words) =
-        Remover(gateway, listOf(LeftToDelete(File(folder.root, "words")) { words.keepOnly(emptySet()); true }, pictures, icons))
+    private fun remover(gateway: Gateway = this.gateway, words: VectorStore = this.words) = Remover(
+        gateway,
+        listOf(
+            LeftToDelete(File(folder.root, "words")) {
+                words.keepOnly(emptySet())
+                true
+            },
+            pictures,
+            icons,
+        ),
+    )
 
     private suspend fun install(name: String): InstalledApp {
         val pkg = TestPackage(

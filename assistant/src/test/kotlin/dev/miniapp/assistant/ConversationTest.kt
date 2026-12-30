@@ -118,7 +118,10 @@ class ConversationTest {
         go.send(Unit)
         runCurrent()
         assertEquals(Stage.DONE, talk.state.value.stage)
-        assertEquals(listOf("Quick Log" to true, "Added Entry to Quick Log." to false), talk.state.value.words.map { it.text to it.mine })
+        assertEquals(
+            listOf("Quick Log" to true, "Added Entry to Quick Log." to false),
+            talk.state.value.words.map { it.text to it.mine },
+        )
         assertEquals("r9", notices.shown.value?.undoes)
         // It is still there when the panel has closed, and a new task takes it away.
         talk.close()

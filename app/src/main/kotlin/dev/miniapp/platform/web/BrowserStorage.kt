@@ -8,8 +8,8 @@ import androidx.webkit.WebViewFeature
 
 /** Deletes what a page left in browser storage. Mini-apps keep their data in the gateway instead. */
 internal object BrowserStorage {
-    @MainThread
     // The lint check does not follow the feature test into this branch.
+    @MainThread
     @SuppressLint("RequiresFeature")
     fun delete(storage: WebStorage, origin: String, done: () -> Unit = {}) {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {

@@ -1,11 +1,11 @@
 package dev.miniapp.platform.assistant
 
 import dev.miniapp.assistant.DoorNotice
-import dev.miniapp.assistant.PhoneDoor
-import dev.miniapp.assistant.UndoAnswer
 import dev.miniapp.assistant.PhoneAnswers
+import dev.miniapp.assistant.PhoneDoor
 import dev.miniapp.assistant.PhoneEvent
 import dev.miniapp.assistant.PhoneStep
+import dev.miniapp.assistant.UndoAnswer
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
@@ -29,8 +29,8 @@ import dev.miniapp.phonemodel.ModelState
 import dev.miniapp.phonemodel.NoModel
 import dev.miniapp.phonemodel.PhoneModel
 import dev.miniapp.phonemodel.SearchModel
-import java.util.concurrent.CopyOnWriteArrayList
 import java.time.ZonedDateTime
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -106,7 +106,10 @@ class PhoneAssistantTest {
         val notices = mutableListOf<Pair<String, String>>()
         val undone = mutableListOf<String>()
         val gateway = Gateway(store, FakeFiles(), { throw AssertionError("The app's code ran") }, clock)
-        val scope = CoroutineScope(test.backgroundScope.coroutineContext + SupervisorJob() + StandardTestDispatcher(test.testScheduler))
+        val scope =
+            CoroutineScope(
+                test.backgroundScope.coroutineContext + SupervisorJob() + StandardTestDispatcher(test.testScheduler),
+            )
         val assistant = PhoneAssistant(
             gateway, model, scope, { locked },
             notice = { request, all -> notices += request to all.joinToString(". ") { it.inWords() } },
@@ -115,17 +118,28 @@ class PhoneAssistantTest {
             search = { tools -> PhoneSearch(tools, vectors, gateway, searchModel, scope) },
         )
 
-        val door = PanelDoor(gateway, assistant, scope, { locked }, undone = { all -> undone += all.joinToString(". ") { it.inWords() } })
+        val door =
+            PanelDoor(
+                gateway,
+                assistant,
+                scope,
+                { locked },
+                undone = { all -> undone += all.joinToString(". ") { it.inWords() } },
+            )
 
         suspend fun install(read: Boolean = true, change: Boolean = true, name: String = "Notes"): InstalledApp {
             val manifest = MANIFEST.replace("\$id", name.lowercase()).replace("\$name", name).replace("\$unique", "")
-            val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()))
+            val app =
+                gateway.install(
+                    PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()),
+                )
             gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
             return app
         }
 
-        suspend fun saved(app: InstalledApp) =
-            store.read { it.records(app.appId, "note", 100, RecordPosition.START) }.map { it.data.getValue("text").jsonPrimitive.content }
+        suspend fun saved(app: InstalledApp) = store.read {
+            it.records(app.appId, "note", 100, RecordPosition.START)
+        }.map { it.data.getValue("text").jsonPrimitive.content }
 
         /** The model answers with these, one for each time it is asked. */
         fun willSay(vararg texts: String) = texts.forEach { text -> model.replies += { text } }
@@ -143,7 +157,8 @@ class PhoneAssistantTest {
         fun allAnswered() = all.all { it.lastOrNull()?.isLast == true }
     }
 
-    private fun add(text: String) = "<tool_call>\n<function=notes__add-note>\n<parameter=text>\n$text\n</parameter>\n</function>\n</tool_call>"
+    private fun add(text: String) =
+        "<tool_call>\n<function=notes__add-note>\n<parameter=text>\n$text\n</parameter>\n</function>\n</tool_call>"
     private val find = "<tool_call><function=notes__find-note></function></tool_call>"
     private val undo = "<tool_call><function=assistant__undo_last></function></tool_call>"
 
@@ -181,7 +196,10 @@ class PhoneAssistantTest {
         waitUntil(phone::allAnswered)
         val system = phone.model.prompts.single().system
         // From phone-agent/eval/large/days.py.
-        assertTrue(system, system.endsWith("\nToday is Wednesday, 16 December 2026, and it is 20:45. The time zone is UTC."))
+        assertTrue(
+            system,
+            system.endsWith("\nToday is Wednesday, 16 December 2026, and it is 20:45. The time zone is UTC."),
+        )
     }
 
     @Test fun `what was looked up stays here, and only the answer goes out`() = phoneTest { phone ->
@@ -226,14 +244,20 @@ class PhoneAssistantTest {
     /** The harness doesn't repeat an undo either, so the limit is tried without it. */
     @Test fun `one request undoes once`() = runTest {
         var undone = 0
-        val limited = UndoesOnce { _, _, _ -> undone++; Ran.Done(JsonObject(emptyMap())) }
+        val limited = UndoesOnce { _, _, _ ->
+            undone++
+            Ran.Done(JsonObject(emptyMap()))
+        }
         val call = Call(GatewayTools.UNDO.name, JsonObject(emptyMap()))
         val situation = Situation("Undo that", emptyList(), emptyList(), emptyList())
         assertTrue(limited.run("one", call, situation) is Ran.Done)
         assertTrue(limited.run("one", call, situation) is Ran.Refused)
         assertEquals(1, undone)
         assertTrue(limited.run("two", call, situation) is Ran.Done)
-        assertTrue("other tools have no such limit", limited.run("two", Call("notes/add-note", call.values), situation) is Ran.Done)
+        assertTrue(
+            "other tools have no such limit",
+            limited.run("two", Call("notes/add-note", call.values), situation) is Ran.Done,
+        )
     }
 
     @Test fun `Undo in the notice works, and the assistant's memory follows`() = phoneTest { phone ->
@@ -307,7 +331,10 @@ class PhoneAssistantTest {
     @Test fun `a request that is stopped saves nothing`() = phoneTest { phone ->
         val notes = phone.install()
         val thinking = CompletableDeferred<Unit>()
-        phone.model.replies += { thinking.await(); add("tea") }
+        phone.model.replies += {
+            thinking.await()
+            add("tea")
+        }
         val events = phone.ask("Add a note: tea")
         waitUntil { phone.model.prompts.size == 1 }
         phone.assistant.stop("ask-0")
@@ -324,7 +351,10 @@ class PhoneAssistantTest {
     /** The model's answer can arrive in the same moment, too late for the model to be stopped. */
     @Test fun `a request that is stopped with the call in hand saves nothing`() = phoneTest { phone ->
         val notes = phone.install()
-        phone.model.replies += { phone.assistant.stop("ask-0"); add("tea") }
+        phone.model.replies += {
+            phone.assistant.stop("ask-0")
+            add("tea")
+        }
         phone.ask("Add a note: tea")
         waitUntil(phone::allAnswered)
         assertEquals(emptyList<String>(), phone.saved(notes))
@@ -334,7 +364,10 @@ class PhoneAssistantTest {
     @Test fun `stopping one that waits doesn't let the next one run beside the first`() = phoneTest { phone ->
         val notes = phone.install()
         val first = CompletableDeferred<Unit>()
-        phone.model.replies += { withContext(NonCancellable) { first.await() }; add("tea") }
+        phone.model.replies += {
+            withContext(NonCancellable) { first.await() }
+            add("tea")
+        }
         phone.willAdd("milk")
         phone.ask("Add a note: tea")
         waitUntil { phone.model.prompts.size == 1 }
@@ -343,7 +376,10 @@ class PhoneAssistantTest {
         val last = phone.ask("Add a note: milk")
         runCurrent()
         assertEquals(PhoneStep.STOPPED, waiting.last().step)
-        repeat(50) { Thread.sleep(1); runCurrent() }
+        repeat(50) {
+            Thread.sleep(1)
+            runCurrent()
+        }
         assertEquals("the first one still has the model", 1, phone.model.prompts.size)
         assertEquals(emptyList<PhoneEvent>(), last)
         // Stopped now, and the model answers all the same. The last request is alive, but that is no leave for the first.
@@ -356,7 +392,11 @@ class PhoneAssistantTest {
     }
 
     /** Access that is on for a moment, while the model is busy, and the note that is found by itself before an add. */
-    private suspend fun TestScope.readSecret(phone: Phone, notes: InstalledApp, afterwards: AssistantAccess): List<PhoneEvent> {
+    private suspend fun TestScope.readSecret(
+        phone: Phone,
+        notes: InstalledApp,
+        afterwards: AssistantAccess,
+    ): List<PhoneEvent> {
         phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true, change = true))
         phone.willAdd("the secret garden")
         phone.ask("Add a note: the secret garden")
@@ -426,7 +466,8 @@ class PhoneAssistantTest {
         assertEquals(emptyList<String>(), phone.saved(notes))
     }
 
-    @Test fun `the private data it read is carried for the whole conversation, and forgotten with it`() = phoneTest { phone ->
+    @Test
+    fun `the private data it read is carried for the whole conversation, and forgotten with it`() = phoneTest { phone ->
         val notes = phone.install()
         // As after the app read the person's sleep.
         store.transaction { it.putFacts(notes.appId, it.facts(notes.appId).copy(privateKinds = setOf("health.sleep"))) }
@@ -466,25 +507,26 @@ class PhoneAssistantTest {
         assertTrue(phone.model.isLoaded)
     }
 
-    @Test fun `the search by meaning learns the tools after the model that answers is loaded, and new apps later`() = phoneTest { phone ->
-        phone.install()
-        val embedder = FakeEmbedder().also { phone.searchModel.embedder = it }
-        phone.assistant.newConversation()
-        waitUntil { embedder.texts.isNotEmpty() }
-        assertTrue(phone.model.isLoaded)
-        assertTrue(embedder.texts.all { it.first == Kind.DOCUMENT })
-        assertFalse("Recipes" in embedder.texts.toString())
-        phone.install(name = "Recipes")
-        waitUntil { "Recipes" in embedder.texts.toString() }
-        // It is still learning the rest of the new app then, and until it has, a request is searched by words only.
-        val end = System.nanoTime() + 10_000_000_000
-        while (Kind.QUERY to "Hi there" !in embedder.texts) {
-            check(System.nanoTime() < end) { "A request is never searched by meaning." }
-            phone.willSay("Hello.")
-            phone.ask("Hi there")
-            waitUntil(phone::allAnswered)
+    @Test fun `the search by meaning learns the tools after the model that answers is loaded, and new apps later`() =
+        phoneTest { phone ->
+            phone.install()
+            val embedder = FakeEmbedder().also { phone.searchModel.embedder = it }
+            phone.assistant.newConversation()
+            waitUntil { embedder.texts.isNotEmpty() }
+            assertTrue(phone.model.isLoaded)
+            assertTrue(embedder.texts.all { it.first == Kind.DOCUMENT })
+            assertFalse("Recipes" in embedder.texts.toString())
+            phone.install(name = "Recipes")
+            waitUntil { "Recipes" in embedder.texts.toString() }
+            // It is still learning the rest of the new app then, and until it has, a request is searched by words only.
+            val end = System.nanoTime() + 10_000_000_000
+            while (Kind.QUERY to "Hi there" !in embedder.texts) {
+                check(System.nanoTime() < end) { "A request is never searched by meaning." }
+                phone.willSay("Hello.")
+                phone.ask("Hi there")
+                waitUntil(phone::allAnswered)
+            }
         }
-    }
 
     @Test fun `without the search model, or when it fails, words are enough`() = phoneTest { phone ->
         val notes = phone.install()
@@ -493,7 +535,8 @@ class PhoneAssistantTest {
         waitUntil(phone::allAnswered)
         phone.searchModel.loaded = object : Embedder {
             override val name = "broken"
-            override suspend fun embed(texts: List<String>, kind: Kind) = throw IllegalStateException("It isn't loaded.")
+            override suspend fun embed(texts: List<String>, kind: Kind) =
+                throw IllegalStateException("It isn't loaded.")
         }
         phone.assistant.newConversation()
         phone.willAdd("milk")
@@ -529,7 +572,11 @@ class PhoneAssistantTest {
         waitUntil(phone::allAnswered)
         assertEquals(listOf("tea"), phone.saved(notes))
         assertEquals(
-            PhoneEvent(PhoneStep.ANSWERED, "Added Note “tea” to Notes. Something else you asked for didn't work.", changed = true),
+            PhoneEvent(
+                PhoneStep.ANSWERED,
+                "Added Note “tea” to Notes. Something else you asked for didn't work.",
+                changed = true,
+            ),
             events.last(),
         )
     }
@@ -558,7 +605,10 @@ class PhoneAssistantTest {
         assertEquals(listOf("tea"), phone.saved(notes))
 
         val thinking = CompletableDeferred<Unit>()
-        phone.model.replies += { thinking.complete(Unit); awaitCancellation() }
+        phone.model.replies += {
+            thinking.complete(Unit)
+            awaitCancellation()
+        }
         val left = backgroundScope.launch { phone.door.ask("Add a note: milk").collect { } }
         waitUntil { thinking.isCompleted }
         left.cancel()
@@ -605,7 +655,11 @@ class PhoneAssistantTest {
         val diary = phone.install(name = "Diary")
         store.transaction { it.putFacts(diary.appId, it.facts(diary.appId).copy(privateKinds = setOf("health.sleep"))) }
         assertTrue(phone.door.mayUseAnApp())
-        val change = (phone.gateway.callTool(diary.appId, "add-note", JsonObject(mapOf("text" to JsonPrimitive("tea")))) as ToolOutcome.NeedsConfirmation).change
+        val change =
+            (
+                phone.gateway.callTool(diary.appId, "add-note", JsonObject(mapOf("text" to JsonPrimitive("tea"))))
+                    as ToolOutcome.NeedsConfirmation
+                ).change
         phone.gateway.confirm(change.changeId, "request-1")
         val answer = backgroundScope.async { phone.door.undoShown("request-1") }
         waitUntil { answer.isCompleted }

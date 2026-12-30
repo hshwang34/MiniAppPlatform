@@ -11,9 +11,17 @@ import org.junit.Test
 class PickedPartTest {
     private val drafts = listOf(
         BuilderEvent.Draft(
-            id = 1, version = "v1", name = "Year", description = "A year in days.",
+            id = 1,
+            version = "v1",
+            name = "Year",
+            description = "A year in days.",
             screens = listOf(
-                BuilderEvent.DraftScreen("year", "Your year", Picture("f_year", 390, 844, "The year"), listOf(BuilderEvent.DraftPart("p1", 10, 10, 100, 40))),
+                BuilderEvent.DraftScreen(
+                    "year",
+                    "Your year",
+                    Picture("f_year", 390, 844, "The year"),
+                    listOf(BuilderEvent.DraftPart("p1", 10, 10, 100, 40)),
+                ),
             ),
         ),
     )

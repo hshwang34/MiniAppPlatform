@@ -3,15 +3,24 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserServer, type Page } from 'playwright';
-import type { Web } from '../build.ts';
+import type { Web } from '../app/bundle.ts';
 import type { Session } from '../gateway/fake.ts';
 import { Inspector } from './layout.ts';
 
 const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/page-rules.json'), 'utf8')) as {
-  headers: Record<string, string>; startScript: string;
+  headers: Record<string, string>;
+  startScript: string;
 };
 const TYPES: Record<string, string> = {
-  html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', md: 'text/plain',
+  html: 'text/html',
+  js: 'text/javascript',
+  css: 'text/css',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+  woff2: 'font/woff2',
+  md: 'text/plain',
 };
 const MAX_MESSAGES = 5000;
 const START_MS = 10_000;
@@ -78,7 +87,9 @@ export class AppBrowser {
       // Playwright turns this off unless asked.
       chromiumSandbox: true,
       // Otherwise Playwright ends the whole builder on a signal, before it can clean up and write its report.
-      handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
+      handleSIGINT: false,
+      handleSIGTERM: false,
+      handleSIGHUP: false,
       // The builder's environment may hold keys.
       env: { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: home },
       // As on the phone, everything that gets past the page rules meets a closed port.
@@ -98,6 +109,11 @@ export class AppBrowser {
     return this.server.process().pid;
   }
 
+  /** Runs `work` once the browser has closed or crashed. */
+  onGone(work: () => void) {
+    this.browser.once('disconnected', work);
+  }
+
   /** Runs our own code in an empty page, away from anything an app or a model wrote. */
   async inEmptyPage<T>(code: string): Promise<T> {
     const context = await this.browser.newContext({ serviceWorkers: 'block', acceptDownloads: false });
@@ -110,9 +126,27 @@ export class AppBrowser {
 
   /** `entry` is the page that is opened: the app's, or its widget's with the size, as `widget.html?size=wide`. */
   async open(web: Web, session: Session, look: Look, entry = 'index.html'): Promise<AppPage> {
+    let app: AppPage | undefined;
+    try {
+      return (app = await this.connect(web, session, look, entry));
+    } finally {
+      // The browser was closed meanwhile, so nobody will ever answer.
+      if (!app) session.gone();
+    }
+  }
+
+  private async connect(web: Web, session: Session, look: Look, entry: string): Promise<AppPage> {
     const context = await this.browser.newContext({
-      viewport: { width: look.width ?? 412, height: look.height ?? 915 }, deviceScaleFactor: look.scale ?? 1, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
-      hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: false,
+      viewport: { width: look.width ?? 412, height: look.height ?? 915 },
+      deviceScaleFactor: look.scale ?? 1,
+      colorScheme: look.dark ? 'dark' : 'light',
+      reducedMotion: look.calm ? 'reduce' : 'no-preference',
+      timezoneId: look.zone,
+      locale: 'en-US',
+      hasTouch: true,
+      isMobile: true,
+      serviceWorkers: 'block',
+      acceptDownloads: false,
     });
     const origin = `https://app-${++this.hosts}.invalid`;
     const app = new AppPage(session, `${origin}/${entry}`, () => context.close());
@@ -125,18 +159,48 @@ export class AppBrowser {
       const path = url.pathname.slice(1);
       const file = web.get(path);
       const mainPage = request.isNavigationRequest() && request.frame() === app.page?.mainFrame();
-      if (url.origin !== origin || request.method() !== 'GET' || (request.isNavigationRequest() && !(mainPage && path === entry.split('?')[0])) || !file) {
-        if (path !== 'favicon.ico') app.note(`The app tried to load ${url.origin === origin ? `/${path}, which is not in the app` : `${url.origin}, but mini-apps have no internet of their own`}.`);
+      if (
+        url.origin !== origin ||
+        request.method() !== 'GET' ||
+        (request.isNavigationRequest() && !(mainPage && path === entry.split('?')[0])) ||
+        !file
+      ) {
+        if (path !== 'favicon.ico')
+          app.note(
+            `The app tried to load ${url.origin === origin ? `/${path}, which is not in the app` : `${url.origin}, but mini-apps have no internet of their own`}.`,
+          );
         return route.abort('blockedbyclient');
       }
-      await route.fulfill({ status: 200, body: file, headers: { ...rules.headers, 'Content-Type': `${TYPES[path.split('.').at(-1)!] ?? 'application/octet-stream'}; charset=utf-8` } });
+      await route.fulfill({
+        status: 200,
+        body: file,
+        headers: {
+          ...rules.headers,
+          'Content-Type': `${TYPES[path.split('.').at(-1)!] ?? 'application/octet-stream'}; charset=utf-8`,
+        },
+      });
     });
-    const page = app.page = await context.newPage();
-    context.on('page', (popup) => { app.note('The app tried to open another window.'); void popup.close().catch(() => {}); });
-    page.on('dialog', (dialog) => { app.note(`The app used ${dialog.type()}(), which shows nothing on the phone.`); void dialog.dismiss().catch(() => {}); });
+    const page = (app.page = await context.newPage());
+    page.on('close', () => session.gone());
+    context.on('page', (popup) => {
+      app.note('The app tried to open another window.');
+      void popup.close().catch(() => {});
+    });
+    page.on('dialog', (dialog) => {
+      app.note(`The app used ${dialog.type()}(), which shows nothing on the phone.`);
+      void dialog.dismiss().catch(() => {});
+    });
     page.on('pageerror', (error) => app.note(`Error in the app: ${error.message}`));
     page.on('crash', () => app.note('The page crashed.'));
-    page.on('console', (message) => { if (message.type() === 'error') app.note(`The console shows an error: ${message.text().split(/\n\s+at /)[0]!.slice(0, 300)}`); });
+    page.on('console', (message) => {
+      if (message.type() === 'error')
+        app.note(
+          `The console shows an error: ${message
+            .text()
+            .split(/\n\s+at /)[0]!
+            .slice(0, 300)}`,
+        );
+    });
     await app.load();
     return app;
   }
@@ -184,8 +248,13 @@ export class AppPage {
   private deliver(text: string) {
     this.open++;
     // Not awaited: a stuck page would never answer.
-    this.page.evaluate((data) => window.miniappHost.onmessage?.({ data } as MessageEvent<string>), text)
-      .catch(() => {}).finally(() => { this.open--; this.lastMessage = Date.now(); });
+    this.page
+      .evaluate((data) => window.miniappHost.onmessage?.({ data } as MessageEvent<string>), text)
+      .catch(() => {})
+      .finally(() => {
+        this.open--;
+        this.lastMessage = Date.now();
+      });
   }
 
   async load() {
@@ -194,7 +263,11 @@ export class AppPage {
       await within(START_MS, this.page.goto(this.address, { waitUntil: 'load', timeout: START_MS }));
       await this.settle();
     } catch (error) {
-      this.note(error instanceof Stuck ? 'The page did not finish loading. It may be in an endless loop.' : `The page did not load: ${firstLine(error)}`);
+      this.note(
+        error instanceof Stuck
+          ? 'The page did not finish loading. It may be in an endless loop.'
+          : `The page did not load: ${firstLine(error)}`,
+      );
     }
   }
 
@@ -202,9 +275,17 @@ export class AppPage {
   async settle() {
     const until = Date.now() + 5000;
     do {
-      await within(START_MS, this.page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
+      await within(
+        START_MS,
+        this.page.evaluate(
+          () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+        ),
+      );
       await pause(40);
-    } while ((this.open > 0 || this.session.gateway.outside.busy || Date.now() - this.lastMessage < 120) && Date.now() < until);
+    } while (
+      (this.open > 0 || this.session.gateway.outside.busy || Date.now() - this.lastMessage < 120) &&
+      Date.now() < until
+    );
     for (const problem of await within(START_MS, Inspector.hiddenFields(this.page))) this.note(problem);
   }
 
@@ -215,22 +296,31 @@ export class AppPage {
 }
 
 declare global {
-  interface Window { miniappHost: { onmessage: ((event: MessageEvent<string>) => void) | null } }
+  interface Window {
+    miniappHost: { onmessage: ((event: MessageEvent<string>) => void) | null };
+  }
 }
 
 export class Stuck extends Error {}
 export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-export const firstLine = (error: unknown, most = 300) => String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, most);
+export const firstLine = (error: unknown, most = 300) =>
+  String(error instanceof Error ? error.message : error)
+    .split('\n')[0]!
+    .slice(0, most);
 
 export function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout;
-  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Stuck('Too slow')), ms); });
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Stuck('Too slow')), ms);
+  });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 /** Local wall time in a zone, as milliseconds since 1970. */
 export function toUtc({ now, zone }: Look): number {
   const guess = Date.parse(`${now}Z`);
-  const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium' }).format(guess);
+  const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium' }).format(
+    guess,
+  );
   return guess - (Date.parse(`${shown.replace(' ', 'T')}Z`) - guess);
 }

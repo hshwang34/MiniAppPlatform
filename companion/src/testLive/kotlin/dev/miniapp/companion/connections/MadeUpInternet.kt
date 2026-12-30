@@ -33,7 +33,8 @@ internal class MadeUpInternet : AutoCloseable {
     private val names = HashMap<String, List<InetAddress>>()
     private val ports = HashMap<String, Int>()
     private val servers = ArrayList<MockWebServer>()
-    private val certificate = HeldCertificate.Builder().apply { SECURE_NAMES.forEach(::addSubjectAlternativeName) }.build()
+    private val certificate =
+        HeldCertificate.Builder().apply { SECURE_NAMES.forEach(::addSubjectAlternativeName) }.build()
 
     /** As good as the other, but for a name that no test asks for: what a device has that is not the service. */
     private val ofAnother = HeldCertificate.Builder().addSubjectAlternativeName("someone-else.test").build()
@@ -53,7 +54,9 @@ internal class MadeUpInternet : AutoCloseable {
                 val asked = endpoint as InetSocketAddress
                 val address = asked.address.hostAddress
                 reached += address
-                val port = ports["$address ${asked.port}"] ?: throw ConnectException("Nothing stands in for this address.")
+                val port = ports["$address ${asked.port}"] ?: throw ConnectException(
+                    "Nothing stands in for this address.",
+                )
                 super.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), timeout)
             }
         }
@@ -78,7 +81,12 @@ internal class MadeUpInternet : AutoCloseable {
      * A server that answers for [name] at [addresses], with HTTPS on port 443 unless [plain]. Its certificate is
      * good for every name in [SECURE_NAMES], unless it is [someoneElse], whose certificate names another host.
      */
-    fun server(name: String?, vararg addresses: String, plain: Boolean = false, someoneElse: Boolean = false): MockWebServer {
+    fun server(
+        name: String?,
+        vararg addresses: String,
+        plain: Boolean = false,
+        someoneElse: Boolean = false,
+    ): MockWebServer {
         val server = MockWebServer()
         val shown = if (someoneElse) ofAnother else certificate
         if (!plain) server.useHttps(HandshakeCertificates.Builder().heldCertificate(shown).build().sslSocketFactory())
@@ -103,8 +111,14 @@ internal class MadeUpInternet : AutoCloseable {
         const val PRIVATE = "10.1.2.3"
 
         val SECURE_NAMES = listOf(
-            "api.open-meteo.com", "geocoding-api.open-meteo.com", "api.service.test", "other.test", "inside.service.test", "rebound.service.test",
-            "data.example.org", "127.0.0.1",
+            "api.open-meteo.com",
+            "geocoding-api.open-meteo.com",
+            "api.service.test",
+            "other.test",
+            "inside.service.test",
+            "rebound.service.test",
+            "data.example.org",
+            "127.0.0.1",
         )
     }
 }

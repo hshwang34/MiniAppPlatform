@@ -42,8 +42,11 @@ def _values_fit(wanted: dict[str, Any], got: dict[str, Any]) -> bool:
             if isinstance(value, dict):
                 value = (value.get("oneOf") or ["any"])[0]
         plain[name] = value
-    return wanted["tool"] == got["tool"] and must.keys() <= plain.keys() <= known.keys() and all(
-        same(value, known[name]) for name, value in plain.items())
+    return (
+        wanted["tool"] == got["tool"]
+        and must.keys() <= plain.keys() <= known.keys()
+        and all(same(value, known[name]) for name, value in plain.items())
+    )
 
 
 def _plain_names(values: dict[str, Any]) -> dict[str, Any]:
@@ -76,7 +79,9 @@ def main() -> None:
         if name in count:
             c = count[name]
             print(f"{name:<42}{c.total():>5}{1 - c['no'] / c.total():>10.1%}{c['full'] / c.total():>12.1%}")
-    print("\nWhat was done: " + ", ".join(f"{n} {what}" for what, n in Counter(r["done"] for r in rows()).most_common()))
+    print(
+        "\nWhat was done: " + ", ".join(f"{n} {what}" for what, n in Counter(r["done"] for r in rows()).most_common())
+    )
 
 
 if __name__ == "__main__":

@@ -25,7 +25,9 @@ internal class StandInBroker(
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : Broker {
     override fun call(request: BlockRequest, asking: Asking): ConnectionReply {
-        val operation = catalog().block(request.block)?.takeIf { it.kind == BlockKind.SERVICE }?.operation(request.operation)
+        val operation = catalog().block(request.block)?.takeIf { it.kind == BlockKind.SERVICE }?.operation(
+            request.operation,
+        )
         if (operation == null || operation.problemWith(request.params) != null) return failed
         val case = StandIn.of(request.block, request.operation)?.case(StandIn.OK, clock) ?: return failed
         return reply(case)
@@ -38,7 +40,10 @@ internal class StandInBroker(
     private fun reply(case: StandIn.Case): ConnectionReply = when {
         case.data != null -> ConnectionReply(ConnectionStatus.OK, case.data)
         case.refusal == "OFFLINE" -> ConnectionReply(ConnectionStatus.OFFLINE)
-        case.refusal == "LIMIT_REACHED" -> ConnectionReply(ConnectionStatus.LIMITED, retryAfterSeconds = case.retryAfterSeconds)
+        case.refusal == "LIMIT_REACHED" -> ConnectionReply(
+            ConnectionStatus.LIMITED,
+            retryAfterSeconds = case.retryAfterSeconds,
+        )
         else -> failed
     }
 }

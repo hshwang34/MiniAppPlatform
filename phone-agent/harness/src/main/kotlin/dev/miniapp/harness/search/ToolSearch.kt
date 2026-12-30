@@ -40,7 +40,7 @@ class ToolSearch(
     @Volatile private var index: Index? = null
     private val learning = Mutex()
 
-    override suspend fun find(said: String, before: List<Turn>): List<AgentTool> = 
+    override suspend fun find(said: String, before: List<Turn>): List<AgentTool> =
         tools.listed(rank(said, before), limit, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said)
 
     /** The names of the tools, best first. */
@@ -100,24 +100,36 @@ class ToolSearch(
         val keys = index.needed.associateWith { it.key(model) }
         val known = vectors.get(keys.values.toSet())
         if (known.size < keys.size || known.values.any { it.size != requestAverage.size }) return null
-        return ByMeaning(index.cards, keys.mapValues { known.getValue(it.value) }, requestAverage).also { index.meaning = model to it }
+        return ByMeaning(
+            index.cards,
+            keys.mapValues {
+                known.getValue(it.value)
+            },
+            requestAverage,
+        ).also { index.meaning = model to it }
     }
 
     private fun ToEmbed.key(model: String) = VectorStore.key(model, text, kind)
 
-    private suspend fun Embedder.checked(texts: List<String>, kind: Kind): List<FloatArray> = embed(texts, kind).also { new ->
-        check(new.size == texts.size && new.all { it.size == requestAverage.size && it.all(Float::isFinite) }) {
-            "$name gave vectors that can't be used"
+    private suspend fun Embedder.checked(texts: List<String>, kind: Kind): List<FloatArray> =
+        embed(texts, kind).also { new ->
+            check(new.size == texts.size && new.all { it.size == requestAverage.size && it.all(Float::isFinite) }) {
+                "$name gave vectors that can't be used"
+            }
         }
-    }
 
     companion object {
         private const val LOT = 16
 
         /** Made by `phone-agent/search/make_average.py` from 296 general requests, with LFM2.5-Embedding-350M. */
         fun lfm25RequestAverage(): FloatArray {
-            val bytes = checkNotNull(ToolSearch::class.java.getResourceAsStream("/dev/miniapp/harness/search/request-average-lfm25.f32")).use { it.readBytes() }
-            return FloatArray(bytes.size / Float.SIZE_BYTES).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }
+            val bytes =
+                checkNotNull(
+                    ToolSearch::class.java.getResourceAsStream("/dev/miniapp/harness/search/request-average-lfm25.f32"),
+                ).use { it.readBytes() }
+            return FloatArray(bytes.size / Float.SIZE_BYTES).also {
+                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it)
+            }
         }
     }
 }

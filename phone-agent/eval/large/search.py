@@ -19,7 +19,7 @@ STOP = frozenset(
     "your can could would should".split()
 )
 WORDS = ("alsoCalled", "asks", "about")  # the search words of brief 011, with example requests
-DESCRIBED = ("about", "described")       # what a tool does, when it is for and its tags, no examples
+DESCRIBED = ("about", "described")  # what a tool does, when it is for and its tags, no examples
 DEFAULT = ("about", "described", "asks")  # the default: the written descriptions and the example requests
 
 
@@ -88,7 +88,7 @@ class Search:
             rarity = math.log(1 + (len(names) - len(having) + 0.5) / (len(having) + 0.5))
             for name in having:
                 count = self.counts[name][word]
-                scores[name] += times * rarity * count * (K1 + 1) / (
-                    count + K1 * (1 - B + B * self.lengths[name] / average)
+                scores[name] += (
+                    times * rarity * count * (K1 + 1) / (count + K1 * (1 - B + B * self.lengths[name] / average))
                 )
         return sorted(scores, key=lambda name: (-scores[name], name))

@@ -11,9 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -67,11 +67,11 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Scrolling
 import dev.miniapp.screens.SmallButton
-import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
@@ -103,7 +103,11 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                     }
                     if (state.needsCode && state.step != PairingStep.NOT_FORGOTTEN) {
                         CodeField(code)
-                        MainButton("Connect", { pairing.enter(code.text.toString()) }, enabled = !checking && code.text.isNotBlank())
+                        MainButton(
+                            "Connect",
+                            { pairing.enter(code.text.toString()) },
+                            enabled = !checking && code.text.isNotBlank(),
+                        )
                     } else if (state.step == PairingStep.NOT_FOUND || state.step == PairingStep.SOMETHING_ELSE) {
                         MainButton("Try again", pairing::check)
                     }
@@ -112,16 +116,23 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                     // One place in the column, so that the closed steps leave no gap behind.
                     if (state.step == PairingStep.NOT_PAIRED || state.step == PairingStep.NOT_FOUND) Column {
                         QuietButton(
-                            "Setup steps", { steps = !steps },
+                            "Setup steps",
+                            { steps = !steps },
                             Modifier.semantics { stateDescription = if (steps) "Expanded" else "Collapsed" },
                         )
                         AnimatedVisibility(
                             steps,
-                            enter = fadeIn(Motion.move()) + expandVertically(Motion.settle(IntSize.VisibilityThreshold)),
-                            exit = fadeOut(Motion.move()) + shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                            enter = fadeIn(Motion.move()) +
+                                expandVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                            exit = fadeOut(Motion.move()) +
+                                shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)),
                         ) {
                             Box(Modifier.padding(top = Space.L.dp)) {
-                                HowToConnect(onCopied = { if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) copied = true })
+                                HowToConnect(
+                                    onCopied = {
+                                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) copied = true
+                                    },
+                                )
                             }
                         }
                     }
@@ -146,12 +157,23 @@ internal class SetupStep(val text: String, val command: String? = null)
 
 /** Today this takes the source code, a terminal and a cable, so this says so. The builder's README has the details. */
 internal val CONNECTING = listOf(
-    SetupStep("First time only: run this in the MiniApps builder folder on your computer. It needs Google Chrome and Node 24.16 or later.", "npm run setup"),
-    SetupStep("No signing key yet? Run this. Then build MiniApps again and install it here, so this phone accepts your computer's apps.", "node ../tools/keygen.mjs"),
+    SetupStep(
+        "First time only: run this in the MiniApps builder folder on your computer. It needs Google Chrome and Node 24.16 or later.",
+        "npm run setup",
+    ),
+    SetupStep(
+        "No signing key yet? Run this. Then build MiniApps again and install it here, so this phone accepts your computer's apps.",
+        "node ../tools/keygen.mjs",
+    ),
     SetupStep("Run this and leave it running. It shows the pairing code.", "npm run serve"),
     SetupStep("Connect this phone to the computer with a USB cable."),
-    SetupStep("On this phone, turn on USB debugging in Settings, under Developer options. Allow your computer when asked."),
-    SetupStep("In a second terminal, run this. Repeat it each time you plug in the cable.", "adb reverse tcp:8737 tcp:8737"),
+    SetupStep(
+        "On this phone, turn on USB debugging in Settings, under Developer options. Allow your computer when asked.",
+    ),
+    SetupStep(
+        "In a second terminal, run this. Repeat it each time you plug in the cable.",
+        "adb reverse tcp:8737 tcp:8737",
+    ),
 )
 
 /** @param onCopied called after a command was put on the clipboard. */
@@ -170,7 +192,9 @@ private fun HowToConnect(onCopied: () -> Unit) = Column(Modifier.fillMaxWidth(),
             }
         }
     }
-    Support("“npm run serve” is free and makes only a prepared app. Real apps need an AI key, and each one costs money. See the builder's README.")
+    Support(
+        "“npm run serve” is free and makes only a prepared app. Real apps need an AI key, and each one costs money. See the builder's README.",
+    )
     Support("USB debugging lets that computer control this phone. Turn it off when you're done.")
 }
 
@@ -183,15 +207,25 @@ private fun Command(command: String, onCopied: () -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium).padding(start = Space.M.dp, end = Space.XS.dp),
-        Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(
+                start = Space.M.dp,
+                end = Space.XS.dp,
+            ),
+        Arrangement.spacedBy(Space.S.dp),
+        Alignment.CenterVertically,
     ) {
         Text(
-            command, Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 1, softWrap = false,
+            command,
+            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            maxLines = 1,
+            softWrap = false,
         )
         SmallButton("Copy", {
-            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Command", command))
+            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+                ClipData.newPlainText("Command", command),
+            )
             haptics.tick()
             onCopied()
         }, "Copy $command")
@@ -213,17 +247,26 @@ private fun Copied(shown: Boolean, modifier: Modifier, onGone: () -> Unit) {
         gone()
     }
     AnimatedVisibility(
-        shown, modifier,
+        shown,
+        modifier,
         enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it } + fadeIn(Motion.move()),
         exit = fadeOut(Motion.move()),
     ) {
         val colors = LocalPlatformColors.current
         Surface(
             Modifier.padding(Space.M.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            shape = MaterialTheme.shapes.medium, color = colors.ink, contentColor = colors.sheet,
+            shape = MaterialTheme.shapes.medium,
+            color = colors.ink,
+            contentColor = colors.sheet,
             // One of the two always stands out from the screen behind it, light or dark.
             border = BorderStroke(2.dp, colors.sheet),
-        ) { Text("Copied", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.titleSmall) }
+        ) {
+            Text(
+                "Copied",
+                Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
     }
 }
 
@@ -276,7 +319,9 @@ private fun CodeField(code: TextFieldState) = BasicTextField(
     inputTransformation = InputTransformation.maxLengthTrim(MAX_CODE),
     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
     keyboardOptions = KeyboardOptions(
-        autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,
+        autoCorrectEnabled = false,
+        keyboardType = KeyboardType.Password,
+        imeAction = ImeAction.Done,
     ),
     lineLimits = TextFieldLineLimits.MultiLine(1, 4),
     cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),

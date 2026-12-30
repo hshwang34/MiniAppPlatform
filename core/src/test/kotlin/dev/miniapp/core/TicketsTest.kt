@@ -173,7 +173,8 @@ class TicketsTest {
 
     // Loads that are over
 
-    private fun call(n: Int) = """{"jsonrpc":"2.0","id":0,"method":"blocks/call","params":${FORECAST.replace("52.52", "$n.5")}}"""
+    private fun call(n: Int) =
+        """{"jsonrpc":"2.0","id":0,"method":"blocks/call","params":${FORECAST.replace("52.52", "$n.5")}}"""
 
     private fun reason(answer: String?) = json.parseToJsonElement(answer!!).jsonObject["error"]?.reason()
 
@@ -224,8 +225,16 @@ class TicketsTest {
                 launch { reasons += who to reason(bridge.onMessage(call(n), if (who == 'o') old else new)) }
             }
             runCurrent()
-            assertEquals(order, listOf('o' to "SESSION_CLOSED", 'o' to "SESSION_CLOSED"), reasons.filter { it.first == 'o' })
-            assertEquals(order, listOf<Pair<Char, String?>>('n' to null, 'n' to null), reasons.filter { it.first == 'n' })
+            assertEquals(
+                order,
+                listOf('o' to "SESSION_CLOSED", 'o' to "SESSION_CLOSED"),
+                reasons.filter { it.first == 'o' },
+            )
+            assertEquals(
+                order,
+                listOf<Pair<Char, String?>>('n' to null, 'n' to null),
+                reasons.filter { it.first == 'n' },
+            )
             assertEquals(order, 2, new.posted.size)
             assertTrue(order, old.posted.isEmpty())
             assertEquals(order, 2, phone.broker.calls.size)
@@ -241,7 +250,9 @@ class TicketsTest {
         val old = FakePageLoad()
         val new = FakePageLoad()
         val reasons = mutableListOf<String?>()
-        listOf(old, new, old, new).forEachIndexed { n, load -> launch { reasons += reason(bridge.onMessage(call(n), load)) } }
+        listOf(old, new, old, new).forEachIndexed { n, load ->
+            launch { reasons += reason(bridge.onMessage(call(n), load)) }
+        }
         runCurrent()
         assertEquals(listOf(null, null, "SESSION_CLOSED", null), reasons)
         // What the first load asked for before it was replaced is dropped, as ever.

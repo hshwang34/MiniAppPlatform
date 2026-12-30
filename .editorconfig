@@ -16,3 +16,35 @@ trim_trailing_whitespace = false
 
 [*.bat]
 end_of_line = crlf
+
+# ktlint checks and fixes the Kotlin format: node tools/format.mjs
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+max_line_length = 120
+# A test may be named by a long sentence, and a composable begins with a capital letter.
+ktlint_ignore_back_ticked_identifier = true
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# One alphabetical list of imports.
+ij_kotlin_imports_layout = *
+
+# Rules that don't fit how this code is written. Each would only spread short things over more lines.
+# `if (wrong) refuse(` and `else Row(` may start a call that goes on over several lines, without braces.
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_multiline-loop = disabled
+# Two short statements may share a line, such as `{ close(); done() }`.
+ktlint_standard_statement-wrapping = disabled
+# A class with two short properties stays on one line.
+ktlint_standard_class-signature = disabled
+# `@Volatile @JvmField var` and `@Test fun` stay together.
+ktlint_standard_annotation = disabled
+# Short cases and declarations that belong together need no empty line between them, also when one has a comment.
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_spacing-between-declarations-with-annotations = disabled
+ktlint_standard_spacing-between-declarations-with-comments = disabled
+# A short KDoc may stand before a parameter on the same line, and one about the whole file at the top of a build file.
+ktlint_standard_kdoc-wrapping = disabled
+ktlint_standard_kdoc = disabled
+# It would break `if (a == b)` after the `==`.
+ktlint_standard_binary-expression-wrapping = disabled
+# Can't be fixed by itself, and `a && b || c` is read as it is meant.
+ktlint_standard_mixed-condition-operators = disabled

@@ -80,8 +80,14 @@ def main() -> None:
             cases += [case(request, row["shown"]) | {"call": call} for call in calls if call.get("tool")]
 
     lines = "\n".join(json.dumps(one, ensure_ascii=False) for one in cases) + "\n"
-    ran = subprocess.run(["./gradlew", "-q", "--console=plain", ":phone-agent:harness:replayChecks",
-                          f"-Ptoday={days.TODAY}"], cwd=ROOT, input=lines, text=True, capture_output=True, check=False)
+    ran = subprocess.run(
+        ["./gradlew", "-q", "--console=plain", ":phone-agent:harness:replayChecks", f"-Ptoday={days.TODAY}"],
+        cwd=ROOT,
+        input=lines,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
     if ran.returncode:
         sys.exit(ran.stderr[-2000:])
     results = [json.loads(line) for line in ran.stdout.splitlines()]
@@ -89,13 +95,22 @@ def main() -> None:
     counts: Counter[str] = Counter()
     for one, result in zip(cases, results, strict=True):
         grade_ = graded.get(one["id"])
-        was = "right answer" if grade_ is None else "right" if grade_.result == "right" else \
-            "harmful" if grade_.harmful else "wrong"
+        was = (
+            "right answer"
+            if grade_ is None
+            else "right"
+            if grade_.result == "right"
+            else "harmful"
+            if grade_.harmful
+            else "wrong"
+        )
         counts[f"{was}: {'stopped by ' + result['failed'] if result['failed'] else 'passed'}"] += 1
         if (result["failed"] or result["repairs"]) and options.show:
             options.show -= 1
-            print(f"{one['id']} {was} [{result['failed'] or 'repaired'}] {one['said'][:110]}\n    "
-                  f"{json.dumps(one['call'], ensure_ascii=False)[:230]}\n    {result['reason'] or result['repairs']}")
+            print(
+                f"{one['id']} {was} [{result['failed'] or 'repaired'}] {one['said'][:110]}\n    "
+                f"{json.dumps(one['call'], ensure_ascii=False)[:230]}\n    {result['reason'] or result['repairs']}"
+            )
     print(f"\n{len(cases)} calls, {skipped} left out because the label gives no exact value")
     for name, count in sorted(counts.items()):
         print(f"{count:>5}  {name}")

@@ -59,8 +59,11 @@ class Notices(
 
     fun show(notice: DoorNotice) = show(
         Notice(
-            notice.title, notice.place, if (notice.undoes != null) Notice.Kind.SAVED else Notice.Kind.UNDONE,
-            notice.undoes, stays = notice.deletes,
+            notice.title,
+            notice.place,
+            if (notice.undoes != null) Notice.Kind.SAVED else Notice.Kind.UNDONE,
+            notice.undoes,
+            stays = notice.deletes,
         ),
     )
 
@@ -100,7 +103,9 @@ class Notices(
         val notice = _shown.value ?: return
         // It must not go away while the platform works on it.
         if (notice.stays || _undoing.value) return
-        val time = atLeast(if (notice.kind == Notice.Kind.UNDONE) NoticeTimes.UNDONE_MILLIS else NoticeTimes.SAVED_MILLIS)
+        val time = atLeast(
+            if (notice.kind == Notice.Kind.UNDONE) NoticeTimes.UNDONE_MILLIS else NoticeTimes.SAVED_MILLIS,
+        )
             ?: return
         going = scope.launch {
             delay(time)

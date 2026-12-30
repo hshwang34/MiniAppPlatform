@@ -37,8 +37,8 @@ import dev.miniapp.design.Motion
 import dev.miniapp.design.Panel
 import dev.miniapp.design.Size
 import dev.miniapp.design.Support
-import kotlinx.coroutines.flow.filter
 import dev.miniapp.design.reducedMotion
+import kotlinx.coroutines.flow.filter
 
 /** Like the shared icon button, for an action that is not always possible. */
 @Composable
@@ -59,7 +59,12 @@ internal fun SpacedPanel(modifier: Modifier = Modifier, content: @Composable Col
  * @param onArrives called as the sketching begins, so that it is never begun twice.
  */
 @Composable
-internal fun ArrivedPanel(arrives: Boolean, onArrives: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun ArrivedPanel(
+    arrives: Boolean,
+    onArrives: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = LocalPlatformColors.current
     val shape = MaterialTheme.shapes.large
     val still = reducedMotion()
@@ -81,7 +86,10 @@ internal fun ArrivedPanel(arrives: Boolean, onArrives: () -> Unit, modifier: Mod
     SpacedPanel(
         modifier.drawWithCache {
             val around = PathMeasure().apply {
-                setPath(Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }, false)
+                setPath(
+                    Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) },
+                    false,
+                )
             }
             val part = Path()
             val line = Stroke(OUTLINE.dp.toPx(), cap = StrokeCap.Round)
@@ -101,10 +109,19 @@ private const val OUTLINE = 2
 /** Text from the builder or the person: plain, with hidden characters visible, and in its own direction. */
 @Composable
 internal fun PlainText(
-    text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, maxLines: Int = Int.MAX_VALUE,
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     val shown = remember(text) { plain(text) }
-    Text(shown, modifier, style = style.copy(textDirection = TextDirection.Content), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    Text(
+        shown,
+        modifier,
+        style = style.copy(textDirection = TextDirection.Content),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** Which items of the chat have been on the screen. A new one comes in once, and not again when it scrolls back. */
@@ -124,10 +141,12 @@ internal fun Entrance(fresh: Boolean, content: @Composable () -> Unit) {
     val still = reducedMotion()
     val there = remember { Animatable(if (fresh && !still) 0f else 1f) }
     LaunchedEffect(there) { there.animateTo(1f, Motion.move()) }
-    Box(Modifier.graphicsLayer {
-        alpha = there.value
-        translationY = (1f - there.value) * RISE.dp.toPx()
-    }) { content() }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = there.value
+            translationY = (1f - there.value) * RISE.dp.toPx()
+        },
+    ) { content() }
 }
 
 private const val RISE = 12

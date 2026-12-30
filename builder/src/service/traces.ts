@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { Ai } from '../ai/ai.ts';
-import type { CheckNote } from '../run.ts';
-import { instructions } from '../kit.ts';
+import type { CheckNote } from '../build/report.ts';
+import { instructions } from '../app/kit.ts';
 import { designerRules } from '../mockup/looks.ts';
 import { finishTrace, finishTraces } from '../trace/read.ts';
 import { TRACES, Trace, whichCode, type Setup } from '../trace/trace.ts';
@@ -32,8 +32,15 @@ export class Traces {
   }
 
   /** Traces of the design conversation and the builds, with the instructions that the agents get. */
-  static async with(models: Record<'builder' | 'designer' | 'safety check', string>, limitUsd: number, say: (text: string) => void): Promise<Traces> {
-    return new Traces({ models, limitUsd, instructions: { builder: await instructions('AGENT.md'), designer: await designerRules() } }, say);
+  static async with(
+    models: Record<'builder' | 'designer' | 'safety check', string>,
+    limitUsd: number,
+    say: (text: string) => void,
+  ): Promise<Traces> {
+    return new Traces(
+      { models, limitUsd, instructions: { builder: await instructions('AGENT.md'), designer: await designerRules() } },
+      say,
+    );
   }
 
   /** The same AI. While a trace is open, each request and tool of it is noted for `who`. The builder's are noted for the part of the work. */
@@ -41,7 +48,8 @@ export class Traces {
     const purpose = () => (who === 'builder' && this.part) || who;
     return Object.assign(Object.create(ai) as Ai, {
       sender: (...how: Parameters<Ai['sender']>): StreamFn => {
-        const plain = ai.sender(...how), traced = new WeakMap<Trace, StreamFn>();
+        const plain = ai.sender(...how),
+          traced = new WeakMap<Trace, StreamFn>();
         return (...request) => {
           const trace = this.now?.trace;
           if (!trace) return plain(...request);
