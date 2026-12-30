@@ -26,6 +26,7 @@ import { drawnWidgetProblems } from './widget.ts';
 const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
 const OUTSIDE_MS = 360_000;
+
 export interface CheckerOptions {
   identity: Identity;
   /**
