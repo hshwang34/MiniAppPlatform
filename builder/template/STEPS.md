@@ -128,6 +128,8 @@ Write each test from the agreed plan: what does someone do, and what do they see
 - A statement that no steps can show, such as what the app can't do, goes into `untestable` with the reason. The person is told that it was not tried.
 - `saves` and `edges` stay short: each kind of item with its fields and what there can be only one of, then at most ten cases that are easily missed, each with what the app does.
 
+Where these instructions say otherwise, such as writing `listing.json` in the same run as the app or taking names from a first try, this order holds.
+
 Each test is run on an empty app first. One that passes there shows nothing and comes back.
 
 After that `app.json` and `scenario.json` are locked. When a check fails, the app is wrong until you can show otherwise. If the test is, call `correct_test` with the reason. That the app does it differently is no reason. Never bend the app around a test you know to be wrong.

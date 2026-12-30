@@ -139,7 +139,7 @@ npm run crash -- .evals/builder/<run>/sleep-1/handed.json --model anthropic/clau
 
 `--at` ends the service without a warning at the first line that holds these words, as when the computer loses power. `--fail 2` lets the AI service answer two requests after that and no more. Each time the service is started again and "Go on" is chosen, until there is an app. Everything is kept in `.evals/crash/`.
 
-`npm run benchmark` and `npm run again` build with a technical plan when `--plan` is added. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
+`npm run benchmark` and `npm run again` build as the Studio does when `--tests` is added: the tests come first and are locked. `--plan` is the way before that, with only a technical plan first. With `--try`, the builder may also open its unfinished app and do a few steps in it (`src/tryout.ts`). The Studio doesn't offer that yet.
 
 ### Read what an agent did, step by step
 
@@ -326,11 +326,17 @@ Run one step at a time for one name.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
-**A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. If the app was done and only its widget was missing, only the widget is made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
+**A build that breaks off can go on.** After every reply of the agent and with each check, the run saves its files, its technical plan, what the last check found, how far it was and what it had cost, in `checkpoint.json` in the project's `runs/` folder. When the AI service fails or the computer stops, the person is asked whether to go on or start over. Going on uses the saved files, and every check runs again. Tests that were locked stay locked, as long as neither the files nor the agreed statements have changed. If the app was done and only its widget and listing were missing, only those are made. A build that the person cancelled, or that was turned away, is not gone on with. The agent's conversation is not kept, so it reads its files again. A reply that was cut off in the middle is lost, and what it cost is not counted.
 
-**A new app begins with a technical plan.** The agent hands it in with `submit_technical_plan`: what is saved, the drawing, the files, cases that are easily missed, and how each agreed statement can be seen to be true. Until then the checks refuse the app, and with Pi every file is refused too (`src/technical.ts`). A second plan is taken only after a failed check. A change to an app needs none.
+**A new app begins with its tests** (D-116, `src/tests-first.ts`). One agent works in three steps, in one conversation, and code decides when each one ends:
 
-The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
+1. **Plan and tests.** It writes `app.json` and `scenario.json`, and hands them in with `hand_in_tests` and a short technical plan. Each agreed statement needs a scenario with its name, or a reason why no steps can show it. Every scenario runs on an empty app, and one that passes there comes back. Then both files are locked.
+2. **App and tools.** Until the tests are locked, the checks refuse the app, and with Pi every other file is refused too. A locked file that was changed is put back before each check. `correct_test` changes one for a stated reason, at most six times, and the report keeps each change.
+3. **Widget and listing.** Both are made from the finished app.
+
+A change to an app has no such steps.
+
+The agent writes `listing.json` in the last step: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
 
 ### In four steps
 

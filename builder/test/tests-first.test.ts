@@ -72,8 +72,8 @@ test('no code is written, tried or checked before the tests are locked, and none
 
   // The build broke off. The next one has the same tests, still locked, and doesn't write them again.
   const saved = (await readCheckpoint(keepIn))!;
-  assert.deepEqual(saved.technical, PLANNED);
-  assert.deepEqual(report.technical, PLANNED);
+  assert.deepEqual([saved.technical!.untestable, saved.technical!.corrections], [PLANNED.untestable, []]);
+  assert.deepEqual(report.technical, saved.technical);
   const again: string[] = [], next = pretend();
   const second = await go(t, (job) => (forWidget(job) ? { act: async () => {} } : { async act(h) { again.push(h.job.request, await saves(h)('scenario.json', '{}'), await saves(h)('src/App.tsx', 'good')); } }),
     { checker: next.checker, start: saved.files!, technical: saved.technical!, finished: 'part' });
@@ -166,6 +166,67 @@ test('a change to an app, and a build without the switch, work as before', async
     const { agent } = await go(t, (job) => (forWidget(job) ? { act: async () => {} } : { act: (h) => h.write({ 'src/App.tsx': 'good' }) }), options);
     assert.ok(!agent.jobs[0]!.mayWrite && !agent.jobs[0]!.tools.some((tool) => tool.name === 'hand_in_tests'));
   }
+});
+
+test('an app from an earlier try is not handed over before its tests are locked', async (t) => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'good', 'scenario.json': tests('Anything') });
+  const { checker, steps } = pretend();
+  const never = await go(t, () => ({ act: async () => {} }), { checker, start, finished: 'part' });
+  assert.notEqual(never.report.outcome, 'ready');
+  assert.deepEqual([never.accepted.length, steps.length], [0, 0]);
+  assert.match(never.agent.jobs[1]!.request, /The tests come first/, 'it is asked for them');
+  // Once they are locked, the same files are checked and not refused from memory.
+  const locks = await go(t, (job) => (/The tests come first\. Write/.test(job.request) ? { async act(h) { await handIn(h); assert.ok(!(await h.call('check_app')).isError); } } : { act: async () => {} }), { start, finished: 'part' });
+  assert.equal(locks.report.outcome, 'ready', locks.report.message);
+});
+
+test('only the very files that were locked, for what is agreed now, are still locked in the next try', async (t) => {
+  const { keepIn } = await go(t, [{ reason: 'error', async act(h) { await handIn(h); await saves(h)('src/App.tsx', 'half'); } }]);
+  const { files, technical } = (await readCheckpoint(keepIn))!;
+  const old = { saves: 'A thing.', drawing: 'A jar.', files: [], edges: [], proofs: [] } as never;
+  const cases: [string, Partial<RunOptions>, boolean][] = [
+    ['the same', {}, true],
+    ['tests that were written anew and not handed in', { start: withFiles(files!, { 'scenario.json': tests('Anything') }) }, false],
+    ['a part was left out', { plan: { ...AGREED, statements: AGREED.statements.slice(1) } }, false],
+    ['a plan of the version before', { technical: old }, false],
+  ];
+  for (const [name, changed, locked] of cases) {
+    await go(t, [{ reason: 'error', async act(h) { assert.equal(/^This file is locked/.test(String(h.job.mayWrite!('scenario.json'))), locked, name); } }], { start: files!, technical: technical!, finished: 'part', ...changed });
+  }
+});
+
+test('tests that were changed past the tools are saved as they were locked, and corrections still count in the next try', async (t) => {
+  const correct = (h: Hands, from: string, to: string) => h.call('correct_test', { file: 'scenario.json', because: 'mistake', why: 'The test began with the wrong examples.', edits: [{ old: `"You can take a thing off the list","data":"${from}"`, new: `"You can take a thing off the list","data":"${to}"` }] });
+  const { keepIn } = await go(t, [{ reason: 'error', async act(h) {
+    await handIn(h);
+    await correct(h, 'empty', 'examples');
+    await h.write({ 'scenario.json': tests('Anything'), 'src/App.tsx': 'half' });
+    await h.call('check_app');
+  } }]);
+  const { files, technical } = (await readCheckpoint(keepIn))!;
+  assert.match(files!.get('scenario.json')!.toString(), /"examples"/);
+  assert.equal(files!.get('src/App.tsx')!.toString(), 'half');
+  const { report } = await go(t, [{ reason: 'error', async act(h) { assert.match((await correct(h, 'examples', 'empty')).text, /4 corrections are left/); } }], { start: files!, technical: technical!, finished: 'part' });
+  assert.equal(report.corrections?.length, 2);
+});
+
+test('the hand-in refuses what every later check would, and neither old code nor a broken browser gets in its way', async (t) => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'const sheet = new CSSStyleSheet();' });
+  let broken = false;
+  const usual = pretend().checker, checker: Checker = { ...usual, async tests(source, signal) { if (broken) throw new Error('No browser in /Users/somebody'); return usual.tests!(source, signal); } };
+  await go(t, [{ reason: 'error', async act(h) {
+    await saves(h)('app.json', JSON.stringify({ name: 'List', access: [{ capability: 'photos', reason: 'To add one.' }] }));
+    await saves(h)('scenario.json', JSON.stringify({ ...JSON.parse(BOTH), replaced: [{ name: 'Old', why: 'New' }] }));
+    const { text } = await h.call('hand_in_tests', PLANNED);
+    assert.match(text, /app\.json access/);
+    assert.match(text, /leave "replaced" out/);
+    broken = true;
+    const crashed = await handIn(h);
+    assert.ok(crashed.isError);
+    assert.doesNotMatch(crashed.text, /Users/);
+    broken = false;
+    assert.match((await handIn(h)).text, /^Locked/);
+  } }], { checker, start, finished: 'part' });
 });
 
 test('with the real checks: the tests of a shelf fail on the empty app, and one that shows nothing is named', async () => {

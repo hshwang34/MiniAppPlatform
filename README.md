@@ -161,17 +161,19 @@ The phone gets pictures and the places to tap, never the HTML.
 
 ```mermaid
 flowchart LR
-    plan["<b>Technical plan</b><br/>a proof for each<br/>agreed statement"] --> write["<b>Write</b><br/>app, tools,<br/>scenarios"]
+    plan["<b>Plan and tests</b><br/>a test for each<br/>agreed statement,<br/>then locked"] --> write["<b>Write</b><br/>app and tools"]
     write --> check{"<b>Checks</b><br/>in code"}
     check -->|"problems"| write
-    check -->|"pass"| widget["<b>Widget</b><br/>from the app's<br/>own drawing"]
+    check -->|"pass"| widget["<b>Widget, listing</b><br/>from the<br/>finished app"]
     widget --> safe{"<b>Safety</b><br/>another AI"}
     safe -->|"fine"| you["<b>You approve</b><br/>then it is signed"]
 ```
 
 **What it writes:** a React app, a `manifest.json` with data types and typed tools, its own test scenarios, a listing for the Playground, and a widget for Home. If only the widget or the listing can't be finished, you still get the app.
 
-**Its tools:** read, write and edit files; `submit_technical_plan`; `check_app`, which returns problems in words or pictures of the screens; and `not_possible` or `decline` to say no. It has no shell.
+**The tests come first.** No code can be written until each agreed statement has a test, or a reason why it can't have one, and each test has failed on an empty app. Then the tests are locked. The builder can correct one only with a reason, which is kept ([D-116](docs/product/DECISIONS.md)).
+
+**Its tools:** read, write and edit files; `hand_in_tests` and `correct_test`; `check_app`, which returns problems in words or pictures of the screens; and `not_possible` or `decline` to say no. It has no shell.
 
 **The checks** stop at the first group that fails ([`check.ts`](builder/src/check.ts)):
 
@@ -356,6 +358,7 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 | **Designer** | 7 people played by an AI, on 2026-12-23 | 6 agreed to a plan. 68% of the quality checks passed, and they rated it 2.9 of 5 | What real people think. It was changed since then and not measured again |
 | **Builder** | 6 fixed apps, on 2026-12-28 | 6 finished, for $0.62 to $1.83 each | Loosely described apps. Two weather apps made in Studio stopped at their limit |
 | **Builder with a technical plan** | 3 apps, one build each, on 2026-12-29 | A weather app took 5 minutes and $1.14, before 10 minutes and $1.55. The two others cost about the same as before | One build of each can be luck |
+| **Builder with its tests first** | 4 apps, built both ways, on 2026-12-29 | Its own tests noticed 19 of 20 planted faults, before 17. $2.83 and not $2.72. All 8 apps passed every independent check | Both extra faults were in one app, so it can be luck |
 | **Assistant** | 40 plain requests that nobody had read, on 2026-12-28 | 40 right, nothing wrong saved, typically 5 seconds on a laptop | Loose wording, other languages, a real phone |
 
 **What works, and what doesn't yet:**

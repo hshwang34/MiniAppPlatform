@@ -29,7 +29,13 @@ export const firstShape = technicalShape.pick({ saves: true, edges: true }).exte
 });
 /** A plan with every part, as `submit_technical_plan` takes it. */
 export type Planned = z.infer<typeof technicalShape> & Partial<Pick<z.infer<typeof buildShape>, 'files'>>;
-export type Technical = z.infer<typeof firstShape> & Partial<z.infer<typeof buildShape>>;
+/** A change to a file that was already locked, for whoever reads the report. */
+const correction = z.strictObject({ file: z.string(), because: z.string(), why: z.string(), tests: z.array(z.string()) });
+export type Correction = z.infer<typeof correction>;
+/** As it is kept once the tests are locked. `locked` tells whether two files are the ones that were handed in. */
+export const lockedShape = firstShape.extend({ locked: z.string(), corrections: z.array(correction) });
+export type Locked = z.infer<typeof lockedShape>;
+export type Technical = z.infer<typeof firstShape> & Partial<z.infer<typeof lockedShape>> & Partial<z.infer<typeof buildShape>>;
 
 /**
  * Takes one technical plan, when it covers every statement that the person agreed to. With `builds`, it is for the agent

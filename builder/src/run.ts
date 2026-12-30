@@ -17,9 +17,9 @@ import { appParts, planParts } from './safety/material.ts';
 import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
 import type { StepName } from './step-saves.ts';
-import { technicalText, technicalTool, type Technical } from './technical.ts';
+import { technicalText, technicalTool, type Correction, type Technical } from './technical.ts';
 import { DRAWING, planningRules, testingRules, tryingRules, withOwnWidget } from './jobs.ts';
-import { TESTS_FIRST, TestsFirst, type Correction } from './tests-first.ts';
+import { stillLocked, TESTS_FIRST, TestsFirst } from './tests-first.ts';
 import { tryTool } from './tryout.ts';
 import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
@@ -228,15 +228,15 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const started = Date.now();
   const kit = await readKit();
   const ownWidget = !!options.ownWidget && (options.start.has(DRAWING) || !worldOf(options.start));
-  // Without tests of its own, an earlier try is where every app begins, and starts with them.
-  const handedIn = !!options.technical && options.start.has('scenario.json') && !options.start.get('scenario.json')!.equals(await readFile(join(TEMPLATE, 'scenario.json')));
-  const testsFirst = !!options.testsFirst && !options.hasEarlier && !!options.plan && options.widget !== false && (handedIn || !options.finished || options.finished === 'part');
+  // Only the very files that were locked count. Others were left by a try that broke off before it handed them in.
+  const handedIn = stillLocked(options.technical, options.start, options.plan) ? options.technical : undefined;
+  const testsFirst = !!options.testsFirst && !options.hasEarlier && !!options.plan && options.widget !== false && (!!handedIn || !options.finished || options.finished === 'part');
   const plansFirst = !!options.plansFirst && !testsFirst && !options.hasEarlier && !!options.plan;
   const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : testsFirst ? `\n\n${await testingRules()}` : ''}${options.tryOut ? `\n\n${await tryingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
-    ...(options.plan ? { plan: options.plan } : {}), ...((plansFirst || (testsFirst && handedIn)) && options.technical ? { technical: options.technical } : {}),
+    ...(options.plan ? { plan: options.plan } : {}), ...((plansFirst || (testsFirst && handedIn)) && options.technical ? { technical: options.technical } : {}), ...(testsFirst && handedIn?.corrections.length ? { corrections: handedIn.corrections } : {}),
     checks: [], estimatedCostUsd: 0, startedAt: new Date(started).toISOString(), seconds: 0,
   };
   // Outside the home folder, because the agent sees this path and it would hold the person's user name.
@@ -277,20 +277,22 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       return { source, problems: problems.map(line) };
     },
     onEmptyApp: (tests) => new Map([...tests, ['src/App.tsx', Buffer.from(noApp)], ['src/tools.ts', emptyTools]]),
-    async onLock(technical, tests) {
+    notAgreed: (tests) => notAgreed(uses, tests).map(line),
+    async onLock(technical) {
       report.technical = technical;
-      await save({ files: new Map([...options.start, ...tests]) });
+      if (technical.corrections.length) report.corrections = technical.corrections;
+      // What was found about the files before belongs to other tests.
+      last = undefined;
+      await save({ files: (await written()).files ?? point.files ?? options.start });
     },
-    async onCorrect(correction) {
-      (report.corrections ??= []).push(correction);
-      await save(await written());
-    },
-  }, handedIn ? { technical: options.technical!, source: options.start } : undefined) : undefined;
+  }, handedIn ? { technical: handedIn, source: options.start } : undefined) : undefined;
   const saves = new Checkpoints(options.keepIn);
   let point: Checkpoint = { problems: [], spentUsd: 0 };
   /** Saves how far the build is, and only what is new. Files that are still what it started from are not worth keeping. */
   const save = async (news: Partial<Omit<Checkpoint, 'spentUsd'>> = {}) => {
-    const files = news.files && usable(news.files) && own(news.files) !== atStart ? news.files : point.files;
+    // The locked files are saved as they were locked, whatever is in the folder.
+    const now = news.files && new Map([...news.files, ...first?.files ?? []]);
+    const files = now && usable(now) && own(now) !== atStart ? now : point.files;
     point = { ...point, ...news, ...(files ? { files } : {}), ...(report.technical ? { technical: report.technical } : {}), spentUsd: Math.max(report.estimatedCostUsd, budget.spentUsd + safetyUsd) };
     if (!files) delete point.files;
     await saves.save(point);
@@ -353,7 +355,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     const files = own(source);
     const unlike = notAgreed(uses, source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
-    const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
+    const result: Checked = known ?? (first && !first.files ? { passed: false, problems: [{ group: 'rules', message: TESTS_FIRST }], ran: [], shots: [] }
+      : problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
       : files === (part === 'app' ? appAtStart : atStart) && part !== 'widget' && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       // A try that broke off before it reached the screen would pass too, with the screen that every app starts with.

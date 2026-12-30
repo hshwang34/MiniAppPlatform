@@ -518,7 +518,8 @@ test('locked tests are not used for a draft that is agreed to later', async (t) 
   s.act = async (h) => {
     assert.match(String(h.job.mayWrite!('src/App.tsx')), /^The tests come first/);
     await h.write({ 'scenario.json': testsOf(s) });
-    await h.call('hand_in_tests', { saves: 'The new plan.', edges: [] });
+    const reply = await h.call('hand_in_tests', { saves: 'The new plan.', edges: [] });
+    assert.ok(!reply.isError, reply.text);
     await h.write(WHOLE);
   };
   assert.equal((await s.pick('build')).project.step, 'preview');

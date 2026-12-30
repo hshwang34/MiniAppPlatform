@@ -1446,3 +1446,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The builder is still told how a good app looks. Dropped are: text at 200%, reduced motion, a darker background at night, edges of fields, full contrast, names for screen readers, very long words, a button to try again, the age of an old answer, exact times of notifications, access to only a part, and rules about the style of a widget. Softened are: the size of buttons (40 instead of 48), the number of examples, and what a scenario may count. In the kept builds, 58 of the 174 refusals had no other reason. How much this saves in new builds is not measured yet.
 
 **Evidence:** [How the kept builds were counted](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/src/benchmark/lessons.ts)
+
+## D-116: A new app begins with its tests, and they are locked before the code is written
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** The builder wrote its tests after the app, in the same reply. In 19 finished apps we found no broken promise, but of 12 faults that we planted where we expected gaps, the apps' own tests missed 10. The owner asked for the tests to be written while planning, by the same agent, and allowed up to $10 of real AI.
+
+- **One agent in three steps that code controls: plan and tests, app and tools, widget and listing** (chosen): The order is certain, and a test can't quietly follow the code. A weak test can still pass
+- A planner of its own writes the tests: A misunderstanding is less likely to be in both, but each handover is read and paid for again (D-109)
+- The technical plan first, and the tests whenever the builder likes (D-110): Four percent cheaper. Nothing says that a test came from what was agreed
+
+**Why:** Four apps were built both ways with the same code, requests and drawings. All eight were finished and passed all their independent checks. The apps' own tests noticed 19 of 20 planted faults with the tests first and 17 without, for $2.83 and $2.72. Both extra faults were in one app, so this doesn't prove better tests. The owner chose it for the certain order at almost no extra cost. Every test has to fail on an empty app, and a locked one is corrected only with a reason that is kept. This replaces the longer plan of D-110 for new apps. No real build has needed a correction yet.
+
+**Evidence:** [Brief 018 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/018-tests-before-code.md)
