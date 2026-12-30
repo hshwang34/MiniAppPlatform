@@ -71,25 +71,14 @@ internal fun Tile(
     pictureArea: (IntSize) -> Unit = {},
     widget: @Composable () -> Unit,
 ) {
-    val colors = LocalPlatformColors.current
     val draft = tile.status == TileStatus.DRAFT
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(show, selected, tile.wide, place) { if (show || selected == true) view.bringIntoView() }
-    val shape = MaterialTheme.shapes.large
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     // It follows the finger, and turns back at once if the finger leaves.
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, Motion.tap(), label = "press")
-    // Saved, so that turning the phone doesn't let it land again.
-    var landed by rememberSaveable { mutableStateOf(false) }
-    val landing = remember { Animatable(if (arrives && !landed) 0f else 1f) }
-    LaunchedEffect(arrives) {
-        if (!arrives || landed) return@LaunchedEffect
-        landed = true
-        haptics?.confirm()
-        landing.snapTo(0f)
-        landing.animateTo(1f, Motion.lively())
-    }
+    val landing = landing(arrives, haptics)
     val hold = { haptics?.lift(); actions.arrange(tile.id) }
     val press = Modifier.combinedClickable(
         interactionSource = touch,
@@ -100,15 +89,16 @@ internal fun Tile(
         onLongClick = if (selected == null) hold else null,
         // The tile gives its own, so that picking one up always feels the same.
         hapticFeedbackEnabled = haptics == null,
-        onClick = { if (selected == null) actions.open(tile.id) else { if (selected == false) haptics?.tick(); actions.select(tile.id) } },
+        onClick = {
+            if (selected == null) actions.open(tile.id)
+            else {
+                if (selected == false) haptics?.tick()
+                actions.select(tile.id)
+            }
+        },
     ).semantics {
         customActions = changes.map { (label, change) -> CustomAccessibilityAction(label) { change(); true } }
         if (selected != null) this.selected = selected
-    }
-    val edge = when {
-        selected == true -> 3.dp
-        tile.status == TileStatus.CHANGED -> 2.5.dp
-        else -> null
     }
     Column(
         modifier.bringIntoViewRequester(view)
@@ -120,27 +110,8 @@ internal fun Tile(
             }
             .then(press),
     ) {
-        // The picture is the tile. There is no card around it, and its words stand below it on the board.
-        Box(
-            Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText))
-                .then(if (draft) Modifier.draftFrame() else Modifier.clip(shape).background(colors.sheet))
-                .then(if (edge != null) Modifier.border(edge, colors.ink, shape) else Modifier)
-                .onSizeChanged(pictureArea),
-        ) {
-            when (tile.status) {
-                TileStatus.STARTING -> Unit
-                TileStatus.STOPPED -> Text(
-                    "Tap to open and see the latest.",
-                    Modifier.align(Alignment.CenterStart).padding(Space.M.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                // An old picture never looks current.
-                TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
-                else -> {
-                    widget()
-                    if (selected == null && tile.status == TileStatus.READY) TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
-                }
-            }
+        TilePicture(tile, largeText, selected, pictureArea, widget) {
+            TileButtons(tile, hold) { haptics?.tick(); actions.press(tile.id, it) }
         }
         val status = when (tile.status) {
             TileStatus.STARTING -> "Starting…"
@@ -151,6 +122,61 @@ internal fun Tile(
         // Said large above already. It keeps its room, so nothing moves when a picture arrives, and a screen reader
         // still hears it with the name.
         TileWords(tile.name, status ?: tile.line, draft, hidden = status == null && tile.lineAbove)
+    }
+}
+
+/** From 0 to 1 while an app that was just installed lands in its place, and 1 for every other. */
+@Composable
+private fun landing(arrives: Boolean, haptics: Haptics?): Animatable<Float, *> {
+    // Saved, so that turning the phone doesn't let it land again.
+    var landed by rememberSaveable { mutableStateOf(false) }
+    val landing = remember { Animatable(if (arrives && !landed) 0f else 1f) }
+    LaunchedEffect(arrives) {
+        if (!arrives || landed) return@LaunchedEffect
+        landed = true
+        haptics?.confirm()
+        landing.snapTo(0f)
+        landing.animateTo(1f, Motion.lively())
+    }
+    return landing
+}
+
+/** The picture is the tile. There is no card around it, and its words stand below it on the board. */
+@Composable
+private fun TilePicture(
+    tile: HomeTile, largeText: Boolean, selected: Boolean?, onArea: (IntSize) -> Unit, widget: @Composable () -> Unit,
+    buttons: @Composable () -> Unit,
+) {
+    val colors = LocalPlatformColors.current
+    val shape = MaterialTheme.shapes.large
+    val edge = when {
+        selected == true -> 3.dp
+        tile.status == TileStatus.CHANGED -> 2.5.dp
+        else -> null
+    }
+    Box(
+        Modifier.fillMaxWidth().height(pictureHeight(tile.wide, largeText))
+            .then(
+                if (tile.status == TileStatus.DRAFT) Modifier.draftFrame()
+                else Modifier.clip(shape).background(colors.sheet),
+            )
+            .then(if (edge != null) Modifier.border(edge, colors.ink, shape) else Modifier)
+            .onSizeChanged(onArea),
+    ) {
+        when (tile.status) {
+            TileStatus.STARTING -> Unit
+            TileStatus.STOPPED -> Text(
+                "Tap to open and see the latest.",
+                Modifier.align(Alignment.CenterStart).padding(Space.M.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            // An old picture never looks current.
+            TileStatus.UPDATING -> Box(Modifier.fillMaxSize().alpha(0.3f)) { widget() }
+            else -> {
+                widget()
+                if (selected == null && tile.status == TileStatus.READY) buttons()
+            }
+        }
     }
 }
 

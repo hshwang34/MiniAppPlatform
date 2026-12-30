@@ -2,6 +2,7 @@ package dev.miniapp.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -49,27 +50,29 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
+import dev.miniapp.design.before
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import kotlinx.coroutines.flow.first
 
-/** @param widget draws an app's own picture of its current state, for a wide tile or a small one. */
+/**
+ * @param top messages above the tiles.
+ * @param tileMotion lets a tile grow into its app when it opens.
+ * @param pictureArea told how large each tile's picture is on this screen, in pixels, also for a tile that shows none
+ * yet.
+ * @param widget draws an app's own picture of its current state, for a wide tile or a small one.
+ */
 @Composable
 fun HomeScreen(
     state: HomeState,
     actions: HomeActions,
-    /** Messages above the tiles. */
     top: @Composable ColumnScope.() -> Unit = {},
-    /** Lets a tile grow into its app when it opens. */
     tileMotion: @Composable (id: String) -> Modifier = { Modifier },
-    /** Told how large each tile's picture is on this screen, in pixels, also for a tile that shows none yet. */
     pictureArea: (id: String, wide: Boolean, size: IntSize) -> Unit = { _, _, _ -> },
     widget: @Composable (id: String, wide: Boolean) -> Unit,
 ) {
     val tiles = state.tiles
-    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
     BackHandler(state.arranging, actions.done)
-    val density = LocalDensity.current
     var across by remember { mutableIntStateOf(2) }
     val haptics = rememberHaptics()
     // With one tile in a row, both sizes look the same.
@@ -83,7 +86,9 @@ fun HomeScreen(
         actions = {
             if (!state.arranging) {
                 IconAction(R.drawable.ic_activity, "Activity", onClick = actions.history)
-                if (!tiles.isNullOrEmpty()) IconAction(R.drawable.ic_search, "Find an app") { looking = if (looking == null) "" else null }
+                if (!tiles.isNullOrEmpty()) {
+                    IconAction(R.drawable.ic_search, "Find an app") { looking = if (looking == null) "" else null }
+                }
             }
         },
         bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize, haptics) }) else null,
@@ -91,79 +96,147 @@ fun HomeScreen(
     ) {
         val scroll = rememberScrollState()
         // A new app is last. It is in view before its drawing arrives from the screen where it was made.
-        val new = state.show != null && tiles?.lastOrNull()?.id == state.show
-        LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
-        // A notice that is new is brought into view once. Coming back from an app keeps the place Home was left at.
-        var toldSeen by rememberSaveable { mutableStateOf<String?>(null) }
-        LaunchedEffect(state.told) {
-            val told = state.told?.toString()
-            if (told != null && told != toldSeen) scroll.animateScrollTo(0)
-            toldSeen = told
-        }
+        val newIsLast = state.show != null && tiles?.lastOrNull()?.id == state.show
+        ScrollToNews(state, newIsLast, scroll)
         // Outside what scrolls, so it is told wherever the tile is.
-        state.whereabouts(state.moved, canResize)?.let { Text(it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall) }
-        // The last tile fades where it was. Only then the empty place says what to do.
-        val still = reducedMotion()
-        val before = remember { arrayOf(state) }
-        var last by remember { mutableStateOf<HomeState?>(null) }
-        if (before[0] != state) {
-            if (!still && tiles?.isEmpty() == true && before[0].tiles?.size == 1) last = before[0] else if (!tiles.isNullOrEmpty()) last = null
-            before[0] = state
+        state.whereabouts(state.moved, canResize)?.let {
+            Text(
+                it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleSmall,
+            )
         }
         val going = remember { Animatable(1f) }
-        LaunchedEffect(last) {
-            if (last == null) return@LaunchedEffect
-            going.snapTo(1f)
-            going.animateTo(0f, Motion.move())
-            last = null
-        }
-        val held = last
-        val now = held ?: state
-        val shown = now.tiles
+        val held = withLastTile(state, going)
         Scrolling(modifier = Modifier.softTop(scroll), state = scroll) {
-            // What fades is only a picture of what was there: nothing in it can be tapped or read aloud.
-            Column(
-                if (held == null) Modifier else Modifier.graphicsLayer { alpha = going.value }.clearAndSetSemantics { }.pointerInput(Unit) {
-                    awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-                },
-            ) {
+            Column(if (held == null) Modifier else Modifier.graphicsLayer { alpha = going.value }.onlyAPicture()) {
                 if (query != null) {
                     val field = remember { FocusRequester() }
                     LaunchedEffect(field) { field.requestFocus() }
-                    SearchBox(query, { looking = it }, Modifier.padding(bottom = Space.L.dp).focusRequester(field), hint = "Find an app")
-                }
-                if (shown?.isEmpty() == true) EmptyBoard(actions)
-                top()
-                val asked = query?.trim().orEmpty()
-                val found = shown?.filter { it.name.contains(asked, ignoreCase = true) || it.line.contains(asked, ignoreCase = true) }
-                if (found?.isEmpty() == true && asked.isNotEmpty()) Text("No app like that here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val invite = now.invite && !now.arranging && query == null && !shown.isNullOrEmpty()
-                val draft = now.draft?.takeIf { !now.arranging && query == null }
-                if (found != null) Board((if (invite) found + INVITE else found).withDraft(draft, across), Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
-                    if (tile === INVITE) return@Board Invite(modifier, actions.make)
-                    if (tile.id == now.draft?.id && shown.none { it.id == tile.id }) return@Board DraftTile(tile, modifier, largeText) { actions.goOn(tile.id) }
-                    val place = shown.indexOf(tile)
-                    Tile(
-                        tile, place, modifier.then(tileMotion(tile.id)), largeText,
-                        show = tile.id == now.show && !new,
-                        arrives = tile.id == now.show,
-                        haptics = haptics,
-                        selected = if (now.arranging) tile.id == now.selected else null,
-                        actions = actions,
-                        changes = buildList {
-                            add("Access" to { actions.access(tile.id) })
-                            if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
-                            if (place < shown.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
-                            if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
-                            actions.change?.let { change -> add("Change" to { change(tile.id) }) }
-                            actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
-                        },
-                        pictureArea = { pictureArea(tile.id, tile.wide || largeText, it) },
-                        widget = { widget(tile.id, tile.wide || largeText) },
+                    SearchBox(
+                        query, { looking = it }, Modifier.padding(bottom = Space.L.dp).focusRequester(field),
+                        hint = "Find an app",
                     )
                 }
+                Tiles(
+                    held ?: state, actions, query, across, { across = it }, newIsLast, haptics,
+                    top, tileMotion, pictureArea, widget,
+                )
             }
         }
+    }
+}
+
+/** Brings into view what the person has not seen yet: an app that was just made, or a message above the tiles. */
+@Composable
+private fun ScrollToNews(state: HomeState, newIsLast: Boolean, scroll: ScrollState) {
+    LaunchedEffect(state.show, newIsLast) {
+        if (newIsLast) {
+            snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }
+            scroll.scrollTo(scroll.maxValue)
+        }
+    }
+    // A notice that is new is brought into view once. Coming back from an app keeps the place Home was left at.
+    var toldSeen by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.told) {
+        val told = state.told?.toString()
+        if (told != null && told != toldSeen) scroll.animateScrollTo(0)
+        toldSeen = told
+    }
+}
+
+/**
+ * Home as it was with its last tile, while that tile fades where it was. Null the rest of the time. Only then the empty
+ * place says what to do.
+ *
+ * @param going goes from 1 to 0 while it fades.
+ */
+@Composable
+private fun withLastTile(state: HomeState, going: Animatable<Float, *>): HomeState? {
+    val before = before(state)
+    val still = reducedMotion()
+    val empty = state.tiles?.isEmpty() == true
+    var fading by remember(empty) { mutableStateOf(before.takeIf { empty && !still && it.tiles?.size == 1 }) }
+    LaunchedEffect(fading) {
+        if (fading == null) return@LaunchedEffect
+        going.snapTo(1f)
+        going.animateTo(0f, Motion.move())
+        fading = null
+    }
+    return fading
+}
+
+/** A picture of what was there: nothing in it can be tapped or read aloud. */
+internal fun Modifier.onlyAPicture() = clearAndSetSemantics { }.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
+}
+
+/**
+ * The tiles that fit what is looked for, with [top] above them, or what to do while there are none.
+ *
+ * @param query null while nobody looks for an app.
+ * @param newIsLast the app to show is the last one, and the screen scrolls to it by itself.
+ */
+@Composable
+private fun ColumnScope.Tiles(
+    state: HomeState,
+    actions: HomeActions,
+    query: String?,
+    across: Int,
+    onAcross: (Int) -> Unit,
+    newIsLast: Boolean,
+    haptics: Haptics,
+    top: @Composable ColumnScope.() -> Unit,
+    tileMotion: @Composable (id: String) -> Modifier,
+    pictureArea: (id: String, wide: Boolean, size: IntSize) -> Unit,
+    widget: @Composable (id: String, wide: Boolean) -> Unit,
+) {
+    val tiles = state.tiles
+    if (tiles?.isEmpty() == true) EmptyBoard(actions)
+    top()
+    if (tiles == null) return
+    val asked = query?.trim().orEmpty()
+    val found = tiles.filter {
+        it.name.contains(asked, ignoreCase = true) || it.line.contains(asked, ignoreCase = true)
+    }
+    if (found.isEmpty() && asked.isNotEmpty()) {
+        Text("No app like that here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val invite = state.invite && !state.arranging && query == null && tiles.isNotEmpty()
+    val draft = state.draft?.takeIf { !state.arranging && query == null }
+    val density = LocalDensity.current
+    val largeText = density.fontScale >= LARGE_TEXT
+    val canResize = across > 1
+    Board(
+        (if (invite) found + INVITE else found).withDraft(draft, across),
+        Modifier.onSizeChanged { onAcross(density.tilesAcross(it.width)) },
+    ) { tile, modifier ->
+        if (tile === INVITE) return@Board Invite(modifier, actions.make)
+        if (tile.id == state.draft?.id && tiles.none { it.id == tile.id }) {
+            return@Board DraftTile(tile, modifier, largeText) { actions.goOn(tile.id) }
+        }
+        val place = tiles.indexOf(tile)
+        Tile(
+            tile, place, modifier.then(tileMotion(tile.id)), largeText,
+            show = tile.id == state.show && !newIsLast,
+            arrives = tile.id == state.show,
+            haptics = haptics,
+            selected = if (state.arranging) tile.id == state.selected else null,
+            actions = actions,
+            changes = buildList {
+                add("Access" to { actions.access(tile.id) })
+                if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
+                if (place < tiles.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
+                if (canResize) {
+                    add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
+                }
+                actions.change?.let { change -> add("Change" to { change(tile.id) }) }
+                actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
+            },
+            pictureArea = { pictureArea(tile.id, tile.wide || largeText, it) },
+            widget = { widget(tile.id, tile.wide || largeText) },
+        )
     }
 }
 

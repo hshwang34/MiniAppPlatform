@@ -15,7 +15,17 @@ fun <T : Any> lastShown(value: T?): T? {
     return value ?: last.value
 }
 
-/** Not state: it is only read once the value is gone, and that alone draws anew what uses it. */
-private class Last<T : Any> {
-    var value: T? = null
+/**
+ * What [value] was when this was last put together, and [value] itself the first time. For something that has to begin
+ * in the same frame as the change it follows from, where an effect would come a frame late.
+ */
+@Composable
+fun <T : Any> before(value: T): T {
+    val last = remember { Last(value) }
+    val before = last.value ?: value
+    SideEffect { last.value = value }
+    return before
 }
+
+/** Not state: a new value alone puts together anew what uses it. */
+private class Last<T : Any>(var value: T? = null)
