@@ -1,10 +1,5 @@
 package dev.miniapp.demo
 
-import dev.miniapp.screens.Glyph
-import dev.miniapp.screens.Form
-import dev.miniapp.screens.Stand
-import dev.miniapp.screens.Design
-import dev.miniapp.screens.NIGHT
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -18,45 +13,27 @@ import dev.miniapp.screens.AssistantState
 import dev.miniapp.screens.CareState
 import dev.miniapp.screens.ChatLine
 import dev.miniapp.screens.ChatState
+import dev.miniapp.screens.Design
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Glyph
 import dev.miniapp.screens.HistoryEntry
 import dev.miniapp.screens.HomeState
 import dev.miniapp.screens.HomeTile
 import dev.miniapp.screens.MadeApp
 import dev.miniapp.screens.Measure
+import dev.miniapp.screens.NIGHT
 import dev.miniapp.screens.Need
 import dev.miniapp.screens.Notice
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.Reach
 import dev.miniapp.screens.Request
+import dev.miniapp.screens.Stand
 import dev.miniapp.screens.StoreApp
 import dev.miniapp.screens.TileStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-sealed interface Screen {
-    data object Home : Screen
-    data object Discover : Screen
-    data object Make : Screen
-    data object You : Screen
-    data class Page(val app: String) : Screen
-    data class Remix(val app: String) : Screen
-    data object Combine : Screen
-    data class Work(val project: String) : Screen
-    data class Access(val app: String) : Screen
-    data class Open(val app: String) : Screen
-    data class Care(val app: String) : Screen
-    data class Fix(val app: String) : Screen
-    data class Share(val app: String) : Screen
-    data object MakerPage : Screen
-    data object History : Screen
-    /** The gallery that a new person sees first. The three after it belong to the first launch too. */
-    data object First : Screen
-    data class Try(val app: String) : Screen
-    data class Use(val app: String) : Screen
-    data class Ask(val app: String) : Screen
-}
 
 val MOODS = listOf("Great", "Good", "Okay", "Low", "Rough")
 private const val SPOKEN = "Today was good. We walked by the river."
@@ -71,24 +48,6 @@ val YEAR: List<Int> = buildList {
         add(mood)
     }
 }
-
-/** What can be pointed at in a drawing. */
-enum class Part { THINGS, GROUND }
-
-/**
- * An app being made. A version is never lost: going on from an old one adds a new one at the end.
- *
- * @param step what was answered so far. From 2 on, the person can change anything.
- * @param target the app to replace when it is done, if there is one.
- */
-data class Project(
-    val id: String, val name: String, val versions: List<Design>, val at: Int = 0, val lines: List<ChatLine> = emptyList(), val step: Int = 0, val thinking: Boolean = false,
-    val answers: List<Pair<String, Design>> = emptyList(), val ideas: List<String> = emptyList(), val part: Triple<Part, Float, Float>? = null, val kept: Set<Part> = emptySet(),
-    val done: Int? = null, val stuck: Boolean = false, val ready: Boolean = false, val target: String? = null,
-) { val design get() = versions[at] }
-
-data class RemixChoice(val from: String, val design: Design)
-data class Mix(val first: String, val second: String, val turned: Boolean = false)
 
 /** Every sample in one place, so a change made anywhere shows everywhere. */
 class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {}, private val feel: () -> Unit = {}) {
