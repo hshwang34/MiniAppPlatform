@@ -46,31 +46,32 @@ import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ActivityViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
-    val apps = MutableStateFlow<List<InstalledApp>>(emptyList())
+    private val _apps = MutableStateFlow<List<InstalledApp>>(emptyList())
+    val apps: StateFlow<List<InstalledApp>> = _apps.asStateFlow()
+    private val _requests = MutableStateFlow<List<List<ReceiptSummary>>?>(null)
     /** Changes that are undone together are listed together. */
-    val requests = MutableStateFlow<List<List<ReceiptSummary>>?>(null)
+    val requests: StateFlow<List<List<ReceiptSummary>>?> = _requests.asStateFlow()
 
+    private val _shownApp = MutableStateFlow<String?>(null)
     /**
      * Null shows every app, newest first. Showing one app always lists its whole history, so another app
      * that saves a lot can't hide it.
      */
-    val shownApp = MutableStateFlow<String?>(null)
+    val shownApp: StateFlow<String?> = _shownApp.asStateFlow()
 
     init {
-        combine(gateway.version, shownApp) { _, appId -> appId }.onEach { appId ->
-            attempt {
-                apps.value = gateway.apps()
-                val latest = gateway.activityByRequest(appId)
-                if (shownApp.value == appId) requests.value = latest
-            }
-        }.launchIn(viewModelScope)
+        attemptLatest(combine(gateway.version, shownApp) { _, appId -> appId }) { appId ->
+            _apps.value = gateway.apps()
+            val latest = gateway.activityByRequest(appId)
+            if (shownApp.value == appId) _requests.value = latest
+        }
     }
 
     /** What each change was about, by its ID. Read only for what is on the screen, because the history can be long. */
@@ -87,7 +88,7 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
     }
 
     fun show(appId: String?) {
-        shownApp.value = appId
+        _shownApp.value = appId
     }
 
     fun undo(receipt: ReceiptSummary) {

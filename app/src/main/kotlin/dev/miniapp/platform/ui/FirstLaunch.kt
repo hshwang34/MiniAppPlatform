@@ -34,7 +34,10 @@ import dev.miniapp.screens.GalleryState
 import dev.miniapp.screens.Piece
 import dev.miniapp.screens.WORDS_TO_MAKE
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -57,9 +60,11 @@ class FirstViewModel @Inject constructor(
 ) : PlatformViewModel() {
     private val seen = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
+    private val _isFirst = MutableStateFlow<Boolean?>(null)
     /** Null until it is known. Someone who already has apps is not new. */
-    val isFirst = MutableStateFlow<Boolean?>(null)
-    val state = MutableStateFlow(FirstState(FirstStep.ARRIVE, emptyList(), MISSING))
+    val isFirst: StateFlow<Boolean?> = _isFirst.asStateFlow()
+    private val _state = MutableStateFlow(FirstState(FirstStep.ARRIVE, emptyList(), MISSING))
+    val state: StateFlow<FirstState> = _state.asStateFlow()
     val gallery = GalleryState(IDEAS.map { it.idea.id }.toSet())
 
     /** What a search looks in for the apps that can be tried, by package ID. */
@@ -67,8 +72,10 @@ class FirstViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            isFirst.value = try {
+            _isFirst.value = try {
                 !seen.getBoolean(DONE, false) && gateway.apps().isEmpty()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // Home says what is wrong, and the gallery can't.
                 false
@@ -86,23 +93,23 @@ class FirstViewModel @Inject constructor(
         ready.forEachIndexed { i, app ->
             pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
         }
-        state.update {
+        _state.update {
             it.copy(pieces = pieces.mapIndexed { i, (id, about) -> Piece(id, about.first, null, about.second, TALL[i % TALL.size]) })
         }
     }
 
-    fun back() = state.update { it.copy(step = it.back() ?: it.step) }
+    fun back() = _state.update { it.copy(step = it.back() ?: it.step) }
 
-    fun look() = state.update { it.copy(step = FirstStep.LOOK) }
+    fun look() = _state.update { it.copy(step = FirstStep.LOOK) }
 
     fun isIdea(id: String) = IDEAS.any { it.idea.id == id }
 
-    fun come(idea: String) = state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
+    fun come(idea: String) = _state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
 
     /** Of two that fit equally well, the one that can be tried comes before one that would have to be made. */
     private fun FirstState.closest(text: String) = pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }, { it.name }) { !isIdea(it.id) }
 
-    fun search(text: String) = state.update { now ->
+    fun search(text: String) = _state.update { now ->
         val best = now.closest(text)
         // A letter or two that fits nothing is the start of a word, and no app that nobody has made.
         if (best == null && text.trim().length < WORDS_TO_MAKE) return@update now
@@ -111,12 +118,12 @@ class FirstViewModel @Inject constructor(
     }
 
     /** Goes on to making with these words, whatever is close to them. */
-    fun describe(text: String) = state.update { now -> now.copy(step = FirstStep.GAP, words = text, near = now.closest(text)) }
+    fun describe(text: String) = _state.update { now -> now.copy(step = FirstStep.GAP, words = text, near = now.closest(text)) }
 
     /** Goes on with the person's own words. */
-    fun own() = state.update { it.copy(step = FirstStep.GAP) }
+    fun own() = _state.update { it.copy(step = FirstStep.GAP) }
 
-    fun added() = state.update { it.copy(step = FirstStep.LOOK, added = true) }
+    fun added() = _state.update { it.copy(step = FirstStep.LOOK, added = true) }
 
     fun finish() {
         if (!seen.getBoolean(DONE, false)) seen.edit { putBoolean(DONE, true) }

@@ -27,13 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.BottomPanel
@@ -43,7 +42,6 @@ import dev.miniapp.design.buttonColors
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
-import dev.miniapp.screens.QuietButton
 import dev.miniapp.screens.Scrolling
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.StartedRow
@@ -158,10 +156,7 @@ private fun RemoveButton(text: String, onClick: () -> Unit) =
 @Composable
 private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
     val connection = studio.connection(key) ?: return
-    val model = viewModel(key = "studio-$key") { StudioModel(studio, connection, key) }
-    val context = LocalContext.current.applicationContext
-    val dictation = remember(studio) { studio.dictation(context) }
-    studio.pairing?.let { FollowPairing(it, model.sync) }
+    val (model, dictation) = chat(studio, connection, key)
     val project = model.project.collectAsStateWithLifecycle().value ?: return
     val conversation = remember(project) { Conversation(project) }
     val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: model.isOnPhone

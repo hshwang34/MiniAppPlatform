@@ -27,7 +27,10 @@ class HomeWidgetReceiver : AppWidgetProvider() {
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = settle()
 
-    override fun onDeleted(context: Context, ids: IntArray) = widgets.forget(ids)
+    override fun onDeleted(context: Context, ids: IntArray) {
+        val pending = goAsync()
+        widgets.forget(ids) { pending.finish() }
+    }
 
     private fun settle() {
         // Kept alive until the pictures are handed over, or a few seconds have passed.

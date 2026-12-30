@@ -12,14 +12,6 @@ import java.io.OutputStream
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * Everything a picture of an app's widget was drawn for. The picture is right only while all of it is the same.
@@ -55,6 +47,13 @@ data class WidgetKey(
             val hash = MessageDigest.getInstance("SHA-256").digest(all.encodeToByteArray())
             return place + "-" + hash.take(16).joinToString("") { "%02x".format(it) }
         }
+
+    companion object {
+        internal const val HOME_SCREEN = "home"
+
+        /** The [where] of one widget on the phone's home screen. */
+        fun onHomeScreen(widgetId: Int) = "$HOME_SCREEN$widgetId-"
+    }
 }
 
 /**
@@ -79,46 +78,33 @@ class KeptWidget(val file: File, val facts: WidgetFacts, val current: Boolean) {
  * storage, are never backed up, and go when the app goes. Losing one does no harm: it is drawn again.
  */
 @Singleton
-class WidgetPictures(private val root: File) : KeptForApps {
+class WidgetPictures private constructor(private val pictures: PictureFolders) : KeptForApps by pictures {
+    constructor(root: File) : this(PictureFolders(root))
     @Inject constructor(@ApplicationContext context: Context) : this(File(context.noBackupFilesDir, "widgets"))
 
-    private val lock = Mutex()
-    /** Removed since the process started. A picture that was still being drawn when its app went is not kept. */
-    private val gone = mutableSetOf<String>()
-    private val _version = MutableStateFlow(0)
     /** Goes up whenever there is a new picture. */
-    val version: StateFlow<Int> = _version.asStateFlow()
+    val version get() = pictures.version
 
     /** Keeps the picture for exactly [key], in place of the one this tile had in the same light or dark. */
-    suspend fun keep(key: WidgetKey, facts: WidgetFacts, write: (OutputStream) -> Unit) = onDisk {
-        if (key.appId in gone) return@onDisk
-        val folder = File(root, key.appId)
-        folder.mkdirs()
-        // Under another name first, so a half written one is never shown.
-        val draft = File(folder, "draft")
-        DataOutputStream(draft.outputStream().buffered()).use { out ->
+    suspend fun keep(key: WidgetKey, facts: WidgetFacts, write: (OutputStream) -> Unit) =
+        pictures.keep(key.appId, key.fileName, replaces = { it.name.startsWith(key.place + "-") }) { file ->
+            val out = DataOutputStream(file)
             val words = facts.encode().encodeToByteArray()
             out.writeInt(words.size)
             out.write(words)
             write(out)
+            out.flush()
         }
-        val kept = File(folder, key.fileName)
-        val older = folder.listFiles().orEmpty().filter { it.name.startsWith(key.place + "-") && it != kept }
-        if (!draft.renameTo(kept)) throw IOException("Could not keep the picture")
-        older.forEach { it.delete() }
-        _version.update { it + 1 }
-    }
 
     /**
      * The picture for [key], or the one this tile had before in the same light or dark, marked as not current. Null
      * if there is neither.
      */
-    suspend fun find(key: WidgetKey): KeptWidget? = onDisk {
-        val folder = File(root, key.appId)
+    suspend fun find(key: WidgetKey): KeptWidget? = pictures.inFolder(key.appId) { folder ->
         val exact = File(folder, key.fileName)
         val file = exact.takeIf { it.isFile }
             ?: folder.listFiles().orEmpty().filter { it.name.startsWith(key.place + "-") }.maxByOrNull { it.lastModified() }
-            ?: return@onDisk null
+            ?: return@inFolder null
         read(file, current = file == exact)
     }
 
@@ -136,27 +122,21 @@ class WidgetPictures(private val root: File) : KeptForApps {
     }
 
     /** What the app's small tile on Home last showed in light or in dark, or its wide one. Null if it never drew any. */
-    suspend fun latest(appId: String, dark: Boolean): KeptWidget? = onDisk {
-        val files = File(root, appId).listFiles().orEmpty()
+    suspend fun latest(appId: String, dark: Boolean): KeptWidget? = pictures.inFolder(appId) { folder ->
+        val files = folder.listFiles().orEmpty()
         val look = if (dark) "dark" else "light"
         listOf("small-$look-", "wide-$look-").firstNotNullOfOrNull { place -> files.filter { it.name.startsWith(place) }.maxByOrNull { it.lastModified() } }
             ?.let { read(it, current = false) }
     }
 
     /** Deletes the pictures of every app that isn't here any more. */
-    suspend fun keepOnly(appIds: Set<String>) = onDisk {
-        root.listFiles().orEmpty().filter { it.name !in appIds }.forEach { it.deleteRecursively() }
+    suspend fun keepOnly(appIds: Set<String>) = pictures.keepOnly(appIds)
+
+    /** Deletes the pictures for the phone's home screen, except those of the widgets with [ids]. Tiles keep theirs. */
+    suspend fun keepOnlyHomeWidgets(ids: Set<Int>) {
+        val places = ids.map(WidgetKey::onHomeScreen)
+        pictures.delete { file -> file.name.startsWith(WidgetKey.HOME_SCREEN) && places.none { file.name.startsWith(it) } }
     }
-
-    override suspend fun appIds(): Set<String> = onDisk { root.list().orEmpty().toSet() }
-
-    override suspend fun forget(appId: String) = onDisk {
-        gone += appId
-        File(root, appId).deleteRecursively()
-        Unit
-    }
-
-    private suspend fun <T> onDisk(block: () -> T): T = lock.withLock { withContext(Dispatchers.IO) { block() } }
 
     internal companion object {
         /** More than any widget's facts ever need. */

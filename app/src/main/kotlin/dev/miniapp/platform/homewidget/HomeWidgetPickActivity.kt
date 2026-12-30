@@ -45,10 +45,12 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.data.WidgetPictures
+import dev.miniapp.platform.logQuietly
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.MainLook
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -78,7 +80,10 @@ class HomeWidgetPickActivity : ComponentActivity() {
                     apps = try {
                         val all = gateway.board().map { it.app }
                         withContext(Dispatchers.IO) { all.filter(painter::hasWidget).map { choice(it, dark) } }
-                    } catch (_: Exception) {
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logQuietly("HomeWidgetPick", e)
                         emptyList()
                     }
                 }

@@ -116,6 +116,7 @@ fun Lead(text: String, modifier: Modifier = Modifier) = Text(
 @Composable
 private fun outline(enabled: Boolean = true) = BorderStroke(1.dp, LocalPlatformColors.current.let { if (enabled) it.control else it.line })
 
+/** The design's own one, for the assistant's set-up, which still looks for it here. Everything else imports that one. */
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
     dev.miniapp.design.QuietButton(text, onClick, modifier, enabled)

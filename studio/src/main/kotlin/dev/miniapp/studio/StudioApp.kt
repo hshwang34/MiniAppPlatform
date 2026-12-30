@@ -95,49 +95,33 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
     // Change was chosen for an app on Home. Its chat opens over the start, so Back leads to the start and then home.
     LaunchedEffect(studio, navigation) {
         for (app in studio.toChange) {
-            arrival.cuts = true
-            try {
+            arrival.answer(studio) {
                 val chat = studio.store.all.first().filter { it.installed?.packageId == app.packageId }.maxByOrNull { it.updatedAt }
                 navigation.popBackStack(HomeRoute, false)
                 studio.noChat.value = if (chat == null) app.name else null
                 if (chat != null) navigation.navigate(ProjectRoute(chat.key)) { launchSingleTop = true }
-            } finally {
-                studio.deciding = false
             }
-            repeat(2) { withFrameNanos { } }
-            arrival.cuts = false
         }
     }
     // The draft on Home was tapped. Its chat opens over the start, as for a change.
     LaunchedEffect(studio, navigation) {
         for (key in studio.toGoOn) {
-            arrival.cuts = true
-            try {
+            arrival.answer(studio) {
                 val project = studio.store.read(key)
                 navigation.popBackStack(HomeRoute, false)
                 // The start screen has the words that were never sent in its own box.
                 val onStart = project.isEmpty || project.isUnsent && !ProjectStore.isDemo(key)
                 if (!onStart) navigation.navigate(ProjectRoute(key)) { launchSingleTop = true }
-            } finally {
-                studio.deciding = false
             }
-            repeat(2) { withFrameNanos { } }
-            arrival.cuts = false
         }
     }
     // Make was asked for again. Only a chat with nothing left to do gives way to the start.
     LaunchedEffect(studio, navigation) {
         for (ask in studio.asked) {
-            arrival.cuts = true
-            try {
+            arrival.answer(studio) {
                 val open = navigation.currentBackStackEntry?.takeIf { it.destination.hasRoute<ProjectRoute>() }
                 if (open != null && !studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.popBackStack(HomeRoute, false)
-            } finally {
-                studio.deciding = false
             }
-            // Until the screens have changed places.
-            repeat(2) { withFrameNanos { } }
-            arrival.cuts = false
         }
     }
     // Studio left the screen with a chat in front that has nothing left to do. The start takes its place now, so that
@@ -145,10 +129,7 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
     LaunchedEffect(studio, navigation) {
         for (left in studio.leftOver) {
             if (navigation.currentBackStackEntry?.destination?.hasRoute<ProjectRoute>() != true) continue
-            arrival.cuts = true
-            navigation.popBackStack(HomeRoute, false)
-            repeat(2) { withFrameNanos { } }
-            arrival.cuts = false
+            arrival.cut { navigation.popBackStack(HomeRoute, false) }
         }
     }
     // Whether the chat in front is one that gives way. Known at any moment, for whoever has to decide at once.
@@ -201,6 +182,23 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit
 /** Read when two screens change places, and never drawn itself. */
 private class Arrival {
     var cuts = false
+
+    /** Puts another screen in front with [change], and cuts to it until the two have changed places. */
+    suspend fun cut(change: suspend () -> Unit) {
+        cuts = true
+        change()
+        repeat(2) { withFrameNanos { } }
+        cuts = false
+    }
+
+    /** The same for a request from the platform. Whatever happens on the way, it is then known which screen answers. */
+    suspend fun answer(studio: Studio, change: suspend () -> Unit) = cut {
+        try {
+            change()
+        } finally {
+            studio.deciding = false
+        }
+    }
 }
 
 /** How long the list of what was made waits for the platform, in milliseconds. */

@@ -14,7 +14,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,27 +37,30 @@ import dev.miniapp.screens.TryScreen
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @HiltViewModel
 class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, private val readyApps: ReadyApps, val pictures: GalleryPictures) : PlatformViewModel() {
+    private val _ready = MutableStateFlow<List<ReadyApp>?>(null)
     /** Null until they have been read and checked. */
-    val ready = MutableStateFlow<List<ReadyApp>?>(null)
+    val ready: StateFlow<List<ReadyApp>?> = _ready.asStateFlow()
     /** What a search looks in, by package ID. */
     var texts = emptyMap<String, String>()
         private set
 
     init {
-        gateway.version.onEach { load() }.launchIn(viewModelScope)
+        attemptLatest(gateway.version) { read() }
     }
 
-    fun load() = attempt {
+    fun load() = attempt { read() }
+
+    private suspend fun read() {
         dismissProblem()
         val here = gateway.apps().associate { it.packageId to it.versionCode }
         val all = readyApps.all()
         texts = all.associate { it.pkg.manifest.id to it.searched }
-        ready.value = all.map {
+        _ready.value = all.map {
             val app = it.pkg.manifest
             ReadyApp(app.id, visibleText(app.name), it.tagline?.let(::visibleText), here[app.id]?.let { mine -> mine < app.versionCode } == true)
         }
@@ -90,17 +92,20 @@ class TryViewModel @Inject constructor(
     private val readyApps: ReadyApps,
     private val trials: Trials,
 ) : PageViewModel() {
-    val name = MutableStateFlow("")
+    private val _name = MutableStateFlow("")
+    val name: StateFlow<String> = _name.asStateFlow()
+    private val _isNewer = MutableStateFlow(false)
     /** True if this version is newer than the one on the homepage. */
-    val isNewer = MutableStateFlow(false)
+    val isNewer: StateFlow<Boolean> = _isNewer.asStateFlow()
+    private val _installed = MutableStateFlow<InstalledApp?>(null)
     /** The same app on the homepage, if it is there. */
-    val installed = MutableStateFlow<InstalledApp?>(null)
+    val installed: StateFlow<InstalledApp?> = _installed.asStateFlow()
 
     override suspend fun prepare(id: String): Prepared {
         val ready = readyApps.find(id) ?: throw Refusal(RefusalCode.APP_NOT_FOUND, "This app isn't here any more.")
-        name.value = visibleText(ready.pkg.manifest.name)
-        installed.value = gateway.apps().find { it.packageId == id }
-        isNewer.value = installed.value?.let { it.versionCode < ready.pkg.manifest.versionCode } == true
+        _name.value = visibleText(ready.pkg.manifest.name)
+        _installed.value = gateway.apps().find { it.packageId == id }
+        _isNewer.value = installed.value?.let { it.versionCode < ready.pkg.manifest.versionCode } == true
         val trial = trials.start(ready.pkg)
         // A web address of its own, so nothing is shared with the installed app or with an earlier try.
         return Prepared(trial.session, trial.folder, profile = "trial", host = "trial-" + UUID.randomUUID(), trial.close)

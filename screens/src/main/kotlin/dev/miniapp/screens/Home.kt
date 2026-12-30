@@ -84,6 +84,7 @@ import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Haptics
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Space
