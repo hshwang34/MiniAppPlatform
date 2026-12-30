@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Manifest } from '../src/app/manifest.ts';
 import { entryOf } from '../src/playground/submit.ts';
-import type { StudioEvent } from '../src/service/contract.ts';
+import type { StudioEvent } from '../src/contract/events.ts';
 
 const manifest = {
   formatVersion: 1, id: 'dev.miniapp.made.x', name: 'Year wall', version: '1.0', versionCode: 1, about: 'Your year.', access: [], tools: [],

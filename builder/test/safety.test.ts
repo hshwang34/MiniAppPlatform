@@ -22,7 +22,7 @@ import { HARMS, safetyText } from '../src/safety/policy.ts';
 import { QUERIES, type Query } from '../src/safety/queries.ts';
 import { unsafeCode } from '../src/safety/rules.ts';
 import { closeSandbox } from '../src/system/sandbox.ts';
-import type { StudioEvent } from '../src/service/contract.ts';
+import type { StudioEvent } from '../src/contract/events.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import type { Source } from '../src/app/source.ts';

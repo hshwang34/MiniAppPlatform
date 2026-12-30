@@ -6,7 +6,8 @@ import type { LayoutSketch } from '../mockup/design.ts';
 import { replaceFile } from '../system/files.ts';
 import type { Plan } from '../app/plan.ts';
 import type { Technical } from '../build/technical.ts';
-import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
+import type { About, EventBody, StudioEvent } from '../contract/events.ts';
+import { ApiError, type Accepted, type Project } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */
 export interface Work {
@@ -64,6 +65,12 @@ export interface Entry {
   /** Requests that were already done, so that a repeat gets the same answer. */
   requests: Record<string, { hash: string; answer: Accepted }>;
 }
+
+/** True when there is an app to change, so that no layout has to be picked. */
+export const hasBase = ({ project, work }: Entry) => !!work.held || project.version !== null;
+
+/** What the person wrote in this project. A listing may not repeat it. */
+export const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
 
 const FILE = /^f_[0-9a-f]{32}$/;
 /** A younger file may belong to a request that is still being handled. */

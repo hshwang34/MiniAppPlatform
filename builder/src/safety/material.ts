@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Part } from '../ai/ask.ts';
 import type { Shot } from '../check/result.ts';
-import type { StudioEvent } from '../service/contract.ts';
+import type { StudioEvent } from '../contract/events.ts';
 import { KIT, type Source } from '../app/source.ts';
 import { HELP } from './policy.ts';
 

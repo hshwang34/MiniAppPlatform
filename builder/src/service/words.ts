@@ -4,7 +4,7 @@ import { shortened } from '../mockup/fit.ts';
 import { makeshift, plain } from '../mockup/lines.ts';
 import type { Version as Draft } from '../mockup/mockup.ts';
 import { ABOUT, type About as Topic, type Brief } from '../mockup/shapes.ts';
-import type { Choice, EventBody, Note, StudioEvent } from './contract.ts';
+import type { Choice, EventBody, Note, StudioEvent } from '../contract/events.ts';
 
 // What the person reads, put together from what the designer, the builder and the app say. Nothing here changes a project.
 

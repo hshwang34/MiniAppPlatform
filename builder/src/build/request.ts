@@ -1,6 +1,6 @@
 import { NOTHING_OUTSIDE, usesLines } from '../app/catalog.ts';
 import type { Plan } from '../app/plan.ts';
-import type { Work } from '../service/store.ts';
+import type { LayoutSketch } from '../mockup/design.ts';
 
 /** What the agent sees at once. Older photos were already used. */
 export const MAX_PHOTOS = 4;
@@ -8,8 +8,23 @@ export const MAX_PHOTOS = 4;
 /** The names for `access` in app.json, which the lines for the person don't show. */
 const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `They agreed to ${NOTHING_OUTSIDE}, so app.json has no "access".`);
 
+/** What is known about the app when its build begins. */
+export interface Asked {
+  said: { text: string; photos: string[] }[];
+  layout?: LayoutSketch;
+  plan?: Plan;
+  /** What went wrong in the try before, and what the person chose then. */
+  fix?: { choice: string; problems: string[] };
+  /** A closer version of an impossible request that the person agreed to. */
+  agreed?: string;
+  /** Parts the person chose to leave out. */
+  left?: string[];
+  /** Set when an earlier try was not finished. */
+  attempt?: number;
+}
+
 /** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left' | 'attempt'>, change: boolean): string {
+export function requestText(work: Asked, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;

@@ -29,7 +29,7 @@ import { entryOf } from './playground/submit.ts';
 import { safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './system/sandbox.ts';
 import { realAgents } from './service/agents.ts';
-import type { EventBody } from './service/contract.ts';
+import type { EventBody } from './contract/events.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
 import type { Traces } from './service/traces.ts';

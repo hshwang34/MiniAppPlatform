@@ -15,7 +15,7 @@ import { instructions } from '../app/kit.ts';
 import type { RunOptions } from '../build/options.ts';
 import { runBuilder } from '../build/run.ts';
 import { closeSandbox } from '../system/sandbox.ts';
-import { requestText } from '../service/studio.ts';
+import { requestText } from '../build/request.ts';
 import type { Entry } from '../service/store.ts';
 import { writeSource } from '../app/source.ts';
 import { finishTrace } from '../trace/read.ts';

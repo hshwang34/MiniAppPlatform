@@ -1,5 +1,5 @@
 import { refusal, Unchecked, UNCHECKED, type Guard } from '../safety/guard.ts';
-import type { StudioEvent } from '../service/contract.ts';
+import type { StudioEvent } from '../contract/events.ts';
 import { wordsParts } from '../safety/material.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
