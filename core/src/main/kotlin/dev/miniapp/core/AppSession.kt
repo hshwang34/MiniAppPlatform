@@ -19,6 +19,7 @@ class AppSession internal constructor(
     private val scope: AppScope,
     internal val reader: RecordReader,
     internal val writer: RecordWriter?,
+    internal val report: Report,
     /** Emits when someone other than this app's open screen changed the app's data. */
     internal val changedElsewhere: Flow<Unit> = emptyFlow(),
     /**

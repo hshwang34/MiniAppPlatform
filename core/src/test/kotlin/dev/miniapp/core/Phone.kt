@@ -59,6 +59,8 @@ internal class Phone(
     private val catalog: Catalog = everything,
     now: String = NOON,
     private val zone: ZoneId = ZoneOffset.UTC,
+    private val files: AppFiles = FakeFiles(),
+    report: Report = { _, _ -> },
     wrap: (Store) -> Store = { it },
 ) {
     val clock = FakeClock(wall = LocalDateTime.parse(now).toInstant(ZoneOffset.UTC).toEpochMilli())
@@ -72,12 +74,11 @@ internal class Phone(
     val cases = mutableMapOf<String, String>()
     var toolCode: suspend (ToolCall) -> JsonObject = { JsonObject(emptyMap()) }
 
-    private val files = FakeFiles()
     private val outside = Outside(
         broker, mapOf("health" to health, "location" to location), notifier, asker, scope, catalog,
     ) { zone }
 
-    val gateway = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
+    val gateway = Gateway(store, files, { toolCode(it) }, clock, outside = outside, report = report)
 
     /** The gateway of a process that started again: nothing in memory, and the same store. */
     fun restarted() = Gateway(store, files, { toolCode(it) }, clock, outside = outside)

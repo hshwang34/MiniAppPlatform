@@ -3,6 +3,7 @@ package dev.miniapp.core
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
@@ -59,6 +60,7 @@ internal class Notifications(
     private val clock: Clock,
     private val newId: () -> String,
     private val outside: Outside?,
+    private val report: Report,
 ) {
     /**
      * Whatever is handed to Android for an app, and the removal of an app, take turns. Otherwise an alarm that fires
@@ -222,7 +224,10 @@ internal class Notifications(
     suspend fun removed(appId: String) = posting.withLock {
         try {
             outside?.notifier?.forget(appId)
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            report("Notifications", e)
             // The rows are gone, so an alarm that is left shows nothing.
         }
     }

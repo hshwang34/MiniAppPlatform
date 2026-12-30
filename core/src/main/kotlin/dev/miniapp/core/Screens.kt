@@ -8,8 +8,10 @@ internal class Screens(
     val clock: Clock,
     val newId: () -> String,
     val outside: Outside?,
-    val rights: Rights,
+    val rules: AccessRules,
+    val questions: AccessQuestions,
     val notifications: Notifications,
+    val report: Report,
 ) {
     private val open = ConcurrentHashMap<String, MutableSet<Calls>>()
 
