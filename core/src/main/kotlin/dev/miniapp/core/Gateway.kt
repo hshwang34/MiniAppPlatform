@@ -135,6 +135,12 @@ class Gateway(
      * already gone, so nothing can be saved in between.
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
+
+    /**
+     * Held from the start of a save until its change is marked as saved, and while one is cancelled. Always taken
+     * before the store's own turn, never inside a transaction.
+     */
+    private val confirming = Mutex()
     private val toolLock = Mutex()
 
     /**
@@ -718,45 +724,56 @@ class Gateway(
      * before it is saved. Such changes are limited, so that they can't push good history out.
      */
     suspend fun confirm(changeId: String, requestId: String? = null): Receipt {
-        var used: PendingChange? = null
-        val receipt = try {
-            store.transaction { tx ->
-                tx.receipt(changeId)?.let { return@transaction it }
-                val change = waiting[changeId]
-                    ?: refuse(RefusalCode.CHANGE_NOT_WAITING, "This change is not waiting, so nothing was saved now.")
-                change.blockedBy?.let { throw Refusal(it.code, it.message) }
-                if (clock.monotonicMillis() >= change.expiresAt) refuse(
-                    RefusalCode.CHANGE_EXPIRED,
-                    "This change waited too long and expired. Nothing was saved.",
-                )
-                val app = tx.requireRevision(change.appId, change.revision)
-                if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-                if (requestId != null) requireUnlocked()
-                val manifest = Manifest.parse(app.manifestText, catalog)
-                // What is saved in an app with an own address can be sent there, so no assistant writes into one.
-                if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
-                tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
-                    // The assistant may have copied what it read elsewhere.
-                    val carried = change.carries + tx.carried()
-                    rights.mark(tx, app.appId, carried - CARRIED_OUTSIDE_TEXT, outsideText = CARRIED_OUTSIDE_TEXT in carried)
-                    used = change
-                    waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
+        // While one change is saved, no other caller can take it for saved or cancel it.
+        return confirming.withLock {
+            // Once started it goes through to the end, or a save that nobody waits for any more would keep waiting.
+            withContext(NonCancellable) {
+                val (receipt, savedNow) = store.transaction { tx ->
+                    val before = tx.receipt(changeId)
+                    (before ?: saveWaiting(tx, changeId, requestId)) to (before == null)
                 }
+                // Only now is it certain. A transaction can still fail after its last write.
+                if (savedNow) {
+                    waiting.computeIfPresent(changeId) { _, change ->
+                        change.copy(changes = emptyList(), blockedBy = alreadySaved())
+                    }
+                    changedElsewhere(receipt.appId)
+                }
+                changed()
+                receipt
             }
-        } catch (e: Throwable) {
-            used?.let { waiting[changeId] = it } // The save was rolled back.
-            throw e
         }
-        used?.let { changedElsewhere(it.appId) }
-        changed()
-        return receipt
+    }
+
+    /** Checks everything about a waiting change once more and saves it. */
+    private suspend fun saveWaiting(tx: Transaction, changeId: String, requestId: String?): Receipt {
+        val change = waiting[changeId]
+            ?: refuse(RefusalCode.CHANGE_NOT_WAITING, "This change is not waiting, so nothing was saved now.")
+        change.blockedBy?.let { throw Refusal(it.code, it.message) }
+        if (clock.monotonicMillis() >= change.expiresAt) refuse(
+            RefusalCode.CHANGE_EXPIRED,
+            "This change waited too long and expired. Nothing was saved.",
+        )
+        val app = tx.requireRevision(change.appId, change.revision)
+        if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
+        if (requestId != null) requireUnlocked()
+        val manifest = Manifest.parse(app.manifestText, catalog)
+        // What is saved in an app with an own address can be sent there, so no assistant writes into one.
+        if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
+        return tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
+            // The assistant may have copied what it read elsewhere.
+            val carried = change.carries + tx.carried()
+            rights.mark(tx, app.appId, carried - CARRIED_OUTSIDE_TEXT, outsideText = CARRIED_OUTSIDE_TEXT in carried)
+        }
     }
 
     suspend fun cancel(changeId: String) {
-        store.transaction { tx ->
-            if (tx.receipt(changeId) != null) throw alreadySaved()
-            waiting[changeId]?.blockedBy?.let { if (it.code == RefusalCode.CHANGE_ALREADY_SAVED) throw alreadySaved() }
-            waiting.remove(changeId)
+        confirming.withLock {
+            store.transaction { tx ->
+                if (tx.receipt(changeId) != null) throw alreadySaved()
+                if (waiting[changeId]?.blockedBy?.code == RefusalCode.CHANGE_ALREADY_SAVED) throw alreadySaved()
+                waiting.remove(changeId)
+            }
         }
     }
 
