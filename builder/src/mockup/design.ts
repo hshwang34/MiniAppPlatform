@@ -7,7 +7,7 @@ import { drawSketches } from '../browser/pictures.ts';
 import { Budget } from '../ai/budget.ts';
 import { planTool, type Plan } from '../app/plan.ts';
 
-/** Part of the limits for the whole app, see LIMITS in run.ts. */
+/** Part of the limits for the whole app, see LIMITS in build/options.ts. */
 export const DESIGN_LIMITS = { costUsd: 1, turns: 15, timeMs: 5 * 60_000, tries: 4 };
 
 const layoutsShape = z.strictObject({
