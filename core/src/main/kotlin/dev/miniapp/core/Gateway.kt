@@ -41,15 +41,17 @@ class Gateway(
     val catalog: Catalog = known ?: outside?.catalog ?: Catalog.standard
     private val versions = Versions()
     private val saving = Saving(clock)
-    private val rights = Rights(store, clock, catalog, outside?.asker)
+    private val rules = AccessRules(catalog)
+    private val questions = AccessQuestions(store, clock, rules, outside?.asker)
     private val notifications = Notifications(store, clock, newId, outside)
-    private val screens = Screens(store, clock, newId, outside, rights, notifications)
+    private val screens = Screens(store, clock, newId, outside, rules, questions, notifications)
+    private val blocks = BlockSwitches(store, clock, catalog, rules, screens, versions)
 
-    private val installs = Installs(store, files, clock, newId, catalog, rights, versions)
+    private val installs = Installs(store, files, clock, newId, catalog, versions)
     private val tiles = Tiles(store, versions)
     private val sessions = Sessions(store, clock, newId, catalog, screens, saving, versions)
 
-    private val memory = AssistantMemory(store, rights, catalog)
+    private val memory = AssistantMemory(store, catalog)
     private val waiting = WaitingChanges(store, clock, newId, isLocked, catalog, saving, memory, versions)
     private val switches = AssistantSwitches(store, waiting, versions)
     private val tools = ToolCalls(store, executor, clock, newId, isLocked, catalog, switches, memory, waiting)
@@ -81,7 +83,7 @@ class Gateway(
         waiting.removed(app)
         switches.removed(appId)
         screens.removed(appId)
-        rights.removed(appId)
+        questions.removed(appId)
         notifications.removed(appId)
         versions.changed()
         try {
@@ -167,10 +169,7 @@ class Gateway(
     // Blocks, own addresses and notifications: what the person sees and decides
 
     /** Everything the access screen of one app shows. It never asks. */
-    suspend fun appAccess(appId: String): AppAccess = store.read { tx ->
-        val app = tx.requireApp(appId)
-        AppAccess(rights.list(tx, appId, Manifest.parse(app.manifestText, catalog)), tx.facts(appId), tx.requestLog(appId))
-    }
+    suspend fun appAccess(appId: String): AppAccess = blocks.access(appId)
 
     /**
      * The person's switch for one block of one app, or for its own addresses as the block [Grant.WEB]. Off takes
@@ -190,24 +189,7 @@ class Gateway(
     suspend fun setBlockAccess(
         appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
         sendPrivate: Question.SendPrivate? = null, shown: Question? = null,
-    ) {
-        var choiceChanged = false
-        val app = store.transaction { tx ->
-            tx.requireApp(appId).also {
-                val before = rights.switch(
-                    tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice, sendPrivate, shown,
-                )
-                choiceChanged = choice != null && before != null && before.choice != choice
-            }
-        }
-        // Off ends everything of the block. Other types or another choice end what keeps sending, which was started
-        // for the old ones: a precise watch must not go on after the person chose approximate.
-        if (!on || operations != null || choiceChanged) {
-            val title = catalog.block(block)?.title ?: "its own address"
-            screens.switched(appId, block, off = !on, accessOff(app.name, title))
-        }
-        versions.changed()
-    }
+    ) = blocks.switch(appId, BlockSwitches.Press(block, on, operations, choice, sendPrivate, shown))
 
     /**
      * The question that the access screen shows before it turns this switch on: the very one the app's page would
@@ -217,20 +199,14 @@ class Gateway(
      * @param operations those that are on afterwards. Null means all the app asks for.
      */
     suspend fun switchQuestion(appId: String, block: String, operations: Set<String>? = null): Question? =
-        store.read { tx ->
-            val app = tx.requireApp(appId)
-            rights.switchQuestion(tx, app, Manifest.parse(app.manifestText, catalog), block, operations)
-        }
+        blocks.switchQuestion(appId, block, operations)
 
     /**
      * The question about private data and an own address that stands before this switch, or null when the switch can
      * just go on. The access screen shows it, and hands it back to [setBlockAccess] as `sendPrivate` after a yes.
      */
     suspend fun sendingQuestion(appId: String, block: String, operations: Set<String>? = null): Question.SendPrivate? =
-        store.read { tx ->
-            val app = tx.requireApp(appId)
-            rights.sendingQuestion(tx, app, Manifest.parse(app.manifestText, catalog), block, operations)
-        }
+        blocks.sendingQuestion(appId, block, operations)
 
     /**
      * The person's answer to the question about private data and an own address, from the access screen. With
@@ -240,13 +216,8 @@ class Gateway(
      * The yes covers what it named and nothing that came later. If it is not the question that stands now, this is
      * refused with [RefusalCode.ACCESS_OFF] and nothing changes.
      */
-    suspend fun answerAboutSending(appId: String, sending: Sending, question: Question.SendPrivate? = null) {
-        store.transaction { tx ->
-            val app = tx.requireApp(appId)
-            rights.answerAboutSending(tx, app, sending, question, app.manifestOrNull(catalog)?.webAddresses.orEmpty())
-        }
-        versions.changed()
-    }
+    suspend fun answerAboutSending(appId: String, sending: Sending, question: Question.SendPrivate? = null) =
+        blocks.answerAboutSending(appId, sending, question)
 
     /** The person's switch for the notifications of one app. */
     suspend fun setNotifications(appId: String, on: Boolean) {

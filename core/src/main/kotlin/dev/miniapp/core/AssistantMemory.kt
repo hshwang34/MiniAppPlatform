@@ -6,7 +6,7 @@ import dev.miniapp.catalog.Catalog
  * What an assistant can still know from the apps it read. The platform can't follow a value once an assistant holds
  * it, so whatever app it changes after that counts as one that holds the same.
  */
-internal class AssistantMemory(private val store: Store, private val rights: Rights, private val catalog: Catalog) {
+internal class AssistantMemory(private val store: Store, private val catalog: Catalog) {
 
     suspend fun holdsOutsideText(tx: ReadTransaction, appId: String): Boolean {
         val app = tx.app(appId) ?: return true
@@ -31,12 +31,19 @@ internal class AssistantMemory(private val store: Store, private val rights: Rig
     }
 
     /**
-     * Marks an app that an assistant has written into, because it may have copied what it read elsewhere.
+     * Marks an app that an assistant has written into, because it may have copied what it read elsewhere. No yes to
+     * sending named these kinds, so an address of the app is asked about again before it is read.
      *
      * @param carried what it had read when it proposed the change. What it has read since is added here.
      */
     suspend fun markWritten(tx: Transaction, appId: String, carried: Set<String>) {
         val all = carried + tx.carried()
-        rights.mark(tx, appId, all - CARRIED_OUTSIDE_TEXT, outsideText = CARRIED_OUTSIDE_TEXT in all)
+        val facts = tx.facts(appId)
+        // Text from outside is its own mark: it changes how an assistant is told, not what the app may send.
+        val next = facts.copy(
+            privateKinds = facts.privateKinds + (all - CARRIED_OUTSIDE_TEXT),
+            heldOutsideText = facts.heldOutsideText || CARRIED_OUTSIDE_TEXT in all,
+        )
+        if (next != facts) tx.putFacts(appId, next)
     }
 }

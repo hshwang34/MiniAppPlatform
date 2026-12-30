@@ -33,7 +33,7 @@ import kotlinx.serialization.json.putJsonObject
 internal class Calls(private val screens: Screens, private val scope: AppScope) {
     val appId: String get() = scope.app.appId
     private val store get() = screens.store
-    private val rights get() = screens.rights
+    private val rules get() = screens.rules
 
     private val lock = Any()
 
@@ -194,7 +194,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         requireScreen()
         return store.read { tx ->
             live(tx)
-            val access = rights.list(tx, appId, scope.manifest)
+            val access = rules.list(tx, appId, scope.manifest)
             buildJsonObject {
                 putJsonArray("access") {
                     for (block in access) addJsonObject {
@@ -233,11 +233,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         var request: PhoneRequest? = null
         val guard: suspend (ReadTransaction) -> Unit = { tx ->
             live(tx)
-            if (rights.useOfBlock(tx, appId, block, operationName, addresses) != Use.ALLOWED) {
+            if (rules.useOfBlock(tx, appId, block, operationName, addresses) != Use.ALLOWED) {
                 throw accessOff(scope.app.name, block.title)
             }
             firstDay(tx, outside, block, asked, operationName, values)
-            request?.let { if (rights.grant(tx, appId, block)?.choice != it.choice) throw accessOff(scope.app.name, block.title) }
+            request?.let { if (rules.grant(tx, appId, block)?.choice != it.choice) throw accessOff(scope.app.name, block.title) }
         }
         val sent = JsonObject(values.toSortedMap()).toString()
         val plan = Plan(
@@ -251,16 +251,16 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         )
         val use = store.read { tx ->
             live(tx)
-            rights.useOfBlock(tx, appId, block, operationName, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
+            rules.useOfBlock(tx, appId, block, operationName, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
         }
         if (use == Use.OFF) throw accessOff(scope.app.name, block.title)
         return start(outside, from, name, operation.live, phone = phone != null) { ticket ->
-            if (use == Use.ASK) whileAsking(ticket) { visible -> rights.decideBlock(scope, block, operationName, visible) }
+            if (use == Use.ASK) whileAsking(ticket) { visible -> screens.questions.decideBlock(scope, block, operationName, visible) }
             if (phone == null) {
                 fetch(plan) { outside.broker.call(name, operationName, values) }
             } else {
                 val made = store.read { tx ->
-                    val grant = rights.grant(tx, appId, block)
+                    val grant = rules.grant(tx, appId, block)
                     PhoneRequest(
                         operationName, values, grant?.choice, firstDay(tx, outside, block, asked, operationName, values), grant?.kept,
                     )
@@ -294,7 +294,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         tx: ReadTransaction, outside: Outside, block: Block, asked: AccessRequest, operation: String, values: JsonObject,
     ): LocalDate? {
         val longest = block.maxDays ?: return null
-        val grant = rights.grant(tx, appId, block) ?: return null
+        val grant = rules.grant(tx, appId, block) ?: return null
         requireDays(outside, values)
         val first = dayOf(grant.decidedAt(operation), outside)
             .minusDays((asked.days ?: longest).toLong())
@@ -323,7 +323,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             ?: refuse(RefusalCode.INVALID_INPUT, "This is not below an address that ${scope.app.name} may read.")
         val guard: suspend (ReadTransaction) -> Unit = { tx ->
             live(tx)
-            if (rights.useOfWeb(tx, appId, addresses) != Use.ALLOWED) throw accessOff(scope.app.name, "its own address")
+            if (rules.useOfWeb(tx, appId, addresses) != Use.ALLOWED) throw accessOff(scope.app.name, OWN_ADDRESS)
         }
         val plan = Plan(
             what = Grant.WEB, block = Grant.WEB, key = cacheKey(Grant.WEB, url), sent = url,
@@ -334,11 +334,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         )
         val use = store.read { tx ->
             live(tx)
-            rights.useOfWeb(tx, appId, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
+            rules.useOfWeb(tx, appId, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
         }
-        if (use == Use.OFF) throw accessOff(scope.app.name, "its own address")
+        if (use == Use.OFF) throw accessOff(scope.app.name, OWN_ADDRESS)
         return start(outside, from, Grant.WEB, live = false) { ticket ->
-            if (use == Use.ASK) whileAsking(ticket) { visible -> rights.decideWeb(scope, visible) }
+            if (use == Use.ASK) whileAsking(ticket) { visible -> screens.questions.decideWeb(scope, visible) }
             fetch(plan) { outside.broker.get(url, addresses) }
         }
     }
@@ -567,7 +567,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             end is Data -> {
                 // Only a good answer is ever kept, so a failure can't take the place of an older one that still helps.
                 if (plan.key != null) tx.putCached(CachedAnswer(appId, plan.block, plan.key, end.data, now))
-                if (block != null && end.keep != null) rights.keep(tx, appId, block, end.keep)
+                if (block != null && end.keep != null) keep(tx, block, end.keep)
                 Outcome.OK
             }
             reply is Reply.Limited -> Outcome.LIMITED
@@ -575,6 +575,12 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         }
         tx.putLogLine(line.copy(outcome = outcome))
         end
+    }
+
+    /** What a phone block chose for this app at its first answer. It is never replaced. */
+    private suspend fun keep(tx: Transaction, block: Block, value: String) {
+        val grant = rules.grant(tx, appId, block)?.takeIf { it.kept == null } ?: return
+        if (value.length <= MAX_KEPT_CHARS) tx.putGrant(grant.copy(kept = value))
     }
 
     /** An answer that is too large or doesn't fit the catalog is refused whole. Nothing is cut out to make it fit. */
@@ -682,6 +688,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
         /** How long an answer from an own address may still be shown when the phone is offline. */
         const val WEB_USABLE_SECONDS = 86_400
+        private const val MAX_KEPT_CHARS = 100
         private const val HOUR_MILLIS = 3_600_000L
         private const val DAY_MILLIS = 24 * HOUR_MILLIS
 

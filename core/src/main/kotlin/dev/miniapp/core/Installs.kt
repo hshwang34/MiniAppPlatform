@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.Block
 import dev.miniapp.catalog.Catalog
 
 /** Installs, updates and removes apps, with their files. */
@@ -9,7 +10,6 @@ internal class Installs(
     private val clock: Clock,
     private val newId: () -> String,
     private val catalog: Catalog,
-    private val rights: Rights,
     private val versions: Versions,
 ) {
     suspend fun install(pkg: VerifiedPackage, arrival: Arrival): InstalledApp {
@@ -40,7 +40,7 @@ internal class Installs(
             if (current != null && before?.asksForSameAs(manifest) != true) {
                 tx.setAccess(app.appId, AssistantAccess(), decided = false)
             }
-            rights.installed(tx, app, before, now = manifest, arrival, update = current != null)
+            keepAccess(tx, app, before, now = manifest, arrival, update = current != null)
             app
         }
         files.deleteOtherRevisions(installed.appId, installed.revision)
@@ -72,6 +72,61 @@ internal class Installs(
                 "because its name looks the same.",
         )
     }
+
+    /**
+     * Called in the transaction that installs [app]. An update keeps what the new description still asks for. A new
+     * block or operation was never asked. A longer period or a changed address counts as not asked, and what was
+     * dropped loses its grant and what was kept from it. The mark stays, because the saved copies stay.
+     *
+     * So an app can make the platform ask again, by asking for more days or by dropping a block and naming it
+     * again in a later version. That is meant: each time it is a new version that the person installed, and the
+     * answer that was given was for less or is gone with the block.
+     *
+     * @param before the description the grants were given for. Null when it can't be read any more: then nobody can
+     * tell what was agreed to, and everything is asked again.
+     */
+    private suspend fun keepAccess(
+        tx: Transaction, app: InstalledApp, before: Manifest?, now: Manifest, arrival: Arrival, update: Boolean,
+    ) {
+        val facts = tx.facts(app.appId)
+        // An update that was made here doesn't make someone else's app the person's own.
+        var next = facts.copy(arrival = if (update && arrival == Arrival.MADE_HERE) facts.arrival else arrival)
+        if (update) {
+            val sameAddresses = before != null && before.webAddresses.toSet() == now.webAddresses.toSet()
+            for (grant in tx.grants(app.appId)) {
+                if (grant.block == Grant.WEB) {
+                    if (!sameAddresses) tx.deleteGrant(app.appId, Grant.WEB)
+                    continue
+                }
+                val block = catalog.block(grant.block)
+                val asked = now.block(grant.block)
+                val was = before?.block(grant.block)
+                val longer = asked != null && was != null && days(asked, block) > days(was, block)
+                val stillAsked = grant.asked intersect asked?.operations.orEmpty().toSet()
+                if (block == null || asked == null || was == null || longer || stillAsked.isEmpty()) {
+                    tx.deleteGrant(app.appId, grant.block)
+                } else if (stillAsked != grant.asked) {
+                    val operations = grant.operations intersect stillAsked
+                    tx.putGrant(
+                        grant.copy(operations = operations, asked = stillAsked, decided = grant.decided.filterKeys { it in operations }),
+                    )
+                }
+            }
+            for (name in catalog.blocks.map { it.name } + Grant.WEB) {
+                val same = before != null &&
+                    if (name == Grant.WEB) sameAddresses else before.block(name) == now.block(name)
+                if (!same) tx.deleteCached(app.appId, name)
+            }
+            // The answer about sending named the addresses.
+            if (!sameAddresses) next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
+        }
+        // A saved copy can't be told from the rest, so the mark stays when an update drops what brought the text. An
+        // old description that can't be read any more may have asked for anything.
+        if (now.holdsOutsideText(catalog) || update && before?.holdsOutsideText(catalog) != false) next = next.copy(heldOutsideText = true)
+        if (next != facts) tx.putFacts(app.appId, next)
+    }
+
+    private fun days(asked: AccessRequest, block: Block?) = asked.days ?: block?.maxDays ?: 0
 
     /**
      * Takes the app out of the store. Its files are left for [deleteLeftFiles].
