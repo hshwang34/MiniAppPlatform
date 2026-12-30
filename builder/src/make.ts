@@ -18,26 +18,24 @@ import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { demoAgent } from './agent/demo.ts';
 import { toGallery } from './gallery.ts';
-import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
+import { DRAFT_MODEL } from './ai/models.ts';
 import { packageVersion } from './deliver.ts';
 import { instructions } from './kit.ts';
-import { MockupChat } from './mockup/chat.ts';
-import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
 import { localPlayground } from './playground/local.ts';
 import { entryOf } from './playground/submit.ts';
-import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
+import { safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './sandbox.ts';
+import { realAgents } from './service/agents.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
-import { Traces } from './service/traces.ts';
+import type { Traces } from './service/traces.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
-const DRAFT_MODEL = 'anthropic/claude-sonnet-5-6';
 /** Real AI is never started without a limit for the whole app. */
 const MOST_USD = 3;
 interface Settings { agent: 'scripted' | 'pi'; model: string; draws: string; mostUsd: number; /** Every step of the agents is kept. */ trace?: true }
@@ -83,18 +81,9 @@ if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].include
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
-  const looks = safetyModel(own, settings.draws);
-  if (settings.trace) traces = await Traces.with({ builder: settings.model, designer: settings.draws, 'safety check': looks }, settings.mostUsd, (message) => console.log(message));
-  const heard = (who: Parameters<Traces['watch']>[1]) => traces?.watch(own, who) ?? own;
-  agent = new PiAgent(heard('builder'));
-  guard = new AiGuard(heard('safety check'), looks);
-  const rules = await designerRules();
-  const draws = heard('designer');
-  designers = async (saved) => {
-    const chat = new MockupChat({ ai: draws, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
-    if (saved) chat.use(settings.draws);
-    return chat;
-  };
+  ({ agent, guard, designers = scriptedDesigner, traces } = await realAgents({
+    ai: own, model: settings.model, draws: settings.draws, checks: safetyModel(own, settings.draws), ...(settings.trace ? { tracedUsd: settings.mostUsd } : {}), log: (message) => console.log(message),
+  }));
 }
 
 await mkdir(join(home, 'pictures'), { recursive: true, mode: 0o700 });
@@ -107,7 +96,7 @@ const studio = new Studio({
   instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message), ...(traces ? { traces } : {}),
   // As in the service: the widget is made from the app's own drawing (D-109).
-  ownWidget: guard !== null, plansFirst: guard !== null,
+  ownWidget: guard !== null, testsFirst: guard !== null,
 });
 
 let code = 0;
@@ -185,27 +174,29 @@ try {
     return join('.made', name!, file);
   };
   const choices = (list: { id: string; label: string }[]) => list.map((c) => `\n    pick ${c.id}   ${c.label}`).join('');
-  const lines: Record<EventBody['type'], (e: never) => Promise<string> | string> = {
-    said: (e: Extract<EventBody, { type: 'said' }>) => `${e.from === 'person' ? 'You' : 'Designer'}: ${e.text}`,
-    answered: (e: Extract<EventBody, { type: 'answered' }>) => (e.choice === null ? "(the choice was left open)" : `You chose: ${e.choice}`),
-    progress: (e: Extract<EventBody, { type: 'progress' }>) => `… ${e.text}`,
-    plan: (e: Extract<EventBody, { type: 'plan' }>) => `Plan: ${e.summary}`,
-    notes: (e: Extract<EventBody, { type: 'notes' }>) => `Notes:${e.notes.map((n) => `\n    ${n.title}: ${n.text}${n.guess ? ' (a guess)' : ''}`).join('')}`,
-    ask: (e: Extract<EventBody, { type: 'ask' }>) => `Question: ${e.question}${choices(e.choices)}`,
-    similar: (e: Extract<EventBody, { type: 'similar' }>) => `Apps like this exist already:${e.apps.map((a) => `\n    ${a.name}: ${a.about}\n        Same: ${a.same}\n        Different: ${a.different}`).join('')}${choices(e.choices)}`,
-    layouts: async (e: Extract<EventBody, { type: 'layouts' }>) => `Ideas:${(await Promise.all(e.layouts.map(async (l) =>
+  type Printer<T extends EventBody['type']> = (e: Extract<EventBody, { type: T }>) => Promise<string> | string;
+  const lines: { [T in EventBody['type']]: Printer<T> } = {
+    said: (e) => `${e.from === 'person' ? 'You' : 'Designer'}: ${e.text}`,
+    answered: (e) => (e.choice === null ? "(the choice was left open)" : `You chose: ${e.choice}`),
+    progress: (e) => `… ${e.text}`,
+    plan: (e) => `Plan: ${e.summary}`,
+    notes: (e) => `Notes:${e.notes.map((n) => `\n    ${n.title}: ${n.text}${n.guess ? ' (a guess)' : ''}`).join('')}`,
+    ask: (e) => `Question: ${e.question}${choices(e.choices)}`,
+    similar: (e) => `Apps like this exist already:${e.apps.map((a) => `\n    ${a.name}: ${a.about}\n        Same: ${a.same}\n        Different: ${a.different}`).join('')}${choices(e.choices)}`,
+    layouts: async (e) => `Ideas:${(await Promise.all(e.layouts.map(async (l) =>
       `\n    pick ${l.choice}   ${l.name}: ${l.description}\n              ${await keep(l.picture.fileId, `pictures/idea-${l.choice}.png`)}`))).join('')}`,
-    draft: async (e: Extract<EventBody, { type: 'draft' }>) => `Draft ${e.version}: ${e.name}. ${e.description}${(await Promise.all(e.screens.map(async (s) =>
+    draft: async (e) => `Draft ${e.version}: ${e.name}. ${e.description}${(await Promise.all(e.screens.map(async (s) =>
       `\n    ${s.title}: ${await keep(s.picture.fileId, `pictures/${e.version}-${s.id}.png`)}`))).join('')}${e.ideas.length ? `\n    You could say: ${e.ideas.join(' | ')}` : ''}`,
-    proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
+    proposal: (e) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
-    question: (e: Extract<EventBody, { type: 'question' }>) => `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
-    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
+    question: (e) => `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
+    preview: async (e) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
-    ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
-    stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
+    ready: async (e) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
+    stopped: (e) => `Stopped (${e.reason}): ${e.text}`,
   };
-  for (const event of entry.events.slice(action === 'show' ? 0 : ['gallery', 'listing', 'submit'].includes(action!) ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
+  const print = <T extends EventBody['type']>(event: Extract<EventBody, { type: T }>) => lines[event.type as T](event);
+  for (const event of entry.events.slice(action === 'show' ? 0 : ['gallery', 'listing', 'submit'].includes(action!) ? Infinity : before)) console.log(await print(event));
 
   const spent = entry.work.totalUsd ?? 0;
   await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');

@@ -1,5 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { replaceFile } from '../files.ts';
 
 interface Line { what: string; usd: number; /** Counts in full until the real cost is known. */ open?: boolean }
 
@@ -40,8 +41,7 @@ export class Ledger {
   private keep(): Promise<void> {
     this.writing = this.writing.then(async () => {
       await mkdir(dirname(this.file), { recursive: true });
-      await writeFile(`${this.file}.new`, JSON.stringify(this.lines, null, 1));
-      await rename(`${this.file}.new`, this.file);
+      await replaceFile(this.file, JSON.stringify(this.lines, null, 1));
     });
     return this.writing;
   }

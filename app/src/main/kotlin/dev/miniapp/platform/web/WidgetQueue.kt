@@ -3,6 +3,7 @@ package dev.miniapp.platform.web
 import dev.miniapp.core.Pressed
 import dev.miniapp.core.WidgetFacts
 import dev.miniapp.platform.data.WidgetKey
+import dev.miniapp.platform.logQuietly
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -151,7 +152,8 @@ class WidgetQueue(
                     // Only if this queue itself was ended. One from inside the drawing is a failure like any other.
                     currentCoroutineContext().ensureActive()
                     Drawing.Failed
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    logQuietly("WidgetQueue", e)
                     Drawing.Failed
                 } finally {
                     drawing = null
@@ -166,7 +168,8 @@ class WidgetQueue(
                             keep(result.key ?: key, result)
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            logQuietly("WidgetQueue", e)
                             // For example a full disk. The tile asks again when it is next shown.
                         }
                     }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { fileTools } from '../src/agent/files.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
@@ -14,11 +14,11 @@ import { collect } from '../src/source.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
+import { call, standIn } from './fixtures.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
 const DONE = fauxAssistantMessage('All done.');
-const call = (name: string, input: object = {}) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const PLAN = call('submit_plan', { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] });
 const write = (content: string, path = 'src/App.tsx') => call('write_file', { path, content });
 const pass = (source: Source): Checked => ({
@@ -36,7 +36,7 @@ const told = (request: string) => (JSON.parse(request) as Told[]).filter((m) => 
  * left over mean the loop ended early, and a loop that asks for more than were prepared gets an error from the service.
  */
 async function build(replies: FauxResponseStep[], options: Partial<RunOptions> = {}) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   const sent: string[] = [];
   faux.setResponses(replies.map((step) => (context, ...rest) => {
     sent.push(JSON.stringify(context.messages));

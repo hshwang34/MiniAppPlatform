@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-/** The checks that every call goes through. None of them knows an app, and none contains an example from a test. */
+/** The checks that every call goes through. No rule names an app or a sentence of a test. Comments quote requests that showed the need. */
 object Checks {
     /** The tool is one that the model was given. */
     val knownTool = Check { call, situation ->

@@ -63,6 +63,8 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.merge
@@ -103,38 +105,44 @@ class YouViewModel @Inject constructor(
     private val painter: WidgetPainter,
 ) : PlatformViewModel() {
     private val kept = context.getSharedPreferences("you", Context.MODE_PRIVATE)
-    val name = MutableStateFlow(kept.getString(NAME, null) ?: if (BuildConfig.DEBUG) EXAMPLE_NAME else "")
-    val face = MutableStateFlow(kept.getInt(FACE, 0))
-    val following = MutableStateFlow(kept.getStringSet(FOLLOWING, null).orEmpty().toSet())
+    private val _name = MutableStateFlow(kept.getString(NAME, null) ?: if (BuildConfig.DEBUG) EXAMPLE_NAME else "")
+    val name: StateFlow<String> = _name.asStateFlow()
+    private val _face = MutableStateFlow(kept.getInt(FACE, 0))
+    val face: StateFlow<Int> = _face.asStateFlow()
+    private val _following = MutableStateFlow(kept.getStringSet(FOLLOWING, null).orEmpty().toSet())
+    val following: StateFlow<Set<String>> = _following.asStateFlow()
+    private val _apps = MutableStateFlow<List<BoardApp>?>(null)
     /** Null until the first load. */
-    val apps = MutableStateFlow<List<BoardApp>?>(null)
+    val apps: StateFlow<List<BoardApp>?> = _apps.asStateFlow()
     internal val faces = mutableStateMapOf<String, ProfileFace>()
     private val looks = HashMap<String, ProfileLook>()
     private val oneAtATime = Mutex()
 
     init {
-        gateway.version.onEach { load() }.launchIn(viewModelScope)
+        attemptLatest(gateway.version) { read() }
         merge(widgets.version.drop(1), painter.stopped.drop(1), screens.version.drop(1)).onEach { attempt { refresh() } }.launchIn(viewModelScope)
     }
 
-    fun load() = attempt {
-        apps.value = gateway.board().madeHere(readyApps.all().map { it.pkg.manifest.id }.toSet())
+    fun load() = attempt { read() }
+
+    private suspend fun read() {
+        _apps.value = gateway.board().madeHere(readyApps.all().map { it.pkg.manifest.id }.toSet())
         refresh()
     }
 
     fun rename(to: String) {
-        name.value = visibleText(to).trim().take(LONGEST_NAME)
+        _name.value = visibleText(to).trim().take(LONGEST_NAME)
         kept.edit { putString(NAME, name.value) }
     }
 
     fun newFace() {
         // Seven steps on, so that the color, the eyes and the mouth all change in turn.
-        face.value = (face.value + 7) % FACE_COUNT
+        _face.value = (face.value + 7) % FACE_COUNT
         kept.edit { putInt(FACE, face.value) }
     }
 
     fun follow(person: String) {
-        following.value = if (person in following.value) following.value - person else following.value + person
+        _following.value = if (person in following.value) following.value - person else following.value + person
         kept.edit { putStringSet(FOLLOWING, following.value) }
     }
 
@@ -250,14 +258,19 @@ private fun Context.sharePage(words: String) =
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
+    private val _apps = MutableStateFlow<List<MineApp>?>(null)
     /** Null until the first load. */
-    val apps = MutableStateFlow<List<MineApp>?>(null)
+    val apps: StateFlow<List<MineApp>?> = _apps.asStateFlow()
 
     init {
-        gateway.version.onEach { load() }.launchIn(viewModelScope)
+        attemptLatest(gateway.version) { read() }
     }
 
-    fun load() = attempt { apps.value = gateway.apps().map { MineApp(it.appId, it.name, gateway.assistantAccess(it.appId).inWords()) } }
+    fun load() = attempt { read() }
+
+    private suspend fun read() {
+        _apps.value = gateway.apps().map { MineApp(it.appId, it.name, gateway.assistantAccess(it.appId).inWords()) }
+    }
 }
 
 @Composable

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
+import { BUILD_MODEL, DRAFT_MODEL } from '../ai/models.ts';
 import { AiGuard, safetyModel } from '../safety/guard.ts';
 import { closeSandbox } from '../sandbox.ts';
 import { startSimulator } from './simulator.ts';
@@ -13,8 +14,8 @@ try {
   const ai = Ai.fromEnvironment();
   const ids = ai.choices().map((c) => c.id);
   const pick = (...wanted: string[]) => wanted.find((id) => ids.includes(id)) ?? ids[0]!;
-  const draftModel = values.model ?? pick('anthropic/claude-sonnet-5-6');
-  const buildModel = values['build-model'] ?? pick('anthropic/claude-opus-5-6');
+  const draftModel = values.model ?? pick(DRAFT_MODEL);
+  const buildModel = values['build-model'] ?? pick(BUILD_MODEL);
   for (const id of [draftModel, buildModel]) ai.model(id);
   const latest = values.continue ? (await readdir(home).catch(() => [])).filter((n) => n.startsWith('simulator-')).sort().at(-1) : undefined;
   const folder = join(home, latest ?? `simulator-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}`);

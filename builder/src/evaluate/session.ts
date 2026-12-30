@@ -28,7 +28,7 @@ export interface Session {
 }
 
 /** Nothing can be built here. */
-const noBuilds: CodingAgent = { name: 'none', async run() { throw new Error('Builds are switched off in an evaluation.'); } } as unknown as CodingAgent;
+const noBuilds: CodingAgent = { name: 'none', async *run() { throw new Error('Builds are switched off in an evaluation.'); } };
 
 /** What can be tapped now: in the page, and in the draft when it is in view. Numbers and names are all the person gets. */
 async function choices(page: Page): Promise<{ name: string; tap: () => Promise<void> }[]> {
@@ -125,7 +125,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       if (step.does === 'tap') {
         if (!chosen) { before.push('Nothing happened, because there was no such number.'); continue; }
         if (/^Build it$/.test(chosen.name.split(': ').at(-1)!)) { session.outcome = 'agreed'; break; }
-        await chosen.tap().catch((e: Error) => {  before.push('Nothing happened when you tapped it.'); });
+        await chosen.tap().catch(() => { before.push('Nothing happened when you tapped it.'); });
       } else {
         const text = step.text?.trim() || (step.does === 'photo' ? 'like this' : '');
         if (!text) continue;

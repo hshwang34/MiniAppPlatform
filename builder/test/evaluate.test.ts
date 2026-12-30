@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
-import { chromium } from 'playwright';
+import type { FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { Ai } from '../src/ai/ai.ts';
 import { Budget } from '../src/budget.ts';
 import { CHECKS, measure } from '../src/evaluate/checks.ts';
@@ -14,11 +13,11 @@ import { writeReport } from '../src/evaluate/report.ts';
 import { play } from '../src/evaluate/session.ts';
 import { finishTrace, readSteps } from '../src/trace/read.ts';
 import { startTrace } from '../src/trace/trace.ts';
+import { call, openBrowser, standIn } from './fixtures.ts';
 import { tempFolder } from './helpers.ts';
 
-const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const provider = (id: string, responses: FauxResponseStep[]) => {
-  const faux = fauxProvider({ provider: id, models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn(id);
   faux.setResponses(responses);
   return faux.provider;
 };
@@ -71,7 +70,7 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   const user = provider('two', [tap(/^\d+\. App/), tap(/In the draft: Add/), tap(/In the draft: Back/), tap(/Ready to build/), tap(/Build it/), call('answer', { rating: 4, best: 'Fast.', worst: 'Small text.', missing: 'Sound.' }),
     call('answer', { checks: Object.keys(CHECKS).map((check) => ({ check, proof: 'Seen.', answer: 'yes' })), needs: person.needs.map((need) => ({ need, proof: 'Seen.', met: true })), fixes: [] })]);
   const ai = new Ai(new Map([['one', 'k'], ['two', 'k']]), [designer, user]);
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const budget = new Budget(1);
   const into = join(folder, person.id);

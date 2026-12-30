@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
-import { chromium } from 'playwright';
+import { fauxAssistantMessage, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { Ai } from '../src/ai/ai.ts';
 import { CLOSING, MockupChat, MOCKUP_LIMITS, type Preview } from '../src/mockup/chat.ts';
-import { mistakes, change, changeLines, changeShape, numbered, showShape, type Mockup } from '../src/mockup/mockup.ts';
+import { change } from '../src/mockup/change.ts';
+import { changeLines, numbered } from '../src/mockup/lines.ts';
+import { mistakes } from '../src/mockup/mistakes.ts';
+import type { Mockup } from '../src/mockup/mockup.ts';
+import { changeShape, showShape } from '../src/mockup/shapes.ts';
 import { OWN, paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
@@ -14,6 +17,7 @@ import { planTool } from '../src/plan.ts';
 import { promises } from '../src/mockup/promises.ts';
 import { ScriptedDesigner } from '../src/mockup/scripted.ts';
 import { tidyCss } from '../src/mockup/tidy.ts';
+import { call, openBrowser, standIn } from './fixtures.ts';
 
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
 const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
@@ -22,7 +26,6 @@ const LOOK = { theme: 'soft', color: 'green' } as const;
 const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, design: 'A quilt.', css: 'h1{color:var(--accent)}', screens, description: 'Different.', ...LOOK });
 const own = (name: string, css = '.x-quilt{font:700 40px/1 Newsreader}', screens = [YEAR, DAY]) => { const { theme: _, color: __, ...m } = mockup(name, screens); return { ...m, css }; };
 const kept = (name: string) => { const { theme: _, color: __, ...m } = mockup(name); return { ...m, look: LOOK }; };
-const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const LEARNED = [{ about: 'for', text: 'To see a year of moods.' }, { about: 'moment', text: 'In bed.', guess: true }, { about: 'does', text: 'Pick one mood.' }, { about: 'keeps', text: 'A mood for each day.' }, { about: 'feel', text: 'Soft and green.' }];
 const OPTIONS = [{ label: 'Just me' }, { label: 'My family', detail: 'Everyone has a color' }];
 const show = (...mockups: object[]) => fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'Two ideas.', mockups } as never)], { stopReason: 'toolUse' });
@@ -31,7 +34,7 @@ const edit = (from: string, more: object = {}) => fauxAssistantMessage([fauxTool
 
 /** `draw` stands in for the browser in tests that are only about the conversation. */
 function start(responses: FauxResponseStep[], limitUsd?: number, draw?: typeof drawScreens) {
-  const faux = (['one', 'two'] as const).map((provider) => fauxProvider({ provider, models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] }));
+  const faux = (['one', 'two'] as const).map((provider) => standIn(provider));
   faux[0]!.setResponses(responses);
   const ai = new Ai(new Map([['one', 'secret-one'], ['two', 'secret-two']]), faux.map((f) => f.provider));
   return { ai, one: faux[0]!, two: faux[1]!, chat: new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', limitUsd, ...(draw ? { draw } : {}) }) };
@@ -274,7 +277,7 @@ test('going back, or many changes, starts from a clean copy', async () => {
 });
 
 test('a drawing kept for repeating takes no room, and things side by side line up', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
   await page.setContent(await tappable({ name: 'x', look: LOOK, screens: [{ id: 'one', title: 'One', html: '<svg hidden><symbol id="leaf" viewBox="0 0 9 9"><circle r="4"/></symbol></svg><h1>Plants</h1><div class="row"><button>-</button><label><input aria-label="kg" value="80"></label><button>+</button></div>' }] }));
@@ -472,7 +475,7 @@ test('the designer knows about the real app', async () => {
 });
 
 test('a mockup can be tapped through, and nothing in it can run or load', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
   let asked = 0;
@@ -503,7 +506,7 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
 });
 
 test('a repeated drawing is copied, so nothing in the page points anywhere', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage();
   const leaf = (id: string, html: string) => ({ id, title: id, html: `<p>${id}</p><svg hidden><symbol id="leaf" viewBox="0 0 9 9"><circle id="c" r="4"/></symbol></svg>${html}` });

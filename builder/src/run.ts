@@ -17,12 +17,13 @@ import { appParts, planParts } from './safety/material.ts';
 import type { Harm } from './safety/policy.ts';
 import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
 import type { StepName } from './step-saves.ts';
-import { technicalText, technicalTool, type Technical } from './technical.ts';
-import { DRAWING, planningRules, tryingRules, withOwnWidget } from './jobs.ts';
+import { technicalText, technicalTool, type Correction, type Technical } from './technical.ts';
+import { DRAWING, planningRules, testingRules, tryingRules, withOwnWidget } from './jobs.ts';
+import { stillLocked, TESTS_FIRST, TestsFirst } from './tests-first.ts';
 import { tryTool } from './tryout.ts';
 import { drawingProblems, widgetOfApp } from './drawing.ts';
 import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
-import { collectLive, hashes, KIT, WIDGET, writeSource, type Problem, type Source } from './source.ts';
+import { collectLive, hashes, KIT, LISTING_FILE, WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
@@ -71,6 +72,8 @@ export interface Report {
   /** The technical plan, and how often it had to be written anew. */
   technical?: Technical;
   rewrites?: number;
+  /** The changes to tests that were already locked, each with the builder's reason. */
+  corrections?: Correction[];
   /** How often the builder tried a few steps in its unfinished app. */
   tries?: number;
   /** Found by the verifier, and true, but no statement is broken by it. */
@@ -123,6 +126,11 @@ export interface RunOptions {
   worlds?: string[];
   /** A new app begins with a technical plan by the builder itself: no file is written before it. Without this, it writes at once. */
   plansFirst?: boolean;
+  /**
+   * A new app begins with its tests, which are locked before any code is written, and its listing is made last. Takes
+   * the place of `plansFirst`.
+   */
+  testsFirst?: boolean;
   /** The builder may open its unfinished app and do a few steps in it, before it is checked as a whole. */
   tryOut?: boolean;
   /** The technical plan of an earlier try for the same request. That try may have broken off before it wrote a file. */
@@ -220,12 +228,15 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const started = Date.now();
   const kit = await readKit();
   const ownWidget = !!options.ownWidget && (options.start.has(DRAWING) || !worldOf(options.start));
-  const plansFirst = !!options.plansFirst && !options.hasEarlier && !!options.plan;
-  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : ''}${options.tryOut ? `\n\n${await tryingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
+  // Only the very files that were locked count. Others were left by a try that broke off before it handed them in.
+  const handedIn = stillLocked(options.technical, options.start, options.plan) ? options.technical : undefined;
+  const testsFirst = !!options.testsFirst && !options.hasEarlier && !!options.plan && options.widget !== false && (!!handedIn || !options.finished || options.finished === 'part');
+  const plansFirst = !!options.plansFirst && !testsFirst && !options.hasEarlier && !!options.plan;
+  const instructions = `${ownWidget ? await withOwnWidget(options.instructions) : options.instructions}${plansFirst ? `\n\n${await planningRules()}` : testsFirst ? `\n\n${await testingRules()}` : ''}${options.tryOut ? `\n\n${await tryingRules()}` : ''}\n\n## The supplied files\n\n${showKit(kit, SHOWN)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
-    ...(options.plan ? { plan: options.plan } : {}), ...(plansFirst && options.technical ? { technical: options.technical } : {}),
+    ...(options.plan ? { plan: options.plan } : {}), ...((plansFirst || (testsFirst && handedIn)) && options.technical ? { technical: options.technical } : {}), ...(testsFirst && handedIn?.corrections.length ? { corrections: handedIn.corrections } : {}),
     checks: [], estimatedCostUsd: 0, startedAt: new Date(started).toISOString(), seconds: 0,
   };
   // Outside the home folder, because the agent sees this path and it would hold the person's user name.
@@ -258,11 +269,30 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const starting = (await readFile(join(TEMPLATE, WIDGET))).toString();
   const noApp = (await readFile(join(TEMPLATE, 'src/App.tsx'))).toString();
   const atStart = own(options.start), appAtStart = own(without(options.start));
+  const emptyTools = await readFile(join(TEMPLATE, 'src/tools.ts'));
+  const first = testsFirst ? new TestsFirst({
+    checker: options.checker, signal, plan: options.plan!, folder: work, say, finishing: () => part !== 'app', spentUsd: () => budget.spentUsd,
+    async collect() {
+      const { source, problems } = await collectLive(work, signal, false);
+      return { source, problems: problems.map(line) };
+    },
+    onEmptyApp: (tests) => new Map([...tests, ['src/App.tsx', Buffer.from(noApp)], ['src/tools.ts', emptyTools]]),
+    notAgreed: (tests) => notAgreed(uses, tests).map(line),
+    async onLock(technical) {
+      report.technical = technical;
+      if (technical.corrections.length) report.corrections = technical.corrections;
+      // What was found about the files before belongs to other tests.
+      last = undefined;
+      await save({ files: (await written()).files ?? point.files ?? options.start });
+    },
+  }, handedIn ? { technical: handedIn, source: options.start } : undefined) : undefined;
   const saves = new Checkpoints(options.keepIn);
   let point: Checkpoint = { problems: [], spentUsd: 0 };
   /** Saves how far the build is, and only what is new. Files that are still what it started from are not worth keeping. */
   const save = async (news: Partial<Omit<Checkpoint, 'spentUsd'>> = {}) => {
-    const files = news.files && usable(news.files) && own(news.files) !== atStart ? news.files : point.files;
+    // The locked files are saved as they were locked, whatever is in the folder.
+    const now = news.files && new Map([...news.files, ...first?.files ?? []]);
+    const files = now && usable(now) && own(now) !== atStart ? now : point.files;
     point = { ...point, ...news, ...(files ? { files } : {}), ...(report.technical ? { technical: report.technical } : {}), spentUsd: Math.max(report.estimatedCostUsd, budget.spentUsd + safetyUsd) };
     if (!files) delete point.files;
     await saves.save(point);
@@ -317,10 +347,16 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       source.set(path, bytes);
       putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.` });
     }
+    for (const [path, bytes] of first?.files ?? []) {
+      if (source.get(path)?.equals(bytes)) continue;
+      source.set(path, bytes);
+      putBack.push({ group: 'rules', message: `${path} was changed. It is locked with the tests, so it is put back as it was. Use correct_test if the test itself is wrong.` });
+    }
     const files = own(source);
     const unlike = notAgreed(uses, source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
-    const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
+    const result: Checked = known ?? (first && !first.files ? { passed: false, problems: [{ group: 'rules', message: TESTS_FIRST }], ran: [], shots: [] }
+      : problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
       : files === (part === 'app' ? appAtStart : atStart) && part !== 'widget' && !options.finished ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
       // A try that broke off before it reached the screen would pass too, with the screen that every app starts with.
@@ -328,7 +364,17 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : part === 'widget' && source.get(WIDGET)?.toString() === starting ? { passed: false, problems: [NO_WIDGET], ran: ['rules'], shots: [] }
       : part === 'widget' && unnamed(source) ? { passed: false, problems: unnamed(source)!, ran: ['rules'], shots: [] }
-      : await options.checker.check(source, signal));
+      // While the app is made, nobody has written its listing yet.
+      : await options.checker.check(source, signal, ...(first && part === 'app' ? ['proof'] as const : [])));
+    // The listing is made with the widget. It speaks of the app only, so a widget that fails must not take it along.
+    // The checker names its problems with whatever else fails, so when it names none there is nothing wrong with it.
+    if (first && part === 'widget' && working?.lacks && !result.passed && result.ran.length > 1 && !result.problems.some((p) => p.group === 'listing')) {
+      const listing = source.get(LISTING_FILE), { app } = working.result;
+      if (listing) {
+        const { lacks: _, ...rest } = working;
+        working = { ...rest, result: { ...working.result, app: { ...app, source: new Map([...app.source, [LISTING_FILE, listing]]) } } };
+      }
+    }
     if (!signal.aborted) {
       last = { files, result };
       await save({ files: asWritten, problems: result.problems.map(line) });
@@ -366,6 +412,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (report.technical) report.rewrites = (report.rewrites ?? 0) + 1;
       report.technical = technical;
     }, () => !report.technical || !!last && !last.result.passed)] : []),
+    ...(first?.tools ?? []),
     ...(options.plan ? refusalTools(() => options.plan!, uses, (plan) => { report.plan = plan; planned.abort(); }) : []), {
     name: 'check_app',
     description: 'Checks, builds and tries out the app in your folder. Returns problems to fix, or screenshots.',
@@ -373,6 +420,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     async run() {
       if (report.plan?.decision !== 'build') return { isError: true, text: 'Call submit_plan first.' };
       if (plansFirst && !report.technical) return { isError: true, text: PLAN_FIRST };
+      if (first && !first.files) return { isError: true, text: TESTS_FIRST };
       if (checking) return { isError: true, text: 'A check is already running.' };
       if (calls >= limits.checks) return { isError: true, text: 'No checks are left. Finish now. The final check runs by itself.' };
       calls++;
@@ -405,11 +453,11 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     },
   }, ...(options.tryOut ? tryTool({
     checker: options.checker, signal,
-    notNow: () => (report.plan?.decision !== 'build' ? 'Call submit_plan first.' : plansFirst && !report.technical ? PLAN_FIRST : undefined),
+    notNow: () => (report.plan?.decision !== 'build' ? 'Call submit_plan first.' : plansFirst && !report.technical ? PLAN_FIRST : first && !first.files ? TESTS_FIRST : undefined),
     async collect() {
       const { source, problems } = await collectLive(work, signal, false);
       if (problems.length) return problems.map(line).join('\n');
-      for (const [path, bytes] of options.kept ?? []) source.set(path, bytes);
+      for (const [path, bytes] of [...options.kept ?? [], ...first?.files ?? []]) source.set(path, bytes);
       return without(source);
     },
     alone(tried) {
@@ -432,7 +480,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     await mayGoOn('plan', planParts(options.request, options.photos));
     interrupted();
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
-    let request = plansFirst && options.technical ? `${options.request}\n\nThis was planned for an earlier try that broke off. It is accepted, so don't hand in another one. List the files, see which are written, and go on from there.\n${technicalText(options.technical)}` : options.request;
+    let request = first && handedIn ? `${options.request}\n\nThe tests for this were locked in an earlier try that broke off. Read app.json and scenario.json, list the files, see which are written, and go on from there.\n${technicalText(options.technical!)}` : plansFirst && options.technical ? `${options.request}\n\nThis was planned for an earlier try that broke off. It is accepted, so don't hand in another one. List the files, see which are written, and go on from there.\n${technicalText(options.technical)}` : options.request;
     let session: string | undefined;
     let agentUsd = 0;
     let before: { files: string | undefined; problems: string } | undefined;
@@ -462,7 +510,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (goesOn) ended = 'done';
       else for await (const event of options.agent.run({
         folder: work, instructions, request, photos, tools, model: options.model,
-        limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}), ...(plansFirst ? { mayWrite: () => !!report.technical || PLAN_FIRST } : {}),
+        limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}), ...(first ? { mayWrite: (path: string) => first.mayWrite(path) } : plansFirst ? { mayWrite: () => !!report.technical || PLAN_FIRST } : {}),
       }, signal)) {
         if (event.type === 'progress') {
           say(event.text);
@@ -500,7 +548,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       const spent = round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd;
       const app = result.app;
       const onlyListing = !result.passed && !!app && result.found.length > 0 && result.found.every((p) => p.group === 'listing');
-      const lacks = result.passed ? undefined : result.found;
+      const lacks = !result.passed ? result.found : first && part === 'app' ? [NOT_LISTED] : undefined;
       const noWidget = part === 'app' ? ['It was not made.'] : undefined;
       if (app && (result.passed || onlyListing)) working = { result: { ...result, app }, plan, ...(lacks ? { lacks } : {}), ...(noWidget ? { noWidget } : {}) };
       // Once the repairs are used up, an app that lacks only its listing is handed over without one. So is one whose
@@ -513,7 +561,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         }
         // The app is done. Now its widget, from the picture of the app as it is, with its own checks and repairs.
         part = 'widget';
-        unlisted = !!lacks;
+        unlisted = !!lacks && !first;
         calls = 0;
         round = -1;
         before = undefined;
@@ -521,6 +569,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         photos = picture ? [picture] : [];
         const has = options.start.has(WIDGET) && options.start.get(WIDGET)!.toString() !== starting;
         request = ownWidget ? ownWidgetRequest(has) : widgetRequest(has, photos.length > 0, options.worlds ?? []);
+        if (first) request = `${request}\nWrite listing.json too, as "listing.json" in your instructions says, from the app as it is now.`;
         // A new talk knows nothing of the app yet.
         if (goesOn) request = `Your folder holds a finished app. ${plan.summary}\nRead its files first.\n\n${request}`;
         say('Making its widget');
@@ -615,6 +664,8 @@ export function notAgreed(uses: Uses, source: Source): Problem[] {
 }
 
 const PLAN_FIRST = 'Hand in your technical plan with submit_technical_plan first. No file can be written before it.';
+
+const NOT_LISTED: Problem = { group: 'listing', message: 'It was not made.' };
 
 const NO_WIDGET: Problem = { group: 'widget', message: `${WIDGET} is still the one that every app starts with. Write this app's own widget, as "The widget" in your instructions says, then call check_app.` };
 

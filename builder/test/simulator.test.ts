@@ -4,12 +4,12 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
-import { chromium } from 'playwright';
+import { fauxAssistantMessage, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { demoAgent } from '../src/agent/demo.ts';
 import { Ai } from '../src/ai/ai.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { startSimulator, type State } from '../src/simulator/simulator.ts';
+import { openBrowser, standIn } from './fixtures.ts';
 
 const APP = { summary: 'Books.', statements: ['Books can be added.', 'Each shows its day.', 'The list stays.'], assumptions: ['One reader.'] };
 const HOME = { id: 'home', title: 'Home', html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>' };
@@ -21,7 +21,7 @@ const ready = (more: object = {}) => reply('propose_build', { say: 'Everything i
 const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.' });
 
 async function start(t: { after: (done: () => Promise<void>) => void }, responses: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   faux.setResponses(responses);
   const folder = await mkdtemp(join(tmpdir(), 'simulator-'));
   const simulator = await startSimulator({ ai: new Ai(new Map([['one', 'secret']]), [faux.provider]), agent: demoAgent(), guard: null, folder, draftModel: 'one/m', buildModel: 'one/m', port: 0, appPort: 0 });
@@ -136,7 +136,7 @@ test('a note is kept with what was on the screen', async (t) => {
 
 test('a photo from the camera goes along, and suggestions and the way on are one tap away', async (t) => {
   const { entry, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  const browser = await openBrowser({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
   page.setDefaultTimeout(30_000);
@@ -165,7 +165,7 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
     reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', design: 'A shelf.', css: '', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', design: 'A shelf.', css: '', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
     (context) => { photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg'); return show(); }, edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
   ]);
-  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   // Tall enough to show the phone at full size. Playwright can't click inside a frame that is scaled down.
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });

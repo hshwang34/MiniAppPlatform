@@ -33,6 +33,15 @@ def _length_one(vectors: np.ndarray) -> np.ndarray:
     return vectors / np.linalg.norm(vectors, axis=-1, keepdims=True)
 
 
+
+def _closeness(vectors: np.ndarray, wanted: np.ndarray) -> np.ndarray:
+    """
+    Row by row and not with `@`, which may work out some rows in another way. On some processors two equal texts then
+    differ in the last digit, and their names no longer decide which comes first.
+    """
+    return (vectors * wanted).sum(axis=1)
+
+
 class ByDescribed:
     """
     :param app_share: how much the app's purpose counts, against 1 for the tool's own closest text.
@@ -79,7 +88,7 @@ class ByDescribed:
         wanted = self.embedder.embed([asked.said], "query")[0]
         if self.request_average is not None:
             wanted = _length_one(wanted - self.request_average)
-        close = self.vectors @ wanted
+        close = _closeness(self.vectors, wanted)
         best = np.full(len(self.tools), -np.inf)
         np.maximum.at(best, self.owner, close)
         if self.ask_share is not None:
@@ -88,7 +97,7 @@ class ByDescribed:
             np.maximum.at(ask, self.owner[self.written:], close[self.written:])
             mixed = self.ask_share * ask + (1 - self.ask_share) * text
             best = np.where(np.isinf(ask), text, mixed)
-        by_app = (self.apps @ wanted)[self.app_of]
+        by_app = _closeness(self.apps, wanted)[self.app_of]
         score = (best + self.app_share * by_app) / (1 + self.app_share)
         allowed = np.array([name in among for name in self.tools])
         if not allowed.any():

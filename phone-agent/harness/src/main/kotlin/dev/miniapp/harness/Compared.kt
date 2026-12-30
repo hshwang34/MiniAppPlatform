@@ -21,7 +21,9 @@ internal object Compared : Check {
     private val over = pattern("""(?:over|above|$LONGER than) $AMOUNT""")
     private val under = pattern("""(?:under|below|$SHORTER than) $AMOUNT""")
 
-    private data class Limits(val low: Double?, val high: Double?, val without: Boolean, val said: Set<Double>)
+    private val article = Regex("""^an?\b""", RegexOption.IGNORE_CASE)
+
+    private data class Limits(val low: Double?, val high: Double?, val without: Boolean, val said: Set<Double>, val counted: Boolean)
 
     override fun check(call: Call, situation: Situation): Checked {
         val fields = (situation.tool(call).inputs["properties"] as? JsonObject).orEmpty()
@@ -29,8 +31,9 @@ internal object Compared : Check {
         if (numbers.isEmpty() || numbers.any { "$it-min" in call.values || "$it-max" in call.values }) return Checked.Fine(call)
         val limits = limits(situation.said) ?: return Checked.Fine(call)
         val given = numbers.filter { name -> call.values[name]?.number()?.let { value -> limits.said.any { Numbers.sameAmount(it, value) } } == true }
-        // Without a number from the model, only an app with a single number leaves no doubt about which one is meant.
-        val name = given.singleOrNull() ?: numbers.singleOrNull()?.takeIf { it !in call.values } ?: return Checked.Fine(call)
+        // Without a number from the model, only an app with a single number leaves no doubt about which one is meant. And only
+        // a real number counts then: "over a week ago" and "under a bridge" compare nothing that is saved.
+        val name = given.singleOrNull() ?: numbers.singleOrNull()?.takeIf { it !in call.values && limits.counted } ?: return Checked.Fine(call)
         val isWhole = (fields.getValue(name).jsonObject["type"] as? JsonPrimitive)?.content == "integer"
         // "90 minutes" can be saved as 1.5 hours, so the limit is in the unit that the model gave.
         val unit = call.values[name]?.number()?.let { value -> limits.said.first { Numbers.sameAmount(it, value) }.let { if (it == 0.0) 1.0 else value / it } } ?: 1.0
@@ -49,19 +52,19 @@ internal object Compared : Check {
         return Checked.Fine(Call(call.tool, JsonObject(values)), listOf("$name: compared, as it was said"))
     }
 
-    private fun limits(said: String): Limits? {
-        between.find(said)?.amounts()?.let { (a, b) -> return Limits(minOf(a, b), maxOf(a, b), false, setOf(a, b)) }
-        atLeast.find(said)?.amounts()?.let { return Limits(it[0], null, false, it.toSet()) }
-        atMost.find(said)?.amounts()?.let { return Limits(null, it[0], false, it.toSet()) }
-        over.find(said)?.amounts()?.let { return Limits(it[0], null, true, it.toSet()) }
-        under.find(said)?.amounts()?.let { return Limits(null, it[0], true, it.toSet()) }
-        return null
-    }
+    private fun limits(said: String): Limits? =
+        between.limits(said, without = false) { (a, b) -> minOf(a, b) to maxOf(a, b) }
+            ?: atLeast.limits(said, without = false) { it[0] to null }
+            ?: atMost.limits(said, without = false) { null to it[0] }
+            ?: over.limits(said, without = true) { it[0] to null }
+            ?: under.limits(said, without = true) { null to it[0] }
 
     /** Null when one of the words is no number, as in "over the hill". */
-    private fun MatchResult.amounts(): List<Double>? {
-        val words = groupValues.drop(1).filter { it.isNotEmpty() }
-        return words.map { Numbers.inText(it).singleOrNull() ?: return null }
+    private fun Regex.limits(said: String, without: Boolean, lowAndHigh: (List<Double>) -> Pair<Double?, Double?>): Limits? {
+        val words = find(said)?.groupValues?.drop(1)?.filter { it.isNotEmpty() } ?: return null
+        val amounts = words.map { Numbers.inText(it).singleOrNull() ?: return null }
+        val (low, high) = lowAndHigh(amounts)
+        return Limits(low, high, without, amounts.toSet(), counted = words.none { article.containsMatchIn(it) })
     }
 
     private fun pattern(text: String) = Regex("""\b(?:$text)""", RegexOption.IGNORE_CASE)

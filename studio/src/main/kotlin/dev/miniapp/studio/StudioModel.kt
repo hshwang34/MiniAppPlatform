@@ -16,6 +16,7 @@ import dev.miniapp.studio.connection.ScriptedBuilder
 import dev.miniapp.studio.connection.isFileId
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
@@ -24,6 +25,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
@@ -93,18 +96,23 @@ internal class StudioModel(
     val isOnPhone = connection.isOnPhone
     val pictures = Pictures(store, connection, key)
 
+    private val _project = MutableStateFlow<Project?>(null)
     /** Null until it has been read from storage. */
-    val project = MutableStateFlow<Project?>(null)
+    val project: StateFlow<Project?> = _project.asStateFlow()
     val message = TextFieldState()
-    val install = MutableStateFlow<InstallState>(InstallState.Idle)
+    private val _install = MutableStateFlow<InstallState>(InstallState.Idle)
+    val install: StateFlow<InstallState> = _install.asStateFlow()
 
-    val addingPhotos = MutableStateFlow(false)
-    val photoProblem = MutableStateFlow<String?>(null)
+    private val _addingPhotos = MutableStateFlow(false)
+    val addingPhotos: StateFlow<Boolean> = _addingPhotos.asStateFlow()
+    private val _photoProblem = MutableStateFlow<String?>(null)
+    val photoProblem: StateFlow<String?> = _photoProblem.asStateFlow()
 
+    private val _storageFailed = MutableStateFlow(false)
     /** True once something could not be written. What is on the screen may then be newer than what is kept. */
-    val storageFailed = MutableStateFlow(false)
+    val storageFailed: StateFlow<Boolean> = _storageFailed.asStateFlow()
     private val onFailure = CoroutineExceptionHandler { _, problem ->
-        if (problem is IOException) storageFailed.value = true else throw problem
+        if (problem is IOException) _storageFailed.value = true else throw problem
     }
     private val saving = CoroutineScope(viewModelScope.coroutineContext + onFailure)
 
@@ -113,7 +121,7 @@ internal class StudioModel(
             message.putBack(store.read(key).draft.text)
             saving.launch { sync.run() }
             saving.launch { keepDraft() }
-            store.project(key).collect { project.value = it }
+            store.project(key).collect { _project.value = it }
         }
     }
 
@@ -147,8 +155,8 @@ internal class StudioModel(
     /** Adds as many as there is room for. Only the smaller copies are kept. */
     fun addPhotos(uris: List<Uri>, resolver: ContentResolver) {
         if (uris.isEmpty() || addingPhotos.value) return
-        addingPhotos.value = true
-        photoProblem.value = null
+        _addingPhotos.value = true
+        _photoProblem.value = null
         saving.launch {
             try {
                 val room = MAX_PHOTOS - store.read(key).draft.photos.size
@@ -165,19 +173,19 @@ internal class StudioModel(
                         it.copy(draft = it.draft.copy(photos = (it.draft.photos + name).take(MAX_PHOTOS)))
                     }
                 }
-                photoProblem.value = when {
+                _photoProblem.value = when {
                     unreadable > 0 -> "Some photos couldn't be read, so they weren't added."
                     uris.size > room -> "Only $MAX_PHOTOS photos fit in one message."
                     else -> null
                 }
             } finally {
-                addingPhotos.value = false
+                _addingPhotos.value = false
             }
         }
     }
 
     fun removePhoto(name: String) {
-        photoProblem.value = null
+        _photoProblem.value = null
         saving.launch { store.update(key) { it.copy(draft = it.draft.copy(photos = it.draft.photos - name)) } }
     }
 
@@ -189,7 +197,7 @@ internal class StudioModel(
      */
     fun send(about: About? = null, onTaken: () -> Unit = {}) {
         if (addingPhotos.value) return
-        photoProblem.value = null
+        _photoProblem.value = null
         val text = message.text.toString().trim().take(MAX_TEXT)
         if (text.isEmpty()) return
         saving.launch {
@@ -253,7 +261,7 @@ internal class StudioModel(
     private val direct = DirectInstall()
 
     /** The apps from somewhere else that the person agreed to replace in this chat. */
-    private val replacing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val replacing = ConcurrentHashMap.newKeySet<String>()
 
     /**
      * Something arrived from the builder. If it is the app that the person approved in this chat a moment ago, the
@@ -274,9 +282,9 @@ internal class StudioModel(
      */
     fun install(ready: BuilderEvent.Ready, replace: Boolean = false) {
         if (install.value is InstallState.Fetching || install.value is InstallState.Asking) return
-        install.value = InstallState.Fetching
+        _install.value = InstallState.Fetching
         studio.scope.launch {
-            install.value = try {
+            _install.value = try {
                 fetchAndInstall(ready, replace)
             } catch (_: BuilderProblem) {
                 InstallState.Failed(
@@ -306,7 +314,7 @@ internal class StudioModel(
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
         val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
         store.update(key) { it.copy(handedOver = HandedOver(ready.appId, ready.version)) }
-        install.value = InstallState.Asking
+        _install.value = InstallState.Asking
         val app = finishedApp(ready, bytes)
         return when (val outcome = askPlatform { studio.installer.install(app) }) {
             is InstallOutcome.Installed -> {
@@ -336,14 +344,14 @@ internal class StudioModel(
             val opened = askPlatform { studio.installer.open(app.packageId) }
             // It may have been removed. The project then offers to install it again.
             if (opened == false) askPlatform { studio.refreshInstalled() }
-            if (opened == null) install.value = InstallState.Failed("MiniApps didn't answer. Try again.")
+            if (opened == null) _install.value = InstallState.Failed("MiniApps didn't answer. Try again.")
         }
     }
 
     /** Opens the app that is already on this phone, which this chat may not have installed. */
     fun openThere(app: InstalledApp) {
         viewModelScope.launch {
-            if (!openOther(app.packageId)) install.value = InstallState.Failed("MiniApps couldn't open it. Try again.")
+            if (!openOther(app.packageId)) _install.value = InstallState.Failed("MiniApps couldn't open it. Try again.")
         }
     }
 

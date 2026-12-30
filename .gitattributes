@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.bat -text
+
+# Written by a script or copied from elsewhere, so they are folded in reviews and left out of the language statistics.
+docs/design/gallery.html linguist-generated
+docs/design/index.html linguist-generated
+docs/design/flow.html linguist-generated
+docs/design/tokens.css linguist-generated
+docs/design/life-in-pixels/** linguist-generated
+docs/product/DECISIONS.md linguist-generated
+app/schemas/** linguist-generated
+phone-agent/harness/src/test/resources/search-golden.* linguist-generated
+gradlew linguist-vendored
+gradlew.bat linguist-vendored

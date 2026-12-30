@@ -251,9 +251,13 @@ export class Grader {
     const session = gateway.openTool(tool, input);
     const answer = session.outcome().then((outcome) => ({ outcome }), (refusal: Error) => ({ refusal }));
     const app = await this.browser.open(this.web, session, look);
-    const done = await answer;
-    for (const p of app.problems) this.faults.add(`${tool.name}: ${p}`);
-    await app.close();
+    let done;
+    try {
+      done = await answer;
+      for (const p of app.problems) this.faults.add(`${tool.name}: ${p}`);
+    } finally {
+      await app.close();
+    }
     if ('refusal' in done) {
       const what = `${tool.name} with ${JSON.stringify(input).slice(0, 160)}: ${done.refusal.message}`;
       // "There is no such item" is a fair answer to a made-up question.

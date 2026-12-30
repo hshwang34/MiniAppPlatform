@@ -8,7 +8,7 @@ import { CATALOG, OWN_ADDRESSES, isOneLine, outsideProblems, asOutside, question
 import { buildersBlocks, designersBlocks, filled, instructions, kitModule, kitTexts } from '../src/kit.ts';
 import { describeApp } from '../src/manifest.ts';
 import { designerRules } from '../src/mockup/looks.ts';
-import { buildShape, changeShape } from '../src/mockup/mockup.ts';
+import { buildShape, changeShape } from '../src/mockup/shapes.ts';
 import { planShape, usesProblems, usesShape } from '../src/plan.ts';
 import { collect } from '../src/source.ts';
 

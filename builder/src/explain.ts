@@ -1,5 +1,6 @@
 import type { Tried } from './checks.ts';
 import type { Problem } from './source.ts';
+import { bare } from './text.ts';
 
 const MAX_TEXT = 300;
 
@@ -61,7 +62,6 @@ export function fixing(problems: Problem[]): string {
   return `${code ? 'There is a mistake in the code.' : explain(problems).problem} Fixing that now.`;
 }
 
-const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** The statements that no scenario is named after. */
 export function untested(names: string[], statements: string[]): string[] {
   const all = names.map(bare);

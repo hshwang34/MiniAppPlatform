@@ -1,6 +1,7 @@
 package dev.miniapp.core
 
 import dev.miniapp.catalog.Catalog
+import dev.miniapp.catalog.firstProblem
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -204,7 +205,7 @@ class Gateway(
             val board = arrange(tx.tiles(), tx.apps())
             tx.putApp(app)
             tx.setTiles(arrange(board, tx.apps()))
-            if (current != null && !current.agreedTo(manifest)) tx.setAccess(app.appId, AssistantAccess())
+            if (current != null && !current.agreedTo(manifest)) tx.setAccess(app.appId, AssistantAccess(), decided = false)
             rights.installed(tx, app, before = current?.manifestOrNull(), now = manifest, arrival, update = current != null)
             app
         }
@@ -221,11 +222,7 @@ class Gateway(
 
     private fun codes(saved: Snapshot?) = saved?.let { CODES.findAll(it.data.toString()).count() } ?: 0
 
-    private fun InstalledApp.manifestOrNull() = try {
-        Manifest.parse(manifestText, catalog)
-    } catch (_: Refusal) {
-        null
-    }
+    private fun InstalledApp.manifestOrNull() = manifestOrNull(catalog)
 
     private suspend fun ReadTransaction.requireDistinctName(manifest: Manifest) {
         val other = apps().find { it.packageId != manifest.id && looksTwice(listOf(it.name, manifest.name)) }

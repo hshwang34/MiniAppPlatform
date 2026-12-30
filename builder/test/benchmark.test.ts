@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { PiAgent } from '../src/agent/pi.ts';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
 import { Ai } from '../src/ai/ai.ts';
@@ -19,6 +19,7 @@ import { Budget } from '../src/budget.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { collect, type Source } from '../src/source.ts';
 import { closeSandbox } from '../src/sandbox.ts';
+import { standIn } from './fixtures.ts';
 import { forWidget, ownWidget, tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -198,7 +199,7 @@ test('finished apps are graded from what was kept, and again only when the check
 });
 
 test('requests to the AI are counted with their tokens, and nothing about them changes', async (t) => {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   faux.setResponses([fauxAssistantMessage('Done.')]);
   const calls: Call[] = [];
   const agent = new PiAgent(counted(new Ai(new Map([['one', 'k']]), [faux.provider]), (call) => calls.push(call)));

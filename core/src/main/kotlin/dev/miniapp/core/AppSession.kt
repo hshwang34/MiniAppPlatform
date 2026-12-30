@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.firstProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow

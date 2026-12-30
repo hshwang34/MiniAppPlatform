@@ -6,8 +6,7 @@ import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promis
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
-import { fauxAssistantMessage, fauxProvider, fauxText, fauxThinking, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
-import { chromium } from 'playwright';
+import { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
 import { GOOD } from '../src/benchmark/apps.ts';
@@ -22,17 +21,16 @@ import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { readSteps, shares, summarize } from '../src/trace/read.ts';
 import { startTrace, Trace, type AnswerStep, type CheckStep, type RequestStep, type Setup, type Step, type ToolStep } from '../src/trace/trace.ts';
+import { PNG, calls, openBrowser, standIn } from './fixtures.ts';
 import { OWN_WIDGET, OWN_WORLD, tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());
 const KEY = 'made-up-key-"1234567890';
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const HOSTILE = '</pre><script>document.title = "taken"</script><img src=x onerror="document.title = \'taken\'">';
-const calls = (...list: [string, object][]) => fauxAssistantMessage(list.map(([name, input]) => fauxToolCall(name, input as never)), { stopReason: 'toolUse' });
 const DONE = fauxAssistantMessage('All done.');
 
 function start(responses: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   const sent: string[] = [];
   faux.setResponses(responses.map((step) => (context, ...rest) => {
     sent.push(JSON.stringify(context.messages, (key, value) => (key === 'timestamp' || key === 'durationMs' ? undefined : value)));
@@ -134,9 +132,10 @@ test('a trace changes nothing about what the agent receives', async (t) => {
 
 test("people's own apps are traced only when the owner asks for it", async () => {
   // Only the two paid trials may start a trace, and `again`, `qa` and the Studio's own work when the owner asks for it. Everything else has an AI that ignores what it is shown.
-  const src = join(import.meta.dirname, '../src'), found: string[] = [], studio: string[] = [];
+  const src = join(import.meta.dirname, '../src'), found: string[] = [], studio: string[] = [], asking: string[] = [];
   for (const [file, text] of await everything(src)) if (/startTrace|new Trace\(/.test(text.toString())) found.push(file.slice(src.length + 1));
   for (const [file, text] of await everything(src)) if (/Traces\.with\(|new Traces\(/.test(text.toString())) studio.push(file.slice(src.length + 1));
+  for (const [file, text] of await everything(src)) if (/realAgents\(|tracedUsd/.test(text.toString())) asking.push(file.slice(src.length + 1));
   assert.deepEqual(found.sort(), ['benchmark/again.ts', 'benchmark/bench.ts', 'evaluate/run.ts', 'quality/run.ts', 'service/traces.ts', 'trace/trace.ts']);
   const again = await readFile(join(src, 'benchmark/again.ts'), 'utf8');
   assert.match(again, /trace: \{ type: 'boolean', default: false \}/);
@@ -146,13 +145,17 @@ test("people's own apps are traced only when the owner asks for it", async () =>
   assert.match(qa, /trace: \{ type: 'boolean', default: false \}/);
   assert.equal(qa.match(/startTrace\(/g)!.length, 1);
   assert.match(qa, /values\.model && \(planted \|\| values\.trace\) \? await startTrace\(/, 'prepared apps always, those of people only when asked');
-  assert.deepEqual(studio.sort(), ['make.ts', 'serve.ts', 'service/traces.ts']);
-  const [serve, make] = await Promise.all(['serve.ts', 'make.ts'].map((file) => readFile(join(src, file), 'utf8')));
+  assert.deepEqual(studio.sort(), ['service/agents.ts', 'service/traces.ts']);
+  assert.deepEqual(asking.sort(), ['make.ts', 'serve.ts', 'service/agents.ts'], 'nothing else can ask for one');
+  const [serve, make, agents] = await Promise.all(['serve.ts', 'make.ts', 'service/agents.ts'].map((file) => readFile(join(src, file), 'utf8')));
   assert.match(serve!, /trace: \{ type: 'boolean', default: false \}/);
-  for (const [text, asked] of [[serve!, /if \(trace\) traces = await Traces\.with\(/], [make!, /if \(settings\.trace\) traces = await Traces\.with\(/]] as const) {
+  for (const [text, asked] of [[serve!, /\.\.\.\(trace \? \{ tracedUsd: mostUsd \} : \{\}\)/], [make!, /\.\.\.\(settings\.trace \? \{ tracedUsd: settings\.mostUsd \} : \{\}\)/]] as const) {
     assert.match(text, asked);
-    assert.equal(text.match(/Traces\.with\(|new Traces\(/g)!.length, 1);
+    assert.equal(text.match(/tracedUsd/g)!.length, 1);
+    assert.equal(text.match(/realAgents\(/g)!.length, 1);
   }
+  assert.match(agents!, /const traces = tracedUsd !== undefined && draws \? await Traces\.with\(/);
+  assert.equal(agents!.match(/Traces\.with\(|new Traces\(/g)!.length, 1);
 });
 
 test('no key and no setting of this computer is in any file, and only the owner can read them', async (t) => {
@@ -235,7 +238,7 @@ test('the page runs and loads nothing, whatever an agent wrote', async (t) => {
   const { file } = await benchmark(await tempFolder(t)), html = await readFile(file.replace('.jsonl', '.html'), 'utf8');
   assert.ok(!/<script|<img src=x|<link|(?:src|href)="(?!data:|#)/i.test(html));
   assert.match(html, /Content-Security-Policy" content="default-src 'none'; img-src data:/);
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage(), asked: string[] = [], problems: string[] = [];
   page.on('request', (r) => { if (!r.url().startsWith('data:')) asked.push(r.url()); });

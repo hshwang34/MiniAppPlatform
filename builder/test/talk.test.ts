@@ -11,9 +11,9 @@ import type { StudioEvent } from '../src/service/contract.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
+import { PNG_TEXT as PNG } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 
-const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const requestId = () => `request-${randomUUID()}`;
 
 async function studio(t: TestContext, designer: ScriptedDesigner, agent: CodingAgent = demoAgent()) {

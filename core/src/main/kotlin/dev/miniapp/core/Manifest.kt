@@ -1,11 +1,7 @@
 package dev.miniapp.core
 
 import dev.miniapp.catalog.Catalog
-import io.github.optimumcode.json.schema.FormatBehavior
-import io.github.optimumcode.json.schema.JsonSchema
-import io.github.optimumcode.json.schema.JsonSchemaLoader
-import io.github.optimumcode.json.schema.SchemaOption
-import io.github.optimumcode.json.schema.ValidationError
+import dev.miniapp.catalog.firstManifestProblem
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -107,18 +103,13 @@ data class Manifest(
         const val PROVIDER = "dev.miniapp/provider"
         private const val MAX_CHARS = 256 * 1024
 
-        private val format: JsonSchema by lazy {
-            val stream = checkNotNull(Manifest::class.java.getResourceAsStream("/manifest.schema.json"))
-            JsonSchema.fromDefinition(stream.use { it.readBytes().decodeToString() })
-        }
-
         /**
          * @param catalog the blocks this platform knows. An app that names another one is refused, and so is one with
          * an address of its own while the catalog has those switched off.
          */
         fun parse(text: String, catalog: Catalog = Catalog.standard): Manifest {
             val element = SafeJson.parseObject(text, MAX_CHARS) ?: invalid("it is not readable JSON")
-            firstProblem(format, element)?.let { invalid(it) }
+            firstManifestProblem(element)?.let { invalid(it) }
             val manifest = json.decodeFromJsonElement<Manifest>(element)
             if (manifest.tools.distinctBy { it.name }.size != manifest.tools.size) {
                 invalid("two tools have the same name")
@@ -290,17 +281,9 @@ data class ToolAnnotations(
     @SerialName("openWorldHint") val openWorld: Boolean? = null,
 )
 
-/** Returns a description of the first problem, or null when [value] fits [schema]. */
-internal fun firstProblem(schema: JsonObject, value: JsonElement): String? =
-    firstProblem(checkingFormats.fromJsonElement(schema), value)
-
-private val checkingFormats = JsonSchemaLoader.create()
-    .withSchemaOption(SchemaOption.FORMAT_BEHAVIOR_OPTION, FormatBehavior.ANNOTATION_AND_ASSERTION)
-
-private fun firstProblem(schema: JsonSchema, value: JsonElement): String? {
-    val errors = mutableListOf<ValidationError>()
-    if (schema.validate(value, errors::add)) return null
-    val error = errors.firstOrNull() ?: return "it does not match the expected format"
-    val place = error.objectPath.toString()
-    return if (place.isEmpty()) error.message else "$place: ${error.message}"
+/** Null for a description that can't be read any more, because the rules became stricter since the app was installed. */
+fun InstalledApp.manifestOrNull(catalog: Catalog): Manifest? = try {
+    Manifest.parse(manifestText, catalog)
+} catch (_: Refusal) {
+    null
 }

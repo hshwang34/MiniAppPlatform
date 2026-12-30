@@ -86,9 +86,11 @@ import dev.miniapp.screens.SETTINGS
 import dev.miniapp.screens.barHeight
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -178,22 +180,15 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
     // cold one takes a second or two. Until then the button that was tapped stays pressed, and the first launch stays in
     // place: Home in between would look as if the words were lost.
     var opening by remember { mutableStateOf(false) }
-    fun make(words: String?) {
+    fun openChat(words: String? = null, change: AppToChange? = null, goOn: String? = null) {
         if (opening) return
         // The first launch is over once the making chat has opened.
-        context.openStudio(words)
+        context.openStudio(words, change, goOn)
         opening = true
     }
-    fun change(appId: String, name: String) {
-        if (opening) return
-        context.openStudio(change = AppToChange(appId, name))
-        opening = true
-    }
-    fun goOn(draft: String) {
-        if (opening) return
-        context.openStudio(goOn = draft)
-        opening = true
-    }
+    fun make(words: String?) = openChat(words)
+    fun change(appId: String, name: String) = openChat(change = AppToChange(appId, name))
+    fun goOn(draft: String) = openChat(goOn = draft)
     if (opening) {
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
             val wasFirst = navigation.isInFirstLaunch()
@@ -533,7 +528,17 @@ abstract class PlatformViewModel : ViewModel() {
         _problem.value = problem
     }
 
-    protected fun attempt(block: suspend () -> Unit) = viewModelScope.launch {
+    protected fun attempt(block: suspend () -> Unit) = viewModelScope.launch { tellingProblems(block) }
+
+    /**
+     * Like [attempt], for each value of [flow]. A newer value ends the work for the one before it, so an old answer
+     * never comes last. Only for work that can stop half-way, such as reading.
+     */
+    protected fun <T> attemptLatest(flow: Flow<T>, block: suspend (T) -> Unit) = viewModelScope.launch {
+        flow.collectLatest { tellingProblems { block(it) } }
+    }
+
+    protected suspend fun tellingProblems(block: suspend () -> Unit) {
         try {
             block()
         } catch (e: CancellationException) {

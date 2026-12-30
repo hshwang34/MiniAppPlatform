@@ -201,8 +201,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
                 file(key).replaceWith(ContractJson.encodeToString(saved).encodeToByteArray())
                 removeOldPhotos(saved)
             }
+            // In here, so that whoever is cancelled meanwhile can't leave the phone with something newer than this.
+            projects.value = if (saved.isEmpty) all - key else all + (key to saved)
         }
-        projects.value = if (saved.isEmpty) all - key else all + (key to saved)
         saved
     }
 
@@ -212,14 +213,17 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
      */
     suspend fun remove(key: String) = lock.withLock {
         val all = loaded()
-        // Marked first, so that nothing still following it writes into the folder while it goes.
-        removed += key
-        val gone = withContext(Dispatchers.IO) { folder(key).deleteRecursively() || !folder(key).exists() }
-        if (!gone) {
-            removed -= key
-            throw IOException("Couldn't remove $key")
+        // All of it in one piece, as in [update].
+        withContext(Dispatchers.IO) {
+            // Marked first, so that nothing still following it writes into the folder while it goes.
+            removed += key
+            val gone = folder(key).deleteRecursively() || !folder(key).exists()
+            if (!gone) {
+                removed -= key
+                throw IOException("Couldn't remove $key")
+            }
+            projects.value = all - key
         }
-        projects.value = all - key
     }
 
     suspend fun addPhoto(key: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {

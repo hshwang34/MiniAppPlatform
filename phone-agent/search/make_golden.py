@@ -198,12 +198,16 @@ class Saved:
         return hashlib.sha256(f"query: {phrase}".encode()).hexdigest()[:24] in self.keys
 
 
+def export_made_up(out) -> None:
+    cards, model = made_up_cards(), MadeUp()
+    average = np.stack(model.embed(["what did I do today", "add this", "take that out", "how many are left"], "query")).mean(axis=0)
+    export(out, cards, list(made_up_cases(cards)), model, average, WORDS)
+
+
 def main() -> None:
     if sys.argv[1:2] != ["--dev"]:
-        cards = made_up_cards()
-        average = np.stack(MadeUp().embed(["what did I do today", "add this", "take that out", "how many are left"], "query")).mean(axis=0)
         TEST.parent.mkdir(parents=True, exist_ok=True)
-        return export(TEST, cards, list(made_up_cases(cards)), MadeUp(), average, WORDS)
+        return export_made_up(TEST)
     dataset = test_set()
     requests = [*dataset.requests("dev"), *dataset.named("dev")]
     model = Saved([])

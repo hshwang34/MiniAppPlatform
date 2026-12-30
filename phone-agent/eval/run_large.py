@@ -3,6 +3,7 @@ Asks a model file the requests of the large set, each with a short list of tools
 
     python run_large.py MODEL.litertlm --data FOLDER --out REPLIES.jsonl [--size 5] [--perfect] [--think]
                         [--each 4] [--kinds plain,reworded] [--lists LISTS.jsonl] [--same-as REPLIES.jsonl]
+                        [--chat-template TEMPLATE.jinja]
 
 Grading is a second step (grade_large.py), so that replies can be graded again when a label changes. A run that was
 stopped goes on where it was. Only the development part is used. FOLDER is the large set (dataset.py and the rest).
@@ -104,6 +105,7 @@ def main() -> None:
     options.add_argument("--kinds", default="")
     options.add_argument("--lists")
     options.add_argument("--same-as")
+    options.add_argument("--chat-template")  # a corrected template, for a model file whose own one fails
     options = options.parse_args()
 
     sys.path.insert(0, options.data)
@@ -149,6 +151,7 @@ def main() -> None:
                     thinking_config=lm.ThinkingConfig(options.think, 512 if options.think else -1),
                     sampler_config=lm.SamplerConfig(top_k=1, temperature=0.0, seed=1),
                     max_output_tokens=1024 if options.think else 256,
+                    chat_template=Path(options.chat_template).read_text() if options.chat_template else None,
                 ) as talk,
             ):
                 loaded = time.monotonic()
