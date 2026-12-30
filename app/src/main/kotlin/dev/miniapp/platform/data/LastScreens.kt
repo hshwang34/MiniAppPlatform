@@ -3,18 +3,9 @@ package dev.miniapp.platform.data
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * A picture of what each app showed when the person left it, for its tile. There is one for light and one for dark.
@@ -23,33 +14,19 @@ import kotlinx.coroutines.withContext
  * app goes. Losing one does no harm.
  */
 @Singleton
-class LastScreens(private val root: File) : KeptForApps {
+class LastScreens private constructor(private val pictures: PictureFolders) : KeptForApps by pictures {
+    constructor(root: File) : this(PictureFolders(root))
     @Inject constructor(@ApplicationContext context: Context) : this(File(context.noBackupFilesDir, "last-screens"))
 
-    private val lock = Mutex()
-    /** Removed since the process started. A picture that was still being made when its app went is not kept. */
-    private val gone = mutableSetOf<String>()
-    private val _version = MutableStateFlow(0)
     /** Goes up whenever there is a new picture. */
-    val version: StateFlow<Int> = _version.asStateFlow()
+    val version get() = pictures.version
 
     /**
      * @param at when it was taken, from the same clock as the changes that it is compared with.
      * @param textSize the text size it was taken at, in percent of the normal one.
      */
-    suspend fun keep(appId: String, dark: Boolean, at: Long, textSize: Int = NORMAL_TEXT, write: (OutputStream) -> Unit) = onDisk {
-        if (appId in gone) return@onDisk
-        val folder = File(root, appId)
-        folder.mkdirs()
-        // Under another name first, so a half written one is never shown.
-        val draft = File(folder, "draft")
-        draft.outputStream().use(write)
-        val older = folder.pictures().filter { it.dark == dark }
-        val kept = File(folder, "${mode(dark)}-$at-$textSize")
-        if (!draft.renameTo(kept)) throw IOException("Could not keep the picture")
-        older.filter { it.file != kept }.forEach { it.file.delete() }
-        _version.update { it + 1 }
-    }
+    suspend fun keep(appId: String, dark: Boolean, at: Long, textSize: Int = NORMAL_TEXT, write: (OutputStream) -> Unit) =
+        pictures.keep(appId, "${mode(dark)}-$at-$textSize", replaces = { read(it)?.dark == dark }, write)
 
     /**
      * The picture to show now, or null if none is true any more.
@@ -57,36 +34,25 @@ class LastScreens(private val root: File) : KeptForApps {
      * @param changedAt when what the app shows may last have changed. An older picture could show something that the
      * person has deleted since, so it goes as well.
      */
-    suspend fun find(appId: String, dark: Boolean, changedAt: Long, textSize: Int = NORMAL_TEXT): LastScreen? = onDisk {
-        val all = File(root, appId).pictures()
+    suspend fun find(appId: String, dark: Boolean, changedAt: Long, textSize: Int = NORMAL_TEXT): LastScreen? = pictures.inFolder(appId) { folder ->
+        val all = folder.listFiles().orEmpty().mapNotNull(::read)
         for (old in all) if (old.at < changedAt) old.file.delete()
         choose(all, dark, textSize, changedAt)
     }
 
     /** Deletes the pictures of every app that isn't here any more. */
-    suspend fun keepOnly(appIds: Set<String>) = onDisk {
-        root.listFiles().orEmpty().filter { it.name !in appIds }.forEach { it.deleteRecursively() }
-    }
+    suspend fun keepOnly(appIds: Set<String>) = pictures.keepOnly(appIds)
 
-    override suspend fun appIds(): Set<String> = onDisk { root.list().orEmpty().toSet() }
-
-    override suspend fun forget(appId: String) = onDisk {
-        gone += appId
-        File(root, appId).deleteRecursively()
-        Unit
-    }
-
-    private fun File.pictures(): List<LastScreen> = listFiles().orEmpty().mapNotNull { file ->
+    /** Null for a file that is no picture. */
+    private fun read(file: File): LastScreen? {
         val parts = file.name.split('-')
-        val dark = when (parts[0]) { mode(true) -> true; mode(false) -> false; else -> return@mapNotNull null }
+        val dark = when (parts[0]) { mode(true) -> true; mode(false) -> false; else -> return null }
         // One from before the text size was kept was taken at an unknown size, and counts as the normal one.
-        val textSize = if (parts.size == 2) NORMAL_TEXT else parts.getOrNull(2)?.toIntOrNull()?.takeIf { parts.size == 3 } ?: return@mapNotNull null
-        parts[1].toLongOrNull()?.let { LastScreen(file, dark, it, textSize) }
+        val textSize = if (parts.size == 2) NORMAL_TEXT else parts.getOrNull(2)?.toIntOrNull()?.takeIf { parts.size == 3 } ?: return null
+        return parts[1].toLongOrNull()?.let { LastScreen(file, dark, it, textSize) }
     }
 
     private fun mode(dark: Boolean) = if (dark) "dark" else "light"
-
-    private suspend fun <T> onDisk(block: () -> T): T = lock.withLock { withContext(Dispatchers.IO) { block() } }
 }
 
 /** The text size that Android calls normal, in percent. */

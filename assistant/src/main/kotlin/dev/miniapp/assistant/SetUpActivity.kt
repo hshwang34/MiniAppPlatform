@@ -21,7 +21,7 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.MainLook
-import dev.miniapp.screens.QuietButton
+import dev.miniapp.design.QuietButton
 import dev.miniapp.screens.Scrolling
 import kotlinx.coroutines.launch
 

@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { chmod, cp, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checker } from '../src/checks.ts';
@@ -21,12 +21,11 @@ import { Traces } from '../src/service/traces.ts';
 import { readSteps } from '../src/trace/read.ts';
 import type { AnswerStep, RequestStep, Step } from '../src/trace/trace.ts';
 import { Versions } from '../src/versions.ts';
+import { PNG, calls as call, standIn } from './fixtures.ts';
 import { OWN_WIDGET, OWN_WORLD, tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());
 const KEY = 'made-up-key-1234567890';
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-const call = (...list: [string, object][]) => fauxAssistantMessage(list.map(([name, input]) => fauxToolCall(name, input as never)), { stopReason: 'toolUse' });
 const DONE = fauxAssistantMessage('All done.');
 const FINE = () => call(['answer', { why: 'A diary.', harm: 'none', danger: false }]);
 const YEAR = { id: 'year', title: 'Year', html: '<main class="page"><h1 id="title">My year</h1><button id="today" data-go="day">Today</button></main>' };
@@ -42,7 +41,7 @@ const BUILD = (): FauxResponseStep[] => [
 ];
 
 function service(replies: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   faux.setResponses(replies);
   return new Ai(new Map([['one', KEY]]), [faux.provider]);
 }

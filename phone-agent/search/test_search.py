@@ -130,6 +130,34 @@ def test_a_named_app_narrows_the_search():
     assert named_apps("Put a tea in My Day", greedy) == {"day"}
 
 
+def test_the_file_that_kotlin_is_compared_with_is_what_the_search_answers_now():
+    try:
+        import numpy as np
+    except ImportError:
+        return  # the made-up vectors need it
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from make_golden import TEST, export_made_up
+
+    def read(out):
+        whole = json.loads(Path(f"{out}.json").read_text())
+        return whole.pop("average"), np.fromfile(f"{out}.f32", "<f4"), whole
+
+    with tempfile.TemporaryDirectory() as folder:
+        export_made_up(Path(folder) / "now")
+        average, vectors, whole = read(Path(folder) / "now")
+    saved_average, saved_vectors, saved = read(TEST)
+    again = "Run make_golden.py again."
+    moved = [now["said"] for now, then in zip(whole.pop("requests"), saved.pop("requests"), strict=True) if now != then]
+    assert not moved, f"Other tools, or another order, for {moved}. {again}"
+    assert whole == saved, again
+    # Processors round the last digit differently.
+    assert vectors.shape == saved_vectors.shape and np.allclose(vectors, saved_vectors, rtol=0, atol=1e-6), again
+    assert np.allclose(average, saved_average, rtol=0, atol=1e-6), again
+
+
 if __name__ == "__main__":
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:

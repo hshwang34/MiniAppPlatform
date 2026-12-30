@@ -2,26 +2,19 @@ package dev.miniapp.core
 
 import dev.miniapp.catalog.Block
 import dev.miniapp.catalog.BlockKind
-import dev.miniapp.catalog.Catalog
-import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Collections
 import java.util.WeakHashMap
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,177 +23,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-
-/** One answer from outside the saved data: from a service through the online part, or from the phone itself. */
-sealed interface Reply {
-    /**
-     * @property data must fit the catalog, or all of it is refused. "Nothing yet", such as no position so far, is data
-     * too and not a failure. A phone block may give fewer days than were asked for.
-     * @property keep for a phone block's first answer to an app: a small value to get back with every later request
-     * of that app. See [Grant.kept].
-     */
-    data class Ok(val data: JsonElement, val keep: String? = null) : Reply
-
-    /** No request was made, because there is no network. It doesn't count toward the app's limits. */
-    data object Offline : Reply
-
-    /** The online part gave no answer, or the service gave an error, a redirect, too much or something unreadable. */
-    data object Failed : Reply
-
-    /** The service or the phone wants fewer requests. */
-    data class Limited(val retryAfterSeconds: Int) : Reply
-
-    /** Android's own permission or switch is off. */
-    data object SettingOff : Reply
-
-    /** This phone has no such feature. */
-    data object Unsupported : Reply
-}
-
-/** Sends one request to the online part, which has the internet. It is never told which app asked. */
-interface Broker {
-    /** @param values already checked against the catalog, with every position rounded. */
-    suspend fun call(block: String, operation: String, values: JsonObject): Reply
-
-    /** @param url already checked to lie below one of [addresses]. The online part checks that again. */
-    suspend fun get(url: String, addresses: List<String>): Reply
-}
-
-/**
- * @property choice what the person chose for this app, such as `approximate`. The block must never give more than it.
- * @property firstDay for a block that reads days back: the first day this app may get.
- * @property kept what the block's first answer to this app asked to keep. See [Reply.Ok.keep].
- */
-class PhoneRequest(
-    val operation: String,
-    val values: JsonObject,
-    val choice: String?,
-    val firstDay: LocalDate?,
-    val kept: String?,
-)
-
-/** Answers the operations of one phone block, such as health. The gateway has checked every right before it asks. */
-interface PhoneBlock {
-    /**
-     * What the phone itself has to ask the person before it can answer, such as Android's own permission. Called
-     * after the platform's yes and before [answer], only for a screen that the person can see, and ended when that
-     * screen is covered. A person may take their time: it is not part of the time a call may take.
-     */
-    suspend fun prepare(request: PhoneRequest) {}
-
-    suspend fun answer(request: PhoneRequest): Reply
-
-    /** For an operation that keeps sending. It ends when the collector is cancelled. */
-    fun watch(request: PhoneRequest): Flow<Reply> = flow { emit(answer(request)) }
-}
-
-/**
- * One load of a page, and the only way a late answer gets back to it. The page host makes one for each load and gives
- * it with every message of that load. See [MessageHandler.onMessage]. One object stands for one load: the platform
- * tells loads apart by it. When the load is over, the host says so with [AppSession.pageLoadEnded].
- */
-fun interface PageLoad {
-    /**
-     * Sends [text] to this load of the page and to no other, also not to a later load of the same page. Called from
-     * any thread. It must return at once.
-     */
-    fun post(text: String)
-}
-
-/**
- * Everything beyond the saved data that the gateway may use. Android stays behind these.
- *
- * @param phoneBlocks by the block's name in the catalog. One that is missing answers that the phone can't do it.
- * @param scope runs what goes on after a call was answered with its ticket. It must outlive every page.
- * @param zone the phone's time zone now, for days and for the local times of notifications.
- */
-class Outside(
-    val broker: Broker,
-    val phoneBlocks: Map<String, PhoneBlock>,
-    val notifier: Notifier,
-    val asker: Asker,
-    val scope: CoroutineScope,
-    val catalog: Catalog = Catalog.standard,
-    val zone: () -> ZoneId = ZoneId::systemDefault,
-)
-
-/** An answer that an app keeps for a while. Each app has its own, so none learns what another one asked. */
-data class CachedAnswer(val appId: String, val block: String, val key: String, val data: JsonElement, val fetchedAt: Long) {
-    companion object {
-        const val MAX_KEPT = 30
-    }
-}
-
-enum class Outcome {
-    /** Asked or read, and the answer is not in yet. It stays like this when the right went off in between. */
-    SENT,
-    OK,
-
-    /** No network, so nothing was asked. The app may have been given an older answer. */
-    OFFLINE,
-    FAILED,
-    LIMITED,
-
-    /** A notification that was not shown, because the app had shown enough that day. */
-    DROPPED,
-}
-
-/**
- * One line of an app's request log.
- *
- * @property what `weather.forecast`, `web` or `notifications`.
- * @property sent for a service the values that were sent, and for an own address all of it. Null for a phone block:
- * the log says only that it was read. Null too when nothing was sent, because the phone was offline.
- * @property times how often this happened. An answer from what was kept adds no line. It counts here, on the line of
- * the request it came from, so that a page can't push real requests out of the log.
- * @property lastAt when it happened last.
- */
-data class LoggedRequest(
-    val id: String,
-    val appId: String,
-    val at: Long,
-    val what: String,
-    val sent: String?,
-    val outcome: Outcome,
-    val times: Int = 1,
-    val lastAt: Long = at,
-) {
-    companion object {
-        const val MAX_KEPT = 50
-    }
-}
-
-/** The open screens, and what all their calls share. */
-internal class Screens(
-    val store: Store,
-    val clock: Clock,
-    val newId: () -> String,
-    val outside: Outside?,
-    val rights: Rights,
-    val notifications: Notifications,
-) {
-    private val open = ConcurrentHashMap<String, MutableSet<Calls>>()
-
-    fun open(scope: AppScope): Calls =
-        Calls(this, scope).also { open.getOrPut(scope.app.appId) { ConcurrentHashMap.newKeySet() }.add(it) }
-
-    fun closed(calls: Calls) {
-        open[calls.appId]?.remove(calls)
-    }
-
-    fun removed(appId: String) {
-        open.remove(appId)?.forEach { it.cancelAll() }
-    }
-
-    /**
-     * The person changed a block's switch. With [off], everything of the block that waits or keeps sending ends at
-     * once. Otherwise only what keeps sending ends, because it was started for other types or another choice. A
-     * single call that waits finds out before its answer is handed over.
-     */
-    fun switched(appId: String, block: String, off: Boolean, why: Refusal) {
-        open[appId]?.forEach { it.end(block, alsoWaiting = off, why) }
-    }
-}
 
 /**
  * The calls of one visible screen that are answered later, by a ticket.
@@ -865,46 +687,6 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
         /** The same length for every request, and nothing of the values in the key itself. */
         private fun cacheKey(what: String, values: String): String =
-            MessageDigest.getInstance("SHA-256").digest("$what $values".encodeToByteArray()).joinToString("") { "%02x".format(it) }
+            sha256("$what $values".encodeToByteArray())
     }
-}
-
-/**
- * Every number in its one plain form: a whole number without a point or an exponent, and any other as the shortest
- * text that reads back to the same value. So `2.0`, `2e0` and `2` are the same request.
- *
- * Read as a plain number and never worked out exactly: a text such as `1e-500000000` is small to send and would need
- * more memory than the phone has. A number that is too large to be held is refused.
- */
-internal fun canonical(value: JsonElement): JsonElement = when (value) {
-    is JsonObject -> JsonObject(value.mapValues { canonical(it.value) })
-    is JsonArray -> JsonArray(value.map(::canonical))
-    is JsonPrimitive -> if (value.isString || value.content in NOT_NUMBERS) value else {
-        val number = value.content.toDoubleOrNull()?.takeIf { it.isFinite() }
-            ?: refuse(RefusalCode.INVALID_INPUT, "One of the numbers is too large.")
-        if (number == Math.rint(number) && Math.abs(number) < WHOLE_BELOW) JsonPrimitive(number.toLong())
-        else JsonPrimitive(number)
-    }
-}
-
-private val NOT_NUMBERS = setOf("true", "false", "null")
-
-/** Up to here a whole number is held exactly. */
-private const val WHOLE_BELOW = 9.0e15
-
-/** True when [value] is nested more than [max] deep. It walks level by level, so it needs no stack itself. */
-internal fun tooDeep(value: JsonElement, max: Int): Boolean {
-    var level = listOf(value)
-    var depth = 0
-    while (level.isNotEmpty()) {
-        if (++depth > max) return true
-        level = level.flatMap {
-            when (it) {
-                is JsonObject -> it.values
-                is JsonArray -> it
-                else -> emptyList()
-            }
-        }
-    }
-    return false
 }

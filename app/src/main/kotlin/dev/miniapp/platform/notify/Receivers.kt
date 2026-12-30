@@ -6,6 +6,7 @@ import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.core.Gateway
 import dev.miniapp.platform.assistant.DoorScope
+import dev.miniapp.platform.logQuietly
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -25,7 +26,8 @@ class DueReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 gateway.notificationDue(appId, id)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logQuietly("DueReceiver", e)
                 // The row stays, and the next start sets its alarm again.
             } finally {
                 working.finish()
@@ -49,7 +51,8 @@ class SetAgainReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 gateway.setNotificationsAgain()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logQuietly("SetAgainReceiver", e)
                 // The next start of the app sets them.
             } finally {
                 working.finish()

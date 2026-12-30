@@ -66,7 +66,7 @@ import dev.miniapp.core.visibleText
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.screens.QuietButton
+import dev.miniapp.design.QuietButton
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
@@ -84,6 +84,8 @@ import dev.miniapp.platform.connections.services
 import dev.miniapp.platform.connections.what
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -109,7 +111,8 @@ class AccessViewModel @Inject constructor(
 ) : PlatformViewModel() {
     /** The gateway's own, so that the screen names exactly what the gateway allows. */
     val catalog get() = gateway.catalog
-    val access = MutableStateFlow<AppAccess?>(null)
+    private val _access = MutableStateFlow<AppAccess?>(null)
+    val access: StateFlow<AppAccess?> = _access.asStateFlow()
     private val switches = AccessSwitches(gateway, asker)
 
     /** Fair, so taps are saved in the order they were made. */
@@ -119,7 +122,7 @@ class AccessViewModel @Inject constructor(
 
     fun set(appId: String, change: (AssistantAccess) -> AssistantAccess) {
         // Shown at once, so a second quick tap starts from what the first one chose.
-        access.update { it?.copy(assistant = change(it.assistant)) }
+        _access.update { it?.copy(assistant = change(it.assistant)) }
         attempt {
             saving.withLock {
                 try {
@@ -161,7 +164,7 @@ class AccessViewModel @Inject constructor(
     }
 
     private suspend fun refresh(appId: String) {
-        access.value = gateway.accessOf(appId)
+        _access.value = gateway.accessOf(appId)
     }
 }
 

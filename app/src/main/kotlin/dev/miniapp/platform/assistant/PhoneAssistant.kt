@@ -1,6 +1,5 @@
 package dev.miniapp.platform.assistant
 
-import android.util.Log
 import dev.miniapp.assistant.PhoneAnswers
 import dev.miniapp.assistant.PhoneEvent
 import dev.miniapp.assistant.PhoneStep
@@ -16,6 +15,7 @@ import dev.miniapp.harness.PromptedModel
 import dev.miniapp.phonemodel.ModelState
 import dev.miniapp.phonemodel.NoModel
 import dev.miniapp.phonemodel.PhoneModel
+import dev.miniapp.platform.logQuietly
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -189,10 +189,10 @@ class PhoneAssistant(
         } catch (e: NoModel) {
             failed(if (e.state == ModelState.DAMAGED) DAMAGED else MISSING, asked)
         } catch (e: CantStart) {
-            log(e)
+            logQuietly("PhoneAssistant", e)
             failed(CANT_START, asked)
         } catch (e: Exception) {
-            log(e)
+            logQuietly("PhoneAssistant", e)
             failed(BROKEN, asked)
         }
         // Stopped is stopped, even if the answer was nearly there.
@@ -220,14 +220,6 @@ class PhoneAssistant(
         if (forgetUnreadable(talk)) return PhoneEvent(PhoneStep.ANSWERED, ACCESS_CHANGED, changed)
         val failed = outcome.ending == Ending.GAVE_UP || outcome.ending == Ending.STOPPED
         return PhoneEvent(PhoneStep.ANSWERED, outcome.text.take(MAX_ANSWER), changed, failed)
-    }
-
-    /** What broke and where, but not the error's own words: they can hold what the person said or saved. */
-    private fun log(error: Throwable) {
-        val causes = generateSequence(error) { it.cause }.take(MAX_CAUSES)
-        Log.w("PhoneAssistant", causes.joinToString("\ncaused by ") { cause ->
-            cause.javaClass.name + cause.stackTrace.take(MAX_FRAMES).joinToString("") { "\n    at $it" }
-        })
     }
 
     private fun failed(text: String, asked: Asked) = PhoneEvent(PhoneStep.ANSWERED, text, asked.changed, failed = true)
@@ -258,8 +250,6 @@ class PhoneAssistant(
         /** As much as the panel takes. The harness shortens the conversation around it. */
         private const val MAX_WORDS = 2_000
         private const val MAX_ANSWER = 10_000
-        private const val MAX_CAUSES = 4
-        private const val MAX_FRAMES = 12
         const val MISSING = "I can't answer yet. The model for that isn't on this phone."
         const val DAMAGED = "I can't answer. The file with the model is damaged."
         const val CANT_START = "I can't answer. The model couldn't start on this phone."

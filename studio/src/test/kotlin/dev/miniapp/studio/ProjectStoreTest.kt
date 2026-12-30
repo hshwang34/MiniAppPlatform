@@ -2,11 +2,15 @@ package dev.miniapp.studio
 
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -77,6 +81,40 @@ class ProjectStoreTest {
         assertEquals(listOf(other), store.all.first().map { it.key })
         assertFalse(File(folder.root, key).exists())
         assertEquals(listOf(other), open().all.first().map { it.key })
+    }
+
+    @Test
+    fun `whoever is cancelled while a change is written leaves the same in memory as on the phone`() = runTest {
+        val store = open()
+        store.update(key) { it.copy(serverId = "p_1", firstWords = "Before") }
+        lateinit var writer: Job
+        // Read only when the project is turned into text for its file, so the writer is cancelled in the middle of it.
+        val cancels = object : AbstractSet<Int>() {
+            override val size = 1
+            override fun iterator(): Iterator<Int> {
+                writer.cancel()
+                return listOf(1).iterator()
+            }
+        }
+        writer = launch(start = CoroutineStart.LAZY) { store.update(key) { it.copy(firstWords = "After", approved = cancels) } }
+        writer.join()
+
+        assertTrue(writer.isCancelled)
+        assertEquals("After", open().read(key).firstWords)
+        assertEquals("After", store.read(key).firstWords)
+    }
+
+    @Test
+    fun `whoever is cancelled while a chat is removed leaves the same in memory as on the phone`() = runTest {
+        val store = open()
+        store.update(key) { it.copy(serverId = "p_1", firstWords = "My year") }
+        val remover = launch(start = CoroutineStart.UNDISPATCHED) { store.remove(key) }
+        remover.cancelAndJoin()
+
+        // It was either too late to stop it, or nothing of it was done. Then the chat is there and can still change.
+        val there = File(folder.root, key).exists()
+        assertEquals(there, store.all.first().isNotEmpty())
+        if (there) assertEquals("More", store.update(key) { it.copy(firstWords = "More") }.firstWords)
     }
 
     @Test

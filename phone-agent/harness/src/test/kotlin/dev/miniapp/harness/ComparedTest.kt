@@ -27,6 +27,12 @@ class ComparedTest {
         assertEquals(json("""{"minutes-min": 31}"""), check("Walks longer than 30 minutes", """{"minutes": 30}""", twoNumbers))
     }
 
+    @Test fun `"a" is a number only when the model says so too`() {
+        assertEquals(json("{}"), check("Show the walks from over a week ago", "{}"))
+        assertEquals(json("{}"), check("Walks under a bridge", "{}"))
+        assertEquals(json("""{"km-min": 2}"""), check("Walks longer than a km", """{"km": 1}"""))
+    }
+
     @Test fun `a unit stays the one that the model gave`() {
         assertEquals(json("""{"km-min": 1.5}"""), check("Walks of at least 90 minutes", """{"km": 1.5}""", twoNumbers))
     }

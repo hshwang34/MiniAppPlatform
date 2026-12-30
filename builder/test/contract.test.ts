@@ -7,6 +7,7 @@ import { PACKAGE_LIMITS } from '../src/build.ts';
 import { LIMITS, RECORDS_CHANGED, TOOL_TIMEOUT_MS } from '../src/gateway/fake.ts';
 // @ts-expect-error A plain script without types.
 import { current } from '../contract/refresh.mjs';
+import { openBrowser } from './fixtures.ts';
 
 const core = (name: string) => readFileSync(join(import.meta.dirname, '../../core/src/main/kotlin/dev/miniapp/core', name), 'utf8');
 
@@ -32,8 +33,7 @@ test('the page rules leave script no way to make a frame, in a desktop Chrome', 
   // A frame would bring back a window with everything the start script took away. This is not Android's WebView,
   // where the same routes are tried by the hostile app of the platform's own tests.
   const { headers, startScript } = JSON.parse(current()) as { headers: Record<string, string>; startScript: string };
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.route('http://app.test/**', (route) => (route.request().url().endsWith('/start.js')

@@ -448,7 +448,7 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 
 ## How we build
 
-The owner decides what and why, and AI agents write the code. [How that works](docs/product/README.md).
+The owner decides what and why, and AI agents write the code. [How that works](docs/product/README.md). To change something yourself, start with [CONTRIBUTING](CONTRIBUTING.md).
 
 ## License
 

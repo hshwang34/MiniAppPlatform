@@ -1,5 +1,7 @@
 import { OWN } from '../mockup/looks.ts';
-import { approved, mistakes, numbered, type Approved, type Screen } from '../mockup/mockup.ts';
+import { numbered } from '../mockup/lines.ts';
+import { mistakes } from '../mockup/mistakes.ts';
+import { approved, type Approved, type Screen } from '../mockup/mockup.ts';
 
 /** What a designer drew for a brief, in the house style. */
 export interface Draft { name: string; description: string; design: string; css?: string; screens: Screen[] }

@@ -2,7 +2,9 @@ import { RUN_PLANNER } from '../agent/demo.ts';
 import { drawScreens } from '../browser/pictures.ts';
 import type { MockupChat, Round, Said } from './chat.ts';
 import { dressed, OWN } from './looks.ts';
-import { approved, guessed, numbered, type Approved, type Brief, type Direction, type Mockup, type Question, type Version } from './mockup.ts';
+import { guessed, numbered } from './lines.ts';
+import { approved, type Approved, type Direction, type Mockup, type Version } from './mockup.ts';
+import type { Brief, Question } from './shapes.ts';
 
 /**
  * What the service needs from whoever leads the conversation that shapes an app. The real one is `MockupChat`.

@@ -2,6 +2,7 @@ package dev.miniapp.platform.install
 
 import dev.miniapp.core.Gateway
 import dev.miniapp.platform.data.KeptForApps
+import dev.miniapp.platform.logQuietly
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -42,6 +43,7 @@ class Remover(
         block()
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        logQuietly("Remover", e)
     }
 }

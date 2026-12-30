@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { chromium } from 'playwright';
 import { Inspector } from '../src/browser/layout.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
 import { tidyHtml } from '../src/mockup/tidy.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
-import { approved, mistakes, numbered } from '../src/mockup/mockup.ts';
+import { numbered } from '../src/mockup/lines.ts';
+import { mistakes } from '../src/mockup/mistakes.ts';
+import { approved } from '../src/mockup/mockup.ts';
 import { AppChecker } from '../src/check.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
+import { openBrowser } from './fixtures.ts';
 import { withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -88,7 +90,7 @@ test('an icon is called by name, and the gallery shows every part without a mist
 
 test('every ready part passes what the finished app is checked for: size, names and contrast', async (t) => {
   const { gallery } = await import('../src/mockup/gallery.ts');
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
   await page.setContent(await gallery());
@@ -105,7 +107,7 @@ test('every kind of field has an edge that weak eyes can see, by day, by night a
   const fields = '<label class="search"><i data-icon="search"></i><input placeholder="Search"></label><label class="field">What<input placeholder="Flowers"></label><label class="field">Kind<select><option>Novel</option></select></label><textarea aria-label="Notes" placeholder="Notes"></textarea>';
   const inside = '<label class="field">Now<input value="Tea"></label>';
   const css = await dressed({ css: '' }, OWN);
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   try {
     for (const kind of ['page', 'page dark']) {
       const page = await browser.newPage({ viewport: { width: 412, height: 915 } });

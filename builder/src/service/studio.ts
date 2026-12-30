@@ -1,31 +1,40 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
 import { readCheckpoint, type Checkpoint } from '../checkpoint.ts';
-import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
 import { runSteps } from '../steps.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
+import { replaceFile } from '../files.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
 import { shortened } from '../mockup/fit.ts';
 import { LISTING, readListing } from '../listing.ts';
-import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
+import { describeApp } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
-import { ABOUT, makeshift, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
+import type { Direction, Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
-import { wholeSummary, type Plan } from '../plan.ts';
+import { wholeSummary } from '../plan.ts';
+import { MAX_PHOTOS, requestText } from '../request.ts';
 import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
 import { kindOf, refusal, Unchecked, UNCHECKED_WORDS, type Guard } from '../safety/guard.ts';
 import { wordsParts } from '../safety/material.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
+import { bare } from '../text.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
-import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
+import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Picture, type Said, type Step } from './contract.ts';
+import { askToGoOn, GO_ON, offerAgain, refused, showPlan, START_OVER, stop } from './endings.ts';
+import { Queue } from './queue.ts';
+import { Requests } from './requests.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
 import { DESIGN_TRACE, type Traces } from './traces.ts';
+import { abilities, changesRead, firstWords, notesOf, proposal, shownText, unlistedText } from './words.ts';
+
+// Moved to a module of its own, which needs no service. The tools that still ask here get the same one.
+export { requestText };
 
 export interface StudioOptions {
   store: Store;
@@ -58,35 +67,31 @@ export interface StudioOptions {
 }
 
 const MAX_WAITING = 10;
-/** What the agent sees at once. Older photos were already used. */
-const MAX_PHOTOS = 4;
 const MAX_PROGRESS = 300;
 const LEAVE = 'Leave the app as it is';
-/** Offered when a build broke off and what it made is saved. */
-const GO_ON: Choice = { id: 'go-on', label: 'Go on' }, START_OVER: Choice = { id: 'start-over', label: 'Start over' };
-const HAS_VERSION = 'The version you have now still works.';
 /** The person's words and photos, as the designer keeps them. It stays in the project's private folder. */
 const CONVERSATION = 'conversation.json';
 /** What the designer hears when the person says they are ready. */
 const READY = 'I like it. Is everything good to go?';
 /** What the designer hears when the person wants none of the apps that exist already. */
 const FRESH = 'None of these. I want my own.';
-const PROPOSAL: Choice[] = [{ id: 'build', label: 'Build it' }, { id: 'not-yet', label: 'Not yet' }];
 
 /** Leads each project from a request to a signed app, one project at a time. */
 export class Studio {
   private readonly options: StudioOptions;
   private readonly store: Store;
-  private readonly waiting: string[] = [];
-  private readonly doing = new Map<string, { hash: string; answer: Promise<Accepted> }>();
+  private readonly requests: Requests;
+  private readonly queue = new Queue((id, signal) => this.turn(id, signal), (error) => this.log(error));
+  /** What an earlier run of the service left in the middle. Anything that runs later was started by this one. */
+  private readonly cutOff: string[];
   private photos: Promise<unknown> = Promise.resolve();
-  private current?: { id: string; stop: AbortController; done: Promise<void> };
-  private closing = false;
   private readonly sessions = new Map<string, Promise<Designer>>();
 
   constructor(options: StudioOptions) {
     this.options = options;
     this.store = options.store;
+    this.requests = new Requests(options.store);
+    this.cutOff = this.store.all().filter(({ project }) => project.running).map(({ project }) => project.id);
   }
 
   /** How a project starts here: with the design conversation, or with a plan and layouts. */
@@ -96,10 +101,11 @@ export class Studio {
 
   /** After a restart: an approved app is still signed, a build that was cut off can be gone on with, and any other work is reported. */
   async resume() {
-    for (const { project, work } of this.store.all()) {
-      if (!project.running) continue;
+    // The phone may have started something already, because the service listens before this. That is not ours to end.
+    for (const id of this.cutOff.splice(0)) {
+      const { project, work } = this.store.get(id);
       await this.options.traces?.mend(this.store.home(project.id));
-      if (work.next === 'sign') this.enqueue(project.id);
+      if (work.next === 'sign') this.queue.add(id);
       else {
         const { building } = work;
         const saved = building && await readCheckpoint(this.home(project.id, building.run));
@@ -120,21 +126,21 @@ export class Studio {
     for (const { project, work, events } of this.store.all()) {
       const last = events.findLast((e) => e.type !== 'progress');
       if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= (work.next === 'build' && work.finished !== 'same' ? leastForBuild(most) : SMALLEST_USD)) continue;
-      await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
+      await this.store.change(project.id, (entry) => {
+        // Unless they wrote again in the meantime.
+        if (entry.events.length === events.length) stop(entry, 'interrupted', now + '. Send a message to go on.');
+      });
     }
   }
 
   /** Stops the work and waits for its programs to end. The next start reports it as interrupted. */
   async close() {
-    this.closing = true;
-    // The reason tells a shutdown from the person's own cancel, so that what they just said is kept for the next start.
-    this.current?.stop.abort('closing');
-    await this.current?.done;
+    await this.queue.close();
   }
 
   start(body: Said): Promise<Accepted> {
-    return this.once('start', body, async (record) => {
-      if (this.waiting.length >= MAX_WAITING) throw new ApiError('too_many', 'Too many apps are waiting.');
+    return this.requests.once('start', body, async (record) => {
+      if (this.queue.length >= MAX_WAITING) throw new ApiError('too_many', 'Too many apps are waiting.');
       const photos = await this.clean(body);
       const designing = this.flow === 'design';
       const id = `p_${randomBytes(8).toString('hex')}`;
@@ -151,13 +157,13 @@ export class Studio {
       this.begin(entry, designing ? 'talk' : 'design');
       const answer = record(entry);
       await this.store.create(entry);
-      this.enqueue(id);
+      this.queue.add(id);
       return answer;
     });
   }
 
   message(id: string, body: Said): Promise<Accepted> {
-    return this.once(`message ${id}`, body, async (record) => {
+    return this.requests.once(`message ${id}`, body, async (record) => {
       const free = (entry: Readonly<Entry>) => {
         if (entry.project.running) throw new ApiError('busy', 'Wait until the current work ends, or cancel it.');
       };
@@ -187,14 +193,14 @@ export class Studio {
         this.begin(entry, designing ? 'talk' : hasBase(entry) || work.layout ? 'build' : 'design');
         answer = record(entry);
       });
-      this.enqueue(id);
+      this.queue.add(id);
       return answer;
     });
   }
 
   /** The person says they are ready. The designer answers with the check before the build, and nothing is built. */
   ready(id: string, body: AskToBuild): Promise<Accepted> {
-    return this.once(`ready ${id}`, body, async (record) => {
+    return this.requests.once(`ready ${id}`, body, async (record) => {
       const free = (entry: Readonly<Entry>) => {
         if (entry.project.running) throw new ApiError('busy', 'Wait until the current work ends, or cancel it.');
       };
@@ -214,25 +220,25 @@ export class Studio {
         this.begin(entry, 'talk');
         answer = record(entry);
       });
-      this.enqueue(id);
+      this.queue.add(id);
       return answer;
     });
   }
 
   choose(id: string, body: Choose): Promise<Accepted> {
-    return this.once(`choose ${id}`, body, async (record) => {
+    return this.requests.once(`choose ${id}`, body, async (record) => {
       let answer!: Accepted;
       const entry = await this.store.change(id, (draft) => {
         this.pick(draft, body);
         answer = record(draft);
       });
-      if (entry.project.running) this.enqueue(id);
+      if (entry.project.running) this.queue.add(id);
       return answer;
     });
   }
 
   cancel(id: string, body: { requestId: string }): Promise<Accepted> {
-    return this.once(`cancel ${id}`, body, async (record) => {
+    return this.requests.once(`cancel ${id}`, body, async (record) => {
       let answer!: Accepted;
       await this.store.change(id, (entry) => {
         const { project, work, events } = entry;
@@ -242,37 +248,17 @@ export class Studio {
           emit(entry, { type: 'answered', eventId: open.id, choice: null });
           stop(entry, 'cancelled', 'You stopped this. Nothing was installed.');
         } else if (project.running && work.next !== 'sign') {
-          const place = this.waiting.indexOf(id);
-          if (place >= 0) {
-            this.waiting.splice(place, 1);
+          if (this.queue.drop(id)) {
             stop(entry, 'cancelled', 'You stopped this. Nothing was installed.');
-          } else if (this.current?.id === id && !this.current.stop.signal.aborted) {
+          } else if (this.queue.running(id)) {
             emit(entry, { type: 'progress', text: 'Stopping' });
-            this.current.stop.abort();
+            this.queue.stop();
           }
         }
         answer = record(entry);
       });
       return answer;
     });
-  }
-
-  /** Does the work of a request once. `record` stores the answer in the same step as the work itself. */
-  private once(kind: string, body: { requestId: string }, work: (record: (entry: Entry) => Accepted) => Promise<Accepted>): Promise<Accepted> {
-    const { requestId } = body;
-    const hash = createHash('sha256').update(`${kind}\n${JSON.stringify(body)}`).digest('hex');
-    const reused = () => Promise.reject(new ApiError('request_reused', 'This request ID was used for something else.'));
-    const busy = this.doing.get(requestId);
-    if (busy) return busy.hash === hash ? busy.answer : reused();
-    const done = this.store.all().map((entry) => entry.requests[requestId]).find(Boolean);
-    if (done) return done.hash === hash ? Promise.resolve(done.answer) : reused();
-    const answer = work((entry) => {
-      const accepted = { projectId: entry.project.id, lastEventId: entry.events.length };
-      entry.requests[requestId] = { hash, answer: accepted };
-      return accepted;
-    }).finally(() => this.doing.delete(requestId));
-    this.doing.set(requestId, { hash, answer });
-    return answer;
   }
 
   /** Only the cleaned copies are ever kept. One request at a time, because each needs a browser. */
@@ -301,7 +287,7 @@ export class Studio {
     delete entry.work.building;
     entry.work.next = next;
     entry.project.running = true;
-    if ((this.current && this.current.id !== entry.project.id) || this.waiting.length) emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
+    if (this.queue.behind(entry.project.id)) emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
   }
 
   private pick(entry: Entry, { eventId, choice }: Choose) {
@@ -381,30 +367,13 @@ export class Studio {
     }
   }
 
-  private enqueue(id: string) {
-    this.waiting.push(id);
-    this.next();
-  }
-
-  private next() {
-    if (this.current || this.closing) return;
-    const id = this.waiting.shift();
-    if (!id) return;
-    const stopper = new AbortController();
-    const done = this.turn(id, stopper.signal).catch((error) => this.log(error)).then(() => {
-      this.current = undefined;
-      this.next();
-    });
-    this.current = { id, stop: stopper, done };
-  }
-
   private async turn(id: string, signal: AbortSignal): Promise<void> {
     const { events: { length: before }, work: { totalUsd: paid = 0 } } = this.store.get(id);
     await this.work(id, signal);
     const { events, work } = this.store.get(id);
     const last = events.slice(before).findLast((e) => e.type !== 'progress' && !(e.type === 'said' && e.from === 'person'));
     await this.options.traces?.end({
-      outcome: this.closing && last?.type !== 'preview' ? 'interrupted' : last?.type === 'stopped' ? last.reason : last?.type ?? 'nothing',
+      outcome: this.queue.closing && last?.type !== 'preview' ? 'interrupted' : last?.type === 'stopped' ? last.reason : last?.type ?? 'nothing',
       message: last?.type === 'stopped' || last?.type === 'said' ? last.text : last?.type === 'question' ? last.problem : last?.type === 'ask' ? last.question : '',
       usd: (work.totalUsd ?? 0) - paid,
     });
@@ -435,13 +404,13 @@ export class Studio {
     } catch (error) {
       this.log(error);
     }
-    if (this.closing) return;
+    if (this.queue.closing) return;
     await this.store.change(id, (entry) => (signal.aborted
       ? stop(entry, 'cancelled', 'You stopped this. Nothing was installed.')
       : stop(entry, 'failed', 'Something went wrong. Nothing was installed.')));
   }
 
-  /** Like the other two, this returns false when it was stopped before it had a result. */
+  /** A plan and layouts, for a project without a designer. Like `talk` and `build`, this returns false when it was stopped before it had a result. */
   private async design(id: string, signal: AbortSignal): Promise<boolean> {
     const { work } = this.store.get(id);
     await this.report(id, 'Thinking about your app');
@@ -522,7 +491,7 @@ export class Studio {
     } catch (error) {
       if (signal.aborted) {
         // They stopped it themselves, so they don't want it. A shutdown is not their choice, and then the words wait.
-        if (!this.closing) await this.store.change(id, drop);
+        if (!this.queue.closing) await this.store.change(id, drop);
         return false;
       }
       if (!(error instanceof Unchecked)) throw error;
@@ -544,10 +513,7 @@ export class Studio {
   }
 
   private async keep(id: string, session: Designer) {
-    // Replaced as a whole, so a crash leaves the old or the new one.
-    const path = join(this.store.home(id), CONVERSATION);
-    await writeFile(`${path}.new`, session.save(), { mode: 0o600 });
-    await rename(`${path}.new`, path);
+    await replaceFile(join(this.store.home(id), CONVERSATION), session.save(), { mode: 0o600 });
   }
 
   /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
@@ -850,7 +816,7 @@ export class Studio {
         });
       });
     } catch (error) {
-      if (this.closing) throw error;
+      if (this.queue.closing) throw error;
       this.log(error);
       // The app itself is fine, so the person can approve it again once the computer is set up.
       await this.store.change(id, (entry) => {
@@ -920,42 +886,9 @@ export class Studio {
     // Work that ends because it was stopped has not gone wrong, by the person or by a shutdown. What then breaks under
     // it, such as a page that is closed in the middle of a drawing, fails with an error of its own and is no error either.
     if (error instanceof Error && error.name === 'AbortError') return;
-    if (!always && this.current?.stop.signal.aborted) return;
+    if (!always && this.queue.stopped) return;
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
-}
-
-const notesOf = (brief: Brief): Note[] => (Object.keys(ABOUT) as Topic[]).flatMap((about) => {
-  const known = brief[about];
-  return known ? [{ about, title: ABOUT[about], text: known.text.slice(0, 300), guess: !!known.guess }] : [];
-});
-
-const CHANGE_LENGTH = 200, CHANGE_TOLD = 'This will be different too:';
-
-/** The changes as the person read them before they agreed: what the last check listed, with the full words of those told in the chat just above it. */
-function changesRead(events: StudioEvent[], listed: string[]): string[] {
-  const full: string[] = [];
-  for (let i = events.findLastIndex((e) => e.type === 'proposal') - 1; i >= 0; i--) {
-    const e = events[i]!;
-    if (e.type !== 'said' || e.from !== 'agent' || !e.text.startsWith(`${CHANGE_TOLD} `)) break;
-    full.unshift(e.text.slice(CHANGE_TOLD.length + 1));
-  }
-  const cut = new Set(full.map((line) => shortened(line, CHANGE_LENGTH)));
-  return [...listed.filter((line) => !cut.has(line)), ...full];
-}
-
-/** The check before a build. `rest` says in words what its lists have no room for: a person can't agree to what they don't see. */
-function proposal(draft: Draft, guesses: string[], changes: string[]): { body: EventBody; rest: string[] } {
-  const app = plain(draft.app ?? makeshift(draft, {}));
-  const list = (all: string[], most: number, longest: number, intro: string) => {
-    const shown = all.slice(0, most).map((line) => shortened(line, longest));
-    return { shown, rest: all.filter((line, i) => shown[i] !== line).map((line) => `${intro} ${line}`) };
-  };
-  const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, CHANGE_LENGTH, CHANGE_TOLD);
-  return { rest: [...guessed.rest, ...changed.rest], body: {
-    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: [...app.statements.slice(0, 8), ...usesLines(app.uses)].slice(0, 12).map((s) => s.slice(0, 300)),
-    guesses: guessed.shown, changes: changed.shown, choices: PROPOSAL,
-  } };
 }
 
 const PREVIEW: Choice[] = [{ id: 'approve', label: 'Approve' }, { id: 'discard', label: 'Discard' }];
@@ -965,14 +898,9 @@ const hasBase = ({ project, work }: Entry) => !!work.held || project.version !==
 
 const same = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
-const firstWords = (text: string) => {
-  const line = text.trim().split('\n')[0]!;
-  return line.length <= 40 ? line : `${line.slice(0, 40).replace(/\s+\S*$/, '')}…`;
-};
-
-/** Less than this is not worth starting anything with. */
 /** How many earlier tries are looked through for a checkpoint. */
 const MOST_TRIES = 10;
+/** Less than this is not worth starting anything with. */
 const SMALLEST_USD = 0.05;
 /** What a build needs to do something useful, beside what is kept back for its checks. Under a small limit it is a part of that. */
 const leastForBuild = (most = Infinity) => LIMITS.reviewUsd + Math.min(0.5, most * 0.2);
@@ -995,41 +923,6 @@ function keepTry(work: Work, run: number, { files, technical, done, problems }: 
   if (done) work.finished = done === 'whole' ? 'same' : 'app';
 }
 
-/** A build broke off, and there is a try to go on from. The person says so first, because going on costs money. */
-function askToGoOn(entry: Entry, why: string, kept = true) {
-  const { project } = entry;
-  project.step = 'building';
-  project.running = false;
-  emit(entry, {
-    type: 'question', problem: `${why}${kept ? ' What was made so far is kept.' : ''}`.slice(0, 600), question: kept ? 'What should I do?' : 'Shall I try again?', stillWorks: project.version ? HAS_VERSION : null,
-    choices: kept ? [GO_ON, START_OVER] : [{ ...START_OVER, label: AGAIN }],
-  });
-}
-
-function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
-  entry.project.step = 'stopped';
-  entry.project.running = false;
-  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null, ...(usedUp ? { usedUp: true as const } : {}) });
-  offerAgain(entry);
-}
-
-/**
- * A checked app that waits for approval stays the person's to approve, whatever came after it. So when work ends
- * with nothing new to decide, its preview is shown again as the open choice. Not once something was drawn after it:
- * then the person is on to the next drawing, and the phone shows that.
- */
-function offerAgain(entry: Entry) {
-  const { project, work, events } = entry;
-  if (!work.held || project.running || project.openEventId) return;
-  const at = events.findLastIndex((e) => e.type === 'preview');
-  const shown = events[at];
-  if (shown?.type !== 'preview' || shown.version !== work.held.version || events.slice(at).some((e) => e.type === 'draft')) return;
-  const { id: _, at: __, step: ___, ...body } = shown;
-  project.step = 'preview';
-  emit(entry, body);
-}
-
-const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Whether a statement of the plan is the part that a failed scenario was named after. */
 const samePart = (statement: string, part: string) => bare(statement) === bare(part) || (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
 
@@ -1037,80 +930,3 @@ const samePart = (statement: string, part: string) => bare(statement) === bare(p
 const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
 /** The listing of a checked app, read here once more, because only a listing without any problem may be shown or kept. */
 const listingOf = (app: CheckedApp, said: string[]) => readListing(app.source.get(LISTING)?.toString(), app.manifest, { examples: app.description.examples, said });
-
-/** Said with a preview whose app works but whose listing the build could not finish. The problems are the agent's to read, so only the parts are named. */
-function unlistedText(problems: string[]): string {
-  const parts: [RegExp, string][] = [
-    [/^listing\.json: tagline/, 'its tagline'], [/^listing\.json: (purpose|action|keeps|There are|A search word|The search word)/, 'the words it is found by'],
-    [/^listing\.json: wish/, 'the sentence it could be made from'], [/^listing\.json: (asks|An ask|"|This app has no tools|\S+ is not a tool)/, 'the things to ask the assistant'],
-  ];
-  const wrong = parts.filter(([words]) => problems.some((p) => words.test(p))).map(([, part]) => part);
-  const what = wrong.length && wrong.length < parts.length ? `${wrong.slice(0, -1).join(', ')}${wrong.length > 1 ? ' and ' : ''}${wrong.at(-1)}` : 'its tagline, the words it is found by and the things to ask the assistant';
-  return `The app works. What others would see of it in the Playground is not finished: ${what}.`;
-}
-
-/** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */
-const shownText = (text: string, most: number) => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, most);
-
-function showPlan(entry: Entry, plan: Plan) {
-  entry.work.plan = plan;
-  const { assumptions, statements } = plan;
-  emit(entry, { type: 'plan', summary: wholeSummary(plan), assumptions, statements });
-}
-
-/** Handles a plan that doesn't build what was asked: a refusal, or one question about a closer version. */
-function refused(entry: Entry, plan?: Plan): boolean {
-  if (!plan || plan.decision === 'build') return false;
-  if (plan.decision === 'decline') {
-    stop(entry, 'declined', plan.reason!);
-    return true;
-  }
-  entry.project.step = 'described';
-  showPlan(entry, plan);
-  emit(entry, {
-    type: 'question', problem: plan.reason!, question: 'Shall I make this instead?', stillWorks: entry.project.version ? HAS_VERSION : null,
-    choices: [{ id: 'yes', label: 'Yes, make this' }, { id: 'no', label: 'No' }],
-  });
-  entry.project.running = false;
-  return true;
-}
-
-// The words match BasicTool.kt, so the person reads the same names on the phone.
-const BASIC: Record<BasicAction, [string, (title: string) => string]> = {
-  find: ['Find', (t) => `Finds saved ${t} items.`], add: ['Add', (t) => `Adds one ${t}.`],
-  change: ['Change', (t) => `Changes one saved ${t}.`], delete: ['Delete', (t) => `Deletes one saved ${t}.`],
-};
-
-function abilities({ access, dataTypes, tools }: Manifest) {
-  const uses = usesOf(access);
-  return {
-    ...(uses.length ? { uses } : {}),
-    stores: dataTypes.map(({ title, schema }) => ({ title, fields: Object.entries(schema.properties ?? {}).map(([name, field]) => field.title ?? name) })),
-    tools: [
-      ...dataTypes.flatMap(({ title, basicTools }) => (Object.keys(BASIC) as BasicAction[]).filter((a) => !basicTools || basicTools.includes(a))
-        .map((action) => ({ title: `${BASIC[action][0]} ${title}`, description: BASIC[action][1](title), changes: action !== 'find' }))),
-      ...tools.map((tool) => ({ title: toolLabel(tool), description: tool.description, changes: !tool.annotations.readOnlyHint })),
-    ],
-  };
-}
-
-/** The names for `access` in app.json, which the lines for the person don't show. */
-const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `They agreed to ${NOTHING_OUTSIDE}, so app.json has no "access".`);
-
-/** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left' | 'attempt'>, change: boolean): string {
-  const said = work.said.map((s) => s.text);
-  const photos = work.said.flatMap((s) => s.photos).length;
-  const { layout, plan, fix } = work;
-  return [
-    change ? 'Your folder holds the app as it is now. Change it as the person asks, and keep everything else.' : '',
-    said.length > 1 ? `The person said, in this order:\n${said.map((text, i) => `${i + 1}. ${text}`).join('\n')}` : said[0] ?? '',
-    photos ? `They added ${Math.min(photos, MAX_PHOTOS)} photos.` : '',
-    work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
-    layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
-    plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
-    work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
-    fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
-    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` The last check said this, and some of it may be mended already:\n${fix.problems.join('\n')}` : ''}` : '',
-  ].filter(Boolean).join('\n\n');
-}

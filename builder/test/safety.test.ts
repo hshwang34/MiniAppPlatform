@@ -26,6 +26,7 @@ import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import type { Source } from '../src/source.ts';
 import { Versions } from '../src/versions.ts';
+import { standIn } from './fixtures.ts';
 import { forWidget, ownWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -50,7 +51,7 @@ function guard(no: (stage: Stage, text: string) => Verdict | Error | undefined =
 // The AI that checks.
 const answer = (input: object) => fauxAssistantMessage([fauxToolCall('answer', input as never)], { stopReason: 'toolUse' });
 function real(responses: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   faux.setResponses(responses);
   return { faux, own: new AiGuard(new Ai(new Map([['one', 'stand-in']]), [faux.provider]), 'one/m', 0) };
 }

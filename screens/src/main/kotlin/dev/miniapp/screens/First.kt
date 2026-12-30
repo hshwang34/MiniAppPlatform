@@ -67,6 +67,7 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Panel
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support

@@ -38,7 +38,7 @@ choosing these two.
 ## The large test
 
 A phone with 100 apps and about 3,200 tools. A search picks a few tools for each request, and the model gets only those.
-The requests are in the set of 745 development requests (commit 3897927 of `assistant-eval-set`, not merged here yet).
+The requests are from the 745 development requests in [`eval/large/requests-dev.jsonl`](eval/large/README.md), as they were at commit 3897927.
 
 ```
 python run_large.py MODEL.litertlm --data FOLDER --lists LISTS.jsonl --out REPLIES.jsonl --size 5 --each 4

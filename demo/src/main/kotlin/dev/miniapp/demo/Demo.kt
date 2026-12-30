@@ -605,7 +605,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         val r = remix ?: return
         val id = fresh()
         val name = remixName()
-        projects[id] = Project(id, name, listOf(startOf(r.from), r.design).distinct().let { it }, at = if (startOf(r.from) == r.design) 0 else 1, step = 2)
+        projects[id] = Project(id, name, listOf(startOf(r.from), r.design).distinct(), at = if (startOf(r.from) == r.design) 0 else 1, step = 2)
             .theirs("Your own copy of ${nameOf(r.from)}. What else should change?").ready()
         back(); go(Screen.Work(id))
         if (!talk) finish(id)

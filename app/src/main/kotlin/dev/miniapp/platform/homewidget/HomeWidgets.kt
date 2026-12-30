@@ -27,6 +27,7 @@ import dev.miniapp.platform.Shortcuts
 import dev.miniapp.platform.data.NORMAL_TEXT
 import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.platform.data.WidgetPictures
+import dev.miniapp.platform.logQuietly
 import dev.miniapp.platform.web.WidgetPainter
 import java.io.IOException
 import java.time.LocalDate
@@ -110,9 +111,20 @@ class HomeWidgets @Inject constructor(
         settle {}
     }
 
-    /** The person took these off the home screen. */
-    fun forget(widgetIds: IntArray) {
+    /** The person took these off the home screen. Their pictures show what someone saved, so they go as well. */
+    fun forget(widgetIds: IntArray, done: () -> Unit) {
         chosen.edit().apply { widgetIds.forEach { remove(it.toString()) } }.apply()
+        val left = manager.getAppWidgetIds(ComponentName(context, HomeWidgetReceiver::class.java)).toSet() - widgetIds.toSet()
+        scope.launch {
+            try {
+                pictures.keepOnlyHomeWidgets(left)
+            } catch (e: Exception) {
+                logQuietly("HomeWidgets", e)
+                // The next widget that is taken off tries again.
+            } finally {
+                done()
+            }
+        }
     }
 
     /** From then on every change in an app reaches its widgets. Does nothing while the home screen has none. */
@@ -122,7 +134,8 @@ class HomeWidgets @Inject constructor(
         merge(gateway.version, pictures.version, painter.stopped).conflate().onEach {
             try {
                 update()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logQuietly("HomeWidgets", e)
                 // The next change tries again.
             }
         }.launchIn(scope)
@@ -139,7 +152,8 @@ class HomeWidgets @Inject constructor(
                 withTimeoutOrNull(SETTLE_MILLIS) {
                     while (!update()) delay(AGAIN_MILLIS)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logQuietly("HomeWidgets", e)
                 // A widget keeps what it showed.
             } finally {
                 done()
@@ -170,7 +184,8 @@ class HomeWidgets @Inject constructor(
                 watch()
                 update()
                 painter.press(keyFor(widgetId, gateway.app(appId)), name)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logQuietly("HomeWidgets", e)
                 Pressed.FAILED
             }
             pressed -= widgetId
@@ -226,7 +241,7 @@ class HomeWidgets @Inject constructor(
             app.appId, app.revision, gateway.tileStamp(app.appId), LocalDate.now().toString(),
             dark = now.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
             textSize = (now.fontScale * NORMAL_TEXT).roundToInt(),
-            wide = size.wide, width = width, height = height, where = "home$widgetId-",
+            wide = size.wide, width = width, height = height, where = WidgetKey.onHomeScreen(widgetId),
         )
     }
 

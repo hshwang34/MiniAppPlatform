@@ -20,7 +20,7 @@ import kotlin.random.Random
  */
 
 /** Who You belongs to until the person types a name. */
-internal const val EXAMPLE_NAME = "Hyun"
+internal const val EXAMPLE_NAME = "Sam Sample"
 
 private val MIA = Person("Mia", 7)
 private val LEO = Person("Leo", 14)
