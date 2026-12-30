@@ -68,7 +68,7 @@ export const wholeApp = z
     'What the whole app will do. Send it when nothing is written down yet. After that, send only `lines` and `uses`.',
   );
 
-/** What the designer must know before a build. The person sees this list fill up. */
+/** What the designer must know before a build. It is written down once, at Finish, and never while drawing. */
 export const ABOUT = {
   for: "What it's for",
   moment: 'When you use it',
@@ -91,8 +91,7 @@ const learned = z
       guess: z.boolean().optional().describe("True when they didn't say it and you filled it in."),
     }),
   )
-  .max(5)
-  .describe('What is new or different since you last wrote it down. Leave out what stayed the same.');
+  .max(5);
 
 const question = z.strictObject({
   question: z.string().trim().min(1).max(160).describe('One question, in everyday words, about one thing.'),
@@ -111,7 +110,7 @@ const question = z.strictObject({
   several: z.boolean().optional().describe('True if more than one can be picked.'),
 });
 export type Question = z.infer<typeof question>;
-export const askShape = question.extend({ learned: learned.optional() });
+export const askShape = question;
 
 // Models write fields in this order. The picture comes before what is said about it, so each can be shown early.
 export const directionsShape = z.strictObject({
@@ -126,7 +125,7 @@ export const directionsShape = z.strictObject({
           .min(1)
           .max(110)
           .describe('What you do in it and why someone would want it, in one short sentence.'),
-        design,
+        design: design.describe('The one large thing, and light or dark. At most ten words.'),
         css: z
           .string()
           .max(4000)
@@ -146,7 +145,6 @@ export const directionsShape = z.strictObject({
     .describe(
       'They work differently and look different. Three are usually right, and two are the fewest. When some are kept already, only the others.',
     ),
-  learned: learned.optional(),
 });
 
 const lines = z
@@ -176,7 +174,6 @@ export const offerShape = z.strictObject({
     )
     .min(1)
     .max(2),
-  learned: learned.optional(),
 });
 
 export const buildShape = z.strictObject({
@@ -197,7 +194,9 @@ export const buildShape = z.strictObject({
     .describe(
       'What the list of the app still lacks, such as a guess about something that is open. Nothing that needs another drawing.',
     ),
-  learned: learned.optional(),
+  learned: learned
+    .optional()
+    .describe('Only what is new or different since you last wrote it down. The first time, all five.'),
 });
 
 const ideas = z
@@ -217,7 +216,6 @@ export const showShape = z.strictObject({
     .min(1)
     .max(3),
   ideas,
-  learned: learned.optional(),
 });
 
 export const step = z.strictObject({
@@ -252,7 +250,6 @@ export const changeShape = z.strictObject({
   name: name.optional().describe('Only when the old name no longer fits.'),
   description,
   ideas,
-  learned: learned.optional(),
 });
 /** The part of a change that can be drawn before the rest has arrived. */
 export const drawingShape = z.object(drawing);

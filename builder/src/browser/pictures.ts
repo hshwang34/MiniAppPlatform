@@ -35,17 +35,37 @@ async function onPage<T>(browser: AppBrowser, web: Web, work: (app: AppPage) => 
   }
 }
 
-/** Runs `work` with a browser that closes at the end, or as soon as `signal` says so. */
+/** The browsers that are drawing now, by what stops them. */
+const drawing = new WeakMap<AbortSignal, { browser: Promise<AppBrowser>; users: number }>();
+
+/**
+ * Runs `work` with a browser that closes at the end, or as soon as `signal` says so. Whatever is drawn at the same time
+ * for the same `signal` shares one browser, because the computer may be doing other work.
+ */
 async function withBrowser<T>(signal: AbortSignal, work: (browser: AppBrowser) => Promise<T>): Promise<T> {
   signal.throwIfAborted();
-  const browser = await AppBrowser.launch();
-  const stop = () => void browser.close();
-  signal.addEventListener('abort', stop, { once: true });
+  const open = drawing.get(signal) ?? { browser: AppBrowser.launch(), users: 0 };
+  // Nobody joins one that is closed or has crashed.
+  const leave = () => {
+    if (drawing.get(signal) === open) drawing.delete(signal);
+  };
+  if (!open.users++) {
+    drawing.set(signal, open);
+    open.browser.then((browser) => browser.onGone(leave), leave);
+  }
+  let stop = () => {};
   try {
+    const browser = await open.browser;
+    stop = () => void browser.close();
+    signal.addEventListener('abort', stop, { once: true });
+    signal.throwIfAborted();
     return await work(browser);
   } finally {
     signal.removeEventListener('abort', stop);
-    await browser.close();
+    if (!--open.users) {
+      leave();
+      await open.browser.then((browser) => browser.close()).catch(() => {});
+    }
   }
 }
 

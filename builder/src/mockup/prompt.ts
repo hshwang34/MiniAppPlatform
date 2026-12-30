@@ -74,6 +74,7 @@ export function request({
   ready,
   planned,
   broken,
+  picked,
   wrong,
   leftOver,
   unsearched,
@@ -90,6 +91,8 @@ export function request({
   ready: boolean;
   planned: App | undefined;
   broken: Version | undefined;
+  /** The idea they named, as the beginning of a draft. */
+  picked: Version | undefined;
   wrong: string[];
   /** Only after a round that broke off: how to go on from what is kept of it. */
   leftOver: string | undefined;
@@ -119,11 +122,16 @@ export function request({
         : 'Nothing is written down yet of what the app will do, so send all of it in `app`.'),
     leftOver !== undefined &&
       `Your last round broke off before they saw anything. ${leftOver} That holds unless they want something else now.${wrong.length ? ` What was wrong with it:\n${wrong.join('\n')}\n` : ''}${broken ? `\n\n${copy(broken)}\n\n` : ''}${planned ? `\n\n${listing(planned)}\n\n` : ''}`,
+    picked &&
+      `They named your idea "${picked.name}". It is kept as ${picked.id}, on the screen "${picked.screens[0]!.id}", and every part has an id now. If they want it, also in a changed form, don't write it again: call change_mockup with from "${picked.id}", and send only the screens that are missing and the parts that lead to them or must be different.\n\n${copy(picked)}\n\n`,
     fresh &&
       "They want none of the apps you offered, and an app of their own. Go on with your ideas now, and don't mention those apps again.",
     unsearched &&
       'Once you know what the app does and keeps, call find_similar, before offer_directions or show_mockups.',
-    missing.length > 0 && `You don't know yet: ${missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}.`,
+    // Nobody needs the notes before the build, and writing them takes time in which the person waits.
+    ready &&
+      missing.length > 0 &&
+      `Nothing is written down yet about: ${missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}. Send it in \`learned\`.`,
   ]
     .filter(Boolean)
     .join(' ')}\n\n${words}\n\n(They are waiting. Answer at once, without planning first.)`;

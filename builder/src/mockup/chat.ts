@@ -21,12 +21,14 @@ import {
   type Talk,
   type Waiting,
 } from './saved.ts';
-import { compact, tidyCss, tidyHtml } from './tidy.ts';
+import { compact } from './tidy.ts';
 import { BACK, CLAIM, CODE, HICCUP, listed, QUESTION, theirs } from './words.ts';
 import { Budget } from '../ai/budget.ts';
 import { bare } from '../app/text.ts';
 import { COLORS, dressed, isLook, lookOf, THEMES } from './looks.ts';
 import { change } from './change.ts';
+import { begun, named } from './picked.ts';
+import { readyToDraw, type Sketch } from './sketches.ts';
 import { changeLines, guessed, LONGEST_GUESS, makeshift, MOST_GUESSES, numbered } from './lines.ts';
 import { mistakes } from './mistakes.ts';
 import {
@@ -133,12 +135,6 @@ interface Before {
   at: string | undefined;
 }
 
-/** An idea that was sent already, and its picture once it is drawn. */
-interface Sketch {
-  idea: Direction;
-  picture?: Buffer;
-  clean?: boolean;
-}
 /**
  * The designer, and the only one the person talks to: it finds out what the app should be, draws it, changes it, and
  * says when it knows enough to build. It can only propose a build. The person starts it, because it costs money and time.
@@ -172,6 +168,8 @@ export class MockupChat {
   private readonly similarMs: number;
   private readonly log: (message: string) => void;
   private looked?: Looked;
+  /** The ideas they can choose from, until there is a draft. */
+  private offered: Direction[] = [];
   /** What was said in rounds that failed. It is sent again, so nobody has to repeat it. */
   private waiting: Waiting[] = [];
   private busy = false;
@@ -186,6 +184,8 @@ export class MockupChat {
   private made: Version[] = [];
   /** A draft that nobody has seen whole yet, because something in it looks broken. The model mends only that part. */
   private broken?: Version;
+  /** The idea they named, while it is kept in `broken` just as it was offered. */
+  private picked?: Version | undefined;
   /** What the app will do, as the AI wrote it for a build, while something in it is still wrong. */
   private planned?: App;
   /** The ideas that were sent, so that only the wrong ones have to come again. */
@@ -251,7 +251,7 @@ export class MockupChat {
       this.looking = (this.versions.find((v) => v.id === old.current) ?? this.versions.at(-1))?.id;
       this.submits = unpacked.submits(old);
       [this.facts, this.questions, this.built, this.asked] = [old.brief, old.questions, old.built, old.asked];
-      [this.talk, this.known, this.since] = [old.talk, old.known, old.changes];
+      [this.talk, this.known, this.since, this.offered] = [old.talk, old.known, old.changes, old.offered ?? []];
       if (old.looked) this.looked = old.looked;
       if (old.checkpoint) this.checkpoint = old.checkpoint;
       this.waiting = unpacked.waiting(old.waiting);
@@ -487,15 +487,18 @@ export class MockupChat {
     ];
     [this.checkpoint, this.cutOff] = [undefined, false];
     if (left) this.facts = { ...this.facts, ...left.facts };
-    // A first drawing decides the idea, so it gets more thought. A change must be quick.
-    this.agent.state.thinkingLevel = this.versions.length || left ? 'low' : 'medium';
+    this.answer = text;
+    this.heard = all.map((s) => s.text).join('\n');
+    const idea = this.broken || this.versions.length ? undefined : named(this.offered, this.heard);
+    if (idea) this.keep(begun(idea));
+    this.picked = idea && this.broken;
+    // A first drawing decides the idea, so it gets more thought. Everything after that must be quick.
+    this.agent.state.thinkingLevel = this.versions.length || left || idea ? 'low' : 'medium';
     [this.made, this.end, this.spare, this.ready] = [[], undefined, undefined, ready && !!this.current];
     [this.requests, this.cuts, this.stuck, this.undrawn, this.budget.refused] = [0, 0, false, false, false];
     this.refused.clear();
     this.doubted.clear();
     this.glimpse = eyes.onSay || eyes.onShow || eyes.onOffer ? new Glimpse(eyes) : undefined;
-    this.answer = text;
-    this.heard = all.map((s) => s.text).join('\n');
     return !!left;
   }
 
@@ -531,7 +534,8 @@ export class MockupChat {
       built: this.built,
       ready: this.ready,
       planned: this.planned,
-      broken: this.broken,
+      broken: this.picked ? undefined : this.broken,
+      picked: this.picked,
       wrong: this.wrong,
       leftOver: goesOn ? this.leftOver() : undefined,
       unsearched: this.unsearched,
@@ -559,8 +563,9 @@ export class MockupChat {
 
   /** The round has a result, so what it made is there for good. `heard` is what the person said last. */
   private settle(end: End, heard: string) {
-    this.broken = this.planned = undefined;
+    this.broken = this.picked = this.planned = undefined;
     this.sketches = [];
+    if (end.directions || this.made.length) this.offered = end.directions ?? [];
     this.waiting = [];
     if (this.made.length) {
       for (const v of this.made) v.notes = this.facts;
@@ -602,6 +607,8 @@ export class MockupChat {
 
   /** The round came to nothing, so everything is as it was before it. What can still be used is kept for the next one. */
   private undo(before: Before, all: Waiting[], cancelled: boolean) {
+    // Nothing was made of it, and it is still among the ideas.
+    if (this.broken === this.picked) this.broken = undefined;
     if (!cancelled && (this.broken || this.planned || this.sketches.length)) {
       const { sharp: _, parts: __, seen: ___, ...drawing } = this.broken ?? ({} as Version);
       this.checkpoint = {
@@ -656,6 +663,7 @@ export class MockupChat {
       talk: this.talk,
       known: this.known,
       ...(this.looked ? { looked: this.looked } : {}),
+      ...(this.offered.length ? { offered: this.offered } : {}),
       changes: this.since,
       spentUsd: this.spentUsd,
       versions: packed.versions(this.versions),
@@ -740,7 +748,7 @@ export class MockupChat {
       this.questions >= MOCKUP_LIMITS.questionsFirst &&
       (QUESTION.test(words) || !QUESTION.test(this.heard))
     )
-      return `You have asked ${this.questions} questions. Show a mockup now, and write down what you don't know as a guess.`;
+      return `You have asked ${this.questions} questions. Show a mockup now.`;
     // When they asked something, "it is on the second screen now" can be the answer, so that is only doubted.
     if (CLAIM.test(words) && (!QUESTION.test(this.heard) || this.doubt('claim')))
       return 'You sent no drawing, so nothing has changed for them. Send it now with a tool. If nothing should change, say so plainly and why.';
@@ -854,11 +862,9 @@ export class MockupChat {
         'ask',
         'Asks one question that the person can answer with a tap. The round ends here.',
         askShape,
-        async ({ learned: _, ...ask }) => {
+        async (ask) => {
           if (!this.versions.length && this.questions >= MOCKUP_LIMITS.questionsFirst)
-            return [
-              `You have asked ${this.questions} questions. Show a mockup now, and write down what you don't know as a guess.`,
-            ];
+            return [`You have asked ${this.questions} questions. Show a mockup now.`];
           const same = (question = '') => bare(question) === bare(ask.question);
           const asked = same(this.asked) ? this.answer : this.talk.findLast((t) => same(t.to))?.text;
           if (asked !== undefined && this.doubt('asked'))
@@ -888,6 +894,8 @@ export class MockupChat {
         'Shows two to four small pictures of different ideas for the app, each with a design of its own, so that the person can pick one with a tap. The round ends here.',
         directionsShape,
         async ({ say, directions }, signal) => {
+          // They get other ideas now.
+          if (this.broken === this.picked) this.broken = undefined;
           this.sketch(
             apart(
               directions.map(directionOf),
@@ -920,7 +928,7 @@ export class MockupChat {
         'change_mockup',
         'Changes one version and shows the result as a new one. Send only what is different. The round ends here.',
         changeShape,
-        async ({ say, from, ideas, learned: _, ...changes }, signal) => {
+        async ({ say, from, ideas, ...changes }, signal) => {
           if (this.unsearched) return [SEARCH_FIRST, this.leftOver()];
           const { base, older } = this.base(from, changes);
           if (!base)
@@ -1083,37 +1091,30 @@ export class MockupChat {
       : this.drawing(m.screens, css, signal);
   }
 
+  /** A drawing, with its small flaws and those of the words that go with it. */
+  private async judged(m: Pick<Mockup, 'screens' | 'css' | 'look'>, words: string, signal: AbortSignal) {
+    const d = await this.draw(m, signal);
+    return { d, flaws: [...d.flaws, ...promises([words], ANY)] };
+  }
+
   /** Offers the ideas that can be drawn, as long as there are two to choose from. */
   private async choose(say: string, signal: AbortSignal): Promise<string[]> {
     const wrong = new Map<string, string[]>(),
-      drawings = new Set<string>(),
       offered = this.sketches.slice(0, 4),
+      looked = readyToDraw(offered, this.limits!),
       sound: Required<Sketch>[] = [];
-    for (const sketch of offered) {
-      const { css, ...given } = sketch.idea;
-      const idea = {
-        ...given,
-        html: tidyHtml(given.html),
-        ...(css ? { css: tidyCss(css, given.look.theme === 'own', this.limits!) } : {}),
-      };
-      const screens = [{ id: 'idea', title: idea.name, html: idea.html }];
-      const same = JSON.stringify([idea.html, idea.css, idea.look]);
-      const problems = drawings.has(same)
-        ? ['It is the same drawing as another one.']
-        : !idea.html.replace(/<[^>]*>/g, '').trim()
-          ? [`The picture of "${idea.name}" shows no text.`]
-          : sketch.clean
-            ? []
-            : mistakes({ screens, css: idea.css, look: idea.look });
-      drawings.add(same);
-      if (!problems.length && !sketch.clean) {
-        const drawn = await this.draw({ screens, css: idea.css, look: idea.look }, signal);
-        problems.push(...drawn.problems);
-        const flaws = [...drawn.flaws, ...promises([idea.idea], ANY)],
-          picture = drawn.sharp[0] ?? drawn.pictures[0];
+    // All at once, because they wait for every one of them.
+    await Promise.all(
+      looked.map(async ({ sketch, idea, screens, problems }) => {
+        if (problems.length || sketch.clean) return;
+        const { d, flaws } = await this.judged({ screens, css: idea.css, look: idea.look }, idea.idea, signal);
+        problems.push(...d.problems);
+        const picture = d.sharp[0] ?? d.pictures[0];
         if (!problems.length && picture) Object.assign(sketch, { idea, picture, clean: !flaws.length });
         problems.push(...flaws);
-      }
+      }),
+    );
+    for (const { sketch, idea, problems } of looked) {
       if (sketch.picture) sound.push(sketch as Required<Sketch>);
       if (problems.length) wrong.set(idea.name, problems);
     }
@@ -1189,12 +1190,9 @@ export class MockupChat {
             : 'parts',
         ),
       ];
-    const drawn: { m: Mockup; d: Drawn; flaws: string[] }[] = [];
-    // One browser at a time, because the computer may be doing other work.
-    for (const { m } of fine) {
-      const d = await this.draw(m, signal);
-      drawn.push({ m, d, flaws: [...d.flaws, ...promises([m.description], ANY)] });
-    }
+    const drawn = await Promise.all(
+      fine.map(async ({ m }) => ({ m, ...(await this.judged(m, m.description, signal)) })),
+    );
     const sound = drawn.filter((o) => !o.d.problems.length),
       clean = sound.filter((o) => !o.flaws.length),
       spoken = promises([say], ANY);

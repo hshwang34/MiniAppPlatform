@@ -1486,3 +1486,16 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The owner approved removing the four agents, and left the other two to whoever cleans up the code. The four agents cost more and were not better (D-109), and the tests-first way replaced the technical plan (D-117). Whether trying the unfinished app helps was never measured. What the builder of the Studio reads did not change by a single letter, which a test now checks. A project that was built in steps still opens and can be gone on with. If its files were kept, the next try begins with them, and else it begins anew.
 
 **Evidence:** [Plan 020](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/020-code-structure.md)
+
+## D-119: The designer writes nothing twice, and draws its ideas at the same time
+
+**Status:** Proposed · **Date:** 2026-12-29
+
+**Context:** The owner finds the rounds with the designer too slow and wants about 10 seconds at most. The conversation was cached already. In a traced conversation the time went into writing: three ideas took 9 seconds and the first draft 14, and drawing them took another 6 and 3. Each round also repeated notes about the app (what it is for, when it is used, what it does, what it keeps, how it feels) and guesses that nobody needs before the build.
+
+- **Write the notes once at Finish, begin the draft from the idea that was picked, and draw everything at once** (recommended): Less to write and less to wait for. Until Finish, Studio no longer shows a list of what the designer knows
+- A faster and smaller model: Quicker, but the first ideas decide how good the app is
+- Show each picture as soon as it is ready: It feels quicker and can still be added. It needs a change in the contract and in the Android app
+- Let the designer start while the safety check still reads the words: Saves about a second in each round, but the words then reach the designer before they are checked. That is for the owner to decide
+
+**Why:** An idea that is named in the person's words is kept as the first draft, and the designer sends only the screens and parts that are missing. When they name several ideas or none, it draws anew as before. Drawing three ideas took 1.2 seconds instead of 2.9 on the same computer. The new times of whole rounds with real AI are not measured yet.

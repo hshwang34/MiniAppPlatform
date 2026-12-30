@@ -109,6 +109,11 @@ export class AppBrowser {
     return this.server.process().pid;
   }
 
+  /** Runs `work` once the browser has closed or crashed. */
+  onGone(work: () => void) {
+    this.browser.once('disconnected', work);
+  }
+
   /** Runs our own code in an empty page, away from anything an app or a model wrote. */
   async inEmptyPage<T>(code: string): Promise<T> {
     const context = await this.browser.newContext({ serviceWorkers: 'block', acceptDownloads: false });
