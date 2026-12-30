@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.question
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.activity
 
 import dev.miniapp.core.Actor
 import dev.miniapp.core.ChangeKind

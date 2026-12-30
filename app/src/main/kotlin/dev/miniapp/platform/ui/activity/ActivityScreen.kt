@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.activity
 
 import android.content.Context
 import android.text.format.DateUtils
@@ -34,6 +34,10 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.SavedChange
 import dev.miniapp.core.quoted
+import dev.miniapp.platform.ui.PlatformScaffold
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.question.describe
+import dev.miniapp.platform.ui.question.verb
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.screens.SmallButton

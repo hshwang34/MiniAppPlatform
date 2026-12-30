@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.you
 
 import android.content.Context
 import android.content.Intent
@@ -41,6 +41,22 @@ import dev.miniapp.platform.data.NORMAL_TEXT
 import dev.miniapp.platform.data.WidgetKey
 import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.ui.AccessRoute
+import dev.miniapp.platform.ui.AppRoute
+import dev.miniapp.platform.ui.CommandRoute
+import dev.miniapp.platform.ui.LicensesRoute
+import dev.miniapp.platform.ui.MomentumRoute
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.SettingsRoute
+import dev.miniapp.platform.ui.add.AddViewModel
+import dev.miniapp.platform.ui.app.Failed
+import dev.miniapp.platform.ui.decode
+import dev.miniapp.platform.ui.back
+import dev.miniapp.platform.ui.home.lastChange
+import dev.miniapp.platform.ui.home.saved
+import dev.miniapp.platform.ui.home.today
+import dev.miniapp.platform.ui.open
+import dev.miniapp.platform.ui.studio.openAssistantSetUp
 import dev.miniapp.platform.web.WidgetPainter
 import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.FACE_COUNT

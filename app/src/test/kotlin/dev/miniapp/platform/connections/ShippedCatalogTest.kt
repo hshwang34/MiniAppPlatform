@@ -10,7 +10,7 @@ import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
-import dev.miniapp.platform.ui.accessOf
+import dev.miniapp.platform.ui.access.accessOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

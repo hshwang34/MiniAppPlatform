@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.first
 
 import dev.miniapp.screens.FirstState
 import dev.miniapp.screens.FirstStep

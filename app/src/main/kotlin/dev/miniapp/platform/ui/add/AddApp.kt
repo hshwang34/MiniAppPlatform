@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.add
 
 import dev.miniapp.core.Arrival
 import android.content.Context
@@ -13,6 +13,7 @@ import dev.miniapp.platform.install.InstallQuestion
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.ui.PlatformViewModel
 import dev.miniapp.studio.door.InstallResult
 import java.io.IOException
 import java.io.InputStream

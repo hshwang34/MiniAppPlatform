@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.question
 
 import android.Manifest
 import android.os.SystemClock

@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.app
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -17,6 +17,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.miniapp.platform.data.NORMAL_TEXT
+import dev.miniapp.platform.ui.AccessRoute
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.TileFaces
+import dev.miniapp.platform.ui.decode
+import dev.miniapp.platform.ui.home.lastChange
+import dev.miniapp.platform.ui.motionOff
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme

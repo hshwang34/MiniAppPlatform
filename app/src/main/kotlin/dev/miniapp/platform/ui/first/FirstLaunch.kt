@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.first
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -25,6 +25,10 @@ import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.closest
 import dev.miniapp.platform.playground.ideasBeside
+import dev.miniapp.platform.ui.GalleryPictures
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.PlaygroundArt
+import dev.miniapp.platform.ui.app.Failed
 import dev.miniapp.screens.FirstActions
 import dev.miniapp.screens.FirstBar
 import dev.miniapp.screens.FirstScreen

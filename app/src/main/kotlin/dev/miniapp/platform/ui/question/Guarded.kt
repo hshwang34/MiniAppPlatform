@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.question
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment

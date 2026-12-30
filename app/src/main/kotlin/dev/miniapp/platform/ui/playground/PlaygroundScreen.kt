@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.playground
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -27,6 +27,16 @@ import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.Trials
 import dev.miniapp.platform.playground.about
 import dev.miniapp.platform.playground.ideasBeside
+import dev.miniapp.platform.ui.AppRoute
+import dev.miniapp.platform.ui.GalleryPictures
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.PlaygroundArt
+import dev.miniapp.platform.ui.add.AddViewModel
+import dev.miniapp.platform.ui.app.ClockOn
+import dev.miniapp.platform.ui.app.Failed
+import dev.miniapp.platform.ui.app.Page
+import dev.miniapp.platform.ui.app.PageViewModel
+import dev.miniapp.platform.ui.open
 import dev.miniapp.screens.BrowseActions
 import dev.miniapp.screens.BrowseScreen
 import dev.miniapp.screens.BrowseState

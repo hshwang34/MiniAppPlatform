@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntSize
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.Motion
+import dev.miniapp.platform.ui.AccessRoute
+import dev.miniapp.platform.ui.ActivityRoute
+import dev.miniapp.platform.ui.AppRoute
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.TileFaces
+import dev.miniapp.platform.ui.TilePicture
+import dev.miniapp.platform.ui.add.AddViewModel
+import dev.miniapp.platform.ui.decode
+import dev.miniapp.platform.ui.motionOff
+import dev.miniapp.platform.ui.open
+import dev.miniapp.platform.ui.question.RemoveViewModel
+import dev.miniapp.platform.ui.question.Removing
+import dev.miniapp.platform.ui.studio.openAssistantSetUp
 import dev.miniapp.screens.Tool
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow

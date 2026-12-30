@@ -35,7 +35,7 @@ import dev.miniapp.platform.connections.TouchGuard
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.notify.AppNotifier
-import dev.miniapp.platform.ui.AppViewModel
+import dev.miniapp.platform.ui.app.AppViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first

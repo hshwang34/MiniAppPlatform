@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.access
 
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway

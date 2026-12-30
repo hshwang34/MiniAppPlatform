@@ -5,7 +5,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.platform.playground.ReadyApps
-import dev.miniapp.platform.ui.AddViewModel
+import dev.miniapp.platform.ui.add.AddViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull

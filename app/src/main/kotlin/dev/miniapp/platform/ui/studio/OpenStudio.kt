@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.studio
 
 import android.content.Context
 import android.content.Intent

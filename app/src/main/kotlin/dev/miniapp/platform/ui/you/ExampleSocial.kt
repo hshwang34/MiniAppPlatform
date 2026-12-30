@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.you
 
 import dev.miniapp.screens.Day
 import dev.miniapp.screens.MadeHere

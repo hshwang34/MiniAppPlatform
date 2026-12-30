@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.command
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +40,13 @@ import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
+import dev.miniapp.platform.ui.ActivityRoute
+import dev.miniapp.platform.ui.PlatformScaffold
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.open
+import dev.miniapp.platform.ui.question.ChangeWords
+import dev.miniapp.platform.ui.question.ConfirmSheet
+import dev.miniapp.platform.ui.question.Labelled
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.Heading
 import dev.miniapp.screens.Tool as RoundButton

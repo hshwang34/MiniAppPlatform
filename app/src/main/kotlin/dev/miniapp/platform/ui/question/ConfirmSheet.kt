@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.question
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -50,6 +50,7 @@ import dev.miniapp.core.ValueKind
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
+import dev.miniapp.platform.ui.ApproveButton
 import dev.miniapp.screens.draftFrame
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Size

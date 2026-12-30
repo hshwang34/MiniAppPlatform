@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.you
 
 import dev.miniapp.core.Actor
 import dev.miniapp.core.BoardApp
@@ -6,6 +6,17 @@ import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.TileSize
+import dev.miniapp.platform.ui.AccessRoute
+import dev.miniapp.platform.ui.LibraryRoute
+import dev.miniapp.platform.ui.PlaygroundRoute
+import dev.miniapp.platform.ui.SettingsRoute
+import dev.miniapp.platform.ui.YouRoute
+import dev.miniapp.platform.ui.app.changedOutside
+import dev.miniapp.platform.ui.home.Face
+import dev.miniapp.platform.ui.home.face
+import dev.miniapp.platform.ui.home.lastChange
+import dev.miniapp.platform.ui.home.saved
+import dev.miniapp.platform.ui.routeOf
 import dev.miniapp.screens.MadeHere
 import dev.miniapp.screens.Person
 import dev.miniapp.screens.ProfileState

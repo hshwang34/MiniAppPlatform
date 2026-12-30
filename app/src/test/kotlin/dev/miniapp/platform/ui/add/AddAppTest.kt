@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.add
 
 import android.content.ContextWrapper
 import androidx.lifecycle.viewModelScope

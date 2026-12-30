@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.question
 
 import dev.miniapp.platform.connections.locationLeftover
 import dev.miniapp.platform.connections.LocationPermission
@@ -47,6 +47,8 @@ import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
 import dev.miniapp.platform.Shortcuts
 import dev.miniapp.platform.install.Remover
+import dev.miniapp.platform.ui.LocalTell
+import dev.miniapp.platform.ui.PlatformViewModel
 import dev.miniapp.screens.Tool
 import dev.miniapp.screens.isShort
 import javax.inject.Inject

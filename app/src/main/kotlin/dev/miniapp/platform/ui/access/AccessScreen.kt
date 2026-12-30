@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.platform.ui.access
 
 import dev.miniapp.platform.connections.locationSettingLine
 import dev.miniapp.platform.connections.LocationPermission
@@ -67,6 +67,13 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.QuietButton
+import dev.miniapp.platform.ui.AppRoute
+import dev.miniapp.platform.ui.PlatformScaffold
+import dev.miniapp.platform.ui.PlatformViewModel
+import dev.miniapp.platform.ui.back
+import dev.miniapp.platform.ui.question.GuardedFromOverlays
+import dev.miniapp.platform.ui.question.RemoveViewModel
+import dev.miniapp.platform.ui.question.Removing
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
