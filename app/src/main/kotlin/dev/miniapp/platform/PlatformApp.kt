@@ -83,8 +83,9 @@ class PlatformApp : Application(), HasPhoneDoor {
             // Android drops alarms when it stops the app for good, and tells nobody. The saved rows bring them back.
             try {
                 gateway.get().setNotificationsAgain()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // They are set at the next start, or when the phone restarts.
+                logQuietly("PlatformApp", e)
             }
         }
     }
