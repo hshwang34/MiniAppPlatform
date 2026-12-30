@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
-import dev.miniapp.design.before
+import dev.miniapp.design.previousValue
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.studio.connection.BuilderEvent
 import kotlinx.coroutines.delay
@@ -172,7 +172,7 @@ private fun ShowsWhatIsNew(list: LazyListState, conversation: Conversation, inst
     // in the same frame, so the card never stands cut off or leaves older words in its place for a moment. That is why
     // this is asked for here and not in an effect.
     val now = Told(count, conversation, install)
-    val before = before(now)
+    val before = previousValue(now)
     if (opened && count > 0 && count == before.count && now != before && !finger &&
         Snapshot.withoutReadObservation { !list.canScrollForward && !list.isScrollInProgress }
     ) list.requestScrollToItem(count)

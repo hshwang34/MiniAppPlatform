@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
-import dev.miniapp.design.before
+import dev.miniapp.design.previousValue
 import dev.miniapp.design.reducedMotion
 
 /**
@@ -89,7 +89,7 @@ internal fun List<HomeTile>.inRows(across: Int): List<IntRange> {
 internal fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (HomeTile, Modifier) -> Unit) =
     LookaheadScope {
         val here = tiles.map { it.id }.toSet()
-        val before = before(tiles)
+        val before = previousValue(tiles)
         var fading by remember { mutableStateOf(emptyList<HomeTile>()) }
         // Only where the others stay. A board that is replaced whole has nothing to close up.
         val left = if (tiles.isEmpty()) emptyList()

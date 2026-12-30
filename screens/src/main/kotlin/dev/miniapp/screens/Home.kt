@@ -50,7 +50,7 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
-import dev.miniapp.design.before
+import dev.miniapp.design.previousValue
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import kotlinx.coroutines.flow.first
@@ -152,7 +152,7 @@ private fun ScrollToNews(state: HomeState, newIsLast: Boolean, scroll: ScrollSta
  */
 @Composable
 private fun withLastTile(state: HomeState, going: Animatable<Float, *>): HomeState? {
-    val before = before(state)
+    val before = previousValue(state)
     val still = reducedMotion()
     val empty = state.tiles?.isEmpty() == true
     var fading by remember(empty) { mutableStateOf(before.takeIf { empty && !still && it.tiles?.size == 1 }) }

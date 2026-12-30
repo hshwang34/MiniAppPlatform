@@ -31,7 +31,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AccessState
-import dev.miniapp.core.AppAccess as OutsideAccess
+import dev.miniapp.core.AppAccess
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Grant
 import dev.miniapp.core.Manifest
@@ -155,7 +155,7 @@ private fun NoticesOff(changes: Boolean, phone: PhonePermissions) {
 
 @Composable
 private fun AssistantPanel(
-    access: AppAccess, phone: PhonePermissions, onChange: ((AssistantAccess) -> AssistantAccess) -> Unit,
+    access: ShownAccess, phone: PhonePermissions, onChange: ((AssistantAccess) -> AssistantAccess) -> Unit,
 ) = Panel {
     val name = access.app.name
     val assistant = access.assistant
@@ -173,7 +173,7 @@ private fun AssistantPanel(
 /** @param onBlock turns a block on or off, with the operations that are allowed, or null for all of them. */
 @Composable
 private fun AppPanel(
-    access: AppAccess, catalog: Catalog, phone: PhonePermissions,
+    access: ShownAccess, catalog: Catalog, phone: PhonePermissions,
     onBlock: (block: String, on: Boolean, operations: Set<String>?) -> Unit,
 ) = Panel {
     Heading("What ${access.app.name} can use")
@@ -206,7 +206,7 @@ private fun AppPanel(
 
 @Composable
 private fun NotificationsPanel(
-    access: AppAccess, outside: OutsideAccess, phone: PhonePermissions, onChange: (Boolean) -> Unit,
+    access: ShownAccess, outside: AppAccess, phone: PhonePermissions, onChange: (Boolean) -> Unit,
 ) = Panel {
     Heading("Notifications")
     // The phone's own setting decides first. While it is off, the switch below changes nothing, so it can't be used and

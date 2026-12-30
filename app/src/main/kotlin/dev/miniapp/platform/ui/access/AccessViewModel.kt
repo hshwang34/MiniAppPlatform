@@ -3,7 +3,7 @@ package dev.miniapp.platform.ui.access
 import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.miniapp.core.AppAccess as OutsideAccess
+import dev.miniapp.core.AppAccess
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
@@ -28,11 +28,11 @@ import kotlinx.coroutines.sync.withLock
  * @property outside the blocks and addresses the app asks for, its notifications and its request log. Null when the
  * description can't be read.
  */
-data class AppAccess(
+data class ShownAccess(
     val app: InstalledApp,
     val manifest: Manifest?,
     val assistant: AssistantAccess,
-    val outside: OutsideAccess? = null,
+    val outside: AppAccess? = null,
 )
 
 @HiltViewModel
@@ -44,8 +44,8 @@ class AccessViewModel @Inject constructor(
 ) : PlatformViewModel() {
     /** The gateway's own, so that the screen names exactly what the gateway allows. */
     val catalog get() = gateway.catalog
-    private val _access = MutableStateFlow<AppAccess?>(null)
-    val access: StateFlow<AppAccess?> = _access.asStateFlow()
+    private val _access = MutableStateFlow<ShownAccess?>(null)
+    val access: StateFlow<ShownAccess?> = _access.asStateFlow()
     private val switches = AccessSwitches(gateway, asker)
 
     /** Fair, so taps are saved in the order they were made. */
@@ -101,7 +101,7 @@ class AccessViewModel @Inject constructor(
     }
 }
 
-internal suspend fun Gateway.accessOf(appId: String): AppAccess {
+internal suspend fun Gateway.accessOf(appId: String): ShownAccess {
     val app = app(appId)
     val manifest = try {
         Manifest.parse(app.manifestText, catalog)
@@ -115,5 +115,5 @@ internal suspend fun Gateway.accessOf(appId: String): AppAccess {
             null
         }
     }
-    return AppAccess(app, manifest, assistantAccess(appId), outside)
+    return ShownAccess(app, manifest, assistantAccess(appId), outside)
 }

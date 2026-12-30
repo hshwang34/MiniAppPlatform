@@ -20,11 +20,11 @@ fun <T : Any> lastShown(value: T?): T? {
  * in the same frame as the change it follows from, where an effect would come a frame late.
  */
 @Composable
-fun <T : Any> before(value: T): T {
+fun <T : Any> previousValue(value: T): T {
     val last = remember { Last(value) }
-    val before = last.value ?: value
+    val previous = last.value ?: value
     SideEffect { last.value = value }
-    return before
+    return previous
 }
 
 /** Not state: a new value alone puts together anew what uses it. */

@@ -25,7 +25,7 @@ class AccessTest {
         store.transaction { it.putApp(app) }
         val gateway = Gateway(store, FakeFiles(), { error("Not used") }, FakeClock())
         // From here the person can remove it, and turn the assistant's access off.
-        assertEquals(AppAccess(app, manifest = null, AssistantAccess()), gateway.accessOf("a"))
+        assertEquals(ShownAccess(app, manifest = null, AssistantAccess()), gateway.accessOf("a"))
     }
 
     private fun manifest(basic: String, tools: String = "") = Manifest.parse(
