@@ -1,15 +1,17 @@
 package dev.miniapp.platform.assistant
 
-import dev.miniapp.assistant.door.Door
-import dev.miniapp.assistant.door.DoorNotice
-import dev.miniapp.assistant.door.PhoneAnswers
-import dev.miniapp.assistant.door.PhoneEvent
-import dev.miniapp.assistant.door.PhoneStep
+import dev.miniapp.assistant.DoorNotice
+import dev.miniapp.assistant.PhoneDoor
+import dev.miniapp.assistant.UndoAnswer
+import dev.miniapp.assistant.PhoneAnswers
+import dev.miniapp.assistant.PhoneEvent
+import dev.miniapp.assistant.PhoneStep
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
@@ -34,12 +36,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -109,8 +115,10 @@ class PhoneAssistantTest {
             search = { tools -> PhoneSearch(tools, vectors, gateway, searchModel, scope) },
         )
 
+        val door = PanelDoor(gateway, assistant, scope, { locked }, undone = { all -> undone += all.joinToString(". ") { it.inWords() } })
+
         suspend fun install(read: Boolean = true, change: Boolean = true, name: String = "Notes"): InstalledApp {
-            val manifest = AssistantDoorTest.MANIFEST.replace("\$id", name.lowercase()).replace("\$name", name).replace("\$unique", "")
+            val manifest = MANIFEST.replace("\$id", name.lowercase()).replace("\$name", name).replace("\$unique", "")
             val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()))
             gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
             return app
@@ -187,7 +195,7 @@ class PhoneAssistantTest {
         assertTrue("the model has it", "secret" in phone.model.prompts.last().toString())
         assertEquals(PhoneEvent(PhoneStep.ANSWERED, "You have one note."), events.last())
         assertTrue(events.dropLast(1).all { it == PhoneEvent(it.step) })
-        assertFalse("secret" in events.joinToString { Door.json.encodeToString(it) })
+        assertFalse("secret" in events.joinToString { "$it" })
         assertEquals(1, phone.saved(notes).size)
     }
 
@@ -233,11 +241,8 @@ class PhoneAssistantTest {
         phone.willAdd("tea")
         val events = phone.ask("Add a note: tea")
         waitUntil(phone::allAnswered)
-        val door = AssistantDoor(phone.gateway, { false }, { _, _ -> }, { })
-        door.undoShown(events.firstNotNullOf { it.notice }.undoes!!, object : Caller {
-            override val alive = true
-            override fun result(result: dev.miniapp.assistant.door.DoorResult) = Unit
-        })
+        val undo = backgroundScope.async { phone.door.undoShown(events.firstNotNullOf { it.notice }.undoes!!) }
+        waitUntil { undo.isCompleted }
         assertEquals(emptyList<String>(), phone.saved(notes))
         phone.willSay("You're welcome.")
         phone.ask("Thanks")
@@ -502,7 +507,7 @@ class PhoneAssistantTest {
         val texts = mapOf(ModelState.MISSING to PhoneAssistant.MISSING, ModelState.DAMAGED to PhoneAssistant.DAMAGED)
         for ((state, text) in texts) {
             phone.model.state = state
-            assertEquals(PhoneAnswers.valueOf(state.name), phone.assistant.state().answers)
+            assertEquals(PhoneAnswers.valueOf(state.name), phone.assistant.state())
             phone.assistant.newConversation()
             val events = phone.ask("Add a note: tea")
             waitUntil(phone::allAnswered)
@@ -527,5 +532,98 @@ class PhoneAssistantTest {
             PhoneEvent(PhoneStep.ANSWERED, "Added Note “tea” to Notes. Something else you asked for didn't work.", changed = true),
             events.last(),
         )
+    }
+
+    // What the panel can ask for
+
+    @Test fun `the panel can ask for nothing but these`() {
+        val methods = PhoneDoor::class.java.declaredMethods.map { it.name }.toSet()
+        assertEquals(setOf("state", "mayUseAnApp", "newConversation", "ask", "endConversation", "undoShown"), methods)
+    }
+
+    @Test fun `one app that the assistant may read or change is enough`() = phoneTest { phone ->
+        phone.install(read = false, change = false)
+        assertFalse(phone.door.mayUseAnApp())
+        phone.install(read = false, change = true, name = "Other")
+        assertTrue(phone.door.mayUseAnApp())
+    }
+
+    @Test fun `asking through the panel ends with the answer, and going away stops it`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        val events = mutableListOf<PhoneEvent>()
+        val asked = backgroundScope.launch { phone.door.ask("Add a note: tea").collect { events += it } }
+        waitUntil { asked.isCompleted }
+        assertEquals(PhoneStep.ANSWERED, events.last().step)
+        assertEquals(listOf("tea"), phone.saved(notes))
+
+        val thinking = CompletableDeferred<Unit>()
+        phone.model.replies += { thinking.complete(Unit); awaitCancellation() }
+        val left = backgroundScope.launch { phone.door.ask("Add a note: milk").collect { } }
+        waitUntil { thinking.isCompleted }
+        left.cancel()
+        // The next one gets its turn, so the first no longer runs.
+        phone.willSay("Hello.")
+        phone.ask("Hi")
+        waitUntil(phone::allAnswered)
+        assertEquals(listOf("tea"), phone.saved(notes))
+    }
+
+    @Test fun `a tap on Undo undoes the request on the notice, once, and nothing older`() = phoneTest { phone ->
+        val notes = phone.install()
+        fun add(text: String): String {
+            phone.willAdd(text)
+            val events = phone.ask("Add a note: $text")
+            waitUntil(phone::allAnswered)
+            return events.firstNotNullOf { it.notice }.undoes!!
+        }
+        fun undo(request: String): UndoAnswer {
+            val answer = backgroundScope.async { phone.door.undoShown(request) }
+            waitUntil { answer.isCompleted }
+            return answer.getCompleted()
+        }
+        val tea = add("tea")
+        val milk = add("milk")
+        assertNull("an older one", undo(tea).notice)
+        phone.locked = true
+        assertEquals("The phone is locked, so nothing was changed.", undo(milk).refused)
+        phone.locked = false
+        assertEquals(emptyList<String>(), phone.undone)
+        assertEquals(UndoAnswer(DoorNotice("Note “milk” is gone again", "in Notes", false)), undo(milk))
+        assertEquals("the person is told", 1, phone.undone.size)
+        assertNull("a second tap", undo(milk).notice)
+        phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true))
+        assertNull("without change access", undo(tea).notice)
+        assertEquals(listOf("tea"), phone.saved(notes))
+        // Without read access it is undone, and the notice names no item.
+        phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(change = true))
+        val unread = undo(tea)
+        assertTrue("$unread", unread.notice != null && "tea" !in "$unread")
+    }
+
+    @Test fun `Undo works in an app with private data, because nothing leaves the phone`() = phoneTest { phone ->
+        val diary = phone.install(name = "Diary")
+        store.transaction { it.putFacts(diary.appId, it.facts(diary.appId).copy(privateKinds = setOf("health.sleep"))) }
+        assertTrue(phone.door.mayUseAnApp())
+        val change = (phone.gateway.callTool(diary.appId, "add-note", JsonObject(mapOf("text" to JsonPrimitive("tea")))) as ToolOutcome.NeedsConfirmation).change
+        phone.gateway.confirm(change.changeId, "request-1")
+        val answer = backgroundScope.async { phone.door.undoShown("request-1") }
+        waitUntil { answer.isCompleted }
+        assertEquals("in Diary", answer.getCompleted().notice?.place)
+        assertEquals(emptyList<String>(), phone.saved(diary))
+    }
+
+    private companion object {
+        private const val MANIFEST = """
+{"formatVersion": 1, "id": "dev.miniapp.${'$'}id", "name": "${'$'}name", "version": "1.0", "versionCode": 1,
+ "access": [{"capability":"records","reason":"Save your notes."}],
+ "dataTypes": [{"name": "note", "title": "Note", ${'$'}unique "schema": {
+   "type": "object", "properties": {"text": {"type": "string", "maxLength": 100}},
+   "required": ["text"], "additionalProperties": false}}],
+ "tools": [
+   {"name":"read","description":"Reads.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},
+   {"name":"clear","description":"Clears.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":true}},
+   {"name":"tidy","description":"Harmless.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":false,"destructiveHint":false}}]}
+"""
     }
 }

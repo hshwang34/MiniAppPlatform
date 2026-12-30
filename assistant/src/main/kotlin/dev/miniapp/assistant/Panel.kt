@@ -69,12 +69,11 @@ import dev.miniapp.core.visibleText
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 
-/** What the panel can do besides talking. */
+/** What the panel can do. */
 interface PanelActions {
     fun type(text: String)
     fun close()
     fun retry()
-    fun openSetUp()
 
     /** Where the person says what the assistant may do with each app. */
     fun openAccess()
@@ -114,35 +113,23 @@ internal fun PanelSheet(
         if (problem != null) {
             ProblemHelp(problem, actions)
         } else {
-            if (state.hears && !state.microphone) MicrophoneOff(actions)
-            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, opened, onSend = actions::type)
+            Composer(enabled = state.stage != Stage.STARTING, opened, onSend = actions::type)
         }
     }
 }
 
-internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true, hears: Boolean = true): String = when (stage) {
-    Stage.CONNECTING -> "Connecting"
-    Stage.LOADING -> "Getting ready"
-    Stage.LISTENING -> if (listens) "Listening" else "What can I do?"
+internal fun stageName(stage: Stage, problem: Problem?): String = when (stage) {
+    Stage.STARTING, Stage.LOADING -> "Getting ready"
+    Stage.READY -> "What can I do?"
     Stage.THINKING -> "Thinking"
-    Stage.SPEAKING -> if (hears) "Speaking" else "Answering"
     Stage.DONE -> "Done"
     Stage.FAILED -> "That didn't work"
     Stage.STOPPED -> when (problem) {
         Problem.LOCKED -> "Unlock your phone first"
-        Problem.NOT_SET_UP -> "Almost ready"
         Problem.NO_MODEL -> "I can't answer on this phone yet"
-        Problem.NO_ANSWER -> "Your apps didn't answer"
         Problem.NO_APPS -> "No app allows me yet"
-        Problem.NO_CONNECTION -> "No connection"
-        Problem.CONNECTION_LOST, null -> "Connection lost"
+        Problem.BROKEN, null -> "Something went wrong"
     }
-}
-
-internal fun whoAnswers(who: WhoAnswers?): String? = when (who) {
-    WhoAnswers.PHONE -> "On this phone"
-    WhoAnswers.COMPUTER -> "On your computer"
-    null -> null
 }
 
 @Composable
@@ -151,29 +138,22 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    val listens = state.hears && state.microphone
-    StageMark(state.stage, state.problem, listens)
+    StageMark(state.stage)
     Column {
         Text(
-            stageName(state.stage, state.problem, listens, state.hears),
+            stageName(state.stage, state.problem),
             Modifier.testTag("stage"), style = MaterialTheme.typography.titleLarge,
         )
-        whoAnswers(state.who)?.let {
-            Text(it, Modifier.testTag("who"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text("On this phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /** A different drawing for each stage. The movement stops when the phone's animations are turned off. */
 @Composable
-private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = true) {
+private fun StageMark(stage: Stage) {
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    val moving = when (stage) {
-        Stage.CONNECTING, Stage.LOADING, Stage.THINKING, Stage.SPEAKING -> true
-        Stage.LISTENING -> microphone
-        Stage.DONE, Stage.FAILED, Stage.STOPPED -> false
-    }
+    val moving = stage == Stage.STARTING || stage == Stage.LOADING || stage == Stage.THINKING
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
             0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), "beat",
@@ -183,42 +163,25 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
     }
     Canvas(Modifier.size(28.dp)) {
         val line = 2.dp.toPx()
-        fun bar(at: Float, height: Float, width: Float) = drawLine(
-            ink, Offset(size.width * at, size.height * (0.5f - height / 2)),
-            Offset(size.width * at, size.height * (0.5f + height / 2)), width,
+        fun bar(height: Float) = drawLine(
+            ink, Offset(center.x, size.height * (0.5f - height / 2)), Offset(center.x, size.height * (0.5f + height / 2)), line,
         )
         when (stage) {
-            // Thin bars take sound in, thick ones give it out.
-            Stage.LISTENING -> if (microphone) {
-                listOf(0.3f, 0.55f, 0.8f, 0.55f, 0.3f).forEachIndexed { i, h -> bar(0.1f + i * 0.2f, h * (0.6f + 0.4f * beat), line) }
-            } else {
-                bar(0.5f, 0.7f, line)
-            }
-            Stage.SPEAKING -> listOf(0.5f, 0.9f, 0.6f).forEachIndexed { i, h ->
-                bar(0.2f + i * 0.3f, h * if (i == 1) 1f - 0.5f * beat else 0.5f + 0.5f * beat, line * 2.5f)
-            }
-            Stage.THINKING, Stage.CONNECTING, Stage.LOADING -> squares(soft, stage, beat, line)
+            Stage.READY -> bar(0.7f)
+            Stage.THINKING, Stage.STARTING, Stage.LOADING -> squares(soft, stage, beat, line)
             Stage.DONE -> {
                 drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
                 drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)
             }
-            Stage.FAILED -> {
+            Stage.FAILED, Stage.STOPPED -> {
                 drawCircle(ink, size.width * 0.4f, style = Stroke(line))
-                bar(0.5f, 0.35f, line)
-            }
-            Stage.STOPPED -> if (problem == Problem.NO_CONNECTION || problem == Problem.CONNECTION_LOST) {
-                drawLine(ink, Offset(0f, center.y), Offset(size.width * 0.35f, center.y), line)
-                drawLine(ink, Offset(size.width * 0.65f, center.y), Offset(size.width, center.y), line)
-                drawLine(ink, Offset(size.width * 0.42f, size.height * 0.7f), Offset(size.width * 0.58f, size.height * 0.3f), line)
-            } else {
-                drawCircle(ink, size.width * 0.4f, style = Stroke(line))
-                bar(0.5f, 0.35f, line)
+                bar(0.35f)
             }
         }
     }
 }
 
-/** Three squares. While connecting they are empty. */
+/** Three squares. Until it thinks they are empty. */
 private fun DrawScope.squares(color: Color, stage: Stage, beat: Float, line: Float) {
     val side = size.width * 0.2f
     repeat(3) { i ->
@@ -269,54 +232,41 @@ internal fun answerLines(text: String): Pair<List<String>, Boolean> {
 internal const val MAX_ANSWER_LINES = 40
 internal const val MAX_ANSWER = 4_000
 
-/** Blue while the words can still change. */
 @Composable
 private fun Mine(words: Words) = Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) {
     val look = LocalPlatformColors.current
     Text(
         words.text,
         Modifier.widthIn(max = 300.dp)
-            .background(if (words.settled) look.sheetInset else look.draftFill, MaterialTheme.shapes.small)
+            .background(look.sheetInset, MaterialTheme.shapes.small)
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        color = if (words.settled) look.ink else look.onDraft,
+        color = look.ink,
     )
-}
-
-@Composable
-private fun MicrophoneOff(actions: PanelActions) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(
-        "The microphone is off. You can type.", Modifier.weight(1f),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    TextButton(onClick = actions::openSetUp, Modifier.heightIn(min = 48.dp)) { Text("Turn on") }
 }
 
 @Composable
 private fun ProblemHelp(problem: Problem, actions: PanelActions) {
     val (text, button, action) = when (problem) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
-        Problem.NOT_SET_UP -> Triple("Choose who answers: this phone or your computer.", "Set up", actions::openSetUp)
-        Problem.NO_MODEL -> Triple("This phone can't answer yet. The files it needs are missing or broken. Your computer can answer for now.", "Choose who answers", actions::openSetUp)
-        Problem.NO_ANSWER -> Triple("I couldn't reach your apps. Nothing was changed.", "Try again", actions::retry)
+        Problem.NO_MODEL -> Triple("The model I need is missing or damaged.", "Try again", actions::retry)
         Problem.NO_APPS -> Triple("I can't use any of your apps yet. Choose what I may read and change.", "Choose access", actions::openAccess)
-        Problem.NO_CONNECTION -> Triple("I can't reach your computer. Check that the assistant is running there and that you are online.", "Try again", actions::retry)
-        Problem.CONNECTION_LOST -> Triple("I lost the connection to your computer. Nothing changes by itself.", "Try again", actions::retry)
+        Problem.BROKEN -> Triple("Activity shows whether anything was saved.", "Try again", actions::retry)
     }
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (button != null) MainButton(button, action)
 }
 
 @Composable
-private fun Composer(enabled: Boolean, typedOnly: Boolean, opened: Int, onSend: (String) -> Unit) {
+private fun Composer(enabled: Boolean, opened: Int, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    // Typing is all there is, so it can start at once, even while still connecting.
+    // Typing is all there is, so it can start at once, even while it is still starting.
     // Android keeps the panel between two openings, so each opening counts. Without the window's focus, the keyboard
     // would not come and the words would go to the app behind.
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(typedOnly, opened, focused) {
-        if (typedOnly && focused) {
+    LaunchedEffect(opened, focused) {
+        if (focused) {
             focus.requestFocus()
             keyboard?.show()
         }
@@ -343,7 +293,7 @@ private fun Composer(enabled: Boolean, typedOnly: Boolean, opened: Int, onSend: 
             keyboardActions = KeyboardActions(onSend = { send() }),
             maxLines = 4,
             decorationBox = { field ->
-                if (text.isEmpty()) Text(if (typedOnly) "Type a message" else "Or type", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (text.isEmpty()) Text("Type a message", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 field()
             },
         )

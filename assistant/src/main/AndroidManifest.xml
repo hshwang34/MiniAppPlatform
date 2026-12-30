@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The assistant's own screens and services, all in the online process. -->
+<!-- The assistant's own screens and services. They run in the main process, which has no internet, so none names a process. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- In a task of its own when the panel opens it. In the task of Home, the icon of MiniApps would bring back this
@@ -8,7 +8,6 @@
             android:name=".SetUpActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:process=":online"
             android:taskAffinity="${applicationId}.assistant"
             android:theme="@android:style/Theme.DeviceDefault.DayNight"
             android:windowSoftInputMode="adjustResize">
@@ -22,8 +21,7 @@
         <service
             android:name=".AssistantService"
             android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION"
-            android:process=":online">
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter>
                 <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
@@ -34,12 +32,10 @@
         <service
             android:name=".PanelService"
             android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION"
-            android:process=":online" />
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
         <service
             android:name=".NoRecognizer"
-            android:exported="true"
-            android:process=":online">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>

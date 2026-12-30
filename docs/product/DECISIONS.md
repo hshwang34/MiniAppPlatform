@@ -126,14 +126,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-011: Use LiveKit Agents for voice
 
-**Status:** Accepted · **Date:** 2026-12-22
+**Status:** Superseded · **Date:** 2026-12-22
 
 **Context:** The assistant needs live speech and tool calls.
 
-- **LiveKit Agents** (chosen): Familiar and Apache-2.0 licensed, but its turn-detection model has a separate license and fully local use takes more setup
+- **LiveKit Agents** (recommended): Familiar and Apache-2.0 licensed, but its turn-detection model has a separate license and fully local use takes more setup
 - Pipecat: Open source, with more ready-made local speech services, but new to this project
 
-**Why:** Prior experience lowers the risk.
+**Why:** Prior experience lowers the risk. Superseded by D-116: LiveKit is no longer in the project.
 
 **Evidence:** [LiveKit Agents](https://github.com/livekit/agents), [Pipecat](https://github.com/pipecat-ai/pipecat), [LiveKit calls to the phone](https://docs.livekit.io/transport/data/rpc.md)
 
@@ -576,7 +576,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - **Model and harness in the platform app** (recommended): Saved items never pass through an online app. The companion gets the answer and the Undo notice only. The platform app gets about 19 MB larger for each processor type
 - In the companion app: Next to the panel, but everything the model reads would sit in an app with internet access
 
-**Why:** Android itself keeps the platform app offline. People choose in the set-up who answers: this phone or their computer.
+**Why:** Android itself keeps the platform app offline. Since D-116 the panel is there too, and no other assistant can be chosen.
 
 ## D-049: Judge the assistant by whole tasks that name the app, and keep some that nobody reads
 
@@ -1022,15 +1022,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-084: The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it
 
-**Status:** Accepted · **Date:** 2026-12-24
+**Status:** Superseded · **Date:** 2026-12-24
 
 **Context:** The older assistant on the computer sends what it reads to a cloud AI.
 
-- **The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it** (chosen): That assistant is deprecated. The assistant on the phone reads them without anything leaving
+- **The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it** (recommended): That assistant is deprecated. The assistant on the phone reads them without anything leaving
 - A switch for each app: Considered and not chosen
 - Treat them like any item: Considered and not chosen
 
-**Why:** That assistant is deprecated. The assistant on the phone reads them without anything leaving
+**Why:** That assistant is deprecated. The assistant on the phone reads them without anything leaving. Superseded by D-116: the older assistant is gone.
 
 **Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
 
@@ -1446,6 +1446,18 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The builder is still told how a good app looks. Dropped are: text at 200%, reduced motion, a darker background at night, edges of fields, full contrast, names for screen readers, very long words, a button to try again, the age of an old answer, exact times of notifications, access to only a part, and rules about the style of a widget. Softened are: the size of buttons (40 instead of 48), the number of examples, and what a scenario may count. In the kept builds, 58 of the 174 refusals had no other reason. How much this saves in new builds is not measured yet.
 
 **Evidence:** [How the kept builds were counted](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/src/benchmark/lessons.ts)
+
+## D-116: The assistant is offline from end to end: its panel moves to the offline part, and LiveKit and the assistant on a computer are removed
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** The assistant's panel ran in the process with internet access only because an older assistant used LiveKit and a cloud model. That one was no longer developed, but the set-up still offered it. The owner asked to move the panel offline and to remove LiveKit.
+
+- **Move the panel to the main process and delete the older assistant with all that only it used** (chosen): What a person types and what the assistant answers never pass through a process with internet. There is no live voice until it can run on the phone
+- Move the panel and keep the older assistant beside it: LiveKit needs the internet, so a second panel or a way between the two parts would have to stay
+- Leave it and only hide the choice: Less work, but the code, its permissions and the way in from the online part stay in the app
+
+**Why:** The panel now calls the platform directly, so the service through which the online part could list apps, call tools and undo is gone. The app no longer asks Android for the local network or for audio settings, and the build no longer uses JitPack. The microphone is only for dictation in Studio. The build fails if a part of the assistant moves back to the online process. Replaces D-011 and D-084, and settles where the panel of D-048 runs.
 
 ## D-117: A new app begins with its tests, and they are locked before the code is written
 

@@ -235,7 +235,6 @@ class OutsideTextTest {
         assertTrue(phone.facts(notes).heldOutsideText)
         // It is not private data, so nothing about sending changes.
         assertTrue(phone.facts(notes).privateKinds.isEmpty())
-        assertFalse(phone.gateway.hiddenFromOutsideAssistant(notes.appId))
         val read = phone.gateway.callTool(notes.appId, "find-note", JsonObject(emptyMap())).forAssistant
         assertEquals(FROM_OUTSIDE, read.getValue("content").jsonArray.first().jsonObject.getValue("text").jsonPrimitive.content)
 

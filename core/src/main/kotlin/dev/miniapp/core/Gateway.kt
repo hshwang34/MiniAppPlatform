@@ -557,13 +557,6 @@ class Gateway(
     // Assistants and private data
 
     /**
-     * True for an app that the older assistant, whose answers leave the phone, must not see at all: one that has
-     * held private data, or that asks for a private block and so may hold some at any moment. Its door answers for
-     * such an app as if it were not installed. There is no switch for this.
-     */
-    suspend fun hiddenFromOutsideAssistant(appId: String): Boolean = store.read { it.hiddenFromOutside(appId) }
-
-    /**
      * True for an app that holds text that someone outside the phone wrote: it can get such text now, or a version
      * of it could. Whatever an assistant is given from it is data from outside. An app whose description can't be
      * read counts too.
@@ -573,12 +566,6 @@ class Gateway(
     private suspend fun ReadTransaction.holdsOutsideText(appId: String): Boolean {
         val app = app(appId) ?: return true
         return facts(appId).heldOutsideText || app.manifestOrNull()?.holdsOutsideText(catalog) != false
-    }
-
-    private suspend fun ReadTransaction.hiddenFromOutside(appId: String): Boolean {
-        val app = app(appId) ?: return true
-        // An app whose description can't be read is hidden too, because nobody can tell what it asks for.
-        return facts(appId).privateKinds.isNotEmpty() || app.manifestOrNull()?.isPrivate(catalog) != false
     }
 
     /**
@@ -828,13 +815,9 @@ class Gateway(
      * nothing is undone.
      * @param during the request that asks for this. If it has saved something itself, nothing is undone, because the
      * newest request would be this one and "the one before" would be a guess.
-     * @param forOutsideAssistant true for the older assistant, whose answers leave the phone. Then a request that
-     * changed an app which is hidden from it ([hiddenFromOutsideAssistant]) is not undone, and the refusal is the one
-     * for nothing to undo, so it says nothing about that app. Decided in the transaction that would undo: an app that
-     * gets its mark a moment before is hidden in time.
      */
     suspend fun undoLastRequest(
-        only: String? = null, during: String? = null, forOutsideAssistant: Boolean = false,
+        only: String? = null, during: String? = null,
     ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
         requireUnlocked()
         if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
@@ -858,9 +841,6 @@ class Gateway(
             if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
             throw nothingToUndo()
         }
-        // Before anything else is said about this request. An undo changes the app again and answers with what it
-        // brought back, so for a hidden app it stays with the person, in Activity.
-        if (forOutsideAssistant && tx.wholeRequest(last).any { tx.hiddenFromOutside(it.appId) }) throw nothingToUndo()
         if (only != null && last.requestId != only) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "This was already undone, or something newer was saved. Activity shows it.",

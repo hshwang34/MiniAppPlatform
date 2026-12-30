@@ -3,8 +3,8 @@ package dev.miniapp.platform
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.miniapp.assistant.door.PhoneEvent
-import dev.miniapp.assistant.door.PhoneStep
+import dev.miniapp.assistant.PhoneEvent
+import dev.miniapp.assistant.PhoneStep
 import dev.miniapp.harness.AgentTool
 import dev.miniapp.harness.ModelRequest
 import dev.miniapp.harness.Prompts
