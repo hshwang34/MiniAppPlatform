@@ -9,6 +9,7 @@ which has run with the real model in the emulator and on no phone yet. The plan 
 | File | What it does |
 |---|---|
 | `Agent.kt` | The loop: search, ask the model, check, run. A simple change ends after one run of the model. At most six rounds and one correction. |
+| `Answer.kt` | Where one answer stands: what was looked up and saved, what the model is told next, and what the person hears if it ends now. |
 | `DirectChange.kt` | The form for a change: which item, in the person's words, and what is new. Also when the model has to see the item first, such as for "two more". |
 | `Wanted.kt` | What a sentence asks for, so that the model gets only the tools for that. |
 | `Deletion.kt`, `Evidence.kt` | Delete only after a plain order, save something new only with a reason, and notice a "not". |
