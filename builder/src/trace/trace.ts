@@ -7,7 +7,7 @@ import type { Agent, AgentEvent, StreamFn } from '@earendil-works/pi-agent-core'
 import type { AssistantMessage, Message, ToolResultMessage } from '@earendil-works/pi-ai';
 import { MAX_REPLY, type Ai } from '../ai/ai.ts';
 import type { Shot } from '../check/result.ts';
-import type { CheckNote } from '../build/run.ts';
+import type { CheckNote } from '../build/report.ts';
 
 /** Goes up when a reader of older traces would misread a new one. */
 export const FORMAT = 1;

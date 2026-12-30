@@ -14,7 +14,7 @@ import { designerRules } from '../src/mockup/looks.ts';
 import { changeLines, numbered, plain } from '../src/mockup/lines.ts';
 import { cantKeep } from '../src/benchmark/listing.ts';
 import { promises } from '../src/mockup/promises.ts';
-import { notAgreed } from '../src/build/run.ts';
+import { notAgreed } from '../src/build/agreed.ts';
 import { collect, type Source } from '../src/app/source.ts';
 
 const identity = { id: 'dev.miniapp.made.walks', versionCode: 1 };

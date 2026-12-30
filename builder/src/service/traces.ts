@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { Ai } from '../ai/ai.ts';
-import type { CheckNote } from '../build/run.ts';
+import type { CheckNote } from '../build/report.ts';
 import { instructions } from '../app/kit.ts';
 import { designerRules } from '../mockup/looks.ts';
 import { finishTrace, finishTraces } from '../trace/read.ts';

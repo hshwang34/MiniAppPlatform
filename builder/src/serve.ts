@@ -12,7 +12,7 @@ import { instructions } from './app/kit.ts';
 import { openSearch } from './playground/local.ts';
 import type { FindSimilar } from './playground/playground.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
-import { LIMITS } from './build/run.ts';
+import { LIMITS } from './build/options.ts';
 import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
 import { closeSandbox } from './system/sandbox.ts';
 import { drawing, realAgents } from './service/agents.ts';

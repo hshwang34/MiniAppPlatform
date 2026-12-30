@@ -1,6 +1,6 @@
 # What the build adds to AGENT.md
 
-Each part is added to the instructions when it applies. `src/jobs.ts` puts them together.
+Each part is added to the instructions when it applies. `src/build/instructions.ts` puts them together.
 
 ## The widget of an app
 
