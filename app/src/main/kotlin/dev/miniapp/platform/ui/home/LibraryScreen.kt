@@ -66,7 +66,7 @@ fun LibraryScreen(
     onArranging: (Boolean) -> Unit,
     onMake: () -> Unit,
     onLookAround: () -> Unit,
-    onChange: (appId: String, name: String) -> Unit,
+    onChange: (packageId: String, name: String) -> Unit,
     onGoOn: (key: String) -> Unit,
     model: LibraryViewModel = hiltViewModel(),
     removal: RemoveViewModel = hiltViewModel(),
@@ -126,7 +126,7 @@ fun LibraryScreen(
             change = { id ->
                 board.orEmpty().find { it.app.appId == id }?.let {
                     onArranging(false)
-                    onChange(id, visibleText(it.app.name))
+                    onChange(it.app.packageId, visibleText(it.app.name))
                 }
             },
         ),

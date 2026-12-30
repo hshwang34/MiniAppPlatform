@@ -76,7 +76,7 @@ internal class PlatformNavigation(
 
     fun make(words: String?) = openChat(words)
 
-    fun change(appId: String, name: String) = openChat(change = AppToChange(appId, name))
+    fun change(packageId: String, name: String) = openChat(change = AppToChange(packageId, name))
 
     fun goOn(draft: String) = openChat(goOn = draft)
 
