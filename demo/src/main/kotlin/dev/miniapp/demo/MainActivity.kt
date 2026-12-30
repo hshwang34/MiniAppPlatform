@@ -20,6 +20,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -34,11 +35,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import dev.miniapp.design.Motion
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.design.lastShown
 import dev.miniapp.screens.AssistantPanel
 import dev.miniapp.screens.AssistantState
 import dev.miniapp.screens.FirstBar
@@ -108,42 +107,65 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
     Box(Modifier.fillMaxSize()) {
         val first = demo.first
         Column {
-        AnimatedVisibility(first != null) { var last by remember { mutableStateOf(first) }; first?.let { last = it }; last?.let { FirstBar(it.part, it.parts, it::finish) } }
-        SharedTransitionLayout(Modifier.weight(1f).then(if (first != null) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier)) {
-            AnimatedContent(demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "screen") { screen -> pages.SaveableStateProvider(if (screen == Screen.Discover || screen == Screen.You || screen == Screen.Make) "$screen ${demo.again}" else screen.toString()) {
-                // An app grows out of its tile and returns to it.
-                val grow: @Composable (String) -> Modifier = { id ->
-                    Modifier.sharedBounds(
-                        rememberSharedContentState(id), this@AnimatedContent, boundsTransform = { _, _ -> Motion.settle() },
-                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
-                    )
+            val firstShown = lastShown(first)
+            AnimatedVisibility(first != null) { firstShown?.let { FirstBar(it.part, it.parts, it::finish) } }
+            // The bar of the first launch stands under the status bar already.
+            val under = if (first == null) Modifier
+            else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            SharedTransitionLayout(Modifier.weight(1f).then(under)) {
+                AnimatedContent(
+                    demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "screen",
+                ) { screen ->
+                    val startsAgain = screen == Screen.Discover || screen == Screen.You || screen == Screen.Make
+                    pages.SaveableStateProvider(if (startsAgain) "$screen ${demo.again}" else screen.toString()) {
+                        // An app grows out of its tile and returns to it.
+                        val grow: @Composable (String) -> Modifier = { id ->
+                            Modifier.sharedBounds(
+                                rememberSharedContentState(id), this@AnimatedContent,
+                                boundsTransform = { _, _ -> Motion.settle() },
+                                clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
+                            )
+                        }
+                        Show(demo, screen, grow)
+                    }
                 }
-                Show(demo, screen, grow)
-            } }
+            }
         }
-        }
-        var place by remember { mutableStateOf(Place.HOME) }
-        demo.place?.let { place = it }
-        AnimatedVisibility(
-            demo.place != null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(Motion.settle()) { it }, exit = slideOutVertically(Motion.settle()) { it },
-        ) { PlacesBar(place, demo::goTo, waiting = Place.YOU.takeIf { demo.needs.isNotEmpty() }) }
-        val answer = remember { mutableStateOf(AssistantState("", false)) }
-        demo.assistant?.let { answer.value = it }
-        Rising(demo.assistant != null) {
-            AssistantPanel(answer.value, demo::closeAssistant, onSettings = {
-                demo.closeAssistant()
-                demo.go(Screen.Access(LIFE))
-            })
-        }
-        var last by remember { mutableStateOf(Notice("", "")) }
-        demo.notice?.let { last = it }
-        AnimatedVisibility(
-            demo.notice != null && demo.assistant == null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(Motion.settle()) { it } + fadeIn(Motion.move()), exit = slideOutVertically(Motion.settle()) { it } + fadeOut(Motion.move()),
-        ) { UndoNotice(last, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = when { demo.place != null -> barHeight() + 8.dp; demo.screen is Screen.Page || demo.screen is Screen.Care -> 84.dp; else -> 12.dp })) }
-        Rising(demo.controls) { Controls(demo) }
+        OverTheScreens(demo)
     }
+}
+
+/** The bar of the four places, and what comes up over any screen. Each keeps what it says while it leaves. */
+@Composable
+private fun BoxScope.OverTheScreens(demo: Demo) {
+    val place = lastShown(demo.place) ?: Place.HOME
+    AnimatedVisibility(
+        demo.place != null, Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(Motion.settle()) { it }, exit = slideOutVertically(Motion.settle()) { it },
+    ) { PlacesBar(place, demo::goTo, waiting = Place.YOU.takeIf { demo.needs.isNotEmpty() }) }
+    val answer = lastShown(demo.assistant) ?: AssistantState("", false)
+    Rising(demo.assistant != null) {
+        AssistantPanel(answer, demo::closeAssistant, onSettings = {
+            demo.closeAssistant()
+            demo.go(Screen.Access(LIFE))
+        })
+    }
+    val notice = lastShown(demo.notice) ?: Notice("", "")
+    AnimatedVisibility(
+        demo.notice != null && demo.assistant == null, Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(Motion.settle()) { it } + fadeIn(Motion.move()),
+        exit = slideOutVertically(Motion.settle()) { it } + fadeOut(Motion.move()),
+    ) {
+        val under = when {
+            demo.place != null -> barHeight() + 8.dp
+            demo.screen is Screen.Page || demo.screen is Screen.Care -> 84.dp
+            else -> 12.dp
+        }
+        UndoNotice(
+            notice, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = under),
+        )
+    }
+    Rising(demo.controls) { Controls(demo) }
 }
 
 /** Only a fade. The sheet in it rises and lowers by itself. */
