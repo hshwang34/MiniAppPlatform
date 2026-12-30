@@ -12,7 +12,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect, WIDGET, writeSource } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const { source: rain } = await collect(join(import.meta.dirname, 'apps/rain'));
 const text = (path: string) => books.get(path)!.toString();
@@ -98,30 +98,40 @@ describe('checks', { concurrency: 3 }, () => {
     ['writes from a read-only tool', change('src/tools.ts', '    const books = await allBooks();', "    await addBook('x').catch(() => {});\n    const books = await allBooks();"), /\[tools\] count_books.*only reads, but it tried to save/],
     ['has a tool that crashes', change('src/tools.ts', 'books.length ?', '(undefined as unknown as string[]).length ?'), /\[tools\] count_books.*reading 'length'/],
     ['forgets to write a tool', change('src/tools.ts', 'async add_book', 'async other'), /\[scenario\].*callTool add_book.*could not finish/],
-    ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /48 by 48/],
-    ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /wider than the screen/],
-    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /contrast/],
-    ['has a field without a visible edge', change('src/App.tsx', '<TextField label="Title"', '<TextField style={{ borderColor: "transparent" }} label="Title"'), /edge of input.*too pale/],
-    ['hides small cells in a grid', change('src/App.tsx', '      <Card>', '      <div role="grid"><div role="row"><div role="gridcell"><button>1</button></div></div></div>\n      <Card>'), /48 by 48/],
+    ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /\[layout\].*48 by 48/],
+    ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /\[layout\].*wider than the screen/],
+    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /\[layout\].*can hardly be read/],
+    ['hides small cells in a grid', change('src/App.tsx', '      <Card>', '      <div role="grid"><div role="row"><div role="gridcell"><button>1</button></div></div></div>\n      <Card>'), /\[layout\].*48 by 48/],
     ['lies about its sizes', change('src/App.tsx', '  useEffect(() => void load(), []);\n', "  useEffect(() => { void load(); Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100); document.body.insertAdjacentElement('beforeend', document.createElement('button'))!.textContent = '+'; }, []);\n"), /button "\+" is \d+ by \d+/],
     ['covers its button', change('src/App.tsx', '      <Card>', '      <div style={{ position: "fixed", inset: 0, opacity: 0.02 }}>Cover</div>\n      <Card>'), /can't be tapped/],
-    ['cuts off large text', change('src/App.tsx', '      <Card>', '      <p style={{ height: 30, overflow: "hidden" }}>Fits only when small</p>\n      <Card>'), /with 200% text: The text of p "Fits only when small" is cut off/],
-    ['ignores dark mode', { ...change('src/App.tsx', "import { Button", "import './look.css';\nimport { Button"), 'src/look.css': ':root { --board: #fff !important; --sheet: #fff !important; --ink: #000 !important; --ink-soft: #333 !important; --control: #555 !important; }' }, /doesn't follow the phone's dark mode/],
-    ['keeps moving', atStart("document.querySelector('h1')!.animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 500, iterations: Infinity });"), /asks for no motion/],
-    ['chooses pale colors of its own', { 'src/App.tsx': text('src/App.tsx').replace('import { Button', "import './look.css';\nimport { Button").replace('      <Card>', '      <p className="bg-accent text-on-accent">Hi</p>\n      <Card>'), 'src/look.css': ':root { --accent: #ccc; }' }, /\[(scenario|layout)\].*contrast/],
+    ['chooses pale colors of its own', { 'src/App.tsx': text('src/App.tsx').replace('import { Button', "import './look.css';\nimport { Button").replace('      <Card>', '      <p className="bg-accent text-on-accent">Hi</p>\n      <Card>'), 'src/look.css': ':root { --accent: #ccc; }' }, /\[(scenario|layout)\].*can hardly be read/],
     ['claims something that is not on the screen', change('scenario.json', '400 books', '401 books'), /\[scenario\].*"401 books" is not on the screen\. The screen shows: .*400 books/],
     ['has brackets in a title', change('app.json', '"title": "Title"', '"title": "Title (short)"'), /\[rules\].*title may have only letters, numbers, spaces.*No brackets/],
     ['has a scenario that skips a changing tool', change('scenario.json', '{ "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },', ''), /\[rules\].*add_book proposes a change/],
   ];
+  /** Only the group that a rule belongs to. The apps that pass, above, go through all of them in their order. */
+  const alone = (expected: RegExp): Partial<CheckerOptions> => {
+    const group = /^\\\[(data|tools|scenario|layout|widget)\\\]/.exec(expected.source)?.[1];
+    return group ? { groups: [group as 'layout'] } : {};
+  };
   for (const [name, files, expected] of broken) {
     test(`an app that ${name} fails`, async () => {
-      const result = await check(files);
+      const result = await check(files, alone(expected));
       assert.ok(!result.passed && !result.app);
       assert.match(result.text, expected);
       assert.ok(explain(result.problems).fixes.length <= 2);
       if (/pale|large text/.test(name)) assert.match(explain(result.problems).problem, /pale|large/);
     });
   }
+
+  test('a choice that is drawn by its label is tapped where a finger lands, and one that is turned off is not', async () => {
+    const pick = (more = '') => ({
+      ...change('src/App.tsx', '      <Card>', `      <label className="block p-4"><input type="radio" name="how"${more} style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />Good night</label>\n      <Card>`),
+      ...change('scenario.json', '"steps": [', '"steps": [{ "do": "tap", "role": "radio", "name": "Good night" }, '),
+    });
+    assert.doesNotMatch((await check(pick())).text, /Good night"\): /);
+    assert.match((await check(pick(' disabled'))).text, /Good night"\): It can't be tapped/);
+  });
 
   // The widget is a page of its own, so each of these apps is otherwise the full app that passes.
   const widget = (...swaps: [from: string, to: string][]) => ({
@@ -152,14 +162,12 @@ describe('checks', { concurrency: 3 }, () => {
     ['has words outside its pieces', widget(['<div className="widget-label">Shelf</div>', '<div className="widget-label" data-piece>Shelf</div>']), /\[widget\].*The words .* reach past the piece they stand in/],
     ['has no spoken description', widget([' role="img" aria-label={aloud}', '']), /\[widget\] Widget, small, with the examples: Its outermost element needs role="img" and an aria-label/],
     ['says only the name of the app', widget(['aria-label={aloud}', 'aria-label="Book shelf"']), /\[widget\].*Its spoken description is only "Book shelf"/],
-    ['has text that is too small', widget([LINE, `${LINE}        <div style={{ fontSize: 9 }}>Fine print</div>\n`]), /\[widget\].*The words "Fine print" are 9px high\. No text in a widget is under 12/],
-    ['is the same at both sizes', widget(["      {size === 'wide' && (", '      {false && (']), /\[widget\] Widget: wide is small stretched/],
     ['never says that it is drawn', widget(['  return { books: await allBooks() };', '  await new Promise(() => {});\n  return { books: await allBooks() };']), /\[widget\].*It did not say within 4 seconds that it is drawn/],
     ['crashes while it draws', widget(['  const { books } = data;', "  const { books } = data;\n  if (books.length > 100) throw new Error('too many');"]), /\[widget\] Widget, small, with 400 items: .*(too many|It could not be drawn)/],
   ];
   for (const [name, files, expected] of badWidgets) {
     test(`an app whose widget ${name} fails`, async () => {
-      const result = await check(files);
+      const result = await check(files, alone(expected));
       assert.ok(!result.passed && !result.app);
       assert.match(result.text, expected);
       assert.equal(result.ran.at(-1), 'widget');

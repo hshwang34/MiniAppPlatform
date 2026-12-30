@@ -31,6 +31,13 @@ export interface AgentJob {
   limits: { turns: number; costUsd: number };
   /** The hard limit for the whole run. An agent with a paid service must send every request through it. */
   budget: Budget;
+  /** The longest reply in tokens, when the job needs less than usual. So much is set aside before each request. */
+  maxReply?: number;
+  /**
+   * The files this agent may write, when it may not write all. Whoever builds reads back only these, so this is here to
+   * tell the agent at once. Words say why not now.
+   */
+  mayWrite?: (path: string) => boolean | string;
   /** The session of an earlier `finished` event, to continue with its context. */
   resume?: string;
 }

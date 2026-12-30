@@ -84,8 +84,19 @@ export function prepareSandbox(access: Access, tmp: string): Promise<(command: C
   return next;
 }
 
-export async function closeSandbox() {
+/**
+ * sandbox-runtime waits without an end for connections that are still open. On Linux that has kept a finished
+ * program running until it was stopped from outside, so there is a limit.
+ */
+export async function closeSandbox(limitMs = 10_000, reset = () => SandboxManager.reset()) {
   await queue;
-  if (ready) await SandboxManager.reset();
+  if (!ready) return;
   ready = false;
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<void>((done) => { timer = setTimeout(done, limitMs); });
+  try {
+    await Promise.race([reset(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

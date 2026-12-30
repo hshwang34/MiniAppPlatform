@@ -3,11 +3,12 @@
 import './everything.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
+import type { AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checker } from '../src/checks.ts';
 import type { Agreed } from '../src/check.ts';
@@ -19,7 +20,7 @@ import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
 import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 type Act = (hands: Hands) => Promise<void>;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const DARK = Buffer.concat([PNG, Buffer.from([0])]);
@@ -43,13 +44,14 @@ function talk(responses: FauxResponseStep[]) {
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };
 }
-async function studio(t: TestContext, responses: FauxResponseStep[]) {
-  const home = await tempFolder(t);
+async function studio(t: TestContext, responses: FauxResponseStep[], builder: 'one' | 'steps' = 'one', plansFirst = false) {
+  let home = await tempFolder(t);
   let store = await Store.open(join(home, 'studio'));
-  const versions = new Versions(join(home, 'apps'));
+  let versions = new Versions(join(home, 'apps'));
   const { make } = talk(responses);
   let act: Act = async (h) => { await h.write({ 'src/App.tsx': `export function App() { return <p>${randomUUID()}</p>; }` }); };
-  const agent = new ScriptedAgent((job) => ({ act: (h) => (forWidget(job) ? ownWidget(h) : act(h)) }));
+  let widget: Act = ownWidget;
+  const agent = new ScriptedAgent((job) => ({ act: (h) => (builder === 'one' && forWidget(job) ? widget(h) : act(h)) }));
   let fails: { group: 'scenario'; message: string }[] = [];
   let replaced: { scenario: string; because: string }[] = [];
   const checked: { agreed?: Agreed; said?: string[] }[] = [];
@@ -61,7 +63,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
     },
   });
   const start = await template();
-  const open = () => new Studio({ guard: null, store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
+  const open = () => new Studio({ builder, guard: null, store, versions, agent, model: 'x', plansFirst, instructions: { design: '', build: '' }, template: start, checker, designers: async (saved) => make(saved),
     sign: async (v) => { const f = join(home, `p${v.number}`); await writeFile(f, 'x'); return f; } });
   let s = open();
   t.after(() => s.close());
@@ -72,14 +74,29 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
   let id = '';
   const req = () => ({ requestId: `request-${randomUUID()}` });
   return {
-    get store() { return store; }, agent, versions, checked,
+    get store() { return store; }, get versions() { return versions; }, agent, checked,
     /** The computer stops `after` something, such as a message that is still being answered, and starts again. */
     async restart(after: () => Promise<unknown>) { await after(); await s.close(); store = await Store.open(join(home, 'studio')); s = open(); await s.resume(); return wait(id); },
+    /** The power goes after `after`: the next start finds the disk as it was then, and nothing had time to end well. */
+    async crash(after: () => Promise<unknown>) {
+      await after();
+      const disk = await tempFolder(t), old = s;
+      await cp(home, disk, { recursive: true });
+      await old.close();
+      home = disk;
+      store = await Store.open(join(home, 'studio'));
+      versions = new Versions(join(home, 'apps'));
+      s = open();
+      await s.resume();
+      return wait(id);
+    },
+    async cancel() { await s.cancel(id, req()); return wait(id); },
     async start(what: 'say' | 'build', text = '') { await (what === 'say' ? s.message(id, { ...req(), text } as never) : s.choose(id, { ...req(), eventId: store.get(id).project.openEventId!, choice: 'build' } as never)); },
-    set act(v: Act) { act = v; }, set fails(v: typeof fails) { fails = v; }, set replaced(v: typeof replaced) { replaced = v; },
+    set act(v: Act) { act = v; }, set widget(v: Act) { widget = v; }, set fails(v: typeof fails) { fails = v; }, set replaced(v: typeof replaced) { replaced = v; },
     async say(text: string, about?: { version: string }) { if (id) await s.message(id, { ...req(), text, ...(about ? { about } : {}) } as never); else id = (await s.start({ ...req(), text } as never)).projectId; return wait(id); },
     async sayAndCancel(text: string) { await s.message(id, { ...req(), text } as never); await new Promise((r) => setTimeout(r, 20)); await s.cancel(id, req()); return wait(id); },
     async ready(version?: string) { await s.ready(id, { ...req(), ...(version ? { version } : {}) } as never); return wait(id); },
+    async pickOnly(choice: string) { await s.choose(id, { ...req(), eventId: store.get(id).project.openEventId!, choice } as never); },
     async pick(choice: string) { await s.choose(id, { ...req(), eventId: store.get(id).project.openEventId!, choice } as never); return wait(id); },
   };
 }
@@ -326,7 +343,7 @@ test('a restart in the middle of a build keeps the talk, and the same draft can 
   await s.ready();
   const { events, project } = await s.restart(async () => { await s.start('build'); await until(() => s.agent.jobs.length === 1); });
   const last = events.at(-1)!;
-  assert.ok(last.type === 'stopped' && last.reason === 'interrupted' && project.draft === 'v1', JSON.stringify(last));
+  assert.ok(last.type === 'question' && last.choices.map((c) => c.label).join() === 'Try again' && project.draft === 'v1', JSON.stringify(last));
   s.act = async (h) => { await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }' }); };
   await s.ready();
   assert.equal((await s.pick('build')).project.step, 'preview');
@@ -384,4 +401,231 @@ test('an unfinished listing is not said to be something that can be added later'
   const told = events.filter((e) => e.type === 'said' && e.from === 'agent').map((e) => (e.type === 'said' ? e.text : '')).find((text) => /Playground is not finished/.test(text));
   assert.ok(told, 'the person hears that the listing is missing');
   assert.ok(!/later/.test(told), told);
+});
+
+const HALF = { 'src/App.tsx': 'export function App() { return <p>Half</p>; }', 'src/half.css': '/* a comment, which is not allowed */' };
+const WHOLE = { 'src/App.tsx': 'export function App() { return <p>Whole</p>; }', 'src/half.css': '' };
+/** What the agent found in its folder when it was asked to build. */
+const found = (h: Hands) => readFile(join(h.job.folder, 'src/App.tsx'), 'utf8');
+const forever = () => new Promise<never>(() => {});
+async function built(t: TestContext, plansFirst = false) {
+  const s = await studio(t, [show(), propose(), propose(), propose()], 'one', plansFirst);
+  await s.say('A mood a day');
+  await s.ready();
+  return s;
+}
+
+test('when the AI service fails, the person can go on from what was made', async (t) => {
+  const s = await built(t);
+  s.act = async (h) => { await h.write(HALF); throw new Error('The line is dead'); };
+  const failed = await s.pick('build'), asked = failed.events.at(-1)!;
+  assert.ok(asked.type === 'question' && /What was made so far is kept\.$/.test(asked.problem), JSON.stringify(asked));
+  assert.deepEqual(asked.choices.map((c) => c.label), ['Go on', 'Start over']);
+  let was = '';
+  s.act = async (h) => { was = await found(h); await h.write(WHOLE); };
+  assert.equal((await s.pick('go-on')).project.step, 'preview');
+  assert.match(was, /Half/, 'also when the files break a rule for code');
+  assert.match(s.agent.jobs[1]!.request, /holds an earlier try that was not finished/);
+});
+
+test('starting over forgets what was made and keeps the agreed design', async (t) => {
+  const s = await built(t);
+  s.act = async (h) => { await h.write(HALF); throw new Error('The line is dead'); };
+  await s.pick('build');
+  let was = '';
+  s.act = async (h) => { was = await found(h); await h.write({ 'src/App.tsx': 'export function App() { return <p>New</p>; }' }); };
+  assert.equal((await s.pick('start-over')).project.step, 'preview');
+  assert.doesNotMatch(was, /Half/);
+  assert.equal(s.agent.jobs[1]!.request, s.agent.jobs[0]!.request);
+});
+
+test('an AI service that fails before anything was made leaves nothing to go on from', async (t) => {
+  const s = await built(t);
+  s.act = async () => { throw new Error('The line is dead'); };
+  const { events, work } = await s.pick('build');
+  assert.equal(events.at(-1)!.type, 'stopped');
+  assert.equal(work.attempt, undefined);
+});
+
+test('a crash in the middle of a build loses neither the files of the last check nor what they cost', async (t) => {
+  const s = await built(t);
+  const before = s.store.all()[0]!.work.totalUsd ?? 0;
+  let checked = false;
+  s.fails = FAILS;
+  s.act = async (h) => {
+    await h.write(HALF);
+    h.job.budget.reserve(0.4)!(0.4);
+    await h.call('check_app');
+    checked = true;
+    await forever();
+  };
+  const { events, work, project } = await s.crash(async () => { await s.start('build'); await until(() => checked); });
+  const asked = events.at(-1)!;
+  assert.ok(asked.type === 'question' && /^The computer stopped/.test(asked.problem), JSON.stringify(asked));
+  assert.equal(project.running, false, 'nothing is spent until the person says so');
+  assert.ok(Math.abs((work.totalUsd ?? 0) - before - 0.4) < 1e-9, `${work.totalUsd}`);
+  s.fails = [];
+  let was = '';
+  s.act = async (h) => { was = await found(h); await h.write(WHOLE); };
+  assert.equal((await s.pick('go-on')).project.step, 'preview');
+  assert.match(was, /Half/);
+  assert.match(s.agent.jobs[1]!.request, /The last check said this, and some of it may be mended already:\n\[rules\]/);
+});
+
+test('a crash before any file was written keeps the technical plan, and one before that offers another try', async (t) => {
+  const s = await built(t, true);
+  const planned = async (h: Hands) => {
+    const { statements } = s.store.all()[0]!.work.plan!;
+    const reply = await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The month of moods.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    assert.ok(!reply.isError, reply.text);
+  };
+  let begun = false;
+  s.act = async () => { begun = true; await forever(); };
+  const nothing = await s.crash(async () => { await s.start('build'); await until(() => begun); }), first = nothing.events.at(-1)!;
+  assert.ok(first.type === 'question' && /before anything was made\.$/.test(first.problem), JSON.stringify(first));
+  assert.deepEqual(first.choices.map((c) => c.label), ['Try again']);
+  // A reply that costs money ends after the plan, and then the power goes.
+  let done = false;
+  s.act = async (h) => { await planned(h); h.job.budget.reserve(0.1)!(0.1); await h.call('check_app'); done = true; await forever(); };
+  const { events, work } = await s.crash(async () => { await s.pickOnly('start-over'); await until(() => done); }), asked = events.at(-1)!;
+  assert.ok(asked.type === 'question' && /What was made so far is kept/.test(asked.problem), JSON.stringify(asked));
+  assert.equal(work.technical!.drawing, 'The month of moods.');
+  s.act = async (h) => { await h.write(WHOLE); };
+  const ready = await s.pick('go-on');
+  assert.equal(ready.project.step, 'preview');
+  assert.equal(ready.work.technical, undefined, 'it is done, so the next change is not told of it');
+  assert.match(s.agent.jobs.findLast((job) => /The technical plan/.test(job.request))!.request, /The drawing: The month of moods\./);
+});
+
+test('a technical plan is not used for a draft that is agreed to later', async (t) => {
+  const s = await built(t, true);
+  s.act = async (h) => {
+    const { statements } = s.store.all()[0]!.work.plan!;
+    await h.call('submit_technical_plan', { saves: 'A mood.', drawing: 'The old drawing.', files: [{ path: 'src/App.tsx', holds: 'The screen.' }], edges: [], proofs: statements.map((_, i) => ({ statement: i + 1, how: 'Tap it.' })) });
+    await h.write(HALF);
+    throw new Error('The line is dead');
+  };
+  assert.equal((await s.pick('build')).work.technical!.drawing, 'The old drawing.');
+  await s.ready();
+  s.act = async (h) => { await h.write(WHOLE); };
+  await s.pick('build');
+  assert.doesNotMatch(s.agent.jobs[1]!.request, /The old drawing/);
+});
+
+test('a shutdown in the middle of a build counts its cost once, and it can be gone on with', async (t) => {
+  const s = await built(t);
+  const before = s.store.all()[0]!.work.totalUsd ?? 0;
+  let wrote = false;
+  s.act = async (h) => { await h.write(HALF); h.job.budget.reserve(0.4)!(0.4); await h.call('check_app'); wrote = true; await forever(); };
+  const { events, work } = await s.restart(async () => { await s.start('build'); await until(() => wrote); });
+  assert.equal(events.at(-1)!.type, 'question');
+  assert.ok(Math.abs((work.totalUsd ?? 0) - before - 0.4) < 1e-9, `${work.totalUsd}`);
+});
+
+test('a build that the person cancelled is not gone on with, not even after a crash while the next one waits', async (t) => {
+  const s = await built(t);
+  let wrote = false;
+  s.act = async (h) => { await h.write(HALF); await h.call('check_app'); wrote = true; await forever(); };
+  await s.start('build');
+  await until(() => wrote);
+  assert.equal((await s.cancel()).work.attempt, undefined);
+  let was = '';
+  s.act = async (h) => { was = await found(h); await forever(); };
+  await s.ready();
+  const { events } = await s.crash(async () => { await s.start('build'); await until(() => was !== ''); });
+  assert.doesNotMatch(was, /Half/);
+  const last = events.at(-1)!;
+  assert.ok(last.type === 'question' && last.choices.map((c) => c.label).join() === 'Try again', JSON.stringify(last));
+});
+
+test('a crash while the widget is made keeps the finished app, and only the widget is made again', async (t) => {
+  const s = await built(t);
+  s.act = async (h) => { await h.write(WHOLE); };
+  let drawing = false;
+  s.widget = async () => { drawing = true; await forever(); };
+  const { events, work } = await s.crash(async () => { await s.start('build'); await until(() => drawing); });
+  assert.equal(events.at(-1)!.type, 'question');
+  assert.equal(work.finished, 'app');
+  s.act = async () => { throw new Error('The app must not be made again'); };
+  s.widget = ownWidget;
+  assert.equal((await s.pick('go-on')).project.step, 'preview');
+  assert.deepEqual(s.agent.jobs.map(forWidget), [false, true, true]);
+  const done = await s.pick('approve'), made = await s.versions.read(done.project.appId!, 1);
+  assert.match(made.source.get('src/App.tsx')!.toString(), /Whole/);
+  assert.match(made.source.get('src/Widget.tsx')!.toString(), /Own/);
+});
+
+test('going on can be tried again when it fails before anything new was made', async (t) => {
+  const s = await built(t);
+  s.act = async (h) => { await h.write(HALF); throw new Error('The line is dead'); };
+  await s.pick('build');
+  s.act = async () => { throw new Error('Out of credit'); };
+  const again = await s.pick('go-on');
+  assert.equal(again.events.at(-1)!.type, 'question');
+  assert.equal(again.work.attempt, 1, 'still the try that made something');
+  let waits = false;
+  s.act = async () => { waits = true; await forever(); };
+  const { events } = await s.crash(async () => { await s.pickOnly('go-on'); await until(() => waits); });
+  assert.equal(events.at(-1)!.type, 'question');
+  let was = '';
+  s.act = async (h) => { was = await found(h); await h.write(WHOLE); };
+  assert.equal((await s.pick('go-on')).project.step, 'preview');
+  assert.match(was, /Half/);
+});
+
+// The builder that works in steps (brief 017), as the Studio runs it.
+const jobOf = (job: AgentJob) => (['submit_technical_plan', 'run_tests', 'not_possible'].find((name) => job.tools.some((tool) => tool.name === name)) ?? 'finish');
+const inSteps: Act = async (h) => {
+  const job = jobOf(h.job);
+  if (job === 'submit_technical_plan') await h.call(job, { saves: 'One mood a day.', drawing: 'The year.', edges: ['A day without a mood.'], proofs: APP.statements.map((_, i) => ({ statement: i + 1, how: 'Try it.' })) });
+  else if (job === 'not_possible') await h.write({ 'src/Drawing.tsx': 'export const Year = () => <p>A year</p>;', 'src/App.tsx': "import { Year } from './Drawing';\nexport function App() { return <Year />; }" });
+  else if (job === 'run_tests') await h.write({ 'scenario.json': JSON.stringify({ scenarios: APP.statements.map((name) => ({ name, data: 'empty', steps: [{ do: 'reload' }] })) }) });
+  else await h.write({ 'src/Widget.tsx': "import { Year } from './Drawing';\nexport const Widget = () => <Year />;", 'listing.json': JSON.stringify(LISTING) });
+};
+const jobs = (s: { agent: ScriptedAgent }, from = 0) => [...new Set(s.agent.jobs.slice(from).map(jobOf))];
+
+test('in steps: "Try again" goes on from the last checkpoint, and an app that was not proven is shown and cannot be approved', async (t) => {
+  const s = await studio(t, [show(), propose()], 'steps');
+  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
+  await s.say('A mood a day');
+  await s.ready();
+  const failed = await s.pick('build');
+  const asked = failed.events.at(-1)!;
+  assert.ok(asked.type === 'question' && asked.choices[0]!.label === 'Try again', JSON.stringify(asked));
+  const looks = failed.events.find((e) => e.type === 'said' && e.from === 'agent' && /hasn’t passed its tests/.test(e.text));
+  assert.ok(looks?.type === 'said' && looks.photos?.length, 'the person sees how far it is');
+  assert.ok(!failed.events.some((e) => e.type === 'preview'));
+  const before = s.agent.jobs.length;
+  s.fails = [];
+  s.act = inSteps;
+  assert.equal((await s.pick('fix-1')).project.step, 'preview');
+  assert.deepEqual(jobs(s, before), ['run_tests', 'finish'], 'the plan and the app are not paid for again');
+});
+
+test('in steps: after a restart in the middle, the same build goes on from its last checkpoint', async (t) => {
+  const s = await studio(t, [show(), propose(), propose()], 'steps');
+  s.act = (h) => (jobOf(h.job) === 'run_tests' ? new Promise(() => {}) : inSteps(h));
+  await s.say('A mood a day');
+  await s.ready();
+  await s.restart(async () => { await s.start('build'); await until(() => jobs(s).includes('run_tests')); });
+  const before = s.agent.jobs.length;
+  s.act = inSteps;
+  await s.ready();
+  assert.equal((await s.pick('build')).project.step, 'preview');
+  assert.deepEqual(jobs(s, before), ['run_tests', 'finish']);
+});
+
+test('in steps: another wish begins with a new plan', async (t) => {
+  const s = await studio(t, [show(), propose(), change('v1', 'Our year'), propose()], 'steps');
+  s.act = async (h) => { if (jobOf(h.job) === 'run_tests') s.fails = FAILS; await inSteps(h); };
+  await s.say('A mood a day');
+  await s.ready();
+  await s.pick('build');
+  const before = s.agent.jobs.length;
+  s.fails = [];
+  s.act = inSteps;
+  await s.say('Call it Our year');
+  await s.ready();
+  assert.equal((await s.pick('build')).project.step, 'preview');
+  assert.equal(jobs(s, before)[0], 'submit_technical_plan');
 });

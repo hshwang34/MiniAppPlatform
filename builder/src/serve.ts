@@ -21,6 +21,7 @@ import { followPairing, loadPairing, newPairing, savePairing, showCode } from '.
 import { PORT, startServer } from './service/server.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
+import { Traces } from './service/traces.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
@@ -46,15 +47,23 @@ function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; dr
 /** Set below, once the service starts. A conversation begins later than that. */
 let similar: FindSimilar | undefined;
 let mostUsd: number | undefined;
-function choose(): { agent: CodingAgent; model: string; guard: Guard | null; designers?: Designers; draws?: string } {
-  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most } } = parseArgs({
-    options: { most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
+let inSteps = false;
+/** Only with --trace. */
+let traces: Traces | undefined;
+async function choose(): Promise<{ agent: CodingAgent; model: string; guard: Guard | null; designers?: Designers; draws?: string }> {
+  const { values: { agent, model, flow, 'draft-model': draft, 'safety-model': safety, most, builder: way, trace } } = parseArgs({
+    options: { trace: { type: 'boolean', default: false }, builder: { type: 'string', default: 'one' }, most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' }, 'safety-model': { type: 'string' } },
   });
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
   if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
   // One app may cost $5 with everything made for it, as the owner chose. The stand-in costs nothing.
   mostUsd = most !== undefined ? Number(most) : agent === 'scripted' ? undefined : LIMITS.costUsd;
+  if (way !== 'one' && way !== 'steps') throw new Error('Use --builder one or --builder steps.');
+  if (way === 'steps' && agent !== 'pi') throw new Error('--builder steps works only with --agent pi.');
+  inSteps = way === 'steps';
+  if (trace && agent !== 'pi') throw new Error('--trace works only with --agent pi.');
+  if (trace && flow !== 'design') throw new Error('--trace needs the design conversation, so leave out --flow plan.');
   const design = flow === 'design';
   // The stand-in makes only its two prepared apps, whatever it is asked for. Real AI never runs without the safety check.
   const checks = (own: Ai, otherwise: string) => new AiGuard(own, safety ?? safetyModel(own, otherwise));
@@ -67,11 +76,13 @@ function choose(): { agent: CodingAgent; model: string; guard: Guard | null; des
   const ai = Ai.fromEnvironment();
   if (!model) throw new Error(`Choose a model, such as: npm run serve:pi -- --model ${ai.choices()[0]?.id}`);
   ai.model(model); // Fails now and not in the middle of the first app.
-  return { agent: new PiAgent(ai), model, guard: checks(ai, draft ?? model), ...(design ? drawing(ai, draft) : {}) };
+  const heard = (who: Parameters<Traces['watch']>[1]) => traces?.watch(ai, who) ?? ai;
+  if (trace) traces = await Traces.with({ builder: model, designer: drawing(ai, draft).draws, 'safety check': safety ?? safetyModel(ai, draft ?? model) }, mostUsd!, (message) => console.error(message));
+  return { agent: new PiAgent(heard('builder')), model, guard: checks(heard('safety check'), draft ?? model), ...(design ? drawing(heard('designer'), draft) : {}) };
 }
 let chosen;
 try {
-  chosen = choose();
+  chosen = await choose();
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);
@@ -102,7 +113,8 @@ const versions = new Versions(join(builder, '.apps'));
 const log = (message: string) => console.error(message);
 const studio = new Studio({
   store, versions, agent, guard, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
-  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
+  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }), ...(inSteps ? { builder: 'steps' as const } : {}),
+  ownWidget: guard !== null, plansFirst: guard !== null, ...(traces ? { traces } : {}),
 });
 
 try {
@@ -126,6 +138,7 @@ Agent:          ${agent.name}${agent.name === 'scripted' ? ' (makes a prepared a
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
 Safety check:   ${guard ? guard.model : 'not needed for the two prepared apps'}
 Similar apps:   ${search ? 'looked for in this computer\'s Playground before anything is drawn' : 'not looked for'}
+Traces:         ${traces ? `every step is kept in ${join(folder, 'projects')}, with what people write` : 'none. Start with --trace to keep every step'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 

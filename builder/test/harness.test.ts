@@ -16,7 +16,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const DONE = fauxAssistantMessage('All done.');
 const call = (name: string, input: object = {}) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const PLAN = call('submit_plan', { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] });

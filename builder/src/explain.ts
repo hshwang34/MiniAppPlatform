@@ -13,14 +13,12 @@ export interface Decision {
 }
 
 const LAYOUT: [RegExp, string][] = [
-  [/200% text/, "Some of it doesn't fit when text is large."],
   [/48 by 48/, 'Some buttons are too small to tap.'],
-  [/contrast/i, 'Some of it is too pale to read.'],
-  [/dark mode/, "It doesn't follow dark mode."],
-  [/no motion/, 'It keeps moving although your phone asks for no motion.'],
+  [/hardly be read/, 'Some of it is too pale to read.'],
   [/can't be tapped/, 'Something covers a button.'],
   [/wider than/, "It doesn't fit the width of the screen."],
-  [/./, 'Some of it is hard to use with a screen reader.'],
+  [/agreed design/, "It doesn't look like the design you picked yet."],
+  [/./, "Some of it can't be seen yet."],
 ];
 
 /** The one fix that asks for the same app once more. Every other one asks for less, or for something else. */
@@ -63,14 +61,19 @@ export function fixing(problems: Problem[]): string {
   return `${code ? 'There is a mistake in the code.' : explain(problems).problem} Fixing that now.`;
 }
 
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** The statements that no scenario is named after. */
+export function untested(names: string[], statements: string[]): string[] {
+  const all = names.map(bare);
+  return statements.filter((statement) => !all.some((name) => name === bare(statement) || (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement))))));
+}
+
 /**
  * Said after the final checks, in the names the agent gave: what a try in the finished app showed, what was only
  * looked at, and what the plan promised that no scenario is named after.
  */
 export function tried(found: Tried, statements: string[] = []): string {
-  const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const all = [...found.proven, ...found.looked].map(bare);
-  const missing = statements.filter((statement) => !all.some((name) => name === bare(statement) || (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement))))));
+  const missing = untested([...found.proven, ...found.looked], statements);
   const parts: [string, string[]][] = [
     [found.proven.length ? 'Tried in the app, and it works:' : 'Nothing was tried in the app.', found.proven],
     [found.proven.length ? 'Only looked at, with nothing tried:' : 'Only looked at:', found.looked],

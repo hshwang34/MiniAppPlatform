@@ -1344,3 +1344,105 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Keep the plan in the drawing and mend only the wrong setting: A smaller change, but every new drawing still waits for words nobody sees yet
 
 **Why:** The owner wants the design conversation to be about design only, and nothing whole to be written twice. Whatever was drawn is now kept before it is checked. After a mistake, a failure of the browser or the AI service, an answer that is cut off, or a restart, the designer goes on from what is kept and sends only what is wrong or missing. Only a cancel throws it away. Decided by the lead: a setting that means nothing is left out without asking the AI. The designer still knows what an app can't do, so it says so while designing. When the designer can't be reached at Finish, the person gets a short list made without it, which says that nothing from outside is included.
+
+## D-108: A build is saved while it is made, and goes on from there after a failure or a crash
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** Work went on from unfinished files only after a limit or failed repairs. When the AI service failed or the computer stopped, the next build started again, although most of it was made and paid for. What a crashed build had cost was not counted either.
+
+- **Save the files, the stage, the problems and the cost while it is made, and ask before going on** (chosen): At most the reply that was being written is lost in a crash. The agent reads its files again, which costs a little
+- Also save the talk with the agent: Nothing is read again, but a talk that went wrong is kept too, and each service keeps its talk in another form
+- Go on without asking: One tap less, but it spends money while nobody is there
+
+**Why:** The code is what counts, and the checks can prove it again. One file for each build is replaced as a whole, so a crash never leaves half of one. A saved app is never believed: it passes every check and the safety check again. If the app was done and only its widget was missing, only the widget is made. A cancelled build and one that was turned away are not gone on with. Files are saved after every reply of the agent, not only at a check, and its technical plan with them. A crash in the first minute offers another try. A reply that is cut off in the middle is still lost, with what it cost: about a minute of work, and that cost is not in our count. Tried with real AI: four builds were broken off six times. Three were finished. The fourth showed that nothing offered to go on when only the plan was saved, which is repaired.
+
+## D-109: One agent builds an app, and the widget is the app's own picture
+
+**Status:** Accepted · **Date:** 2026-12-28
+
+**Context:** Two weather apps stopped at the limit and were never finished. The owner asked for a builder that works in fixed steps with a separate verifier, approved brief 017 with a rule for deciding, and allowed up to $30 of real AI to compare it with the builder of today.
+
+- **Keep one agent, repair the checks, and make the widget from the app's own drawing** (chosen): Finished all six apps it was given, for $0.62 to $1.83 each. The same agent writes the app and its tests
+- Four steps with a planner, a builder, a verifier and a finisher: Nobody can bend a test, and each step is saved. Cost 40 to 130 percent more for the same four apps, and one was left without a widget at the limit
+- The steps only for apps that use outside information: The two weather apps were not finished more often, and cost more
+
+**Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
+
+**Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
+
+## D-110: The builder writes a technical plan before it writes a new app
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** The one agent went from the agreed plan straight to the code. The owner asked for a technical implementation plan first. A build that broke off also left nothing that said what was meant.
+
+- **The builder writes the plan itself, and no file can be written before it** (chosen): What is saved, the drawing, the files, easily missed cases, and how each statement is shown to be true. It takes about a minute and 15 cents
+- A planner of its own writes it: Part of the builder in steps, which cost more and was not better (D-109)
+- No plan: Starts sooner, and leaves nothing to go on from when the first files are lost
+
+**Why:** With the plan, a weather app cost $1.14 in 5 minutes, after $1.43 and $1.55 in 9 and 10 minutes without it. A sleep diary and a calendar cost the same as before, $0.75 on average, and passed 16 of 16 independent checks each. That is one build of each, so it shows a direction and no proof. Code refuses every file until the plan covers each agreed statement. It is saved with the build. A new plan is taken only after a failed check. Changes to an app do without it.
+
+**Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
+
+## D-111: The Studio's own work is traced when its owner asks for it
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Only the paid trials kept a trace. When a real build in the Studio went wrong, the report said which check failed, but not what the agent had tried. The owner asked for proper tracing of normal builds.
+
+- **A switch, --trace, that is off unless it is given. Traces are kept in the project's private folder** (chosen): A whole trace of the design talk and of each build. What went wrong before the switch was on is not there
+- Always on: Nothing is ever missing, but private words are kept a second time without anyone asking for it
+- Send traces to a service such as Langfuse: Charts over many builds, but private words leave the computer, or another server has to be run
+
+**Why:** It uses the trace that the trials have, so there is one format and one page. A trace holds everything a person wrote, also what they took back, so keeping it must be a choice. It stays on the computer and is deleted with its project. Tracing only listens, and a trace that can't be written never stops the work. Not included: charts over many builds, the older Claude SDK agent, and the assistant on the phone.
+
+## D-112: The builder can try a few steps in its unfinished app
+
+**Status:** Proposed · **Date:** 2026-12-29
+
+**Context:** The only way for the builder to see its app was the full check, which first needs every file, the scenarios and the listing. The owner asked how the builder's harness can be improved, and chose this as the first step.
+
+- **A tool that opens the app and does up to 15 steps** (recommended): It returns what each step did, what the screen says and one picture. At most 12 times in a build
+- Only the full check: Nothing new to learn for the builder, and it finds a mistake later
+- Let the builder drive a browser freely: More can be tried, but every tap is another paid reply
+
+**Why:** It uses the same build, sandbox and closed browser as the check, and the steps that scenarios already have, so there is nothing new to keep safe. It never passes an app: only the full check does. Whether it saves money or repairs is not known yet. So it is off in the Studio, and --try turns it on for a paid comparison.
+
+## D-113: Somebody who did not write the rules reviews what our checks refuse
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Failed builds were kept, but nothing learned from them. The owner asked for an independent verifier to look at the failures that came from our own unclear instructions and rules.
+
+- **A free command counts what was refused in all kept builds, and a fresh reviewer judges whose fault each was** (chosen): The reviewer sees the instructions, the checks and the traces, but not our opinion. A person or the lead decides on each change
+- The author of the rules reviews them: Tends to blame the app
+- The builder changes its own rules after each build: It would soon remove the checks that stop broken apps
+
+**Why:** The first review covered 25 builds and found that most repeated refusals were ours. Three were measuring faults that refused correct apps: a button measured while a finger still pressed it, a search that waits before it asks, and a saved copy replaced by a new answer. Each fix has a test that failed before it.
+
+## D-114: An agent tries finished apps, and code decides what counts
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Nothing measured the quality of a finished app and its widget. The benchmark needs a brief written by hand and never opens a widget. The checks while building say that a widget can be drawn, not that it is true.
+
+- **An agent uses the app without its code, then reads code and tests, and code repeats all it found** (chosen): Works for any finished app. Costs up to $1 for each. Its opinion of the looks is kept apart
+- Only checks written in code: Free, but they can't know what the person was promised
+- An agent that gives a score: Nobody can check a score, and it changes from one time to the next
+
+**Why:** The owner chose the first after reading brief 019. A bug needs steps that fail twice, and a promise or a rule it breaks. The builder's tests are judged by whether they notice small faults that were planted in a copy. How far the agent can be trusted is not known yet: it will be measured with 12 broken and 4 good apps before its results are used.
+
+## D-115: A check stops an app only for what would hurt a person
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** In 50 kept builds, 174 of 331 checks refused the app. Many refusals were about polish, such as a word that is cut off at twice the text size, and each one cost a paid rewrite. The owner asked to drop the large text check and every check that is too rigid.
+
+- **Drop the checks of looks and polish, and keep those for what breaks, is lost, untrue, unsafe or not as agreed** (chosen): Fewer rewrites. An app can now have a flaw in its looks that nothing reports
+- Keep them as notes that don't stop the build: Nobody would read the notes, and the checks still take time
+- Keep them all and only correct the wrong ones: Each correction so far uncovered another rule that refused a good app
+
+**Why:** The builder is still told how a good app looks. Dropped are: text at 200%, reduced motion, a darker background at night, edges of fields, full contrast, names for screen readers, very long words, a button to try again, the age of an old answer, exact times of notifications, access to only a part, and rules about the style of a widget. Softened are: the size of buttons (40 instead of 48), the number of examples, and what a scenario may count. In the kept builds, 58 of the 174 refusals had no other reason. How much this saves in new builds is not measured yet.
+
+**Evidence:** [How the kept builds were counted](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/src/benchmark/lessons.ts)

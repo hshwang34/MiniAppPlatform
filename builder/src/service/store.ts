@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Uses } from '../catalog.ts';
 import type { LayoutSketch } from '../design.ts';
 import type { Plan } from '../plan.ts';
+import type { Technical } from '../technical.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */
@@ -35,10 +36,17 @@ export interface Work {
   /** The app's ID, from the first build on. */
   appId?: string;
   runs: number;
+  /** The builder's technical plan of a build that was not finished. It holds until the person asks for something else. */
+  technical?: Technical;
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
-  /** That run's files passed every check, but the safety check could not be reached. `more`: something new was asked since. */
-  finished?: 'same' | 'more';
+  /**
+   * That run's files passed every check, but the safety check could not be reached. `app`: only the app passed, and its
+   * widget is still to be made. `more`: something new was asked since.
+   */
+  finished?: 'same' | 'more' | 'app';
+  /** The run that is being built, until something else begins. After a crash, what it saved is found by this. `paid`: its cost was counted. */
+  building?: { run: number; paid?: true };
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
   held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string; /** Whether its listing was approved with the preview. */ listed?: boolean };
   spentUsd: number;

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { Agent, StreamFn } from '@earendil-works/pi-agent-core';
+import type { Agent, AgentEvent, StreamFn } from '@earendil-works/pi-agent-core';
 import type { AssistantMessage, Message, ToolResultMessage } from '@earendil-works/pi-ai';
 import { MAX_REPLY, type Ai } from '../ai/ai.ts';
 import type { Shot } from '../checks.ts';
@@ -22,7 +22,7 @@ export interface Sent { role: string; content?: string | Block[]; toolName?: str
 
 interface Base { n: number; /** When the step was written. One with `seconds` began that much earlier. */ at: string }
 export interface StartStep extends Base {
-  type: 'start'; format: number; kind: 'benchmark' | 'evaluation'; name: string;
+  type: 'start'; format: number; kind: 'benchmark' | 'evaluation' | 'studio' | 'quality'; name: string;
   code: { commit: string; changed: boolean }; node: string;
   models: Record<string, string>; instructions: Record<string, { sha256: string; file: string }>; limitUsd: number;
 }
@@ -59,7 +59,7 @@ const since = (started: number) => round((performance.now() - started) / 1000, 3
 const KEYS = /\bsk-[\w*-]{20,}|\bAIza[\w-]{30,}|\bBearer\s+[\w.~+/=-]{16,}/g;
 const ENDINGS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
-async function whichCode(): Promise<StartStep['code']> {
+export async function whichCode(): Promise<StartStep['code']> {
   const git = async (...args: string[]) => (await promisify(execFile)('git', args, { cwd: import.meta.dirname })).stdout.trim();
   try { return { commit: await git('rev-parse', 'HEAD'), changed: !!await git('status', '--porcelain', '--', '../..') }; } catch { return { commit: 'unknown', changed: true }; }
 }
@@ -151,13 +151,14 @@ export class Trace {
           return reply;
         };
       },
-      watch: (agent: Agent) => this.tools(agent),
+      watch: (agent: Agent) => void agent.subscribe(this.listener()),
     });
   }
 
-  private tools(agent: Agent) {
+  /** Notes the tools of one agent, from its events. */
+  listener(): (event: AgentEvent) => void {
     const begun = new Map<string, { input: unknown; at: number }>();
-    agent.subscribe((event) => {
+    return (event) => {
       if (event.type === 'tool_execution_start') begun.set(event.toolCallId, { input: event.args, at: performance.now() });
       if (event.type !== 'tool_execution_end') return;
       const { toolCallId: call, toolName: tool, result, isError: failed, durationMs } = event, { input, at } = begun.get(call) ?? { input: undefined, at: performance.now() };
@@ -167,7 +168,7 @@ export class Trace {
         this.results.set(call, { step, print: hash(JSON.stringify(content)) });
         return { tool, call, input, output: this.blocks(content), seconds: since(at), failed, ran: durationMs !== undefined };
       });
-    });
+    };
   }
 
   /** What this request holds that its conversation has not seen. The whole history each time would grow without bound. */

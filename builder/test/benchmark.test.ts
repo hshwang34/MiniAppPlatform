@@ -21,7 +21,7 @@ import { collect, type Source } from '../src/source.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { forWidget, ownWidget, tempFolder, template, withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 const chores = BRIEFS.find((b) => b.id === 'chores')!;
 const cost = MEASURES.find((m) => m.name === 'Cost')!;
 const passed = MEASURES.find((m) => m.name === 'Checks passed')!;

@@ -63,7 +63,7 @@ export async function tracePage(name: string, tries: Step[][], summary: string[]
       if (s.type !== 'outcome') lanes.set(lane, `${lanes.get(lane) ?? ''}<a href="#s${s.n}"${wrong ? ' class="wrong"' : ''} style="left:${(from / whole * 100).toFixed(3)}%;width:${(seconds * 100_000 / whole).toFixed(3)}%" title="${safe(`${s.n}. ${title}`)}" aria-label="${safe(`Step ${s.n}: ${title}`)}"></a>`);
       rows.push(`<details class="step"><summary><span class="at">${clock(from)}</span><span class="what${wrong ? ' wrong' : ''}"><b>${s.n}</b> ${safe(title)}</span><span class="facts">${facts.filter(Boolean).map(safe).join(' · ')}</span></summary><div class="body" id="s${s.n}">${body}</div></details>`);
     }
-    return `<section><h2>${tries.length > 1 ? `Try ${which + 1} of ${tries.length}` : 'Step by step'}</h2>${start.type === 'start' ? setup(start) : ''}
+    return `<section><h2>${tries.length > 1 ? `${start.type === 'start' && start.kind === 'studio' ? 'Part' : 'Try'} ${which + 1} of ${tries.length}` : 'Step by step'}</h2>${start.type === 'start' ? setup(start) : ''}
 <p class="soft">${clock(whole)} minutes, $${spent.toFixed(3)}. ${steps.at(-1)!.type === 'outcome' ? '' : '<b>It broke off here, so there is no end.</b> '}Each bar is a step. Red is one that failed.</p>
 <div class="lanes">${[...lanes].sort(([a], [b]) => Number(OURS.has(a)) - Number(OURS.has(b))).map(([lane, bars]) => `<span>${safe(lane)}</span><div>${bars}</div>`).join('')}</div>${rows.join('\n')}</section>`;
   };

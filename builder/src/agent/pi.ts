@@ -11,9 +11,11 @@ import { fileTools } from './files.ts';
 import { imageType, type AgentEvent, type AgentJob, type CodingAgent, type HostTool } from './types.ts';
 import { working } from './working.ts';
 
-/** How often a reply that broke off is asked for again, in a whole run. */
+/** How often a reply that broke off is asked for again, in a whole run. Each may be paid for. */
 const RETRIES = 2;
 const WAIT_MS = 1000;
+/** A service that is too busy to begin takes no money, so it is given two minutes in all before the work is given up. */
+const BUSY_MS = [1_000, 4_000, 15_000, 40_000, 60_000];
 /** Models like to write every file of a new app in one reply. If that is cut off, all of it is lost and paid for. */
 const MAX_REPLY = 32_000;
 /** A call that failed is answered with a warning when it comes again unchanged this often, and ends the run at the second number. */
@@ -32,8 +34,11 @@ export class PiAgent implements CodingAgent {
   readonly name = 'pi';
   private readonly ai: Ai;
 
-  constructor(ai: Ai) {
+  private readonly busyMs: number[];
+
+  constructor(ai: Ai, busyMs = BUSY_MS) {
     this.ai = ai;
+    this.busyMs = busyMs;
   }
 
   async *run(job: AgentJob, signal: AbortSignal): AsyncIterable<AgentEvent> {
@@ -58,15 +63,15 @@ export class PiAgent implements CodingAgent {
     const repeats = { call: '', times: 0 };
     let cuts = 0;
     let empty = 0;
-    const toolNames = [...fileTools(job.folder), ...job.tools].map((t) => t.name);
+    const toolNames = [...fileTools(job.folder, job.mayWrite), ...job.tools].map((t) => t.name);
     const agent = new Agent({
       initialState: {
         systemPrompt: `${job.instructions}\n\nName your files from the app's folder, such as src/App.tsx.`,
         model: this.ai.model(job.model), thinkingLevel: 'medium',
-        tools: [...fileTools(job.folder), ...job.tools].map(piTool),
+        tools: [...fileTools(job.folder, job.mayWrite), ...job.tools].map(piTool),
         ...(earlier ? { messages: earlier } : {}),
       },
-      streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
+      streamFn: this.ai.sender(job.budget, { maxReply: job.maxReply ?? MAX_REPLY, onStatus: (seen) => { status = seen; } }),
       toolExecution: 'sequential', // A check must see every file that was written before it.
       missingToolError: ({ name }) => `There is no tool called ${String(name).slice(0, 40)}. Your tools are: ${toolNames.join(', ')}. Nothing here can run commands or install packages.`,
       // A call from a reply that was cut off can look whole and still hold half a file.
@@ -126,11 +131,14 @@ export class PiAgent implements CodingAgent {
       // The model doesn't know the date.
       const today = `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`;
       await agent.prompt(`${today}\n\n${job.request}`, job.photos.map((jpeg) => ({ type: 'image', data: Buffer.from(jpeg).toString('base64'), mimeType: imageType(jpeg) })));
-      for (let tries = 1; tries <= RETRIES && !signal.aborted && !job.budget.refused; tries++) {
+      for (let broken = 0, waits = 0; !signal.aborted && !job.budget.refused;) {
         const reply = last();
         if (!reply || !failed(reply) || hopeless(reply, status)) return;
-        say('Waiting for the AI service');
-        await setTimeout(WAIT_MS * tries, undefined, { signal }).catch(() => {});
+        const busy = status === 408 || status === 429 || status >= 500;
+        const wait = busy ? this.busyMs[waits++] : broken++ < RETRIES ? WAIT_MS * broken : undefined;
+        if (wait === undefined) return;
+        say(busy ? 'The AI service is busy. Waiting for it' : 'Waiting for the AI service');
+        await setTimeout(wait, undefined, { signal }).catch(() => {});
         if (signal.aborted) return;
         agent.state.messages = agent.state.messages.slice(0, -1);
         status = 0;

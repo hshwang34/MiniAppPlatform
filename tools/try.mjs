@@ -1,6 +1,7 @@
 // Gets everything ready to try: a phone or emulator, MiniApps, and the builder on this computer.
 //   node tools/try.mjs                         with prepared answers, for free
 //   node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5     with real AI, which costs money
+//   add --trace                                with real AI: keeps every step of the agents, with what you write
 //   add --place 48.86,2.35                     where the emulator thinks it is
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -11,10 +12,11 @@ const root = resolve(import.meta.dirname, '..');
 if (spawnSync(process.execPath, [join(root, 'builder/node-version.mjs')], { stdio: 'inherit' }).status !== 0) process.exit(1);
 
 const { values } = parseArgs({ options: {
-  ai: { type: 'string' }, most: { type: 'string' }, 'env-file': { type: 'string', default: join(root, 'builder/.env') }, avd: { type: 'string' }, sound: { type: 'boolean', default: false }, place: { type: 'string' },
+  ai: { type: 'string' }, most: { type: 'string' }, 'env-file': { type: 'string', default: join(root, 'builder/.env') }, avd: { type: 'string' }, sound: { type: 'boolean', default: false }, place: { type: 'string' }, trace: { type: 'boolean', default: false },
 } });
 const stop = (message) => { console.error(`\n${message}`); process.exit(1); };
 if (values.most !== undefined && !values.ai) stop('--most is the most one app may cost, so it needs --ai.');
+if (values.trace && !values.ai) stop('--trace keeps what real AI does, so it needs --ai.');
 const [latitude, longitude] = (values.place ?? '52.52,13.41').split(',').map(Number);
 if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) stop('--place needs a latitude and a longitude, for example 48.86,2.35.');
 
@@ -88,7 +90,7 @@ step('Opening MiniApps', adbPath, adb('shell', 'am', 'start', '-W', '-n', 'dev.m
 
 console.log('\nStarting the builder. Tap + in MiniApps, choose your computer, and type the pairing code from below.\n');
 const service = values.ai
-  ? [`--env-file=${envFile}`, 'src/serve.ts', '--agent', 'pi', '--model', values.ai, ...(values.most ? ['--most', values.most] : [])]
+  ? [`--env-file=${envFile}`, 'src/serve.ts', '--agent', 'pi', '--model', values.ai, ...(values.most ? ['--most', values.most] : []), ...(values.trace ? ['--trace'] : [])]
   : ['src/serve.ts'];
 const builder = spawn(process.execPath, service, { cwd: join(root, 'builder'), stdio: 'inherit' });
 // The builder gets Control-C too and closes by itself. This only waits for it.

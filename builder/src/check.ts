@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,31 +7,34 @@ import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './
 import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector, type WidgetLook } from './browser/layout.ts';
-import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
-import type { Checked, Checker, Shot, Tried } from './checks.ts';
+import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, tryProblems, type Replaced, type Scenario, type Step, type Try } from './browser/scenario.ts';
+import type { Checked, Checker, Shot, Step as BuildStep, Tried, Tryout } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
 import { CATALOG, isOutside } from './catalog.ts';
-import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
+import { FakeGateway, Refusal, type Change, type ToolOutcome } from './gateway/fake.ts';
 import type { Conditions, WebAnswer } from './gateway/outside.ts';
-import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
+import { copiesIn, describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
 import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
 import { KIT, WIDGET, type Problem, type Source } from './source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
 export const TODAY = '2026-07-15';
-const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
+export const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
 const LEAP_DAY: Look = { now: '2028-02-29T12:00:00', zone: 'Europe/London' };
 const YEAR_END: Look = { now: '2026-12-31T23:30:00', zone: 'Asia/Tokyo' };
 /** Twenty minutes before a midnight, and how long until twenty minutes after it. */
 const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
 const OVER_MIDNIGHT_MS = 40 * 60_000;
 const NEXT_DAY = '2026-07-16';
-const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 /** Far more than an ordinary computer needs, so that only an app that hangs reaches it, and not a slow or busy computer. */
 const BROWSER_MS = 240_000;
 /** An app that uses something outside is opened many more times. */
 const OUTSIDE_MS = 360_000;
+/** For a few steps in an unfinished app. */
+const TRY_MS = 60_000;
+/** As much of a screen's words as one answer holds. */
+const MOST_WORDS = 1200;
 /** The first screens, and the widget in its three boxes. */
 const MAX_SHOTS = 7;
 /** The boxes a widget is drawn in on Home, in CSS pixels. */
@@ -45,6 +49,10 @@ const WIDGET_MS = 4000;
 const BLANK = 0.004;
 /** How many buttons of the first screen the checker taps by itself. */
 const MAX_TAPS = 8;
+/** How many scenarios are gone through again with every service refused, to see that a copy is only a copy. */
+const MOST_COPY_TRIES = 4;
+/** How many buttons of the first screen are tapped before there are scenarios. */
+const MOST_PRESSES = 6, PRESSED_AT_ONCE = 3;
 
 export type Saved = Record<string, JsonObject[]>;
 
@@ -64,6 +72,8 @@ export interface CheckerOptions {
   said?: string[];
   /** Tries nothing but the widget, and keeps every picture of it. For the examples in `worlds/`, never for a person's app. */
   only?: 'widget';
+  /** Tests only: opens the app for these groups alone, so that a test of one rule doesn't wait for all the others. Never says that an app passed. */
+  groups?: Problem['group'][];
 }
 
 /** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
@@ -81,9 +91,17 @@ const AS_MARKUP = /dangerouslySetInnerHTML|\b(?:innerHTML|outerHTML|insertAdjace
 export function widgetProblems(source: Source, manifest: Manifest): string[] {
   // Without its comments, which may name `records` and read nothing.
   const widget = source.get(WIDGET)?.toString().replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-  // It may read through one of the app's own files, which this doesn't follow.
-  if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/)/.test(widget)) return [];
+  // It may read through one of the app's own files, which this doesn't follow. The drawing reads nothing.
+  if (widget === undefined || !manifest.dataTypes.length || /\brecords\b/.test(widget) || /from\s+['"]\.\/(?!kit\/|Drawing(?:\.tsx)?['"])/.test(widget)) return [];
   return [`${WIDGET} reads nothing that is saved, so it would show the same on every day. In \`load\`, read what the widget needs with \`records\`, and draw this app's one answer from it, as "The widget" says.`];
+}
+
+/** In a new Chrome, scrolling answers with a promise. An effect that hands it back to React crashes when it is cleaned up. */
+export function effectProblems(source: Source): string[] {
+  return [...source].filter(([path]) => /^src\/.*\.tsx?$/.test(path) && !path.startsWith(KIT)).flatMap(([path, content]) => {
+    const found = /use(?:Layout)?Effect\(\s*\(\)\s*=>\s*(?!void\b)[\w$.?!()[\]]*\bscroll(?:To|By|IntoView)?\(/.exec(content.toString());
+    return found ? [`${path} has an effect that returns what scrolling returns, and the app crashes when the effect ends. Put it in braces: useEffect(() => { … }, […]).`] : [];
+  });
 }
 
 export function markupProblems(source: Source, manifest: Manifest): string[] {
@@ -112,7 +130,51 @@ export class AppChecker implements Checker {
     this.options = options;
   }
 
-  async check(source: Source, signal: AbortSignal = new AbortController().signal): Promise<Checked> {
+  /** The last app that was built for a try. Another look at the same files needs no new build. */
+  private built: { files: string; web: Web } | undefined;
+
+  async tryOut(source: Source, asked: Try, signal: AbortSignal): Promise<Tryout> {
+    const wrong = (problems: string[]): Tryout => ({ wrong: true, text: problems.slice(0, 12).join('\n') });
+    const { app, manifest, problems } = describeApp(source.get('app.json')?.toString() ?? '', this.options.identity);
+    if (!app || !manifest) return wrong(problems);
+    const early = tryProblems(asked, manifest);
+    if (early.length) return wrong(early);
+
+    const hash = createHash('sha256');
+    for (const [path, bytes] of [...source].sort(([a], [b]) => (a < b ? -1 : 1))) if (path !== 'scenario.json' && path !== LISTING) hash.update(`${path}\0${bytes.length}\0`).update(bytes);
+    const files = hash.digest('hex');
+    if (this.built?.files !== files) {
+      const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-build-'));
+      try {
+        const { web, problems: broken } = await buildApp(source, manifest, folder, { signal });
+        if (!web) return wrong(broken.map((p) => p.message));
+        this.built = { files, web };
+      } finally {
+        await rm(folder, { recursive: true, force: true });
+      }
+    }
+    signal.throwIfAborted();
+
+    const browser = await AppBrowser.launch();
+    const stop = () => void browser.close();
+    const time = AbortSignal.timeout(TRY_MS), either = AbortSignal.any([signal, time]);
+    either.addEventListener('abort', stop, { once: true });
+    if (either.aborted) stop();
+    try {
+      const scenario: Scenario = { name: 'Your try', ...asked, steps: asked.steps };
+      const trial = new Trial(browser, this.built.web, manifest, app.examples, [scenario], []);
+      trial.copies = copiesIn(app);
+      return await trial.tryOut(scenario, !!asked.dark);
+    } catch (error) {
+      if (signal.aborted || !(time.aborted || error instanceof Stuck)) throw error;
+      return wrong(['The page stopped answering. It may be in an endless loop.']);
+    } finally {
+      either.removeEventListener('abort', stop);
+      await browser.close();
+    }
+  }
+
+  async check(source: Source, signal: AbortSignal = new AbortController().signal, step: BuildStep = 'all'): Promise<Checked> {
     const { identity, earlier, agreed, said } = this.options;
     const ran: Problem['group'][] = ['rules'];
     const shots: Shot[] = [];
@@ -125,13 +187,14 @@ export class AppChecker implements Checker {
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
     const listed = readListing(source.get(LISTING)?.toString(), manifest, { examples: app.examples, said: said ?? [] });
-    unlisted = as('listing', listed.problems);
+    // Until its last step, nobody has written the listing or, in the first, the tests.
+    if (step === 'all') unlisted = as('listing', listed.problems);
     // Both files are read before anything is refused, so that one check names the mistakes in both.
-    const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
+    const { scenarios, replaced, problems } = step === 'app' ? { scenarios: [], replaced: [], problems: [] } : readScenarios(source.get('scenario.json')?.toString() ?? '', manifest, copiesIn(app));
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
     // An example of the library is a widget with its data. It has no voice and no scenario to be judged by.
-    const early = [...(earlier || this.options.only ? [] : newAppProblems(app)), ...(this.options.only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...widgetProblems(source, manifest)];
+    const early = [...(earlier || this.options.only ? [] : newAppProblems(app)), ...(this.options.only ? [] : problems), ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest), ...effectProblems(source), ...widgetProblems(source, manifest)];
     if (early.length) return failed(as('rules', early));
 
     if (earlier) {
@@ -161,8 +224,11 @@ export class AppChecker implements Checker {
     try {
       const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots, agreed, earlier?.scenarios, replaced);
       trial.keepsAll = !!this.options.only;
+      trial.copies = copiesIn(app);
       const groups: [Problem['group'], () => Promise<string[]>, (() => boolean)?][] = [
         ['start', () => trial.starts()],
+        // Later, the scenarios do this.
+        ['start', () => trial.presses(), () => step === 'app'],
         ['data', () => trial.data(earlier?.samples)],
         ['tools', () => trial.tools()],
         ['scenario', () => trial.scenarios()],
@@ -173,8 +239,10 @@ export class AppChecker implements Checker {
       ];
       for (const [group, work, applies] of groups) {
         if (this.options.only && group !== this.options.only) continue;
+        if (this.options.groups && !this.options.groups.includes(group)) continue;
         if (applies && !applies()) continue;
-        ran.push(group);
+        if (step === 'app' && (group === 'scenario' || group === 'access')) continue;
+        if (ran.at(-1) !== group) ran.push(group);
         let messages: string[];
         try {
           messages = await work();
@@ -185,10 +253,11 @@ export class AppChecker implements Checker {
         if (time.aborted) return failed(as(group, ['The checks took too long and were stopped.']));
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
-      ran.push('listing');
+      if (this.options.groups) return failed([]);
+      if (step === 'all') ran.push('listing');
       const checked = { ran, shots: this.options.only ? shots : shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
-      return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
+      return step !== 'all' ? { passed: true, problems: [], ...checked } : listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
     } finally {
       signal.removeEventListener('abort', stop);
       time.removeEventListener('abort', stop);
@@ -198,6 +267,7 @@ export class AppChecker implements Checker {
 }
 
 const place = (look: Look) => `${look.now.slice(0, 16).replace('T', ' ')} in ${look.zone.split('/').at(-1)!.replace('_', ' ')}`;
+const utcDay = (look: Look) => new Date(toUtc(look)).toISOString().slice(0, 10);
 const isReader = (tool: Tool) => tool.annotations.readOnlyHint;
 
 class Trial {
@@ -216,6 +286,8 @@ class Trial {
   private readonly replaced: Replaced;
   /** Keeps the pictures of the widget in every state, not only the three that an agent looks at. */
   keepsAll = false;
+  /** The data types that only keep what a service said last. The rules for what a person saves are not for these. */
+  copies = new Set<string>();
 
   constructor(browser: AppBrowser, web: Web, manifest: Manifest, examples: Saved, list: Scenario[], shots: Shot[], agreed?: Agreed, before?: { list: Scenario[]; examples: Saved }, replaced: Replaced = []) {
     this.agreed = agreed;
@@ -250,18 +322,6 @@ class Trial {
     return gateway;
   }
 
-  /** The examples with one long word that has no place to break, in every text the app lets people write freely. */
-  private longWords(): Saved {
-    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => {
-      const fields = this.manifest.dataTypes.find((type) => type.name === name)?.schema.properties ?? {};
-      return [name, items.map((item, i) => Object.fromEntries(Object.entries(item).map(([key, value]) => {
-        const field = fields[key];
-        if (typeof value !== 'string' || !field || field.type !== 'string' || field.enum || field.format || field.const !== undefined) return [key, value];
-        return [key, `${LONG_WORD.slice(0, Math.max(1, (field.maxLength ?? 200) - 2))}${i}`.slice(0, field.maxLength ?? 200)];
-      })))];
-    }));
-  }
-
   private many(): Saved {
     return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => [name, manyFrom(items, this.manifest.dataTypes.find((t) => t.name === name))]));
   }
@@ -292,6 +352,26 @@ class Trial {
       this.opens(`At ${place(LEAP_DAY)}`, this.examples, LEAP_DAY),
       this.opens(`At ${place(YEAR_END)}`, this.examples, YEAR_END),
     ])).flat();
+  }
+
+  /** Each button of the first screen is tapped once, in an app of its own. Nothing is expected of it but that the app goes on. */
+  async presses(): Promise<string[]> {
+    const buttons = ({ page }: AppPage) => page.locator('#root').getByRole('button', { disabled: false });
+    const names = await this.look(this.examples, async (app) => Promise.all((await buttons(app).all()).slice(0, MOST_PRESSES)
+      .map(async (button) => ((await button.getAttribute('aria-label')) ?? (await button.innerText())).replace(/\s+/g, ' ').trim().slice(0, 60)))) ?? [];
+    const found: string[] = [];
+    for (let i = 0; i < names.length; i += PRESSED_AT_ONCE) {
+      found.push(...(await Promise.all(names.slice(i, i + PRESSED_AT_ONCE).map(async (name, at) => {
+        const problems = await this.screen(this.gateway(this.examples, PLACES[0]!), PLACES[0]!, async (app) => {
+          // One that can't be tapped here is for the scenarios to find.
+          await buttons(app).nth(i + at).click({ timeout: 2000 }).catch(() => {});
+          await app.settle();
+          return /Something went wrong\. Close this app/.test(await app.page.locator('#root').innerText({ timeout: 3000 })) ? ['The app crashed.'] : [];
+        });
+        return [...new Set(problems)].map((problem) => `After tapping "${name}" on the first screen: ${problem}`);
+      }))).flat());
+    }
+    return found;
   }
 
   async data(earlier: Saved | undefined) {
@@ -386,6 +466,8 @@ class Trial {
     if (session.refusals.some((r) => r.reason === 'TOOL_READ_ONLY')) problems.push('It says it only reads, but it tried to save something.');
     for (const r of session.refusals) if (r.reason === 'INVALID_INPUT') problems.push(`It sent something the platform refused: ${r.message}`);
     if (result.outcome && !result.outcome.text.trim()) problems.push('It answered without any text.');
+    const copy = result.outcome?.changes.find((change) => change.kind !== 'delete' && this.copies.has(change.type));
+    if (copy) problems.push(`Data type ${copy.type} is marked as a copy, but this tool saves it. Only the screen can ask a service, so what a tool saves is something of the app's own.`);
     // What a tool says about itself is what the person is asked to trust, so its effect is held to it.
     const removed = tool.annotations.destructiveHint === false ? result.outcome?.changes.find((change) => change.kind === 'delete') : undefined;
     if (removed) problems.push(`It says that it takes nothing away ("destructiveHint": false), but it removed a saved ${this.manifest.dataTypes.find((t) => t.name === removed.type)?.title ?? removed.type}.`);
@@ -398,21 +480,81 @@ class Trial {
     const problems: string[] = [];
     for (const [i, scenario] of this.list.entries()) {
       const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1, ...(at === 1 ? { width: 360 } : {}) }, i === 0 && at === 0, at === 0 ? i : undefined)));
-      problems.push(...results.flat());
+      const failed = results.findIndex((found) => found.length), passes = results.findIndex((found) => !found.length);
+      // What goes wrong the same way in both places is said once.
+      const same = (problem: string) => problem.replace(/^(".*?") at [^:]*:\d\d in [^:]*:/, '$1').split(' The screen shows:')[0]!;
+      const once = results.flat().filter((problem, at, all) => all.findIndex((other) => same(other) === same(problem)) === at);
+      problems.push(...once.map((problem) => (failed >= 0 && passes >= 0 ? `${problem} ${this.onlyThere(scenario, PLACES[failed]!, PLACES[passes]!)}` : problem)));
     }
     // The scenarios are the agent's own, and can pass without the app saving or showing anything.
     if (problems.length) return problems;
     const lost = await this.stillWorks();
     if (lost.length) return lost;
-    const proof = this.manifest.dataTypes.length ? await this.proof() : [];
+    const proof = [...await this.copied(), ...(this.own.length ? await this.proof() : [])];
     return proof.length ? proof : this.asDrawn();
+  }
+
+  /** What the person saves, without copies of what a service said. */
+  private get own(): DataType[] {
+    return this.manifest.dataTypes.filter((type) => !this.copies.has(type.name));
+  }
+
+  /**
+   * The same steps pass in one place and fail in the other. The clock is the only thing that differs, so this says
+   * what day it is in both, and on which days the examples stand.
+   */
+  private onlyThere(scenario: Scenario, failed: Look, passes: Look): string {
+    const days = scenario.data !== 'examples' ? [] : [...new Set(Object.values(this.examples).flat().flatMap((item) => Object.values(item)).flatMap((value) => (typeof value === 'string' ? /^\d{4}-\d{2}-\d{2}(?=$|T)/.exec(value) ?? [] : [])))].sort();
+    const hour = (look: Look) => look.now.slice(11, 16);
+    return `(The same steps pass at ${place(passes)}. Only the clock and the time zone differ: it is ${hour(failed)} where it fails and ${hour(passes)} where it passes, and UTC is on ${utcDay(failed)} for the first and ${utcDay(passes)} for the second.`
+      + `${days.length ? ` The examples hold the days ${days.slice(-4).join(', ')}.` : ''} Look for a moment that falls on another day there, or for an answer that depends on the hour.)`;
+  }
+
+  /**
+   * An app can say that a data type is only a copy of what a service said. Then the rules for what a person saves
+   * leave it out, so this makes sure that it is true: it is saved when the service answers, never while the person
+   * says no to the service, and it never holds words that were typed.
+   */
+  private async copied(): Promise<string[]> {
+    if (!this.copies.size) return [];
+    const usual = this.usual, off: Conditions = { ...usual, grants: Object.fromEntries(Object.keys(usual.grants ?? {}).map((name) => [name, 'off' as const])) };
+    const wrote = (app: AppPage) => app.session.own.filter((change) => change.kind !== 'delete' && this.copies.has(change.type));
+    const says = (change: Change) => change.type;
+    const tries = this.list.slice(0, MOST_COPY_TRIES);
+    const opened = async (conditions: Conditions, saved: Saved, steps: Step[]) => {
+      const gateway = this.gateway(saved, PLACES[0]!, conditions), app = await this.browser.open(this.web, gateway.openScreen(), PLACES[0]!);
+      try {
+        // A step that can't be taken here ends the way, and what was saved until then still counts.
+        for (const step of steps) if (step.do === 'callTool' ? await this.toolStep(gateway, app, step, PLACES[0]!) : await takeStep(app, step)) break;
+        await app.settle();
+        return wrote(app);
+      } finally {
+        await app.close();
+      }
+    };
+    const acts = (scenario: Scenario) => scenario.steps.filter((step) => !step.do.startsWith('expect') && step.do !== 'answerAccess');
+    const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
+    const [first, ...refused] = await Promise.all([opened(usual, {}, []), opened(off, {}, []), ...tries.map((scenario) => opened(off, savedFor(scenario), acts(scenario)))]);
+    const sneaked = refused.flat()[0];
+    if (sneaked) return [`Data type ${says(sneaked)} is marked as a copy, but it is saved while the person says no to the service. Then it is something of the app's own: leave "copyOf" out.`];
+    const typed = this.list.flatMap((scenario) => scenario.steps.flatMap((step) => (step.do === 'type' && step.text.trim().length > 2 ? [step.text.trim()] : [])));
+    const quoted = (text: string) => JSON.stringify(text).slice(1, -1), heard = this.seen.flatMap((seen) => seen?.heard ?? []);
+    const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+    const holdsWord = (all: string[], text: string) => all.some((one) => new RegExp(`(?<![\\p{L}\\p{N}])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(one));
+    const kept = [...first!, ...this.seen.flatMap((seen) => seen?.copied ?? [])];
+    const holds = kept.find((change) => typed.some((text) => holdsWord(texts(change.after), text)
+      // A town that was searched for by its name comes back from the service with the same name.
+      && !heard.some((answer) => answer.includes(quoted(text)))));
+    if (holds) return [`Data type ${says(holds)} is marked as a copy, but it holds words that were typed. Save those in a data type of their own, without "copyOf".`];
+    const never = [...this.copies].find((name) => !kept.some((change) => change.type === name));
+    return never ? [`Data type ${never} is marked as a copy, but nothing saves it when the service answers. Save it when the answer comes, or add a scenario with "data": "empty" that goes to the screen where that happens.`] : [];
   }
 
   /**
    * What the scenarios did, as far as it can be seen from outside the app. `texts` starts with the screen before
    * the first step, then holds it after each step. `names` are the labels that only a screen reader says.
    */
-  private readonly seen: { wroteAt?: number; texts: string[]; names: string[]; at: Map<string, number> }[] = [];
+  private readonly seen: { wroteAt?: number; texts: string[]; names: string[]; at: Map<string, number>; copied: Change[]; heard: string[] }[] = [];
 
   /**
    * A change must not take away what the app could do. The scenarios of the version before run once more, with the
@@ -522,7 +664,7 @@ class Trial {
         for (const step of steps) if (await takeStep(app, step)) return undefined;
         await app.settle();
         const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
-        return app.session.own.flatMap((change) => texts(change.after)).map((value) => /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]).filter((day) => day !== undefined).sort();
+        return app.session.own.filter((change) => !this.copies.has(change.type)).flatMap((change) => texts(change.after)).map((value) => /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]).filter((day) => day !== undefined).sort();
       } finally {
         await app.close();
       }
@@ -540,7 +682,7 @@ class Trial {
 
   /** The saved words are on the screen, and they are the saved ones: with other items, the other words show. */
   private async shows(): Promise<string[]> {
-    const { saved, swaps } = withOtherWords(this.manifest.dataTypes, this.examples);
+    const { saved, swaps } = withOtherWords(this.own, this.examples);
     const nothing = (example?: string) => [`Nothing that is saved is shown on any screen the checks reach${example ? `, not even ${example} from your examples` : ''}. The first screen is the same with one saved item fewer. Show the saved items. If they are on another screen, add a scenario with "data": "examples" that opens it.`];
     // Without words to look for, an app is only refused when its first screen never changes, whatever is saved.
     if (!swaps.size) return await this.depends(true) ? [] : nothing();
@@ -575,7 +717,7 @@ class Trial {
 
   /** Whether the first screen changes when one of the saved items is taken away, or, if asked, when all are. */
   private async depends(orEmpty: boolean): Promise<boolean> {
-    const items = Object.entries(this.examples).flatMap(([type, list]) => list.map((_, i) => [type, i] as const)).slice(0, 4);
+    const items = Object.entries(this.examples).filter(([type]) => !this.copies.has(type)).flatMap(([type, list]) => list.map((_, i) => [type, i] as const)).slice(0, 4);
     const without = items.map(([type, at]) => ({ ...this.examples, [type]: this.examples[type]!.filter((_, i) => i !== at) }));
     const drawn = (saved: Saved) => this.look(saved, (app) => app.page.locator('#root').innerHTML({ timeout: 3000 }).catch(() => undefined));
     const [whole, ...others] = await Promise.all([this.examples, ...without, ...(orEmpty ? [{}] : [])].map(drawn));
@@ -616,7 +758,7 @@ class Trial {
   private async untyped(): Promise<string[]> {
     const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
     const optional = (type: DataType) => Object.keys(type.schema.properties ?? {}).filter((name) => !type.schema.required?.includes(name));
-    const types = this.manifest.dataTypes;
+    const types = this.own;
     if (!types.length) return [];
     // Words that only a person can have written: text without a fixed set of values or a form such as a date.
     const typed = (type: DataType) => Object.entries(type.schema.properties ?? {}).filter(([, field]) => field.type === 'string' && !field.enum && !field.format && field.const === undefined).map(([name]) => name);
@@ -679,7 +821,7 @@ class Trial {
   private async runScenario(scenario: Scenario, look: Look, keep: boolean, note?: number, examples?: Saved) {
     const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : examples ?? this.examples;
     const gateway = this.gateway(saved, look, this.conditions(scenario));
-    const seen: Trial['seen'][number] = { texts: [], names: [], at: new Map() };
+    const seen: Trial['seen'][number] = { texts: [], names: [], at: new Map(), copied: [], heard: [] };
     const reach = (steps: number) => { for (const { what, answered } of gateway.outside.calls) if (answered && !seen.at.has(what)) seen.at.set(what, steps); };
     if (note !== undefined) this.seen[note] = seen;
     const record = async (page: AppPage) => {
@@ -694,7 +836,7 @@ class Trial {
         const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
         reach(i + 1);
         if (note !== undefined && !wrong) {
-          if (seen.wroteAt === undefined && page.session.own.length) seen.wroteAt = i;
+          if (seen.wroteAt === undefined && page.session.own.some((change) => !this.copies.has(change.type))) seen.wroteAt = i;
           await record(page);
         }
         if (wrong || page.problems.length) {
@@ -702,6 +844,8 @@ class Trial {
           return wrong ? [`step ${i + 1} (${showStep(step)}): ${wrong}`] : [];
         }
       }
+      seen.heard.push(...page.session.gateway.outside.heard);
+      seen.copied.push(...page.session.own.filter((change) => this.copies.has(change.type) && change.kind !== 'delete'));
       if (keep) await this.shoot(page, scenario.name);
       // An earlier scenario ends on a screen that the new ones reach too, or that is gone.
       if (!examples) this.looks.push(...(await this.inspect(page)).map((p) => `At the end of "${scenario.name}": ${p}`));
@@ -715,6 +859,33 @@ class Trial {
       return [];
     });
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);
+  }
+
+  /** Does the steps once, and stops at the first that can't be done. */
+  async tryOut(scenario: Scenario, dark: boolean): Promise<Tryout> {
+    const look = { ...PLACES[0]!, dark };
+    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
+    const gateway = this.gateway(saved, look, this.conditions(scenario));
+    const said: string[] = [];
+    let shows = '', failed = false;
+    const problems = await this.screen(gateway, look, async (page) => {
+      for (const [i, step] of scenario.steps.entries()) {
+        const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
+        said.push(`${i + 1}. ${showStep(step)}: ${wrong ?? 'done'}`);
+        if (wrong) failed = true;
+        if (wrong || page.problems.length) break;
+      }
+      const words = (await page.page.locator('body').innerText({ timeout: 3000 }).catch(() => '')).replace(/\s*\n\s*/g, '\n').trim();
+      shows = words ? `The screen now says:\n${words.length > MOST_WORDS ? `${words.slice(0, MOST_WORDS)}…` : words}` : 'The screen shows no text.';
+      await this.shoot(page, 'Your try').catch(() => {});
+      return [];
+    });
+    const png = this.shots.at(-1)?.png;
+    const left = scenario.steps.length - said.length;
+    return {
+      wrong: failed || problems.length > 0, ...(png ? { png } : {}),
+      text: [...said, ...(left ? [`${left} more ${left === 1 ? 'step was' : 'steps were'} not done.`] : []), ...problems.map((p) => `Problem: ${p}`), shows].filter(Boolean).join('\n'),
+    };
   }
 
   private async toolStep(gateway: FakeGateway, page: AppPage, step: Extract<Step, { do: 'callTool' }>, look: Look): Promise<string | undefined> {
@@ -759,7 +930,8 @@ class Trial {
   async access(): Promise<string[]> {
     const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
     return accessChecks({
-      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), savedWords: (scenario) => savedTexts(savedFor(scenario)),
+      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), 
+      savedWords: (scenario) => savedTexts(savedFor(scenario)),
       open: async (scenario, conditions, work) => {
         const done: Awaited<ReturnType<typeof work>>[] = [];
         const problems = await this.screen(this.gateway(savedFor(scenario), PLACES[0]!, conditions), PLACES[0]!, async (app) => {
@@ -769,21 +941,18 @@ class Trial {
         return { ...(done.length ? { result: done[0]! } : {}), problems };
       },
       step: (app, gateway, step) => (step.do === 'callTool' ? this.toolStep(gateway, app, step, PLACES[0]!) : takeStep(app, step)),
-      textOf: (app) => this.textOf(app), inspect: (app) => this.inspect(app),
+      textOf: (app) => this.textOf(app),
     }, this.reached);
   }
 
-  /** The same rules for every screen the checks reach, first at the normal text size and then at 200%. */
+  /** The same rules for every screen the checks reach. */
   private async inspect(app: AppPage): Promise<string[]> {
     const inspector = await Inspector.open(app.page);
-    const found = [...await inspector.measure(), ...await inspector.accessibility()];
-    if (found.length) return found;
-    await inspector.enlargeText();
-    return (await inspector.measure()).map((p) => `with 200% text: ${p}`);
+    return [...await inspector.measure(), ...(await inspector.faint()).map((html) => `This text can hardly be read on what is behind it: ${html}`)];
   }
 
   async layout() {
-    const bright: (number | null)[] = [];
+    if (this.looks.length) return this.looks;
     const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>, saved = this.examples) => {
       const full = { ...PLACES[0]!, ...look };
       return this.screen(this.gateway(saved, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
@@ -791,32 +960,16 @@ class Trial {
     const classes = this.agreed ? classesOf(this.agreed.css) : [];
     const plain = (dark: boolean) => first(dark ? 'dark' : 'light', { dark }, async (app) => {
       await this.shoot(app, `First screen, ${dark ? 'dark' : 'light'}`);
-      bright[Number(dark)] = await (await Inspector.open(app.page)).brightness();
       const used = !this.agreed || dark || await app.page.locator('#root [class]').evaluateAll((all, names) => all.some((e) => [...e.classList].some((c) => names.includes(c))), classes);
       return [...(used ? [] : [`the agreed design is not used. Nothing on it has a class from ${DESIGN}. Build the screens from those classes, as in the draft.`]), ...await this.inspect(app)];
     });
-    if (this.looks.length) return this.looks;
-    const found = (await Promise.all([
-      plain(false), plain(true),
-      first('360 wide', { width: 360, calm: true }, async (app) => {
-        const moving = await (await Inspector.open(app.page)).movement();
-        const problems = [...moving, ...await this.inspect(app)];
-        await this.shoot(app, 'First screen, 360 wide with 200% text');
-        return problems;
-      }),
-    ])).flat();
-    // The examples are the agent's own. What people really save is nothing at first, then a lot, and long words.
-    if (!found.length && this.manifest.dataTypes.length) {
-      const others: [string, Saved][] = [['with nothing saved', {}], ['with 400 items', this.many()], ['with long words', this.longWords()]];
-      for (const [name, saved] of others) {
-        found.push(...await first(name, {}, (app) => this.inspect(app), saved));
-        if (found.length) break;
-      }
-    }
-    const [light, dark] = bright;
-    // An agreed design may have one look by day and by night. One that changes must still get darker.
-    if (light != null && dark != null && (this.agreed ? dark > light : dark >= light)) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
-    return found;
+    const narrow = first('360 wide', { width: 360 }, async (app) => {
+      await this.shoot(app, 'First screen, 360 wide');
+      return this.inspect(app);
+    });
+    // The examples are the agent's own. What people really save is nothing at first, then a lot.
+    const others: [string, Saved][] = this.manifest.dataTypes.length ? [['with nothing saved', {}], ['with 400 items', this.many()]] : [];
+    return (await Promise.all([plain(false), plain(true), narrow, ...others.map(([name, saved]) => first(name, {}, (app) => this.inspect(app), saved))])).flat();
   }
 
   /**
@@ -847,15 +1000,6 @@ class Trial {
           if (wrong) return [`Widget, ${size}, ${name}: ${wrong.replace('%', `The button ${JSON.stringify(label)}`)}`];
         }
       }
-      if (i > 0) continue;
-      const [small, wide] = (['small', 'wide'] as const).map((size) => drawn.find((d) => d.size === size && !d.dark)?.look);
-      if (!small || !wide) continue;
-      if (small.texts.join('\n') === wide.texts.join('\n') && small.shapes === wide.shapes) {
-        return [`Widget: wide is small stretched. Both show the same ${small.texts.length ? `words (${small.texts.slice(0, 4).map((t) => `"${t.slice(0, 30)}"`).join(', ')})` : 'picture'} and the same ${small.shapes} shapes, ${name}. `
-          + 'Wide steps back and draws what is around the object: the week around today, the whole row, the next two. Read `size` in Widget and draw that layer when it is "wide".'];
-      }
-      const copied = await this.firstScreenSmall(wide);
-      if (copied) return [copied];
     }
     return found;
   }
@@ -883,23 +1027,21 @@ class Trial {
       if (found.length) return { problems: found, ...kept };
 
       const inspector = await Inspector.open(app.page);
-      const read = await inspector.widget(false);
+      const read = await inspector.widget();
       const name = this.manifest.name;
       const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\bwidget\b/g, '').trim();
       const example = 'such as "5 of 8 glasses today": the value first, then what it is';
       if (read.role !== 'img' || !read.label?.trim()) found.push(`Its outermost element needs role="img" and an aria-label that says in words what the picture shows, ${example}.`);
       else if (!bare(read.label) || bare(read.label) === bare(name)) found.push(`Its spoken description is only ${JSON.stringify(read.label.trim().slice(0, 60))}. Home already says the app's name. Say what the picture shows, ${example}.`);
       found.push(...read.problems);
-      found.push(...(await inspector.pale()).map((html) => `These words are too pale to read: ${html}. Text needs a contrast of 4.5 to 1 with what is behind it, and 3 to 1 when it is large. Use --ink and --ink-soft on --sheet, in light and in dark.`));
+      found.push(...(await inspector.faint()).map((html) => `These words are too pale to read: ${html}. Use --ink and --ink-soft on --sheet, in light and in dark.`));
       const shown = await this.shownPart(await app.page.screenshot({ timeout: 5000 }));
       if (shown < BLANK && !read.problems.length) {
         found.push(`It is blank${dark ? ' in dark mode' : ''}: nothing in the picture can be told from its background. Every state has a face. `
           + (Object.keys(saved).length ? 'Show the label and the hero.' : 'With nothing saved, show the label and the hero as it is at zero, or a few words in the app\'s own voice, such as "No runs yet".')
           + (dark ? ' Take the colors from --sheet, --ink and --ink-soft, which change with the phone.' : ''));
       }
-      if (found.length || dark) return { problems: found, look: read, ...kept };
-      await inspector.enlargeText();
-      return { problems: (await inspector.widget(true)).problems.map((p) => `with 200% text: ${p}`), look: read, ...kept };
+      return { problems: found, look: read, ...kept };
     } finally {
       await app.close();
     }
@@ -921,7 +1063,7 @@ class Trial {
       if (session.pressed === 'nothing') return '% saved nothing. A press changes something that is saved, every time. A button with nothing left to do is not drawn.';
       if (!drawn || !session.pressed) return `% did not finish within ${WIDGET_MS / 1000} seconds. \`press\` saves with \`records\` and waits for nothing else.`;
       if (drawn.failed || app.problems.length) return `after a press on %, the widget could not be drawn${app.problems[0] ? `: ${app.problems[0]}` : ''}.`;
-      if ((await (await Inspector.open(app.page)).widget(false)).drawn === before) return '% changes nothing that can be seen. After a press the widget shows it: one more, the next one, or done.';
+      if ((await (await Inspector.open(app.page)).widget()).drawn === before) return '% changes nothing that can be seen. After a press the widget shows it: one more, the next one, or done.';
       return undefined;
     } finally {
       await app.close();
@@ -944,22 +1086,6 @@ class Trial {
       }
       return 1 - Math.max(...tones.values()) / (data.length / 4);
     })()`);
-  }
-
-  /**
-   * A widget that is the first screen made small shows the same words as the top of that screen, row by row. Only a
-   * clear case counts: a widget may well share a word or two with its app.
-   */
-  private async firstScreenSmall(widget: WidgetLook): Promise<string | undefined> {
-    const words = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
-    const pieces = [...new Set(widget.texts.map(words))].filter((piece) => piece.length > 1);
-    if (pieces.length < 5) return undefined;
-    const screen = await this.look(this.examples, (app) => app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => ''));
-    const top = new Set((screen ?? '').split('\n').map(words).filter(Boolean).slice(0, 16));
-    const same = pieces.filter((piece) => top.has(piece));
-    if (same.length < 5 || same.length < pieces.length * 0.8) return undefined;
-    return `Widget: it is the first screen made small. ${same.length} of its ${pieces.length} pieces of text are lines from the top of the app's first screen (${same.slice(0, 3).map((t) => `"${t.slice(0, 30)}"`).join(', ')}). `
-      + 'A widget is a picture of its app, drawn for the tile: its ground, its object, one large reading, and at most one line. It counts, sums or picks the next, and never lists.';
   }
 
   private async shoot(app: AppPage, name: string) {

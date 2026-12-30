@@ -27,7 +27,7 @@ import { Studio } from '../src/service/studio.ts';
 import { Versions, type Version } from '../src/versions.ts';
 import { forWidget, signingTools, tempFolder, template } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 const pairing = await newPairing();
 const TOKEN = pairing.token;
@@ -1021,6 +1021,6 @@ test('going on after the limit starts from the unfinished files and what their l
   assert.equal(builds[0]!.found, undefined);
   assert.doesNotMatch(builds[0]!.request, /earlier try/);
   assert.equal(builds[1]!.found, 'export const half = 1;\n');
-  assert.match(builds[1]!.request, /holds an earlier try that was not finished[\s\S]*Its last check said:\n.*missing is not defined/);
+  assert.match(builds[1]!.request, /holds an earlier try that was not finished[\s\S]*The last check said this, and some of it may be mended already:\n.*missing is not defined/);
   assert.doesNotMatch(builds[1]!.request, /ENOENT|someone/, 'the error of a check that broke can name folders here');
 });

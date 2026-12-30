@@ -17,7 +17,7 @@ export const withFiles = (source: Source, files: Record<string, string>): Source
   new Map([...source, ...Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const)]);
 
 /** The second part of a build, which asks for nothing but the widget. */
-export const forWidget = (job: { request: string }) => job.request.startsWith('The app is done');
+export const forWidget = (job: { request: string }) => /^(Your folder holds a finished app|The app is done)/.test(job.request);
 /** What an agent says before it draws OWN_WIDGET. */
 export const OWN_WORLD = { best: 1, ideas: ['a red button', 'a paper boat', 'a tin drum'].map((world) => ({ world, shows: 'It fills up with every item.' })) };
 export const ownWidget = async (h: { call(name: string, input?: unknown): Promise<unknown>; write(files: Record<string, string>): Promise<void> }) => {

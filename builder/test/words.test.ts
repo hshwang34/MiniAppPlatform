@@ -32,6 +32,10 @@ test('search words that hide something, say nothing or stand for two tools are r
   assert.match(problems((a) => { a.tools[0]!.search!.asks = ['1', '2', '3', '4', '5', '6', '7']; }), /must NOT have more than 6 items/);
 });
 
+test('a setting that a tool may not have is called by its name', () => {
+  assert.match(problems((a) => { a.tools[0]!.inputSchema.properties = { month: { type: 'string', pattern: '^x$' } as never }; }), /properties\/month must NOT have additional properties, and "pattern" is one/);
+});
+
 test('a new app must say how people ask for each of its tools', () => {
   const lacking = (change: (app: AppDescription) => void) => {
     const app = books();

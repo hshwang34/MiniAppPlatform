@@ -2,7 +2,7 @@
  * Makes one app through the builder's own service, without a phone: one step for each call, as the phone would take it.
  * Everything is kept in `.made/<name>/`, so a step can follow hours after the one before.
  *
- *   npm run make -- <name> start "<what the app should do>" [--agent pi --model <id> --most <usd>]
+ *   npm run make -- <name> start "<what the app should do>" [--agent pi --model <id> --most <usd> [--trace]]
  *   npm run make -- <name> pick <choice>        answers the open question, idea, check or preview
  *   npm run make -- <name> say "<a change>" [v2] about the newest draft, or about an older one
  *   npm run make -- <name> ready [v2]           asks for the check before the build
@@ -33,13 +33,14 @@ import { closeSandbox } from './sandbox.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
+import { Traces } from './service/traces.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
 const DRAFT_MODEL = 'anthropic/claude-sonnet-5-6';
 /** Real AI is never started without a limit for the whole app. */
 const MOST_USD = 3;
-interface Settings { agent: 'scripted' | 'pi'; model: string; draws: string; mostUsd: number }
+interface Settings { agent: 'scripted' | 'pi'; model: string; draws: string; mostUsd: number; /** Every step of the agents is kept. */ trace?: true }
 
 const fail = (message: string): never => {
   console.error(message);
@@ -47,7 +48,7 @@ const fail = (message: string): never => {
 };
 const { values, positionals: [name, action, ...rest] } = parseArgs({
   allowPositionals: true,
-  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' }, 'no-remix': { type: 'boolean' } },
+  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' }, 'no-remix': { type: 'boolean' }, trace: { type: 'boolean' } },
 });
 if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
 if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'listing', 'submit'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery, listing or submit.');
@@ -65,9 +66,10 @@ if (action === 'start') {
   const mostUsd = Number(values.most ?? MOST_USD);
   if (!(mostUsd > 0 && mostUsd <= 50)) fail('--most is the most this app may cost in US dollars, such as 3.');
   if (agent === 'pi' && !values.model) fail('Real AI needs a model for the build, such as: --model anthropic/claude-opus-5-6');
-  settings = { agent: agent as Settings['agent'], model: values.model ?? 'scripted', draws: agent === 'pi' ? values['draft-model'] ?? DRAFT_MODEL : 'scripted', mostUsd };
+  if (values.trace && agent !== 'pi') fail('--trace works only with --agent pi.');
+  settings = { agent: agent as Settings['agent'], model: values.model ?? 'scripted', draws: agent === 'pi' ? values['draft-model'] ?? DRAFT_MODEL : 'scripted', mostUsd, ...(values.trace ? { trace: true as const } : {}) };
 } else {
-  if (values.agent || values.model || values['draft-model'] || values.most) fail('The agent, the models and the limit are chosen once, with start.');
+  if (values.agent || values.model || values['draft-model'] || values.most || values.trace) fail('The agent, the models, the limit and the traces are chosen once, with start.');
   settings = JSON.parse(await readFile(settingsFile, 'utf8').catch(() => fail(`There is no app called ${name} yet. Begin with start.`))) as Settings;
 }
 
@@ -75,16 +77,21 @@ let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
 /** The stand-in makes only its two prepared apps, whatever it is asked for. */
 let guard: Guard | null = null;
+let traces: Traces | undefined;
 // Looking at what there is and signing it again cost nothing, so they need no key.
 if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].includes(action!)) {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
-  agent = new PiAgent(own);
-  guard = new AiGuard(own, safetyModel(own, settings.draws));
+  const looks = safetyModel(own, settings.draws);
+  if (settings.trace) traces = await Traces.with({ builder: settings.model, designer: settings.draws, 'safety check': looks }, settings.mostUsd, (message) => console.log(message));
+  const heard = (who: Parameters<Traces['watch']>[1]) => traces?.watch(own, who) ?? own;
+  agent = new PiAgent(heard('builder'));
+  guard = new AiGuard(heard('safety check'), looks);
   const rules = await designerRules();
+  const draws = heard('designer');
   designers = async (saved) => {
-    const chat = new MockupChat({ ai: own, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
+    const chat = new MockupChat({ ai: draws, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
     if (saved) chat.use(settings.draws);
     return chat;
   };
@@ -98,7 +105,9 @@ const logs: string[] = [];
 const studio = new Studio({
   store, versions, agent, guard, model: settings.model, designers, mostUsd: settings.mostUsd,
   instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
-  sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message),
+  sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message), ...(traces ? { traces } : {}),
+  // As in the service: the widget is made from the app's own drawing (D-109).
+  ownWidget: guard !== null, plansFirst: guard !== null,
 });
 
 let code = 0;
@@ -190,7 +199,7 @@ try {
       `\n    ${s.title}: ${await keep(s.picture.fileId, `pictures/${e.version}-${s.id}.png`)}`))).join('')}${e.ideas.length ? `\n    You could say: ${e.ideas.join(' | ')}` : ''}`,
     proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
-    question: (e: Extract<EventBody, { type: 'question' }>) => `A check failed: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
+    question: (e: Extract<EventBody, { type: 'question' }>) => `${e.choices.some((c) => c.id === 'go-on') ? 'It broke off' : 'A check failed'}: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
     preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,

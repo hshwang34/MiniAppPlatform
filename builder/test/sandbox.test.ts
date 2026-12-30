@@ -7,7 +7,7 @@ import { run } from '../src/process.ts';
 import { closeSandbox, prepareSandbox } from '../src/sandbox.ts';
 import { tempFolder } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 test('a sandboxed program cannot read another terminal, and has the devices it needs', async (t) => {
   // `script` opens a new terminal, standing in for one the person has open.
@@ -52,4 +52,16 @@ test('a computer that is too busy to find bash in time is asked again', async (t
   const sandboxed = await prepareSandbox({ read: [], write: [folder] }, folder);
   const done = await run(sandboxed({ argv: ['/bin/echo', 'here'], cwd: folder, env: { PATH: '/usr/bin:/bin' } }), { timeoutMs: 20_000 });
   assert.equal(done.output.trim(), 'here');
+});
+
+test('a sandbox that never finishes closing does not hold up the end', async (t) => {
+  const folder = await tempFolder(t);
+  await prepareSandbox({ read: [folder], write: [] }, folder);
+  const began = Date.now();
+  let asked = 0;
+  await closeSandbox(50, () => { asked++; return new Promise(() => {}); });
+  assert.equal(asked, 1);
+  assert.ok(Date.now() - began < 5000);
+  // Closed for real, because the first try only pretended to.
+  await prepareSandbox({ read: [folder], write: [] }, folder);
 });

@@ -7,13 +7,13 @@ import type { Json, JsonObject, Manifest } from '../manifest.ts';
 
 const text = z.string().min(1).max(200);
 const index = z.number().int().min(1).optional().describe('Which one, counting from 1, when several match.');
-const step = z.discriminatedUnion('do', [
+export const step = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('tap'), role: z.enum(['button', 'link', 'checkbox', 'radio', 'tab', 'switch', 'gridcell', 'option', 'menuitem']), name: text, index }),
   z.strictObject({ do: z.literal('type'), label: text, text: z.string().max(2000), index }),
   z.strictObject({ do: z.literal('choose'), label: text, option: text, index }),
   z.strictObject({ do: z.literal('expectText'), text }),
   z.strictObject({ do: z.literal('expectNoText'), text }),
-  z.strictObject({ do: z.literal('expectCount'), role: z.enum(['button', 'gridcell', 'listitem', 'row', 'checkbox', 'radio']), name: text.optional(), count: z.number().int().min(0).max(1000) }),
+  z.strictObject({ do: z.literal('expectCount'), role: z.enum(['button', 'link', 'checkbox', 'radio', 'tab', 'switch', 'gridcell', 'option', 'menuitem', 'listitem', 'row', 'heading', 'img']), name: text.optional(), count: z.number().int().min(0).max(1000) }),
   z.strictObject({ do: z.literal('reload') }),
   z.strictObject({ do: z.literal('back') }),
   z.strictObject({
@@ -27,7 +27,7 @@ const step = z.discriminatedUnion('do', [
 /** What the person and the services do in a scenario. What is left out is allowed and works. */
 const REFUSED = 'refused';
 const blockSettings = Object.fromEntries(CATALOG.map(({ name }) => [name, z.enum([REFUSED, ...CASES]).optional()]));
-const settings = {
+export const settings = {
   /** "ask" lets the platform ask, and a step answers. */
   access: z.enum(['allowed', 'ask', REFUSED]).optional(),
   notifications: z.enum(['on', 'off', 'phone_off']).optional(),
@@ -46,12 +46,15 @@ const shape = z.strictObject({
   /** For a change to an app: scenarios of the version before that the change does away with, each with the reason. */
   replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(5).optional(),
 });
+/** A few steps in an app that isn't finished. Without steps, it is only opened. */
+export const tryShape = z.strictObject({ data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).max(15), dark: z.boolean().optional(), ...settings });
+export type Try = z.infer<typeof tryShape>;
 export type Replaced = NonNullable<z.infer<typeof shape>['replaced']>;
 export type Scenario = z.infer<typeof shape>['scenarios'][number];
 export type Step = z.infer<typeof step>;
 
 /** Scenarios are data, never code, so the agent cannot run anything outside the page. */
-export function readScenarios(source: string, manifest: Manifest): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
+export function readScenarios(source: string, manifest: Manifest, copies: ReadonlySet<string> = new Set()): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(source);
@@ -80,14 +83,21 @@ export function readScenarios(source: string, manifest: Manifest): { scenarios: 
     const at = s.steps.findIndex((step) => step.do === 'reload');
     return at > 0 && s.steps.slice(at).some((step) => step.do === 'expectText' || step.do === 'expectCount');
   });
-  if (manifest.dataTypes.length && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
+  // What only keeps a service's last answer is not saved by touch.
+  if (manifest.dataTypes.some((type) => !copies.has(type.name)) && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
   return { scenarios, replaced, problems };
 }
+
+/** What is wrong with a try before anything is opened. */
+export const tryProblems = (asked: Try, manifest: Manifest): string[] => [
+  ...asked.steps.flatMap((s) => (s.do === 'callTool' && !manifest.tools.some((t) => t.name === s.tool) ? [`${s.tool} is not in app.json.`] : [])),
+  ...settingProblems({ name: 'Your try', ...asked }, manifest).map((problem) => problem.replace('scenario.json, "Your try": ', '')),
+];
 
 const webAddresses = (manifest: Manifest) => manifest.access.flatMap((a) => (a.capability === 'web' ? a.addresses : []));
 const blockSetting = (scenario: Scenario, name: string) => (scenario as unknown as Record<string, string | undefined>)[name];
 
-function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
+export function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
   const wrong = (text: string) => `scenario.json, "${scenario.name}": ${text}`;
   const asked = manifest.access.filter(isOutside), blocks = asked.flatMap((a) => (a.capability === 'block' ? [a.name] : []));
   const addresses = webAddresses(manifest);
@@ -147,7 +157,10 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     switch (step.do) {
       case 'tap': {
         const target = await pick(page.getByRole(step.role, { name: step.name, exact: true }), page.getByRole(step.role, { name: step.name }), `${step.role} named "${step.name}"`, step.index);
-        await target.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
+        // A choice is often drawn by its label, and the real one under it takes no taps. A finger lands on the label too.
+        const drawn = await target.evaluate((e) => e instanceof HTMLInputElement && !e.disabled && !!e.labels?.length && [getComputedStyle(e)].some((s) => s.pointerEvents === 'none' || s.opacity === '0'));
+        const under = drawn ? target.locator('xpath=ancestor::label[1]').or(page.locator(`label[for=${JSON.stringify(await target.getAttribute('id') ?? '')}]`)).first() : target;
+        await under.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
         break;
       }
       case 'type': await (await byLabel(step.label, TYPED, step.index)).fill(step.text, { timeout: WAIT }); break;

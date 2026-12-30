@@ -60,6 +60,13 @@ test('money is set aside before a request leaves', async () => {
   assert.ok(longer.refused, 'a longer reply sets more aside');
 });
 
+test('a request for work that has ended is not sent, and costs nothing', async () => {
+  const faux = fauxProvider({ models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 10, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const budget = new Budget(1), send = new Ai(new Map([['faux', 'k']]), [faux.provider]).sender(budget);
+  assert.equal((await (await send(faux.getModel(), { messages: hello } as never, { signal: AbortSignal.abort() })).result()).stopReason, 'error');
+  assert.deepEqual([budget.spentUsd, budget.refused, faux.state.callCount], [0, false, 0]);
+});
+
 test('a reply gets shorter before the money is called used up', async () => {
   const faux = fauxProvider({ models: [{ id: 'm', maxTokens: 64_000, input: ['text', 'image'], cost: { input: 1, output: 10, cacheRead: 0.1, cacheWrite: 1 } }] });
   const ai = new Ai(new Map([['faux', 'k']]), [faux.provider]);

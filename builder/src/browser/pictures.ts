@@ -136,10 +136,10 @@ export function drawScreens(written: { id: string; html: string }[], css: string
           if (png) {
             if (height > FOLD) await app.page.setViewportSize({ width: 412, height: FOLD });
             const inspector = await Inspector.open(app.page);
-            flaws.push(...(await within(5000, inspector.overlaps())), ...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
+            flaws.push(...(await within(5000, inspector.overlaps())), ...(await within(5000, inspector.measure(true))).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
             for (const [colorScheme, when] of [['light', 'By day'], ['dark', 'By night']] as const) {
               await app.page.emulateMedia({ colorScheme });
-              for (const pale of (await within(5000, inspector.measure())).filter((p) => /too pale/.test(p))) if (!flaws.some((f) => f.endsWith(pale))) flaws.push(`${when}: ${pale}`);
+              for (const pale of (await within(5000, inspector.measure(true))).filter((p) => /too pale/.test(p))) if (!flaws.some((f) => f.endsWith(pale))) flaws.push(`${when}: ${pale}`);
               for (const what of await within(5000, inspector.faint())) if (!flaws.some((f) => f.endsWith(what))) flaws.push(`${when}, this text is hard to read on what is behind it: ${what}`);
             }
             await app.page.emulateMedia({ colorScheme: 'light' });

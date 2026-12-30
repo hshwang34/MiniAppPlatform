@@ -14,7 +14,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { withFiles } from './helpers.ts';
 
-after(closeSandbox);
+after(() => closeSandbox());
 
 const screen = (html: string) => [{ id: 'home', title: 'Home', html }];
 
@@ -110,7 +110,7 @@ test('every kind of field has an edge that weak eyes can see, by day, by night a
     for (const kind of ['page', 'page dark']) {
       const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
       await page.setContent(`<style>*{box-sizing:border-box}${css}</style><main class="${kind}">${drawn(fields)}<div class="card">${inside}</div><div class="grid"><div class="tile accent">${inside}</div><div class="tile ink">${inside}</div><div class="tile paper">${inside}</div></div></main>`);
-      assert.deepEqual((await (await Inspector.open(page)).measure()).filter((p) => /pale/.test(p)), [], kind);
+      assert.deepEqual((await (await Inspector.open(page)).measure(true)).filter((p) => /pale/.test(p)), [], kind);
       await page.close();
     }
   } finally {
@@ -141,8 +141,7 @@ export function App() {
 }`,
     'scenario.json': books.get('scenario.json')!.toString().replace('Added 15 July', 'Small Rivers'),
   }));
-  // One look in light and in dark is fine for an agreed design, and that rule belongs to the checks themselves.
-  assert.deepEqual(r.problems.map((p) => p.message).filter((m) => !/dark mode/.test(m)), []);
+  assert.deepEqual(r.problems.map((p) => p.message), []);
 });
 
 test('nothing that can be seen in the ready parts is lost on the way to the build', async () => {

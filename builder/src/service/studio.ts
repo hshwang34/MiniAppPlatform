@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
+import { readCheckpoint, type Checkpoint } from '../checkpoint.ts';
 import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
+import { runSteps } from '../steps.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
@@ -23,6 +25,7 @@ import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
+import { DESIGN_TRACE, type Traces } from './traces.ts';
 
 export interface StudioOptions {
   store: Store;
@@ -40,6 +43,14 @@ export interface StudioOptions {
   designers?: Designers;
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
+  /** `steps` builds in four steps with a separate verifier (brief 017). Without it, one agent makes the whole app. */
+  builder?: 'one' | 'steps';
+  /** Widgets are made from the app's own drawing, and are no world of their own. */
+  ownWidget?: boolean;
+  /** A new app begins with a technical plan by the builder. */
+  plansFirst?: boolean;
+  /** Notes every step of the designer, the builder and the safety check. Without it, nothing of that is kept, because what people write is private. */
+  traces?: Traces;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -51,6 +62,8 @@ const MAX_WAITING = 10;
 const MAX_PHOTOS = 4;
 const MAX_PROGRESS = 300;
 const LEAVE = 'Leave the app as it is';
+/** Offered when a build broke off and what it made is saved. */
+const GO_ON: Choice = { id: 'go-on', label: 'Go on' }, START_OVER: Choice = { id: 'start-over', label: 'Start over' };
 const HAS_VERSION = 'The version you have now still works.';
 /** The person's words and photos, as the designer keeps them. It stays in the project's private folder. */
 const CONVERSATION = 'conversation.json';
@@ -81,19 +94,32 @@ export class Studio {
     return this.options.designers ? 'design' : 'plan';
   }
 
-  /** After a restart: an approved app is still signed, and any other work that was cut off is reported. */
+  /** After a restart: an approved app is still signed, a build that was cut off can be gone on with, and any other work is reported. */
   async resume() {
     for (const { project, work } of this.store.all()) {
       if (!project.running) continue;
+      await this.options.traces?.mend(this.store.home(project.id));
       if (work.next === 'sign') this.enqueue(project.id);
-      else await this.store.change(project.id, (entry) => stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.'));
+      else {
+        const { building } = work;
+        const saved = building && await readCheckpoint(this.home(project.id, building.run));
+        // A build in steps goes on from its own checkpoints when it is started again, so nothing is asked.
+        const before = !!building && this.options.builder !== 'steps' && !!await this.tried({ project, work });
+        await this.store.change(project.id, (entry) => {
+          if (saved && !building?.paid && saved.spentUsd > 0) spend(entry.work, saved.spentUsd);
+          if (building && saved) keepTry(entry.work, building.run, saved);
+          if (building && (saved?.files || saved?.technical || before)) return askToGoOn(entry, 'The computer stopped before this was finished.');
+          if (building && this.options.builder !== 'steps') return askToGoOn(entry, 'The computer stopped before anything was made.', false);
+          stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.');
+        });
+      }
     }
     // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
     const most = this.options.mostUsd;
     const now = most === undefined ? 'This app has no limit any more' : `The limit is now ${usd(most)} for this app`;
     for (const { project, work, events } of this.store.all()) {
       const last = events.findLast((e) => e.type !== 'progress');
-      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= (work.next === 'build' && work.finished !== 'same' ? leastForBuild(most) : SMALLEST_USD)) continue;
       await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
     }
   }
@@ -149,6 +175,7 @@ export class Studio {
         this.hear(entry, body, photos);
         // New words can change the plan, so the agent makes a new one. A picked layout stays.
         delete work.plan;
+        delete work.technical;
         // A choice belonged to the question before. What the unfinished files got wrong is still true.
         if (work.attempt && work.fix?.problems.length) work.fix = { choice: '', problems: work.fix.problems };
         else delete work.fix;
@@ -271,6 +298,7 @@ export class Studio {
 
   /** Marks the project as running. The caller adds it to the queue once this is saved. */
   private begin(entry: Entry, next: Work['next']) {
+    delete entry.work.building;
     entry.work.next = next;
     entry.project.running = true;
     if ((this.current && this.current.id !== entry.project.id) || this.waiting.length) emit(entry, { type: 'progress', text: 'Waiting for another app to finish' });
@@ -290,7 +318,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'technical', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses', 'finished'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -321,6 +349,7 @@ export class Studio {
       // Only the change is dropped. The app that was checked before it still waits.
       emit(entry, { type: 'answered', eventId, choice });
       work.attempt = undefined;
+      delete work.technical;
       delete work.finished;
       work.plan = undefined;
       work.fix = undefined;
@@ -335,6 +364,10 @@ export class Studio {
       work.uses = work.plan!.uses ?? {};
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
+    } else if (picked.id === GO_ON.id || picked.id === START_OVER.id) {
+      if (picked.id === START_OVER.id) for (const key of ['attempt', 'finished', 'fix', 'technical'] as const) delete work[key];
+      work.spentUsd = 0;
+      go('building', 'build');
     } else {
       work.fix = { choice: picked.label, problems: work.fix?.problems ?? [], ...(work.fix?.asked ? { asked: work.fix.asked } : {}) };
       const part = picked.label === LEAVE_PART ? failedPart(work.fix.problems) : undefined;
@@ -366,16 +399,37 @@ export class Studio {
   }
 
   private async turn(id: string, signal: AbortSignal): Promise<void> {
+    const { events: { length: before }, work: { totalUsd: paid = 0 } } = this.store.get(id);
+    await this.work(id, signal);
+    const { events, work } = this.store.get(id);
+    const last = events.slice(before).findLast((e) => e.type !== 'progress' && !(e.type === 'said' && e.from === 'person'));
+    await this.options.traces?.end({
+      outcome: this.closing && last?.type !== 'preview' ? 'interrupted' : last?.type === 'stopped' ? last.reason : last?.type ?? 'nothing',
+      message: last?.type === 'stopped' || last?.type === 'said' ? last.text : last?.type === 'question' ? last.problem : last?.type === 'ask' ? last.question : '',
+      usd: (work.totalUsd ?? 0) - paid,
+    });
+  }
+
+  /** Each build has a trace of its own. Everything before it is one conversation. */
+  private async trace(id: string) {
+    const entry = this.store.get(id), { next, runs, finished, attempt } = entry.work;
+    const begins = finished || attempt !== undefined ? 'going on' : hasBase(entry) ? 'change' : 'first version';
+    await this.options.traces?.begin(this.store.home(id), next === 'build' ? `build-${runs + 1}` : DESIGN_TRACE, next === 'build' ? begins : '');
+  }
+
+  private async work(id: string, signal: AbortSignal): Promise<void> {
     try {
-      const { next, totalUsd = 0 } = this.store.get(id).work;
+      const { next, finished, totalUsd = 0 } = this.store.get(id).work;
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       // A build keeps money back for its checks. With less than that left it could only start and stop.
-      const least = SMALLEST_USD + (next === 'build' ? LIMITS.reviewUsd : 0);
+      // An app that is finished and waits only for its safety check needs hardly anything.
+      const least = next === 'build' && finished !== 'same' ? leastForBuild(most) : SMALLEST_USD;
       if (most !== undefined && next !== 'sign' && most - totalUsd <= least) {
         await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
+      if (next !== 'sign') await this.trace(id);
       // Each saves its result last. From then on the person may already have started something else.
       if (await (next === 'talk' ? this.talk(id, signal) : next === 'design' ? this.design(id, signal) : next === 'build' ? this.build(id, signal) : this.sign(id))) return;
     } catch (error) {
@@ -421,7 +475,15 @@ export class Studio {
    * person stopped, or that a shutdown ended, was paid for like any other, and the limit of an app holds for those too.
    */
   private async paid(id: string, costUsd: number) {
-    if (costUsd > 0) await this.store.change(id, ({ work }) => spend(work, costUsd));
+    if (costUsd > 0 || this.store.get(id).work.building) await this.store.change(id, ({ work }) => {
+      spend(work, costUsd);
+      if (work.building) work.building.paid = true;
+    });
+  }
+
+  /** Where one build of a project keeps what it made. */
+  private home(id: string, run: number): string {
+    return join(this.store.home(id), 'runs', String(run));
   }
 
   /** What this project may still cost. */
@@ -605,7 +667,7 @@ export class Studio {
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
       // This agreement is the latest word. What was left out or agreed to in an earlier try no longer counts.
-      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses'] as const) delete work[key];
+      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses', 'technical'] as const) delete work[key];
     });
   }
 
@@ -617,36 +679,56 @@ export class Studio {
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
       work.runs++;
+      work.building = { run: work.runs };
       if (work.finished && work.drawn !== drawn) work.finished = 'more';
       work.appId ??= newAppId();
     });
     const { project, work } = started;
     const appId = work.appId!;
-    const run = join(this.store.home(id), 'runs', String(work.runs));
+    const run = this.home(id, work.runs);
+    const earlier = await this.tried(started);
+    // What was planned holds for the same request only. When the person chose something else, the builder plans anew.
+    const technical = [undefined, '', AGAIN].includes(work.fix?.choice) ? work.technical : undefined;
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
+    let unproven: Shot[] | undefined;
     // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
     // draft's screens no longer say what the app must show, but its file stays.
     const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
     const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
-    const report = await runBuilder({
-      request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
+    const inSteps = this.options.builder === 'steps';
+    // In steps, a try that was cut off is gone on with from its last checkpoint, and not from the files it left behind.
+    const goesOn = inSteps && [undefined, '', AGAIN].includes(work.fix?.choice);
+    const { attempt: _, fix: __, ...fresh } = work;
+    const report = await (inSteps ? runSteps : runBuilder)({
+      ...(inSteps ? {
+        earlier: Array.from({ length: Math.min(work.runs - 1, MOST_TRIES) }, (_, i) => join(this.store.home(id), 'runs', String(work.runs - 1 - i), 'steps')),
+        sameAs: [work.said, work.left ?? [], work.agreed ?? '', goesOn ? '' : work.fix?.choice, project.version, work.held?.run ?? null],
+        onUnproven: (shots: Shot[]) => { unproven = shots; },
+      } : {}),
+      request: requestText(goesOn ? fresh : work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
       uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, guard: this.options.guard, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
-      worlds: await versions.worlds(appId),
-      hasEarlier: project.version !== null, ...(work.finished && await this.tried(started) ? { finished: work.finished } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
+      start: await this.base(started, !goesOn).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
+      plansFirst: !!this.options.plansFirst && !hasBase(started), ...(technical ? { technical } : {}),
+      ownWidget: this.options.ownWidget ?? false, worlds: await versions.worlds(appId),
+      hasEarlier: project.version !== null, ...(earlier ? { finished: work.finished ?? 'part' } : {}), limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
+      onCheck: (check) => this.options.traces?.check(check),
       accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started), !!made.withoutWidget); },
     });
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
+    const saved = report.saved && await readCheckpoint(run);
+    // An app that opens but wasn't proven can be looked at. It is no preview: nothing here can be approved or installed.
+    const looks = unproven && await Promise.all(Object.values(firstScreens(unproven)).map((png) => this.picture(png, 'The app so far. Not tested yet.')));
+    if (looks?.length) await this.change(id, (entry) => emit(entry, { type: 'said', from: 'agent', text: 'This is how far it is. It opens, but it hasn’t passed its tests, so it can’t be installed yet.', photos: looks }));
     if (report.outcome === 'declined' && this.flow === 'design') {
       const session = await this.session(id);
       session.leave();
@@ -659,25 +741,34 @@ export class Studio {
         this.log(`The safety check stopped a build: ${report.safety?.map(kindOf).find((kind) => kind !== 'fine') ?? 'the builder declined'}.`);
         // Neither an app that was turned away nor its half-finished files are a place to go on from.
         // The words, the plan and the drawing led here, so the next build must not be asked for them again.
-        for (const key of ['attempt', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
+        for (const key of ['attempt', 'technical', 'finished', 'fix', 'layout', 'sketches', 'plan', 'agreed', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete next[key];
         next.said = [];
         return stop(entry, 'declined', report.message);
       }
       if (refused(entry, report.plan)) return;
+      if (report.technical && !inSteps) next.technical = report.technical;
       // Going on starts from what is there. Building everything again would cost as much as the first time.
+      // A run that changed nothing leaves the try before it as the place to go on from.
+      if (report.outcome === 'agent-failed' && !inSteps && (saved || report.technical || earlier)) {
+        if (saved) keepTry(next, next.runs, saved);
+        return askToGoOn(entry, report.message.replace(' Nothing was installed.', ''));
+      }
+      if (saved || (inSteps && report.outcome !== 'agent-failed' && report.checks.length)) next.attempt = next.runs;
       if ((report.outcome === 'limit' || report.outcome === 'unchecked') && report.checks.length) {
-        next.attempt = next.runs;
         next.fix = { choice: '', problems: lastProblems(report) };
         delete next.finished;
         if (report.outcome === 'unchecked' && report.checks.at(-1)!.passed) next.finished = 'same';
       }
-      if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
+      if (report.outcome !== 'checks-failed' || !report.decision) {
+        // Another try with this little left would only start and stop, so none is offered.
+        const over = report.outcome === 'limit' && this.left(next) <= leastForBuild(this.options.mostUsd);
+        return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', over ? `${report.message} Too little is left of the limit of ${usd(this.options.mostUsd!)} for this app to try again. The limit is set where the builder is started on your computer, with --most.` : report.message, over);
+      }
       const { problem, question, stillWorks, fixes } = report.decision;
       // Trying the same thing again has just failed the same way, so it is not offered a third time.
       const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
       const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
-      next.attempt = next.runs;
       delete next.finished;
       next.fix = { choice: '', problems: lastProblems(report), asked: problem };
       emit(entry, {
@@ -703,6 +794,7 @@ export class Studio {
     return (entry: Entry) => {
       const { project, work } = entry;
       delete work.attempt;
+      delete work.technical;
       delete work.finished;
       delete work.fix;
       work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}) };
@@ -785,7 +877,10 @@ export class Studio {
   /** The files of an unfinished attempt, if they can still be read. */
   private async tried({ project, work }: Pick<Entry, 'project' | 'work'>): Promise<Source | undefined> {
     if (!work.attempt) return undefined;
-    const { source, problems } = await collect(join(this.store.home(project.id), 'runs', String(work.attempt), 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
+    const run = this.home(project.id, work.attempt), saved = await readCheckpoint(run);
+    if (saved?.files) return saved.files;
+    // From before builds were saved while they ran.
+    const { source, problems } = await collect(join(run, 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
     return problems.length ? undefined : source;
   }
 
@@ -876,7 +971,11 @@ const firstWords = (text: string) => {
 };
 
 /** Less than this is not worth starting anything with. */
+/** How many earlier tries are looked through for a checkpoint. */
+const MOST_TRIES = 10;
 const SMALLEST_USD = 0.05;
+/** What a build needs to do something useful, beside what is kept back for its checks. Under a small limit it is a part of that. */
+const leastForBuild = (most = Infinity) => LIMITS.reviewUsd + Math.min(0.5, most * 0.2);
 
 function spend(work: Work, usd: number) {
   work.spentUsd += usd;
@@ -885,6 +984,27 @@ function spend(work: Work, usd: number) {
 
 /** What the last whole check found. The next agent reads it. */
 const lastProblems = (report: Report) => report.checks.findLast((c) => !c.crashed)?.problems ?? [];
+
+/** The next build goes on from what this one saved. */
+function keepTry(work: Work, run: number, { files, technical, done, problems }: Checkpoint) {
+  if (technical) work.technical = technical;
+  if (!files) return;
+  work.attempt = run;
+  work.fix = { choice: '', problems };
+  delete work.finished;
+  if (done) work.finished = done === 'whole' ? 'same' : 'app';
+}
+
+/** A build broke off, and there is a try to go on from. The person says so first, because going on costs money. */
+function askToGoOn(entry: Entry, why: string, kept = true) {
+  const { project } = entry;
+  project.step = 'building';
+  project.running = false;
+  emit(entry, {
+    type: 'question', problem: `${why}${kept ? ' What was made so far is kept.' : ''}`.slice(0, 600), question: kept ? 'What should I do?' : 'Shall I try again?', stillWorks: project.version ? HAS_VERSION : null,
+    choices: kept ? [GO_ON, START_OVER] : [{ ...START_OVER, label: AGAIN }],
+  });
+}
 
 function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';
@@ -991,6 +1111,6 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
     work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
-    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` Its last check said:\n${fix.problems.join('\n')}` : ''}` : '',
+    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` The last check said this, and some of it may be mended already:\n${fix.problems.join('\n')}` : ''}` : '',
   ].filter(Boolean).join('\n\n');
 }
