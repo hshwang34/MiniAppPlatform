@@ -122,13 +122,10 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         }
     }
 
-    private fun JsonObject.requireText(name: String) = text(name) ?: wrong(name, "text")
+    private fun JsonObject.requireText(name: String) = text(name) ?: wrongInput(name, "text")
     private fun JsonObject.number(name: String) = (this[name] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
-    private fun JsonObject.requireNumber(name: String) = number(name) ?: wrong(name, "a whole number")
-    private fun JsonObject.requireObject(name: String) = this[name] as? JsonObject ?: wrong(name, "an object")
-
-    private fun wrong(name: String, expected: String): Nothing =
-        refuse(RefusalCode.INVALID_INPUT, "\"$name\" must be $expected.")
+    private fun JsonObject.requireNumber(name: String) = number(name) ?: wrongInput(name, "a whole number")
+    private fun JsonObject.requireObject(name: String) = this[name] as? JsonObject ?: wrongInput(name, "an object")
 
     private fun error(id: JsonElement, code: Int, message: String) = buildJsonObject {
         put("jsonrpc", "2.0")
