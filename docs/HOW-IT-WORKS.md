@@ -22,7 +22,7 @@ The technical side of [MiniAppPlatform](../README.md): how the three agents work
 | How does a build run, and what stops it? | [`run.ts`](../builder/src/run.ts), and its instructions in [`AGENT.md`](../builder/template/AGENT.md) |
 | What must an app pass? | [`check.ts`](../builder/src/check.ts) |
 | How does a 1.7B model use tools safely? | [`Agent.kt`](../phone-agent/harness/src/main/kotlin/dev/miniapp/harness/Agent.kt) and [`Checks.kt`](../phone-agent/harness/src/main/kotlin/dev/miniapp/harness/Checks.kt) |
-| Who decides what may be read or changed? | [`Gateway.kt`](../core/src/main/kotlin/dev/miniapp/core/Gateway.kt) |
+| Who decides what may be read or changed? | [`Gateway.kt`](../core/src/main/kotlin/dev/miniapp/core/Gateway.kt) is the one door, and [`AccessRules.kt`](../core/src/main/kotlin/dev/miniapp/core/AccessRules.kt) has the rules for the phone and the internet |
 | Why was it done this way? | The [decision log](product/DECISIONS.md), with the options we turned down |
 
 ## How it fits together
