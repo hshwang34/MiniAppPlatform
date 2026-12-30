@@ -34,11 +34,12 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
-import dev.miniapp.design.rememberHaptics
-import dev.miniapp.screens.BottomPanel
 import dev.miniapp.design.Support
 import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
+import dev.miniapp.design.lastShown
+import dev.miniapp.design.rememberHaptics
+import dev.miniapp.screens.BottomPanel
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
@@ -113,8 +114,7 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         }
         PlacesBar(Place.MAKE, { if (it != Place.MAKE) onPlace(it) }, Modifier.align(Alignment.BottomCenter))
         // Kept while the panel fades, so that its words don't change on the way out.
-        var asked by remember { mutableStateOf<Project?>(null) }
-        projects?.find { it.key == removing }?.let { asked = it }
+        val asked = lastShown(projects?.find { it.key == removing })
         AnimatedVisibility(removing != null && asked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
             val project = asked ?: return@AnimatedVisibility
             // The title says that a chat goes, so it never reads like the question that removes an app.

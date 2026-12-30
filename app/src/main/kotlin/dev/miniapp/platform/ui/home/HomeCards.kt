@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -28,6 +24,7 @@ import dev.miniapp.design.Motion
 import dev.miniapp.design.Panel
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.lastShown
 import dev.miniapp.platform.ui.motionOff
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.Tool
@@ -40,15 +37,14 @@ import dev.miniapp.screens.Tool
  */
 @Composable
 internal fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: () -> Unit, onClose: () -> Unit) {
-    // What it shows while it leaves.
-    var last by remember { mutableStateOf(name.orEmpty()) }
-    var wasUpdated by remember { mutableStateOf(updated) }
-    if (name != null) { last = name; wasUpdated = updated }
+    // Also while it leaves.
+    val (told, isUpdate) = lastShown(name?.let { it to updated }) ?: ("" to updated)
     val card = @Composable {
         Panel(Modifier.padding(bottom = Space.XL.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (wasUpdated) "The update turned off the assistant's access to $last." else "The assistant can't use $last until you allow it.",
+                    if (isUpdate) "The update turned off the assistant's access to $told."
+                    else "The assistant can't use $told until you allow it.",
                     Modifier.weight(1f),
                 )
                 Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
@@ -56,7 +52,7 @@ internal fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, o
             FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
                 SmallButton("Choose access", onAccess)
                 // Someone whose assistant had access has set it up already.
-                if (!wasUpdated) SmallButton("Set up the assistant", onSetUp)
+                if (!isUpdate) SmallButton("Set up the assistant", onSetUp)
             }
         }
     }
