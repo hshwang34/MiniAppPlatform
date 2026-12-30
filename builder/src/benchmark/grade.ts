@@ -1,10 +1,11 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { AppBrowser, firstLine, Stuck, toUtc, type Look } from '../browser/browser.ts';
+import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from '../browser/browser.ts';
 import { Inspector } from '../browser/layout.ts';
 import type { Web } from '../app/bundle.ts';
-import { FakeGateway, Refusal, type Change, type ToolOutcome } from '../gateway/fake.ts';
+import { FakeGateway, Refusal, type Change, type Session, type ToolOutcome } from '../gateway/fake.ts';
 import { isDay, isMoment, type Json, type JsonObject, type Manifest, type Tool } from '../app/manifest.ts';
 import { shiftDay, toolInput } from '../app/samples.ts';
 import type { Brief, Item } from './briefs.ts';
@@ -14,7 +15,7 @@ export const TODAY = '2026-07-15';
 const HERE: Look = { now: `${TODAY}T09:00:00`, zone: 'Europe/London' };
 /** Both are a different day in UTC, and the second is a different year too. */
 const AWAY: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: '2026-12-31T20:00:00', zone: 'America/Los_Angeles' }];
-const CHECK_MS = 60_000;
+const CHECK_MS = 60_000, LATE = 'This check took too long and was stopped.';
 /** Pages open at the same time, all in one browser. */
 const AT_ONCE = 3;
 
@@ -50,17 +51,20 @@ export class Grader {
         const [first] = key.startsWith(`${String(field)} `) && await way || [];
         if (first && await hand.has(first)) return way;
       }
-      // An app often has another way in once something is saved.
+      // An app often has another way in once something is saved. What is found is for every check, so the search is
+      // not ended with the one that asked first.
       const key = `${String(field)} ${hand.gateway.all().length ? 'with' : 'without'} items`;
-      return this.openers.get(key) ?? this.openers.set(key, this.lookFor(() => this.twin(hand.gateway as Phone), async (other) => {
+      return this.openers.get(key) ?? this.openers.set(key, this.running.exit(() => this.lookFor(() => this.twin(hand.gateway as Phone), async (other) => {
         if (await other.hasField(field, kind)) return [];
         if (!await other.has(names)) return undefined;
         await other.tap(names);
         return await other.hasField(field, kind) ? [names] : undefined;
-      }, savedWords(hand))).get(key)!;
+      }, savedWords(hand)))).get(key)!;
     },
   };
   private readonly faults = new Set<string>();
+  /** The check that is running, with its pages. Several run side by side, and each may only close its own. */
+  private readonly running = new AsyncLocalStorage<{ over: boolean; pages: Set<AppPage> }>();
 
   constructor(browser: AppBrowser, brief: Brief, web: Web, manifest: Manifest) {
     [this.browser, this.brief, this.web, this.manifest] = [browser, brief, web, manifest];
@@ -84,9 +88,25 @@ export class Grader {
     return gateway;
   }
 
+  /** Opens a page for the check that is running. One whose time is up gets none, because the next check runs by then. */
+  private async page(session: Session, look: Look): Promise<AppPage> {
+    const check = this.running.getStore();
+    if (check?.over) throw new Lost(LATE);
+    const app = await this.browser.open(this.web, session, look);
+    check?.pages.add(app);
+    if (!check?.over) return app;
+    await app.close();
+    throw new Lost(LATE);
+  }
+
+  private note(fault: string) {
+    // A page that was closed because the time was up breaks in ways that are no fault of the app.
+    if (!this.running.getStore()?.over) this.faults.add(fault);
+  }
+
   /** Opens the app, and collects every error it causes on the way. */
   async open<T>(gateway: Phone, work: (hand: Hand) => Promise<T>, look: Look = HERE, small = false): Promise<T> {
-    const app = await this.browser.open(this.web, gateway.openScreen(), look);
+    const app = await this.page(gateway.openScreen(), look);
     const hand = new Hand(app, gateway, gateway.clock, small);
     try {
       if (small) await app.page.setViewportSize({ width: 360, height: 640 });
@@ -98,7 +118,7 @@ export class Grader {
       if (error instanceof Error) Object.assign(error, { picture: await app.page.screenshot({ timeout: 3000 }).catch(() => undefined) });
       throw error;
     } finally {
-      for (const p of [...app.problems, ...hand.noise, ...app.session.refusals.filter((r) => r.reason === 'INVALID_INPUT').map((r) => `The platform refused what the app sent: ${r.message}`)]) this.faults.add(p);
+      for (const p of [...app.problems, ...hand.noise, ...app.session.refusals.filter((r) => r.reason === 'INVALID_INPUT').map((r) => `The platform refused what the app sent: ${r.message}`)]) this.note(p);
       await app.close();
     }
   }
@@ -146,7 +166,7 @@ export class Grader {
 
   /** Opens a copy. What goes wrong there is no fault of the app, because nobody asked for those taps. */
   private async peek<T>(gateway: Phone, work: (hand: Hand) => Promise<T>): Promise<T> {
-    const app = await this.browser.open(this.web, gateway.openScreen(), { now: new Intl.DateTimeFormat('sv-SE', { timeZone: gateway.clock.zone, dateStyle: 'short', timeStyle: 'medium' }).format(gateway.clock.now).replace(' ', 'T'), zone: gateway.clock.zone });
+    const app = await this.page(gateway.openScreen(), { now: new Intl.DateTimeFormat('sv-SE', { timeZone: gateway.clock.zone, dateStyle: 'short', timeStyle: 'medium' }).format(gateway.clock.now).replace(' ', 'T'), zone: gateway.clock.zone });
     try {
       const hand = new Hand(app, gateway, gateway.clock);
       await hand.settle();
@@ -250,11 +270,11 @@ export class Grader {
   async callTool(gateway: FakeGateway, tool: Tool, input: JsonObject, look: Look = HERE): Promise<ToolOutcome> {
     const session = gateway.openTool(tool, input);
     const answer = session.outcome().then((outcome) => ({ outcome }), (refusal: Error) => ({ refusal }));
-    const app = await this.browser.open(this.web, session, look);
+    const app = await this.page(session, look);
     let done;
     try {
       done = await answer;
-      for (const p of app.problems) this.faults.add(`${tool.name}: ${p}`);
+      for (const p of app.problems) this.note(`${tool.name}: ${p}`);
     } finally {
       await app.close();
     }
@@ -522,7 +542,7 @@ export class Grader {
   }
 
   /** Runs every check. The first shows how the app saves an item, so the others wait for it. */
-  async run({ only, again = true }: { only?: string[] | undefined; again?: boolean } = {}): Promise<(Grade & { png?: Buffer })[]> {
+  async run({ only, again = true, checkMs = CHECK_MS }: { only?: string[] | undefined; again?: boolean; /** The most one check may take. */ checkMs?: number } = {}): Promise<(Grade & { png?: Buffer })[]> {
     const { brief } = this;
     const first: [string, string, () => Promise<unknown>] = ['touch', brief.task, () => this.byTouch()];
     const middle: [string, string, () => Promise<unknown>][] = [
@@ -546,33 +566,37 @@ export class Grader {
     const alone = async (check: typeof first, before: Grade & { png?: Buffer } | undefined) => {
       if (!again || !before || before.verdict === 'passed') return before;
       const faults = new Set(this.faults);
-      const second = await this.one(...check);
+      const second = await this.one(checkMs, check);
       if (second?.verdict !== 'passed') return second ?? before;
       this.faults.clear();
       for (const fault of faults) this.faults.add(fault);
       return { ...second, shaky: before.why ?? '' };
     };
-    const grades: (Grade & { png?: Buffer } | undefined)[] = [await alone(first, await this.one(...waiting.shift()!))];
+    const grades: (Grade & { png?: Buffer } | undefined)[] = [await alone(first, await this.one(checkMs, waiting.shift()!))];
     const rest = [...waiting.entries()];
     await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-      for (let next = rest.shift(); next; next = rest.shift()) grades[next[0] + 1] = await this.one(...next[1]);
+      for (let next = rest.shift(); next; next = rest.shift()) grades[next[0] + 1] = await this.one(checkMs, next[1]);
     }));
     for (const [i, check] of waiting.entries()) grades[i + 1] = await alone(check, grades[i + 1]);
-    grades.push(await this.one(...last));
+    grades.push(await this.one(checkMs, last));
     return grades.filter((g) => g !== undefined);
   }
 
-  private async one(id: string, says: string, work: () => Promise<unknown>): Promise<Grade & { png?: Buffer } | undefined> {
+  private async one(checkMs: number, [id, says, work]: [string, string, () => Promise<unknown>]): Promise<Grade & { png?: Buffer } | undefined> {
+    const check = { over: false, pages: new Set<AppPage>() };
     try {
       let timer: NodeJS.Timeout;
-      const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Lost('This check took too long and was stopped.')), CHECK_MS); });
-      await Promise.race([work(), late]).finally(() => clearTimeout(timer));
+      const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Lost(LATE)), checkMs); });
+      await Promise.race([this.running.run(check, work), late]).finally(() => clearTimeout(timer));
       return { id, says, verdict: 'passed' };
     } catch (error) {
       if (error instanceof NotAsked) return undefined;
       const png = (error as { picture?: Buffer }).picture;
       const verdict = error instanceof Wrong || error instanceof Stuck ? 'failed' : 'unclear';
       return { id, says, verdict, why: error instanceof Stuck ? 'The app stopped answering.' : (error as Error).message.split('\n')[0]!.slice(0, 400) || firstLine(error), ...(png ? { png } : {}) };
+    } finally {
+      check.over = true;
+      await Promise.all([...check.pages].map((page) => page.close()));
     }
   }
 }

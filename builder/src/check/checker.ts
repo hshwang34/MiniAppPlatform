@@ -145,9 +145,12 @@ export class AppChecker implements Checker {
     const stop = () => void browser.close();
     signal.addEventListener('abort', stop, { once: true });
     try {
+      signal.throwIfAborted(); // It may have been stopped while the browser started.
       const trial = new Trial(browser, web, manifest, app.examples, read.scenarios, []);
       trial.copies = copiesIn(app);
-      return (await trial.passing()).map((name) => `"${name}" passes on an empty app, so it shows nothing. Let it do something, and then expect what only a working app shows.`);
+      const passing = await trial.passing();
+      signal.throwIfAborted();
+      return passing.map((name) => `"${name}" passes on an empty app, so it shows nothing. Let it do something, and then expect what only a working app shows.`);
     } finally {
       signal.removeEventListener('abort', stop);
       await browser.close();
@@ -202,6 +205,8 @@ export class AppChecker implements Checker {
     signal.addEventListener('abort', stop, { once: true });
     time.addEventListener('abort', stop, { once: true });
     try {
+      // It may have been stopped while the browser started.
+      if (signal.aborted) return failed(as('build', ['Stopped.']));
       const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots, agreed, earlier?.scenarios, replaced);
       trial.keepsAll = !!this.options.only;
       trial.copies = copiesIn(app);
