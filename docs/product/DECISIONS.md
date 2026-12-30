@@ -1447,7 +1447,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [How the kept builds were counted](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/src/benchmark/lessons.ts)
 
-## D-116: A new app begins with its tests, and they are locked before the code is written
+## D-117: A new app begins with its tests, and they are locked before the code is written
 
 **Status:** Accepted · **Date:** 2026-12-29
 

@@ -171,7 +171,7 @@ flowchart LR
 
 **What it writes:** a React app, a `manifest.json` with data types and typed tools, its own test scenarios, a listing for the Playground, and a widget for Home. If only the widget or the listing can't be finished, you still get the app.
 
-**The tests come first.** No code can be written until each agreed statement has a test, or a reason why it can't have one, and each test has failed on an empty app. Then the tests are locked. The builder can correct one only with a reason, which is kept ([D-116](docs/product/DECISIONS.md)).
+**The tests come first.** No code can be written until each agreed statement has a test, or a reason why it can't have one, and each test has failed on an empty app. Then the tests are locked. The builder can correct one only with a reason, which is kept ([D-117](docs/product/DECISIONS.md)).
 
 **Its tools:** read, write and edit files; `hand_in_tests` and `correct_test`; `check_app`, which returns problems in words or pictures of the screens; and `not_possible` or `decline` to say no. It has no shell.
 

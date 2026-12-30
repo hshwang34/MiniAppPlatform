@@ -47,7 +47,7 @@ export interface StudioOptions {
   builder?: 'one' | 'steps';
   /** Widgets are made from the app's own drawing, and are no world of their own. */
   ownWidget?: boolean;
-  /** A new app begins with a short technical plan and its tests, which are locked before any code is written (D-116). */
+  /** A new app begins with a short technical plan and its tests, which are locked before any code is written (D-117). */
   testsFirst?: boolean;
   /** Notes every step of the designer, the builder and the safety check. Without it, nothing of that is kept, because what people write is private. */
   traces?: Traces;
