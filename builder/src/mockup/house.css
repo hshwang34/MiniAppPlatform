@@ -16,6 +16,10 @@ svg{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* A screen */
+/* Second-rank words follow the app's own ink and page, so they are read on any ground. */
+.page{--ink-soft:color-mix(in srgb,var(--ink) 61%,var(--board))}
+/* Inside something the app drew itself, they follow the color of the words around them. */
+:is([class^="x-"],[class*=" x-"]) :is(.label,.soft),:is(.label,.soft):is([class^="x-"],[class*=" x-"]){color:color-mix(in srgb,currentColor 78%,transparent)}
 .page{display:flex;flex-direction:column;gap:var(--gap);min-height:100vh;padding:var(--edge);background:var(--board);color:var(--ink);overflow-x:clip}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:var(--control-size);padding:8px 0}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}

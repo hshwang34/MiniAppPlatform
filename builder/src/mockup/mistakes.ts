@@ -1,6 +1,6 @@
 import { fieldInside } from '../app/source.ts';
 import { ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
-import { LETTERS, type Look } from './looks.ts';
+import { OWN_LETTERS, type Look } from './looks.ts';
 import type { Mockup } from './mockup.ts';
 import { isWhole } from './tidy.ts';
 
@@ -22,7 +22,7 @@ function found({
   limits,
 }: Pick<Mockup, 'screens' | 'css'> & { look?: Look; limits?: Limits | undefined }): string[] {
   const own = look?.theme === 'own';
-  const letters = own ? ['Instrument Sans', ...Object.values(LETTERS)] : [];
+  const letters = own ? OWN_LETTERS : [];
   // The phone doesn't have the fonts of this computer, so the app would look different from the draft.
   const strange = [...css.matchAll(own ? /[\s;{]font(?:-family)?\s*:\s*([^;}]+)/gi : /font-family\s*:\s*([^;}]+)/gi)]
     .map((m) => m[1]!.trim())

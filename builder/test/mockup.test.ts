@@ -49,7 +49,7 @@ const mockup = (name: string, screens = [YEAR, DAY]) => ({
   description: 'Different.',
   ...LOOK,
 });
-const own = (name: string, css = '.x-quilt{font:700 40px/1 Newsreader}', screens = [YEAR, DAY]) => {
+const own = (name: string, css = '.x-quilt{font:700 40px/1 IBM Plex Serif}', screens = [YEAR, DAY]) => {
   const { theme: _, color: __, ...m } = mockup(name, screens);
   return { ...m, css };
 };
@@ -459,14 +459,14 @@ test('a new design is all its own, is seen as soon as it can be, and reaches the
   assert.deepEqual([v2!.look.theme, v2!.design, v2!.css], ['own', 'A quilt.', `${v1!.css}\n:root{--board:#e4572e}`]);
   const page = await tappable(v2!);
   assert.ok(
-    page.includes("font-family: 'Newsreader'") && !page.includes("font-family: 'Nunito'"),
+    page.includes("font-family: 'IBM Plex Serif'") && !page.includes("font-family: 'Nunito'"),
     'only the letters it uses',
   );
   assert.ok(!page.includes('.hero'), 'no ready-made parts');
   const { layout, design } = await chat.submit();
   assert.match(
     design,
-    /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-sans\.css';\n@import '\.\/kit\/font-label\.css';\n@import '\.\/kit\/font-title\.css';\n@import '\.\/kit\/font-dots\.css';\n@import '\.\/kit\/font-serif\.css';\n@layer components\{/,
+    /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-sans\.css';\n@import '\.\/kit\/font-label\.css';\n@import '\.\/kit\/font-title\.css';\n@import '\.\/kit\/font-dots\.css';\n@layer components\{/,
   );
   assert.ok(design.includes('--board:#e4572e') && !design.includes('@font-face'));
   assert.doesNotMatch(layout.description, /A quilt\./, 'nobody ever saw the idea behind the design');
@@ -594,9 +594,12 @@ test('a draft only uses letters that the phone has too', () => {
   assert.match(draft('b{color:red;font-family : Impact}').join(), /font-family/);
   assert.deepEqual(draft('b{font-family:var(--text-font);font-weight:900}i{font-family:inherit}'), []);
   const free = (css: string) => mistakes({ screens: [{ id: 'one', title: 'One', html: '<p>x</p>' }], css, look: OWN });
-  assert.match(free('b{font:700 40px/1 Impact}').join(), /Impact.*Newsreader/);
+  assert.match(free('b{font:700 40px/1 Impact}').join(), /Impact.*IBM Plex Serif/);
   assert.match(free('@import "x.css";').join(), /load/);
-  assert.deepEqual(free("b{font:700 40px/1 'Newsreader',serif}i{font-family:Doto}u{font:inherit;font-size:9px}"), []);
+  assert.deepEqual(
+    free("b{font:700 40px/1 'IBM Plex Serif',serif}i{font-family:Doto}u{font:inherit;font-size:9px}"),
+    [],
+  );
 });
 
 test('the designer sees the screen that someone means', async () => {

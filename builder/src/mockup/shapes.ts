@@ -14,14 +14,14 @@ const css = z
   .string()
   .max(20_000)
   .describe(
-    "The app's look and the things of its own: the values the parts take their colors, corners and letters from, and the rules for what you draw yourself.",
+    "The app's look and the things of its own: the values the parts take their colors and corners from, and the rules for what you draw yourself.",
   );
 const design = z
   .string()
   .min(1)
   .max(500)
   .describe(
-    'The design, before you draw it, in a few words each: ground and colors, shapes, letters, how the screen is arranged, and the thing that leads.',
+    'The design, before you draw it, in a few words each: ground and colors, shapes, how the screen is arranged, and the thing that leads. Or "classic".',
   );
 const theme = z
   .enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]])
@@ -125,7 +125,9 @@ export const directionsShape = z.strictObject({
           .min(1)
           .max(110)
           .describe('What you do in it and why someone would want it, in one short sentence.'),
-        design: design.describe('Ground and colors, shapes, letters and the thing that leads. At most twenty words.'),
+        design: design.describe(
+          'Ground and colors, shapes and the thing that leads, or "classic". At most twenty words.',
+        ),
         css: z
           .string()
           .max(4000)

@@ -158,7 +158,7 @@ export async function approved(version: Version, brief: Brief): Promise<Approved
         notes.length > 0 &&
           `What the designer learned about it: ${notes.map(([about, b]) => `${ABOUT[about]}: ${b.text}${b.guess ? ' (a guess)' : ''}`).join(' | ')}.`,
         '`data-go="id"` on a part leads to the screen with that id. `data-draw` marks an instrument: its picture shows example values, and the app must draw it from its own data. Neither does anything by itself.',
-        'All of its CSS is in src/design.css already.',
+        'All of its CSS is in src/design.css already. It is a sketch: keep its idea, colors, screens and words, and improve how well it is made.',
       ]
         .filter(Boolean)
         .join(' '),

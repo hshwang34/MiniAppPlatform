@@ -131,7 +131,7 @@ export function request({
     !now &&
       !picked &&
       !ready &&
-      `So that your ideas don't look alike, each begins somewhere else. The first from: ${begin[0]}. The second from: ${begin[1]}. The third from: ${begin[2]}. Leave a starting point wherever their words or the app's own world ask for something else.`,
+      `So that your ideas don't look alike, each begins somewhere else. The first from: ${begin[0]}. The second from: ${begin[1]}. Leave a starting point wherever their words or the app's own world ask for something else. The third is in the classic look, exactly as Classic describes it, with no colors or corners of its own.`,
     unsearched &&
       'Once you know what the app does and keeps, call find_similar, before offer_directions or show_mockups.',
     // Nobody needs the notes before the build, and writing them takes time in which the person waits.

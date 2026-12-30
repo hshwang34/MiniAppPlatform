@@ -377,6 +377,9 @@ export const LETTERS = {
   serif: 'Newsreader',
 } as const;
 
+/** The letters of every app with a design of its own. They stay the same from app to app; size and weight are free. */
+export const OWN_LETTERS = [LETTERS.sans, LETTERS.label, LETTERS.title, LETTERS.dots];
+
 /** The designer's instructions. */
 export async function designerRules(): Promise<string> {
   const [text, { rules }] = await Promise.all([instructions('MOCKUP.md'), house()]);

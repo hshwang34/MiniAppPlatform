@@ -127,19 +127,19 @@ test('three ideas each begin somewhere else, and the same words deal the same be
   const { request } = await import('../src/mockup/prompt.ts');
   for (const words of ['something for my plants', 'a countdown', '']) {
     const three = starts(words).map((s) => s.split('; '));
-    assert.equal(three.length, 3);
-    for (const at of [0, 1, 2, 3]) assert.equal(new Set(three.map((s) => s[at])).size, 3, `${words}, ${at}`);
+    assert.equal(three.length, 2);
+    for (const at of [0, 1, 2]) assert.equal(new Set(three.map((s) => s[at])).size, 2, `${words}, ${at}`);
     assert.deepEqual(starts(words), starts(words));
   }
   const first = request({ said: ['plants'], wrong: [], missing: [] } as unknown as Parameters<typeof request>[0]);
-  assert.match(first, /The third from: /);
+  assert.match(first, /The third is in the classic look/);
   const later = request({
     said: ['greener'],
     wrong: [],
     missing: [],
     now: { id: 'v1', name: 'One', look: OWN, screens: [] },
   } as unknown as Parameters<typeof request>[0]);
-  assert.doesNotMatch(later, /The third from/, 'once there is a draft, its design is settled');
+  assert.doesNotMatch(later, /classic look/, 'once there is a draft, its design is settled');
 });
 
 test('an icon is called by name, and the gallery shows every part without a mistake', async () => {

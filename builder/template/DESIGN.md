@@ -61,14 +61,13 @@ by code to each drawing.
 
 ## Rules
 
-**Each app has a look of its own.** Its colors, shapes, letters and layout come from its own world: what it is
+**Each app has a look of its own.** Its colors, shapes and layout come from its own world: what it is
 about, who it is for, how it should feel in the hand. Two apps made here are never mistaken for each other. A
 coffee log may be brown paper and a stamp; a game-night score may be a loud scoreboard; a countdown may be one
 enormous number on a color.
 
 **Decide the design before you draw.** A ground (the page and its surfaces), an ink, one or two colors that each
-have a job, a language of shapes (sharp, round, outlined, cut, stacked), one or two families of letters, and a
-mood. Then keep to it on every screen, so the app is one thing.
+have a job, a language of shapes (sharp, round, outlined, cut, stacked), and a mood. Then keep to it on every screen, so the app is one thing.
 
 **One thing leads.** Each screen has one object that is clearly the most important: the app's own picture, a
 number, a sentence. The rest is quieter and smaller. Size, weight and room say what matters, not decoration.
@@ -77,9 +76,11 @@ number, a sentence. The rest is quieter and smaller. Size, weight and room say w
 something are stronger than many. Words are always easy to read on what is behind them, and a color that stands
 for a value is told apart from its neighbors.
 
-**Letters with character.** The phone has Geist, Instrument Sans, Nunito, IBM Plex Serif, Newsreader, Geist Mono,
-JetBrains Mono, Pixelify Sans and Doto (dot letters, for short readings). Choose for the app, at most two
-families, and let large against small and light against heavy do the work.
+**The letters stay the same.** Every app speaks in the same four voices, so that all of them read as one
+family: Geist for almost everything, the light IBM Plex Serif for titles, the headline number and text the app
+wrote, Geist Mono small for labels, and Doto (dot letters) for one short reading on a screen to glance at. Never
+name another family. Size and weight are yours, within reason: a title may be very large, but titles stay light
+and sentence case, and nothing shouts in heavy capitals.
 
 **Room and order.** Things line up, gaps repeat, and something is left empty. A screen that is full from edge to
 edge of equal boxes says nothing.
@@ -93,13 +94,28 @@ stands where the number would be, with one button to try again.
 
 **Motion.** A tap is answered within 200 ms. One thing may move when a screen opens, once. Nothing loops.
 
+## Classic
+
+The look every app here had at first, and one of the three ideas is always drawn in it, exactly. A precise, calm
+instrument panel: charcoal or pale gray, a great deal of empty space, one large thing, and one small red mark
+that means something.
+
+- Leave every value as it is: no colors, corners or letters of your own. `class="page"` or `class="page dark"`.
+- The screen is black, white and gray. Red means now, live or needs you; yellow that the app is thinking; green
+  that something works. Color is only a mark: a dot, one bar, one small tile. On and off are light and dark.
+- Three shapes: circles, pills and rounded squares, filled, with no outlines, gradients or shadows.
+- Compose it from the ready parts and instruments: tiles with a small label, one thin-line drawing of the thing
+  itself and one small gray value; borderless cards; one or two round tiles among the square ones; a picture
+  built from dots, alone in a large empty area. At most one thing of its own, from the same three shapes.
+- A screen to read is light and mostly text. A screen to glance at is one instrument, often dark.
+- A third of the screen stays empty.
+
 ## Worn out
 
 Seen too often. Use one only when it is truly the idea of this app:
 
 - A grid of gray rounded tiles, each with a label, a number and a small chart.
 - A title, one big number and a list of rows under it.
-- Black, white, gray and one red dot, whatever the app is about.
 - The same corner, the same card and the same gap everywhere, so that nothing leads.
 - Purple gradients, glass, glows, and shadows under every card.
 - Emoji as icons. A row of icons with labels at the bottom.

@@ -1,6 +1,6 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { ICON_NAMES, type Limits } from './house.ts';
-import { LETTERS } from './looks.ts';
+import { OWN_LETTERS } from './looks.ts';
 
 /** One rule, or a group such as `@media` with its rules inside. `body` is what stands between the braces. */
 interface Rule {
@@ -225,8 +225,7 @@ export const isWhole = (css: string) => !!rulesOf(css.replace(/\/\*[\s\S]*?\*\//
 
 export const known = (font: string, own: boolean) =>
   /\binherit\b|var\(/i.test(font) ||
-  (own &&
-    ['Instrument Sans', ...Object.values(LETTERS)].some((name) => font.toLowerCase().includes(name.toLowerCase())));
+  (own && OWN_LETTERS.some((name) => font.toLowerCase().includes(name.toLowerCase())));
 
 /** The parts our sheet holds in place, and the properties that hold them. A design gives them any look, and leaves them where they are. */
 const HELD = /\.(?:nav|dock|toast|scrim|sheet|bar)(?![\w-])[^\s>+~]*$/;
