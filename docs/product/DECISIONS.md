@@ -1367,21 +1367,21 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Four steps with a planner, a builder, a verifier and a finisher: Nobody can bend a test, and each step is saved. Cost 40 to 130 percent more for the same four apps, and one was left without a widget at the limit
 - The steps only for apps that use outside information: The two weather apps were not finished more often, and cost more
 
-**Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
+**Why:** By the owner's rule, the steps had to finish more weather apps and cost simple apps no more than a quarter more. They did neither. What had stopped the weather apps were the checks: a kept forecast was held to the rules of a diary, and made-up sunrises followed Berlin's clock on a phone in Auckland. With those repaired, one agent finished both. A reader who didn't know which was which preferred its app in three of four pairs and saw no difference in the fourth. Four pairs show a direction, not a proof, so the steps stay behind --builder steps to be measured again. D-118 removed them later. The widget of a new app now uses the drawing, the colors and the lettering of its app, as the owner asked. This replaces the world of its own in D-098 for new apps. Apps that already have such a widget keep it. A widget that passed is also no longer lost when the money runs out before the agent's last word.
 
 **Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
 
 ## D-110: The builder writes a technical plan before it writes a new app
 
-**Status:** Accepted · **Date:** 2026-12-29
+**Status:** Superseded · **Date:** 2026-12-29
 
 **Context:** The one agent went from the agreed plan straight to the code. The owner asked for a technical implementation plan first. A build that broke off also left nothing that said what was meant.
 
-- **The builder writes the plan itself, and no file can be written before it** (chosen): What is saved, the drawing, the files, easily missed cases, and how each statement is shown to be true. It takes about a minute and 15 cents
+- **The builder writes the plan itself, and no file can be written before it** (recommended): What is saved, the drawing, the files, easily missed cases, and how each statement is shown to be true. It takes about a minute and 15 cents
 - A planner of its own writes it: Part of the builder in steps, which cost more and was not better (D-109)
 - No plan: Starts sooner, and leaves nothing to go on from when the first files are lost
 
-**Why:** With the plan, a weather app cost $1.14 in 5 minutes, after $1.43 and $1.55 in 9 and 10 minutes without it. A sleep diary and a calendar cost the same as before, $0.75 on average, and passed 16 of 16 independent checks each. That is one build of each, so it shows a direction and no proof. Code refuses every file until the plan covers each agreed statement. It is saved with the build. A new plan is taken only after a failed check. Changes to an app do without it.
+**Why:** With the plan, a weather app cost $1.14 in 5 minutes, after $1.43 and $1.55 in 9 and 10 minutes without it. A sleep diary and a calendar cost the same as before, $0.75 on average, and passed 16 of 16 independent checks each. That is one build of each, so it shows a direction and no proof. Code refuses every file until the plan covers each agreed statement. It is saved with the build. A new plan is taken only after a failed check. Changes to an app do without it. Replaced by D-117, and its code was removed with D-118.
 
 **Evidence:** [Brief 017 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/017-builder-in-steps.md)
 
@@ -1399,7 +1399,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-112: The builder can try a few steps in its unfinished app
 
-**Status:** Proposed · **Date:** 2026-12-29
+**Status:** Superseded · **Date:** 2026-12-29
 
 **Context:** The only way for the builder to see its app was the full check, which first needs every file, the scenarios and the listing. The owner asked how the builder's harness can be improved, and chose this as the first step.
 
@@ -1407,7 +1407,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only the full check: Nothing new to learn for the builder, and it finds a mistake later
 - Let the builder drive a browser freely: More can be tried, but every tap is another paid reply
 
-**Why:** It uses the same build, sandbox and closed browser as the check, and the steps that scenarios already have, so there is nothing new to keep safe. It never passes an app: only the full check does. Whether it saves money or repairs is not known yet. So it is off in the Studio, and --try turns it on for a paid comparison.
+**Why:** It uses the same build, sandbox and closed browser as the check, and the steps that scenarios already have, so there is nothing new to keep safe. It never passes an app: only the full check does. Whether it saves money or repairs is not known yet. So it is off in the Studio, and --try turns it on for a paid comparison. It was never turned on in the Studio, and D-118 removed it.
 
 ## D-113: Somebody who did not write the rules reviews what our checks refuse
 
@@ -1472,3 +1472,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Four apps were built both ways with the same code, requests and drawings. All eight were finished and passed all their independent checks. The apps' own tests noticed 19 of 20 planted faults with the tests first and 17 without, for $2.83 and $2.72. Both extra faults were in one app, so this doesn't prove better tests. The owner chose it for the certain order at almost no extra cost. Every test has to fail on an empty app, and a locked one is corrected only with a reason that is kept. This replaces the longer plan of D-110 for new apps. No real build has needed a correction yet.
 
 **Evidence:** [Brief 018 with the numbers](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/018-tests-before-code.md)
+
+## D-118: Builders that were only measured are removed
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Three ways of building were kept behind switches: four agents in steps (D-109), a technical plan first (D-110), and trying the unfinished app (D-112). The Studio used none of them unless its owner asked for the steps, and they made the code of the builder hard to read.
+
+- **Delete all three, with their switches and tests** (chosen): One way to build an app. To measure one of them again, it has to be taken from the history
+- Keep them behind their switches: They can be measured again at once, but every change to the builder has to keep them working
+- Delete only the four agents: Two switches that nothing in the product turns on would stay
+
+**Why:** The owner approved removing the four agents, and left the other two to whoever cleans up the code. The four agents cost more and were not better (D-109), and the tests-first way replaced the technical plan (D-117). Whether trying the unfinished app helps was never measured. What the builder of the Studio reads did not change by a single letter, which a test now checks. A project that was built in steps still opens and can be gone on with. If its files were kept, the next try begins with them, and else it begins anew.
+
+**Evidence:** [Plan 020](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/020-code-structure.md)

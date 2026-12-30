@@ -17,12 +17,12 @@ import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
-import { readCheckpoint } from '../checkpoint.ts';
-import { instructions } from '../kit.ts';
-import { closeSandbox } from '../sandbox.ts';
+import { readCheckpoint } from '../build/checkpoint.ts';
+import { instructions } from '../app/kit.ts';
+import { closeSandbox } from '../system/sandbox.ts';
 import { Store, type Entry } from '../service/store.ts';
 import { Studio } from '../service/studio.ts';
-import { Versions } from '../versions.ts';
+import { Versions } from '../deliver/versions.ts';
 import { counted, templateApp } from './bench.ts';
 import type { Handed } from './briefs.ts';
 

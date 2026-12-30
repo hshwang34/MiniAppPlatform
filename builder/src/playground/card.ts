@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UNSEEN } from '../manifest.ts';
+import { UNSEEN } from '../app/manifest.ts';
 
 /** Goes up when the rules below change. Every card is then written and embedded again, because only cards of one form compare. */
 export const FORM = 1;

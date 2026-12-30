@@ -1,5 +1,5 @@
-import type { AppDescription, DataType, Tool, ValueSchema } from '../manifest.ts';
-import type { Source } from '../source.ts';
+import type { AppDescription, DataType, Tool, ValueSchema } from '../app/manifest.ts';
+import type { Source } from '../app/source.ts';
 import { baseApp } from './briefs.ts';
 import { drawnFor } from './drafts.ts';
 

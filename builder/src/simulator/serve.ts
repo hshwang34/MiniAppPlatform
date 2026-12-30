@@ -5,7 +5,7 @@ import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
 import { BUILD_MODEL, DRAFT_MODEL } from '../ai/models.ts';
 import { AiGuard, safetyModel } from '../safety/guard.ts';
-import { closeSandbox } from '../sandbox.ts';
+import { closeSandbox } from '../system/sandbox.ts';
 import { startSimulator } from './simulator.ts';
 
 const home = join(import.meta.dirname, '../../.mockups');

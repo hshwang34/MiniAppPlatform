@@ -1,12 +1,13 @@
-import { AGAIN } from '../explain.ts';
-import { wholeSummary, type Plan } from '../plan.ts';
-import type { Choice, StopReason } from './contract.ts';
+import { AGAIN } from '../build/explain.ts';
+import { wholeSummary, type Plan } from '../app/plan.ts';
+import type { Choice, StopReason } from '../contract/events.ts';
 import { emit, type Entry } from './store.ts';
 
 // How a piece of work ends: with a stop, or with a question that the person answers first.
 
 /** Offered when a build broke off and what it made is saved. */
 export const GO_ON: Choice = { id: 'go-on', label: 'Go on' }, START_OVER: Choice = { id: 'start-over', label: 'Start over' };
+export const LEAVE = 'Leave the app as it is';
 const HAS_VERSION = 'The version you have now still works.';
 
 /** A build broke off, and there is a try to go on from. The person says so first, because going on costs money. */

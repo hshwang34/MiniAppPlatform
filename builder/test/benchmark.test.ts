@@ -15,10 +15,10 @@ import { compare, doubts, MEASURES, sayDifference, spread } from '../src/benchma
 import { grade, type Grader } from '../src/benchmark/grade.ts';
 import { changed, reasons, table, writeReport } from '../src/benchmark/report.ts';
 import { build, selfTest } from '../src/benchmark/selftest.ts';
-import { Budget } from '../src/budget.ts';
-import type { Checked, Checker } from '../src/checks.ts';
-import { collect, type Source } from '../src/source.ts';
-import { closeSandbox } from '../src/sandbox.ts';
+import { Budget } from '../src/ai/budget.ts';
+import type { Checked, Checker } from '../src/check/result.ts';
+import { collect, type Source } from '../src/app/source.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
 import { standIn } from './fixtures.ts';
 import { forWidget, ownWidget, tempFolder, template, withFiles } from './helpers.ts';
 

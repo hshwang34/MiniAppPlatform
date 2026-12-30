@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import { mostTokens, mostUsd, type Ai } from '../ai/ai.ts';
 import { askFor, ServiceRefused, type Part } from '../ai/ask.ts';
-import { Budget } from '../budget.ts';
+import { Budget } from '../ai/budget.ts';
 import { shortened } from '../mockup/fit.ts';
 import { fineList, HELP, HARM_IDS, HARMS, harmList, type Harm } from './policy.ts';
 

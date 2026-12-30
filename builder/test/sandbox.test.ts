@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process';
 import { chmod, writeFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
 import { dirname, join } from 'node:path';
-import { run } from '../src/process.ts';
-import { closeSandbox, prepareSandbox } from '../src/sandbox.ts';
+import { run } from '../src/system/process.ts';
+import { closeSandbox, prepareSandbox } from '../src/system/sandbox.ts';
 import { tempFolder } from './helpers.ts';
 
 after(() => closeSandbox());

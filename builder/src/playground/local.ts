@@ -7,7 +7,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { usesOf } from '../catalog.ts';
+import { usesOf } from '../app/catalog.ts';
 import { downloadGte, GTE_LEAST, gteSmall, hasGte } from './gte.ts';
 import { openLocal, Playground, type FindSimilar } from './playground.ts';
 

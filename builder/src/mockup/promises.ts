@@ -1,4 +1,4 @@
-import { CATALOG, OR_ADDRESS, type Uses } from '../catalog.ts';
+import { CATALOG, OR_ADDRESS, type Uses } from '../app/catalog.ts';
 
 /**
  * What no app here can do, and how a sentence promises it. English only: in other languages, the designer's instructions

@@ -8,24 +8,25 @@ import { claudeAndAi } from '../src/agent/claude.ts';
 import { ScriptedAgent, type Round } from '../src/agent/scripted.ts';
 import { Ai } from '../src/ai/ai.ts';
 import { AppBrowser } from '../src/browser/browser.ts';
-import type { Checked, Checker } from '../src/checks.ts';
+import type { Checked, Checker } from '../src/check/result.ts';
 import { FakeGateway } from '../src/gateway/fake.ts';
-import { describeApp } from '../src/manifest.ts';
-import { instructions } from '../src/kit.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import { instructions } from '../src/app/kit.ts';
 import { designerRules } from '../src/mockup/looks.ts';
 import { scriptedDesigner, type Designer } from '../src/mockup/scripted.ts';
-import { runBuilder, type RunOptions } from '../src/run.ts';
+import type { RunOptions } from '../src/build/options.ts';
+import { runBuilder } from '../src/build/run.ts';
 import { AiGuard, refusal, safetyModel, Unchecked, UNCHECKED, UNCHECKED_WORDS, type Guard, type Stage, type Verdict } from '../src/safety/guard.ts';
 import { appParts, MOST_PICTURE_FILES, wordsParts } from '../src/safety/material.ts';
 import { HARMS, safetyText } from '../src/safety/policy.ts';
 import { QUERIES, type Query } from '../src/safety/queries.ts';
 import { unsafeCode } from '../src/safety/rules.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import type { StudioEvent } from '../src/service/contract.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import type { StudioEvent } from '../src/contract/events.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
-import type { Source } from '../src/source.ts';
-import { Versions } from '../src/versions.ts';
+import type { Source } from '../src/app/source.ts';
+import { Versions } from '../src/deliver/versions.ts';
 import { standIn } from './fixtures.ts';
 import { forWidget, ownWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
 
@@ -232,6 +233,14 @@ test('an app that only waits for its safety check is handed over with the widget
   assert.deepEqual([done.report.outcome, done.accepted, done.agent.jobs.length, done.report.withoutWidget], ['ready', 1, 0, undefined]);
   const bare = await build(own, [], { widget: undefined, start: withFiles(await template(), { 'src/App.tsx': 'fine()' }), finished: 'same' });
   assert.deepEqual([bare.report.outcome, bare.accepted, bare.report.withoutWidget], ['ready', 1, ['It was not made.']]);
+});
+
+test('an app that only waits for its safety check, and then can\'t be kept, is looked at and paid for once', async () => {
+  const { own, seen } = guard();
+  const start = withFiles(await template(), { 'src/App.tsx': 'fine()', ...OWN_WIDGET });
+  let asked = 0;
+  const { report } = await build(own, [], { widget: undefined, start, finished: 'same', accept: async () => { asked++; throw new Error('The disk is full'); } });
+  assert.deepEqual([report.outcome, asked, seen.filter((s) => s.stage === 'app').length], ['agent-failed', 1, 1]);
 });
 
 test('an app that lacks only its listing is checked too, whichever way it is handed over', async () => {

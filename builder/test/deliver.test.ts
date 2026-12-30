@@ -5,10 +5,10 @@ import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { unzipSync } from 'fflate';
-import type { CheckedApp } from '../src/checks.ts';
-import { findAdb, packageVersion, sendToPhone } from '../src/deliver.ts';
-import { describeApp } from '../src/manifest.ts';
-import { newAppId, Versions } from '../src/versions.ts';
+import type { CheckedApp } from '../src/check/result.ts';
+import { findAdb, packageVersion, sendToPhone } from '../src/deliver/send.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import { newAppId, Versions } from '../src/deliver/versions.ts';
 import { signingTools, tempFolder, template } from './helpers.ts';
 
 async function finished(t: TestContext) {

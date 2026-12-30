@@ -60,7 +60,7 @@ export async function readBuilds(folders: string[]): Promise<{ builds: Build[]; 
 const TASK = `# What our checks refused
 
 **For the reviewer.** You did not write these rules, and nobody has told you what to think of them. For each problem that more
-than one build had, read what the agent was told (\`template/AGENT.md\`), what the check does (\`src/check.ts\`, \`src/browser/\`)
+than one build had, read what the agent was told (\`template/AGENT.md\`), what the check does (\`src/check/\`, \`src/browser/\`)
 and what the agent did about it (the traces). Then say whose fault it was:
 
 - **A** The app was wrong, the rule is right, and the agent had been told.

@@ -1,9 +1,9 @@
 import { glob, readFile, readdir, stat } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import type { Web } from '../build.ts';
-import type { Saved } from '../check.ts';
-import { describeApp, type Manifest } from '../manifest.ts';
-import { collect, type Source } from '../source.ts';
+import type { Web } from '../app/bundle.ts';
+import type { Saved } from '../check/trial.ts';
+import { describeApp, type Manifest } from '../app/manifest.ts';
+import { collect, type Source } from '../app/source.ts';
 import { build } from './faults.ts';
 
 /** A finished app, as it is on the disk. */

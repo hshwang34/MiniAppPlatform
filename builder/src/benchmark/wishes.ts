@@ -1,4 +1,4 @@
-import { asOutside, usesOf, type Uses } from '../catalog.ts';
+import { asOutside, usesOf, type Uses } from '../app/catalog.ts';
 
 /**
  * Wishes for the designer that turn on what an app can use. They have no drawing and no prepared app, so they are no

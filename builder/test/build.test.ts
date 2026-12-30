@@ -6,10 +6,10 @@ import { mkdir, symlink, truncate, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
-import { buildApp, readWeb, type BuildOptions } from '../src/build.ts';
-import { describeApp } from '../src/manifest.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { collect, collectLive } from '../src/source.ts';
+import { buildApp, readWeb, type BuildOptions } from '../src/app/bundle.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { collect, collectLive } from '../src/app/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(() => closeSandbox());

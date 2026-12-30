@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { LISTING, readListing as readBuilt } from '../listing.ts';
-import type { AppDescription, Json, Manifest } from '../manifest.ts';
+import { LISTING, readListing as readBuilt } from '../app/listing.ts';
+import type { AppDescription, Json, Manifest } from '../app/manifest.ts';
 import type { Brief } from './briefs.ts';
 import type { Grade, Grader } from './grade.ts';
 import { Lost, Wrong } from './hand.ts';

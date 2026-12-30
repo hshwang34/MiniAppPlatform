@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { replaceFile } from '../files.ts';
+import { replaceFile } from '../system/files.ts';
 
 interface Line { what: string; usd: number; /** Counts in full until the real cost is known. */ open?: boolean }
 

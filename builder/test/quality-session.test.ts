@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
-import { Budget } from '../src/budget.ts';
+import { Budget } from '../src/ai/budget.ts';
 import type { Subject } from '../src/quality/corpus.ts';
 import { ALL, subjectOf } from '../src/quality/planted.ts';
 import { keepResult, readResults, writeOverview } from '../src/quality/report.ts';

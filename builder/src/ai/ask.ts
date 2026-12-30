@@ -2,7 +2,7 @@ import { Agent } from '@earendil-works/pi-agent-core';
 import type { ThinkingLevel } from '@earendil-works/pi-ai';
 import { z } from 'zod';
 import type { Ai } from './ai.ts';
-import type { Budget } from '../budget.ts';
+import type { Budget } from './budget.ts';
 import { fit } from '../mockup/fit.ts';
 
 export type Part = string | { picture: Buffer; type: 'image/png' | 'image/jpeg' | 'image/webp' };

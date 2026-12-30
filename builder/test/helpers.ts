@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
-import { collect, type Source } from '../src/source.ts';
+import { collect, type Source } from '../src/app/source.ts';
 
 export async function tempFolder(t: TestContext): Promise<string> {
   const folder = await mkdtemp(join(await realpath(tmpdir()), 'builder-test-'));

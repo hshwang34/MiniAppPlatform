@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { CATALOG, isOutside, operationKey, questionAbout, questionAboutSending, standIn, textProblem, type Block, type BlockAccess, type Operation, type Question } from '../catalog.ts';
-import { firstProblem, isDay, UNSEEN, type Json, type JsonObject, type Manifest } from '../manifest.ts';
+import { CATALOG, isOutside, operationKey, questionAbout, questionAboutSending, standIn, textProblem, type Block, type BlockAccess, type Operation, type Question } from '../app/catalog.ts';
+import { firstProblem, isDay, UNSEEN, type Json, type JsonObject, type Manifest } from '../app/manifest.ts';
 import { Refusal } from './refusal.ts';
 
 /**
