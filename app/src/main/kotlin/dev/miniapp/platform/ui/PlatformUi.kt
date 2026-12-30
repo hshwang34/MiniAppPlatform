@@ -96,7 +96,8 @@ fun PlatformUi(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Screens(
-    requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel, onRequestShown: () -> Unit,
+    requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel,
+    onRequestShown: () -> Unit,
 ) {
     val navigation = rememberPlatformNavigation(first)
     val still = motionOff()
@@ -112,7 +113,8 @@ private fun Screens(
             SharedTransitionLayout(Modifier.fillMaxSize()) {
                 val store = checkNotNull(LocalViewModelStoreOwner.current).viewModelStore
                 val graph = remember(navigation) {
-                    PlatformGraph(navigation, this, first, add, still, { requestShown() }, { idea = it }).build(startsFirst)
+                    PlatformGraph(navigation, this, first, add, still, { requestShown() }, { idea = it })
+                        .build(startsFirst)
                         .also { navigation.controller.startOn(requestedRoute, it, store, first) }
                 }
                 PlatformHost(navigation, graph, still)
@@ -169,7 +171,9 @@ private fun PlatformHost(navigation: PlatformNavigation, graph: NavGraph, still:
     navigation.controller, graph,
     // With animations turned off in Android, a screen is there at once: these would run their time all the same. The
     // two for going back also follow the back gesture, which can turn around at any point.
-    enterTransition = { if (still || navigation.isDirect(targetState)) EnterTransition.None else arriving(back = false) },
+    enterTransition = {
+        if (still || navigation.isDirect(targetState)) EnterTransition.None else arriving(back = false)
+    },
     exitTransition = { if (still || navigation.isDirect(targetState)) ExitTransition.None else leaving(back = false) },
     popEnterTransition = { if (still) EnterTransition.None else arriving(back = true) },
     popExitTransition = { if (still) ExitTransition.None else leaving(back = true) },
@@ -181,7 +185,9 @@ private fun PickedIdea(id: String?, onMake: (words: String) -> Unit, onClose: ()
     val picked = IDEAS.find { it.idea.id == id }
     val shown = lastShown(picked)
     AnimatedVisibility(picked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
-        if (shown != null) IdeaSheet(shown.idea, onMake = { onMake(shown.idea.words) }, onClose) { DesignArt(shown.design) }
+        if (shown != null) IdeaSheet(shown.idea, onMake = { onMake(shown.idea.words) }, onClose) {
+            DesignArt(shown.design)
+        }
     }
 }
 

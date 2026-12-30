@@ -90,8 +90,8 @@ internal fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modi
         Screen.Home -> HomeScreen(
             demo.home,
             HomeActions(
-                open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) }, make = { demo.make() },
-                discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) },
+                open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) },
+                make = { demo.make() }, discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) },
                 arrange = demo::arrange, select = demo::select, move = demo::move, resize = demo::resize,
                 undoStep = demo::undoStep, done = demo::doneArranging,
             ),
@@ -148,7 +148,9 @@ internal fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modi
 }
 
 @Composable
-private fun Discover(demo: Demo, play: @Composable (String) -> Unit, art: @Composable (String) -> Unit) = DiscoverScreen(
+private fun Discover(
+    demo: Demo, play: @Composable (String) -> Unit, art: @Composable (String) -> Unit,
+) = DiscoverScreen(
     DiscoverState(
         demo.query, demo.store(HERO), "Tap it to spin.", THEME, THEMED.map(demo::store), FILTERS, demo.filter,
         demo.found(), demo.requests,
@@ -175,7 +177,8 @@ private fun Remix(demo: Demo, remix: RemixChoice) {
         ),
         RemixActions(
             demo::back, { i -> demo.remixed { it.copy(glyph = abouts[i]) } },
-            { i -> demo.remixed { it.copy(form = looks[i]) } }, { i -> demo.remixed { it.copy(paint = i, ground = i) } },
+            { i -> demo.remixed { it.copy(form = looks[i]) } },
+            { i -> demo.remixed { it.copy(paint = i, ground = i) } },
             { demo.keepRemix(talk = false) }, { demo.keepRemix(talk = true) },
         ),
         { DesignArt(remix.design) },

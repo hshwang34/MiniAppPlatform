@@ -114,7 +114,8 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
             else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             SharedTransitionLayout(Modifier.weight(1f).then(under)) {
                 AnimatedContent(
-                    demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "screen",
+                    demo.screen, transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) },
+                    label = "screen",
                 ) { screen ->
                     val startsAgain = screen == Screen.Discover || screen == Screen.You || screen == Screen.Make
                     pages.SaveableStateProvider(if (startsAgain) "$screen ${demo.again}" else screen.toString()) {

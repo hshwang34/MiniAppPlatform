@@ -1,6 +1,5 @@
 package dev.miniapp.screens
 
-import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
@@ -66,7 +65,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -81,7 +79,15 @@ fun BottomPanel(title: String, onClose: () -> Unit, content: @Composable ColumnS
     val still = reducedMotion()
     val motion = remember { PanelMotion(scope, still) { close() } }
     LaunchedEffect(motion) { motion.rise() }
-    PredictiveBackHandler { motion.follow(it) }
+    PredictiveBackHandler { gesture ->
+        try {
+            gesture.collect { motion.follow(it.progress) }
+            motion.leave()
+        } catch (e: CancellationException) {
+            motion.stay()
+            throw e
+        }
+    }
     val dim by animateFloatAsState(if (motion.shown && !motion.leaving) 1f else 0f, Motion.move(), label = "dim")
     val fast = with(LocalDensity.current) { 600.dp.toPx() }
     val pull = remember(fast) { motion.pull(fast) }
@@ -176,14 +182,14 @@ private class PanelMotion(private val scope: CoroutineScope, still: Boolean, pri
         }
     }
 
-    suspend fun follow(gesture: Flow<BackEventCompat>) {
-        try {
-            gesture.collect { if (!leaving) back.snapTo(it.progress) }
-            leave()
-        } catch (e: CancellationException) {
-            scope.launch { back.animateTo(0f, Motion.settle()) }
-            throw e
-        }
+    /** Moves with a back gesture, which is [progress] of its way. */
+    suspend fun follow(progress: Float) {
+        if (!leaving) back.snapTo(progress)
+    }
+
+    /** The back gesture was not finished. */
+    fun stay() {
+        scope.launch { back.animateTo(0f, Motion.settle()) }
     }
 
     /** @param fast from this speed on, letting go closes it, in pixels per second. */
