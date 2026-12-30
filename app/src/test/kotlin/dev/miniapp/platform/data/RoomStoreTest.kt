@@ -1,11 +1,10 @@
-package dev.miniapp.platform
+package dev.miniapp.platform.data
 
 import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AppFacts
 import dev.miniapp.core.AppNotification
@@ -36,6 +35,7 @@ import dev.miniapp.core.UndoneBy
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -45,14 +45,16 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.rules.TemporaryFolder
 
 /** The gateway rules run as JVM tests on a simple store. These check that Room keeps the same promises. */
-@RunWith(AndroidJUnit4::class)
 class RoomStoreTest {
-    private val platform = TestPlatform()
-    private val store = platform.store
+    @get:Rule
+    val folder = TemporaryFolder()
+    private val platform by lazy { TestDatabase(folder.root) }
+    private val store by lazy { platform.store }
 
     @After
     fun close() = platform.close()
@@ -197,7 +199,6 @@ class RoomStoreTest {
 
     private fun everythingIsKept(version: Int, identity: String) = runBlocking<Unit> {
         val name = "upgrade-test.db"
-        platform.context.deleteDatabase(name)
         val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
         val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
         val added = RecordChange(
@@ -207,7 +208,7 @@ class RoomStoreTest {
         val tool = UsedTool("Add", ToolProvider.APP.takeIf { version > 1 })
         val receipt = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = tool, changes = listOf(added))
         val tiles = listOf(Tile("b", TileSize.WIDE), Tile("a", TileSize.SMALL))
-        TestPlatform(name).use { current ->
+        TestDatabase(folder.root, name).use { current ->
             current.store.transaction {
                 it.putApp(app)
                 for (id in listOf("b", "c")) it.putApp(app.copy(appId = id, packageId = "package.$id", name = id))
@@ -219,7 +220,7 @@ class RoomStoreTest {
             }
         }
         // Turns the file back into what the old version made: the same tables without what came later.
-        BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+        BundledSQLiteDriver().open(File(folder.root, name).path).use { file ->
             for (table in NEW_IN_5 + "carried") file.execSQL("DROP TABLE $table")
             file.execSQL("ALTER TABLE access DROP COLUMN askAgain")
             file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
@@ -231,7 +232,7 @@ class RoomStoreTest {
             file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
             file.execSQL("PRAGMA user_version = $version")
         }
-        TestPlatform(name).use { upgraded ->
+        TestDatabase(folder.root, name).use { upgraded ->
             val gateway = upgraded.gateway
             assertEquals(app, upgraded.store.read { it.app("a") })
             assertEquals(item, upgraded.store.read { it.record("a", "1") })
@@ -265,7 +266,6 @@ class RoomStoreTest {
             upgraded.store.transaction { it.putGrant(grant("a", "weather")) }
             assertEquals(grant("a", "weather"), upgraded.store.read { it.grant("a", "weather") })
         }
-        platform.context.deleteDatabase(name)
     }
 
     @Test
@@ -351,7 +351,7 @@ class RoomStoreTest {
         putApp("b")
         val board = listOf(Tile("b", TileSize.SMALL), Tile("a", TileSize.WIDE))
         store.transaction { it.setTiles(board) }
-        val pkg = platform.reader.read(platform.packageOf("quick-log").inputStream())
+        val pkg = platform.quickLog()
 
         platform.installer.check(pkg)
         assertEquals(board, store.read { it.tiles() })
@@ -374,7 +374,6 @@ class RoomStoreTest {
 
         val app = platform.installer.install(pkg).app
         assertEquals(board + Tile(app.appId, TileSize.SMALL), store.read { it.tiles() })
-        platform.deleteFiles(app)
     }
 
     @Test
@@ -422,15 +421,14 @@ class RoomStoreTest {
 
     @Test
     fun confirmingAtTheSameTimeSavesOnce() = runBlocking<Unit> {
-        val app = platform.install("quick-log")
-        platform.allow(app, read = true, change = true)
+        val app = platform.gateway.install(platform.quickLog())
+        platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
         val outcome = platform.gateway.callTool(
             app.appId, "add_entry", arguments("note" to "Once", "value" to 1),
         ) as ToolOutcome.NeedsConfirmation
         List(8) { async(Dispatchers.Default) { platform.gateway.confirm(outcome.change.changeId) } }.awaitAll()
         assertEquals(1, store.read { it.recordUsage(app.appId) }.count)
         assertEquals(1, store.read { it.receiptUsage(app.appId) }.count)
-        platform.deleteFiles(app)
     }
 
     // Blocks and notifications
@@ -438,10 +436,9 @@ class RoomStoreTest {
     @Test
     fun everythingFromVersionFourIsKept() = runBlocking<Unit> {
         val name = "upgrade-test-4.db"
-        platform.context.deleteDatabase(name)
         val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
         val tiles = listOf(Tile("a", TileSize.WIDE))
-        TestPlatform(name).use { current ->
+        TestDatabase(folder.root, name).use { current ->
             current.store.transaction {
                 it.putApp(app)
                 it.putRecord(record("a", "1"))
@@ -451,12 +448,12 @@ class RoomStoreTest {
             }
         }
         // What version 4 made: the same file without the tables that came with blocks and notifications.
-        BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+        BundledSQLiteDriver().open(File(folder.root, name).path).use { file ->
             for (table in NEW_IN_5 + "carried") file.execSQL("DROP TABLE $table")
             file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_4'")
             file.execSQL("PRAGMA user_version = 4")
         }
-        TestPlatform(name).use { upgraded ->
+        TestDatabase(folder.root, name).use { upgraded ->
             val store = upgraded.store
             assertEquals(app, store.read { it.app("a") })
             assertEquals(record("a", "1"), store.read { it.record("a", "1") })
@@ -485,7 +482,6 @@ class RoomStoreTest {
                 }
             })
         }
-        platform.context.deleteDatabase(name)
     }
 
     @Test

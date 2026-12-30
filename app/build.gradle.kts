@@ -44,8 +44,6 @@ android {
     sourceSets {
         getByName("debug").kotlin.directories.add("src/shipped/kotlin")
         getByName("release").kotlin.directories.add("src/shipped/kotlin")
-        // The database of every earlier version, as Room wrote it down. The migration test builds an old one from it.
-        getByName("androidTest").assets.directories.add("schemas")
     }
 
     // The assistant writes to Android's log when something breaks, and there is none in a unit test.
@@ -253,6 +251,15 @@ androidComponents {
 }
 
 room3 { schemaDirectory("$projectDir/schemas") }
+
+// The database tests run on the computer. The app's SQLite is built for phones, so there they get the same version of
+// the same library, built for computers.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        val sqlite = libs.androidx.sqlite.bundled.get()
+        substitute(module(sqlite.module.toString())).using(module("${sqlite.module}-jvm:${sqlite.version}"))
+    }
+}
 
 dependencies {
     // The panel. It runs in the main process and reaches the platform only through PanelDoor.
