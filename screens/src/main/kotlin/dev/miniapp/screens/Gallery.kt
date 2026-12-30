@@ -131,7 +131,8 @@ fun Gallery(
                         .size(with(density) { wall.column.toDp() }, with(density) { wall.heights[i].toDp() }),
                 ) {
                     PieceCard(
-                        piece, state, draft, made, canOpen = !apart || front && !piece.mine, onOpen = { open(piece.id) },
+                        piece, state, draft, made,
+                        canOpen = !apart || front && !piece.mine, onOpen = { open(piece.id) },
                     ) { art(piece.id, !draft) }
                     if (piece.mine) ByYou(Modifier.align(Alignment.BottomCenter).offset(y = 11.dp))
                 }
@@ -229,7 +230,7 @@ private fun PieceCard(
     Box(
         Modifier.fillMaxSize().clip(shape)
             .then(if (draft) Modifier.border(Size.DRAFT_STROKE.dp, colors.draftLine, shape) else Modifier)
-            .clickable(canOpen, onClickLabel = if (idea) "See the idea" else "Try it", role = Role.Button, onClick = onOpen)
+            .clickable(canOpen, if (idea) "See the idea" else "Try it", Role.Button, onClick = onOpen)
             .semantics {
                 contentDescription = "${piece.name}, $from." + if (piece.words.isEmpty()) "" else " “${piece.words}”"
             },

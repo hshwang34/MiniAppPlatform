@@ -64,28 +64,18 @@ fun Frame(
     content: @Composable ColumnScope.() -> Unit,
 ) = CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     // It paints the background, so it also says which color can be read on it. Text would be black in dark mode.
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            // What scrolls goes on under the floating bar.
-            .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else WindowInsets.safeDrawing),
-    ) {
-        val gap = if (isShort()) Space.XS.dp else Space.S.dp
+    // What scrolls goes on under the floating bar.
+    val around = if (!bar) WindowInsets.safeDrawing
+    else WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(around)) {
         // A screen that starts with its own words needs no empty row above them.
         if (title.isEmpty() && onBack == null && actions == null) Spacer(Modifier.height(Space.M.dp))
-        else {
-            val style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium
-            // As high as one line of the title or a tool, whichever is more. So it is the same with and without a tool, and
-            // what is below never moves when one appears.
-            val line = with(LocalDensity.current) { style.lineHeight.let { if (it.isSp) it.toDp() else if (it.isEm) style.fontSize.toDp() * it.value else 0.dp } }
-            Row(Modifier.fillMaxWidth().height(maxOf(Size.TOUCH.dp, line) + gap * 2).padding(horizontal = Space.L.dp, vertical = gap), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
-                if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
-                if (title.isEmpty()) Spacer(Modifier.weight(1f))
-                else Heading(title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp), style, maxLines = 1)
-                actions?.invoke(this)
-            }
+        else TitleRow(title, onBack, actions)
+        val under = if (!bar) 0.dp
+        else barHeight() + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        CompositionLocalProvider(LocalUnderBar provides under) {
+            Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         }
-        val under = if (bar) barHeight() + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
-        CompositionLocalProvider(LocalUnderBar provides under) { Column(Modifier.weight(1f).fillMaxWidth(), content = content) }
         if (bottom != null) Column(
             Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
             content = bottom,
@@ -93,7 +83,38 @@ fun Frame(
     }
 }
 
+@Composable
+private fun TitleRow(title: String, onBack: (() -> Unit)?, actions: (@Composable RowScope.() -> Unit)?) {
+    val gap = if (isShort()) Space.XS.dp else Space.S.dp
+    val style = MaterialTheme.typography.run { if (onBack == null) headlineLarge else titleMedium }
+    // As high as one line of the title or a tool, whichever is more. So it is the same with and without a tool, and
+    // what is below never moves when one appears.
+    val line = with(LocalDensity.current) {
+        val height = style.lineHeight
+        if (height.isSp) height.toDp() else if (height.isEm) style.fontSize.toDp() * height.value else 0.dp
+    }
+    Row(
+        Modifier.fillMaxWidth().height(maxOf(Size.TOUCH.dp, line) + gap * 2)
+            .padding(horizontal = Space.L.dp, vertical = gap),
+        Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+    ) {
+        if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
+        if (title.isEmpty()) Spacer(Modifier.weight(1f))
+        else Heading(
+            title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp), style, maxLines = 1,
+        )
+        actions?.invoke(this)
+    }
+}
+
 /** Content that scrolls between the title and the bottom. */
 @Composable
-fun ColumnScope.Scrolling(modifier: Modifier = Modifier, state: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.weight(1f).fillMaxWidth().verticalScroll(state).padding(Space.L.dp).padding(bottom = LocalUnderBar.current), content = content)
+fun ColumnScope.Scrolling(
+    modifier: Modifier = Modifier,
+    state: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(
+    modifier.weight(1f).fillMaxWidth().verticalScroll(state).padding(Space.L.dp)
+        .padding(bottom = LocalUnderBar.current),
+    content = content,
+)

@@ -1,5 +1,6 @@
 package dev.miniapp.screens
 
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,8 +63,10 @@ import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Space
 import dev.miniapp.design.reducedMotion
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -75,28 +79,87 @@ fun BottomPanel(title: String, onClose: () -> Unit, content: @Composable ColumnS
     val scope = rememberCoroutineScope()
     val close by rememberUpdatedState(onClose)
     val still = reducedMotion()
-    // How far below its place it starts, as a part of its own height.
-    val below = remember { Animatable(if (still) 0f else 1f) }
-    var shown by remember { mutableStateOf(still) }
-    LaunchedEffect(below) { shown = true; below.animateTo(0f, Motion.settle()) }
-    // How far the finger has pulled it down, in pixels.
-    var pulled by remember { mutableFloatStateOf(0f) }
-    var settling by remember { mutableStateOf<Job?>(null) }
-    // How far a back gesture has come.
-    val back = remember { Animatable(0f) }
-    var leaving by remember { mutableStateOf(false) }
-    var height by remember { mutableIntStateOf(0) }
-    val dim by animateFloatAsState(if (shown && !leaving) 1f else 0f, Motion.move(), label = "dim")
-
-    fun settle(to: Float, speed: Float, then: suspend () -> Unit = {}) {
-        settling?.cancel()
-        settling = scope.launch { animate(pulled, to, speed, Motion.settle()) { value, _ -> pulled = value }; then() }
+    val motion = remember { PanelMotion(scope, still) { close() } }
+    LaunchedEffect(motion) { motion.rise() }
+    PredictiveBackHandler { motion.follow(it) }
+    val dim by animateFloatAsState(if (motion.shown && !motion.leaving) 1f else 0f, Motion.move(), label = "dim")
+    val fast = with(LocalDensity.current) { 600.dp.toPx() }
+    val pull = remember(fast) { motion.pull(fast) }
+    Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val away = if (motion.height > 0) (motion.pulled / motion.height).coerceIn(0f, 1f) else 0f
+                drawRect(Color.Black, alpha = 0.32f * dim * (1 - away) * (1 - 0.5f * motion.back.value))
+            }.pointerInput(Unit) { detectTapGestures { motion.leave() } },
+        )
+        Surface(
+            // It never reaches under the status bar. Taps on the panel stay on the panel.
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).fillMaxWidth()
+                .onSizeChanged { motion.height = it.height }
+                .graphicsLayer {
+                    // A back gesture lowers it and makes it a little smaller, so it is clear what Back will close.
+                    translationY = size.height * motion.below.value + motion.pulled + 24.dp.toPx() * motion.back.value
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    scaleX = 1 - 0.06f * motion.back.value
+                    scaleY = scaleX
+                }
+                .nestedScroll(pull).semantics { paneTitle = title; dismiss { motion.leave(); true } }
+                .pointerInput(Unit) { detectTapGestures { } },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) { PanelContent(title, motion::leave, content) }
     }
-    fun leave(speed: Float = 0f) {
+}
+
+@Composable
+private fun PanelContent(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+        .verticalScroll(rememberScrollState()).padding(horizontal = Space.L.dp).padding(bottom = Space.L.dp),
+) {
+    // Says that it can be pulled down. The close button says the same to a screen reader.
+    Box(
+        Modifier.padding(vertical = Space.S.dp).align(Alignment.CenterHorizontally).size(32.dp, 4.dp)
+            .background(LocalPlatformColors.current.line, CircleShape),
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Heading(title, Modifier.weight(1f), MaterialTheme.typography.titleMedium)
+        Tool(R.drawable.ic_close, "Close", onClose)
+    }
+    content()
+}
+
+/** Where a panel is, and every way it moves: it rises, follows the finger or a back gesture, and leaves. */
+@Stable
+private class PanelMotion(private val scope: CoroutineScope, still: Boolean, private val onClose: () -> Unit) {
+    /** How far below its place it starts, as a part of its own height. */
+    val below = Animatable(if (still) 0f else 1f)
+    var shown by mutableStateOf(still)
+        private set
+
+    /** How far the finger has pulled it down, in pixels. */
+    var pulled by mutableFloatStateOf(0f)
+        private set
+
+    /** How far a back gesture has come. */
+    val back = Animatable(0f)
+    var leaving by mutableStateOf(false)
+        private set
+    var height by mutableIntStateOf(0)
+    private var settling: Job? = null
+
+    suspend fun rise() {
+        shown = true
+        below.animateTo(0f, Motion.settle())
+    }
+
+    fun leave() = leave(0f)
+
+    private fun leave(speed: Float) {
         if (leaving) return
         leaving = true
         settle(height.toFloat(), speed) {
-            close()
+            onClose()
             // Whoever keeps it open after all gets it back.
             delay(MotionMillis.MOVE * 2L)
             leaving = false
@@ -104,70 +167,49 @@ fun BottomPanel(title: String, onClose: () -> Unit, content: @Composable ColumnS
             settle(0f, 0f)
         }
     }
-    PredictiveBackHandler { progress ->
+
+    private fun settle(to: Float, speed: Float, then: suspend () -> Unit = {}) {
+        settling?.cancel()
+        settling = scope.launch {
+            animate(pulled, to, speed, Motion.settle()) { value, _ -> pulled = value }
+            then()
+        }
+    }
+
+    suspend fun follow(gesture: Flow<BackEventCompat>) {
         try {
-            progress.collect { if (!leaving) back.snapTo(it.progress) }
+            gesture.collect { if (!leaving) back.snapTo(it.progress) }
             leave()
         } catch (e: CancellationException) {
             scope.launch { back.animateTo(0f, Motion.settle()) }
             throw e
         }
     }
-    val fast = with(LocalDensity.current) { 600.dp.toPx() }
-    val pull = remember(fast) {
-        object : NestedScrollConnection {
-            // Going up again brings the panel back before anything in it scrolls.
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || available.y >= 0f || pulled <= 0f || leaving) return Offset.Zero
-                val to = (pulled + available.y).coerceAtLeast(0f)
-                return Offset(0f, to - pulled).also { pulled = to }
+
+    /** @param fast from this speed on, letting go closes it, in pixels per second. */
+    fun pull(fast: Float) = object : NestedScrollConnection {
+        // Going up again brings the panel back before anything in it scrolls.
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (source != NestedScrollSource.UserInput || available.y >= 0f || pulled <= 0f || leaving) {
+                return Offset.Zero
             }
-            // Only what the content didn't need pulls the panel down.
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || available.y <= 0f || leaving) return Offset.Zero
-                settling?.cancel()
-                pulled += available.y
-                return Offset(0f, available.y)
-            }
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pulled <= 0f || leaving) return Velocity.Zero
-                if (available.y > fast || available.y >= 0f && pulled > height * 0.35f) leave(available.y) else settle(0f, available.y)
-                return available
-            }
+            val to = (pulled + available.y).coerceAtLeast(0f)
+            return Offset(0f, to - pulled).also { pulled = to }
         }
-    }
-    Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                val away = if (height > 0) (pulled / height).coerceIn(0f, 1f) else 0f
-                drawRect(Color.Black, alpha = 0.32f * dim * (1 - away) * (1 - 0.5f * back.value))
-            }.pointerInput(Unit) { detectTapGestures { leave() } },
-        )
-        Surface(
-            // It never reaches under the status bar. Taps on the panel stay on the panel.
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).fillMaxWidth().onSizeChanged { height = it.height }
-                .graphicsLayer {
-                    // A back gesture lowers it and makes it a little smaller, so it is clear what Back will close.
-                    translationY = size.height * below.value + pulled + 24.dp.toPx() * back.value
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                    scaleX = 1 - 0.06f * back.value; scaleY = scaleX
-                }
-                .nestedScroll(pull).semantics { paneTitle = title; dismiss { leave(); true } }.pointerInput(Unit) { detectTapGestures { } },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            Column(
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .verticalScroll(rememberScrollState()).padding(horizontal = Space.L.dp).padding(bottom = Space.L.dp),
-            ) {
-                // Says that it can be pulled down. The close button says the same to a screen reader.
-                Box(Modifier.padding(vertical = Space.S.dp).align(Alignment.CenterHorizontally).size(32.dp, 4.dp).background(LocalPlatformColors.current.line, CircleShape))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Heading(title, Modifier.weight(1f), MaterialTheme.typography.titleMedium)
-                    Tool(R.drawable.ic_close, "Close") { leave() }
-                }
-                content()
-            }
+
+        // Only what the content didn't need pulls the panel down.
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (source != NestedScrollSource.UserInput || available.y <= 0f || leaving) return Offset.Zero
+            settling?.cancel()
+            pulled += available.y
+            return Offset(0f, available.y)
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            if (pulled <= 0f || leaving) return Velocity.Zero
+            if (available.y > fast || available.y >= 0f && pulled > height * 0.35f) leave(available.y)
+            else settle(0f, available.y)
+            return available
         }
     }
 }
