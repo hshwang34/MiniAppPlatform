@@ -20,7 +20,7 @@ import { KIT, WIDGET, type Problem, type Source } from './source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
 export const TODAY = '2026-07-15';
-const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
+export const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
 const LEAP_DAY: Look = { now: '2028-02-29T12:00:00', zone: 'Europe/London' };
 const YEAR_END: Look = { now: '2026-12-31T23:30:00', zone: 'Asia/Tokyo' };
 /** Twenty minutes before a midnight, and how long until twenty minutes after it. */

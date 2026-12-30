@@ -22,7 +22,7 @@ export interface Sent { role: string; content?: string | Block[]; toolName?: str
 
 interface Base { n: number; /** When the step was written. One with `seconds` began that much earlier. */ at: string }
 export interface StartStep extends Base {
-  type: 'start'; format: number; kind: 'benchmark' | 'evaluation' | 'studio'; name: string;
+  type: 'start'; format: number; kind: 'benchmark' | 'evaluation' | 'studio' | 'quality'; name: string;
   code: { commit: string; changed: boolean }; node: string;
   models: Record<string, string>; instructions: Record<string, { sha256: string; file: string }>; limitUsd: number;
 }

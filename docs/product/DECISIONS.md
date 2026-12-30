@@ -1421,6 +1421,18 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The first review covered 25 builds and found that most repeated refusals were ours. Three were measuring faults that refused correct apps: a button measured while a finger still pressed it, a search that waits before it asks, and a saved copy replaced by a new answer. Each fix has a test that failed before it.
 
+## D-114: An agent tries finished apps, and code decides what counts
+
+**Status:** Accepted · **Date:** 2026-12-29
+
+**Context:** Nothing measured the quality of a finished app and its widget. The benchmark needs a brief written by hand and never opens a widget. The checks while building say that a widget can be drawn, not that it is true.
+
+- **An agent uses the app without its code, then reads code and tests, and code repeats all it found** (chosen): Works for any finished app. Costs up to $1 for each. Its opinion of the looks is kept apart
+- Only checks written in code: Free, but they can't know what the person was promised
+- An agent that gives a score: Nobody can check a score, and it changes from one time to the next
+
+**Why:** The owner chose the first after reading brief 019. A bug needs steps that fail twice, and a promise or a rule it breaks. The builder's tests are judged by whether they notice small faults that were planted in a copy. How far the agent can be trusted is not known yet: it will be measured with 12 broken and 4 good apps before its results are used.
+
 ## D-115: A check stops an app only for what would hurt a person
 
 **Status:** Accepted · **Date:** 2026-12-29
