@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 1002 386" width="1002" height="386" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>The designer and the builder run on your computer. On the phone, Studio is in the online part. The assistant, the mini-apps and the saved items are in the offline part, behind the gateway.</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#14181A"/></marker></defs>
+<rect x="0" y="0" width="232" height="384" rx="20" fill="#DCE0E2" stroke="none" stroke-width="1.5"/><text x="16" y="28" font-size="17" font-weight="650" fill="#14181A" text-anchor="start">Your computer</text>
+<rect x="316" y="0" width="684" height="384" rx="20" fill="#DCE0E2" stroke="none" stroke-width="1.5"/><text x="332" y="28" font-size="17" font-weight="650" fill="#14181A" text-anchor="start">Your phone</text>
+<rect x="332" y="44" width="192" height="324" rx="20" fill="#ECEFF0" stroke="none" stroke-width="1.5"/><text x="348" y="72" font-size="17" font-weight="650" fill="#14181A" text-anchor="start">Online</text>
+<rect x="604" y="44" width="380" height="324" rx="20" fill="#ECEFF0" stroke="none" stroke-width="1.5"/><text x="620" y="72" font-size="17" font-weight="650" fill="#14181A" text-anchor="start">Offline</text>
+<rect x="16" y="92" width="200" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="116" y="130" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Designer</text>
+<rect x="16" y="284" width="200" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="116" y="322" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Builder</text>
+<rect x="348" y="92" width="160" height="256" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="428" y="216" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Studio</text><text x="428" y="237" font-size="15" font-weight="400" fill="#495156" text-anchor="middle">make an app</text>
+<rect x="620" y="92" width="128" height="256" rx="12" fill="#A9DFF6" stroke="#1580B0" stroke-width="1.5"/><text x="684" y="206" font-size="18" font-weight="650" fill="#0B1B23" text-anchor="middle">Gateway</text><text x="684" y="227" font-size="15" font-weight="400" fill="#0B1B23" text-anchor="middle">checks every</text><text x="684" y="247" font-size="15" font-weight="400" fill="#0B1B23" text-anchor="middle">request</text>
+<rect x="816" y="92" width="152" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="892" y="130" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Assistant</text>
+<rect x="816" y="188" width="152" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="892" y="226" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Mini-apps</text>
+<rect x="816" y="284" width="152" height="64" rx="12" fill="#F7F8F8" stroke="#6E797E" stroke-width="1.5"/><text x="892" y="322" font-size="18" font-weight="650" fill="#14181A" text-anchor="middle">Saved items</text>
+<polyline points="348,124 216,124" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<text x="274" y="114" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">drafts</text>
+<polyline points="116,156 116,284" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="128" y="225" font-size="14" font-weight="500" fill="#075F88" text-anchor="start">agreed plan</text>
+<polyline points="216,316 348,316" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="274" y="306" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">new app</text>
+<polyline points="508,316 620,316" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="564" y="306" font-size="14" font-weight="500" fill="#075F88" text-anchor="middle">install</text>
+<polyline points="816,124 748,124" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<polyline points="816,220 748,220" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+<polyline points="816,316 748,316" fill="none" stroke="#14181A" stroke-width="1.75" stroke-linejoin="round" marker-end="url(#head)" marker-start="url(#head)"/>
+</svg>
