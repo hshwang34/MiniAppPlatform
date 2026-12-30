@@ -30,6 +30,12 @@ internal class Check(private val schema: JsonSchema) {
     }
 }
 
+/** Describes the first problem, or returns null when [value] fits [schema]. */
+fun firstProblem(schema: JsonObject, value: JsonElement): String? = Schemas.of(schema).firstProblem(value)
+
+/** Describes the first problem of a manifest, or returns null when its form is right. */
+fun firstManifestProblem(manifest: JsonElement): String? = Schemas.manifest.firstProblem(manifest)
+
 internal object Schemas {
     // Without this a day such as 2026-02-30 would pass.
     private val loader = JsonSchemaLoader.create()
@@ -37,6 +43,7 @@ internal object Schemas {
 
     fun of(schema: JsonObject) = Check(loader.fromJsonElement(schema))
 
+    val manifest by lazy { Check(JsonSchema.fromDefinition(checkNotNull(resource("manifest.schema.json")) { "manifest.schema.json is missing" })) }
     val catalog by lazy { of(read("catalog.schema.json")) }
     val standIn by lazy { of(read("stand-in.schema.json")) }
 

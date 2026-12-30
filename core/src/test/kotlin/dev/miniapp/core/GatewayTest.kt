@@ -506,6 +506,16 @@ class GatewayTest {
         assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
     }
 
+    @Test
+    fun `an update that turns access off decides nothing about changes`() = runTest {
+        val app = install()
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+        store.turnChangesOff(app.appId)
+        install(versionCode = 2, tools = "[${toolText("new", readOnly = false)}]")
+        assertEquals(AssistantAccess(), gateway.assistantAccess(app.appId))
+        assertEquals("still to be asked", listOf(app.appId), gateway.changesTurnedOff().map { it.appId })
+    }
+
     // Storage limits
 
     @Test

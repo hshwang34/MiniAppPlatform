@@ -1,6 +1,5 @@
 package dev.miniapp.core
 
-import java.security.MessageDigest
 import java.util.Base64
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -68,8 +67,7 @@ internal data class Cursor(
 }
 
 internal fun fingerprint(text: String): String =
-    MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).take(12)
-        .joinToString("") { "%02x".format(it) }
+    sha256(text.encodeToByteArray()).take(24)
 
 /** Changes whenever the app's saved data does. Hashed, because it is built from the gateway's own ids. */
 internal suspend fun ReadTransaction.stamp(appId: String) = fingerprint(recordStamp(appId))
