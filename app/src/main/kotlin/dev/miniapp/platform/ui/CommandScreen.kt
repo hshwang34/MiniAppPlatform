@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.FoundItem
@@ -53,9 +52,9 @@ import dev.miniapp.design.Support
 import dev.miniapp.platform.R
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -83,10 +82,11 @@ data class CommandState(
  */
 @HiltViewModel
 class CommandViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
-    val state = MutableStateFlow(CommandState())
+    private val _state = MutableStateFlow(CommandState())
+    val state: StateFlow<CommandState> = _state.asStateFlow()
 
     init {
-        gateway.version.onEach { attempt { loadApps() } }.launchIn(viewModelScope)
+        attemptLatest(gateway.version) { loadApps() }
     }
 
     private suspend fun loadApps() {
@@ -98,20 +98,20 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
                 null
             }
         }
-        state.update { it.copy(apps = apps, appId = it.appId ?: apps.singleOrNull()?.app?.appId) }
+        _state.update { it.copy(apps = apps, appId = it.appId ?: apps.singleOrNull()?.app?.appId) }
     }
 
-    fun chooseApp(appId: String) = state.update { CommandState(apps = it.apps, appId = appId) }
+    fun chooseApp(appId: String) = _state.update { CommandState(apps = it.apps, appId = appId) }
 
-    fun chooseTool(name: String) = state.update { CommandState(it.apps, it.appId, toolName = name) }
+    fun chooseTool(name: String) = _state.update { CommandState(it.apps, it.appId, toolName = name) }
 
     /** Starts a tool on an item that was found, with the item already filled in. */
-    fun use(item: FoundItem, tool: String) = state.update {
+    fun use(item: FoundItem, tool: String) = _state.update {
         CommandState(it.apps, it.appId, tool, typed = mapOf("_id" to item.id, "_version" to "${item.version}"))
     }
 
     /** The next page belongs to the search as it was, so changing a filter takes Next page away. */
-    fun type(input: String, text: String) = state.update {
+    fun type(input: String, text: String) = _state.update {
         it.copy(typed = it.typed + (input to text), found = it.found?.copy(nextCursor = null))
     }
 
@@ -122,35 +122,35 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
         val tool = current.tool ?: return@busy
         val typed = if (cursor == null) current.typed else current.typed + (FoundItems.CURSOR to cursor)
         when (val outcome = gateway.callTool(appId, tool.name, tool.argumentsFrom(typed))) {
-            is ToolOutcome.NeedsConfirmation -> state.update { it.copy(waiting = outcome.change) }
+            is ToolOutcome.NeedsConfirmation -> _state.update { it.copy(waiting = outcome.change) }
             // Only what a real assistant would get, so this screen shows the true limits of its access.
             is ToolOutcome.Completed ->
-                state.update { it.copy(result = readable(outcome.forAssistant), found = outcome.found) }
-            ToolOutcome.NothingToChange -> state.update { it.copy(result = readable(outcome.forAssistant)) }
+                _state.update { it.copy(result = readable(outcome.forAssistant), found = outcome.found) }
+            ToolOutcome.NothingToChange -> _state.update { it.copy(result = readable(outcome.forAssistant)) }
         }
     }
 
     fun confirm(change: PendingChange) = busy {
         gateway.confirm(change.changeId)
-        state.update { it.copy(result = ChangeWords(change).done) }
+        _state.update { it.copy(result = ChangeWords(change).done) }
     }
 
     fun cancel(change: PendingChange) = busy {
         gateway.cancel(change.changeId)
-        state.update { it.copy(result = ChangeWords(change).declined) }
+        _state.update { it.copy(result = ChangeWords(change).declined) }
     }
 
     private fun busy(block: suspend () -> Unit) {
         if (state.value.busy) return
         dismissProblem()
-        state.update { it.copy(busy = true, result = null, found = null) }
+        _state.update { it.copy(busy = true, result = null, found = null) }
         attempt {
             // Whatever happens next, the preview on screen has been used.
-            state.update { it.copy(waiting = null) }
+            _state.update { it.copy(waiting = null) }
             try {
                 block()
             } finally {
-                state.update { it.copy(busy = false) }
+                _state.update { it.copy(busy = false) }
             }
         }
     }

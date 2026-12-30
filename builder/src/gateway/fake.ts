@@ -367,8 +367,8 @@ export interface Place { left: number; top: number; width: number; height: numbe
 export interface Drawn { label: string; failed: boolean; buttons: (Place & { name: string; label: string })[]; pieces: Place[] }
 export const WIDGET_DRAWN = 'widget/drawn';
 export const WIDGET_PRESSED = 'widget/pressed';
-/** What the phone keeps of a widget's facts: see WidgetFacts.kt. */
-export const MOST_BUTTONS = 4, MOST_PIECES = 32;
+/** How many buttons of a widget the phone keeps: see WidgetFacts.kt. */
+export const MOST_BUTTONS = 4;
 /** The same example has the same ID in every gateway, so that a button drawn with one can be pressed with another. */
 const seededId = (type: string, i: number) =>
   createHash('sha256').update(`${type} ${i}`).digest('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-4$3-8$4-$5');

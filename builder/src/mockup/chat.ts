@@ -1,18 +1,24 @@
-import { Agent, type AgentMessage, type AgentTool } from '@earendil-works/pi-agent-core';
+import { Agent, type AgentTool } from '@earendil-works/pi-agent-core';
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
-import { drawScreens, partName } from '../browser/pictures.ts';
-import { CATALOG, usesLines } from '../catalog.ts';
+import { drawScreens } from '../browser/pictures.ts';
+import { CATALOG } from '../catalog.ts';
 import { fit, shortened } from './fit.ts';
+import { cameFrom, differences, onTheWay } from './history.ts';
 import { house, type Limits } from './house.ts';
 import { denials, promises } from './promises.ts';
+import { COPY, inWords, request, soFar } from './prompt.ts';
+import { opened, packed, unpacked, type Built, type Checkpoint, type Looked, type Saved, type Submit, type Talk, type Waiting } from './saved.ts';
 import { compact, tidyCss, tidyHtml } from './tidy.ts';
+import { BACK, CLAIM, CODE, HICCUP, listed, QUESTION, theirs } from './words.ts';
 import { Budget } from '../budget.ts';
+import { bare } from '../text.ts';
 import { COLORS, dressed, isLook, lookOf, THEMES, type ColorName, type ThemeName } from './looks.ts';
-import {
-  ABOUT, apart, approved, askShape, buildShape, change, changeLines, changeShape, copy, directionsShape, drawingShape, guessed, listing, LONGEST_GUESS, makeshift, mistakes, MOST_GUESSES, numbered, offerShape, rescued, showShape,
-  type About, type App, type Approved, type Brief, type Direction, type Mockup, type Question, type Version,
-} from './mockup.ts';
+import { change } from './change.ts';
+import { changeLines, guessed, LONGEST_GUESS, makeshift, MOST_GUESSES, numbered } from './lines.ts';
+import { mistakes } from './mistakes.ts';
+import { apart, approved, copy, rescued, type App, type Approved, type Direction, type Mockup, type Version } from './mockup.ts';
+import { ABOUT, askShape, buildShape, changeShape, directionsShape, drawingShape, offerShape, showShape, type About, type Brief, type Question } from './shapes.ts';
 
 import { RULES, wishProblems, wishShape, type Wish } from '../playground/card.ts';
 import type { FindSimilar, Similar } from '../playground/playground.ts';
@@ -72,102 +78,12 @@ export interface Offering { say: string; directions: Direction[] }
 const PHOTO = 'image/jpeg';
 const DRAWING: string[] = Object.keys(drawingShape.shape);
 
-interface Talk {
-  who: 'person' | 'you';
-  text: string;
-  /** The question this answers. */
-  to?: string;
-  /** The version in front of them, if there was one. */
-  at?: string;
-  /** The versions that this led to. */
-  made?: string[];
-  photos?: string[];
-  /** Only the press of a button, which asks for nothing. */
-  ready?: boolean;
-  /** Led to something that was refused, so it is not passed on to a build. */
-  left?: boolean;
-}
 type Drawn = Awaited<ReturnType<typeof drawScreens>>;
-/** What the search for similar apps brought. It runs once for each new app. */
-interface Looked { found: Similar[]; failed?: true; offered?: true }
-type End = Pick<Round, 'outcome' | 'text'> & Partial<Round>;
+/** How a round ends. */
+export type End = Pick<Round, 'outcome' | 'text'> & Partial<Round>;
 
 /** An idea that was sent already, and its picture once it is drawn. */
 interface Sketch { idea: Direction; picture?: Buffer; clean?: boolean }
-/**
- * What was made in a round that broke off, and nobody has seen. The next round goes on from it, so nothing whole is
- * ever written twice.
- */
-interface Checkpoint { drawing?: Version; plan?: App; ideas?: Direction[]; wrong: string[]; facts: Brief }
-
-interface Saved {
-  format: 4;
-  model: string;
-  messages: AgentMessage[];
-  versions: (Omit<Version, 'pictures'> & { pictures: string[] })[];
-  current?: string;
-  brief: Brief;
-  /** Questions before the first draft. */
-  questions: number;
-  built?: Built;
-  /** How much had been said when the person started a build that isn't finished. */
-  submitted?: number;
-  submittedApp?: App;
-  /** The same for every draft they agreed to since the last build, because an earlier one can still be approved. */
-  submits?: Submit[];
-  asked?: string;
-  /** Everything said so far, in short. */
-  talk: Talk[];
-  known: string[];
-  looked?: Looked;
-  /** Changes since the AI last read a whole version. */
-  changes: number;
-  waiting: { text: string; photos: string[]; names?: string[] }[];
-  /** Without pictures, because the drawing is drawn again. */
-  checkpoint?: Checkpoint;
-  spentUsd: number;
-}
-
-const count = z.number().int().nonnegative();
-/** What a saved conversation needs to go on. The rest is only read back. */
-const savedShape = z.looseObject({
-  model: z.string(), messages: z.array(z.looseObject({ role: z.string() })), current: z.string().optional(), brief: z.record(z.string(), z.looseObject({ text: z.string() })),
-  versions: z.array(z.looseObject({ id: z.string(), name: z.string(), description: z.string(), look: z.looseObject({ theme: z.string() }), pictures: z.array(z.string()), screens: z.array(z.looseObject({ id: z.string(), html: z.string() })), app: z.looseObject({ statements: z.array(z.unknown()), assumptions: z.array(z.unknown()) }).optional() })),
-  checkpoint: z.looseObject({ wrong: z.array(z.string()), facts: z.looseObject({}), drawing: z.looseObject({ id: z.string(), screens: z.array(z.looseObject({ id: z.string(), html: z.string() })) }).optional() }).optional(),
-  questions: count, changes: count, spentUsd: z.number().nonnegative(), known: z.array(z.string()), submitted: count.optional(), submits: z.array(z.looseObject({ from: z.string(), said: count, app: z.looseObject({ statements: z.array(z.unknown()) }).optional() })).optional(),
-  looked: z.looseObject({ found: z.array(z.looseObject({ id: z.string() })) }).optional(),
-  talk: z.array(z.looseObject({ who: z.enum(['person', 'you']), text: z.string() })), waiting: z.array(z.looseObject({ text: z.string(), photos: z.array(z.string()) })),
-});
-function opened(saved: string): Saved {
-  let old: unknown;
-  try { old = JSON.parse(saved); } catch { /* It is told below. */ }
-  if (old && typeof old === 'object' && 'format' in old && old.format !== 4) throw new Error('This conversation was saved by another version of the builder.');
-  if (!savedShape.safeParse(old).success) throw new Error('This saved conversation is damaged.');
-  return old as Saved;
-}
-
-/** Talk that is kept word for word, and photos from the beginning and the end, when the AI starts from a clean copy. */
-const COPY = { latest: 4, short: 40, photos: 4 };
-/** The browser itself failed, not the drawing. */
-const HICCUP = /\btoo slow\b|\btimeout \d+ ?ms exceeded|\b(?:target|browser|page|context)\b.{0,40}\b(?:closed|crashed)/i;
-/** Words that were meant for a tool, or for us. */
-const CODE = /```|<\/?[a-z][a-z0-9]*(?:\s[^>]*)?>|\b(?:show_mockups|change_mockup|offer_directions|propose_build|read_version|find_similar|offer_existing)\b/i;
-const QUESTION = /[?？؟](?:\s|["”’)]|$)/;
-/** The same question, apart from capitals and punctuation. */
-const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** Their words, set in, so that no line of theirs can pass for one of ours. */
-const theirs = (text: string) => text.replace(/\r\n?|[\u2028\u2029\v\f\u0085]/g, '\n').replace(/\n/g, '\n    ');
-/** Goes back, or names no draft but means an older one. */
-const BACK = /\b(?:back|undo|undone|revert|restore|earlier|previous(?:ly)?|before|original(?:ly)?|old(?:er)?|first|second|third|used to|again|instead|v\d+)\b/i;
-/** Words that say something was drawn or changed. Without a drawing they are not true. English only. */
-const CLAIM = /\b(?:done|all set)\b[.!]|\bI(?:['’]ve| have| just)? (?:just |now |also )?(?:made|added|changed|moved|removed|updated|turned|put|replaced|redrew|drew|drawn|fixed|gave|given)\b|\b(?:is|are|looks?|shows?|has|have) now\b|\bnow (?:is|are|has|have|shows?|looks?|says?|opens?)\b|\bhere(?:['’]s| is| are) (?:the|your|a|an) (?:new|updated|first|draft|app|version|picture|design)\b/i;
-const listed = (words: string[]) => words.map((w) => `"${w}"`).join(', ');
-
-/** A draft the person agreed to, how much had been said by then, and its lines at that moment. */
-interface Submit { from: string; said: number; app?: App }
-/** The finished app: its number, the version it was made from, and how much had been said by then. */
-interface Built { number: number; from: string; said: number; app?: App }
-
 /**
  * The designer, and the only one the person talks to: it finds out what the app should be, draws it, changes it, and
  * says when it knows enough to build. It can only propose a build. The person starts it, because it costs money and time.
@@ -202,7 +118,7 @@ export class MockupChat {
   private readonly log: (message: string) => void;
   private looked?: Looked;
   /** What was said in rounds that failed. It is sent again, so nobody has to repeat it. */
-  private waiting: { text: string; photos: Buffer[]; names?: string[] }[] = [];
+  private waiting: Waiting[] = [];
   private busy = false;
   /** The question that is open. */
   private asked?: string;
@@ -260,15 +176,14 @@ export class MockupChat {
     this.mostUsd = limitUsd;
     if (old) {
       this.budget.spentUsd = old.spentUsd;
-      this.versions = old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) }));
+      this.versions = unpacked.versions(old.versions);
       this.looking = (this.versions.find((v) => v.id === old.current) ?? this.versions.at(-1))?.id;
-      // Saved before more than one was kept.
-      this.submits = old.submits ?? (old.submitted !== undefined && old.current ? [{ from: old.current, said: old.submitted, ...(old.submittedApp ? { app: old.submittedApp } : {}) }] : []);
+      this.submits = unpacked.submits(old);
       [this.facts, this.questions, this.built, this.asked] = [old.brief, old.questions, old.built, old.asked];
       [this.talk, this.known, this.since] = [old.talk, old.known, old.changes];
       if (old.looked) this.looked = old.looked;
       if (old.checkpoint) this.checkpoint = old.checkpoint;
-      this.waiting = old.waiting.map((w) => ({ ...w, photos: w.photos.map((p) => Buffer.from(p, 'base64')) }));
+      this.waiting = unpacked.waiting(old.waiting);
     }
     this.agent = new Agent({
       // Saved messages begin with the instructions they were made with. Those must stay, or the cache is lost.
@@ -329,39 +244,13 @@ export class MockupChat {
 
   /** What will be different in the real app, worked out here, for when the designer can't be asked. */
   get changes(): string[] {
-    return this.built && this.current ? this.differences(this.current.app ?? makeshift(this.current, this.facts), this.wishes(this.built.said).map((t) => shortened(t.text, 200))) : [];
-  }
-
-  /** Every line of the app that is not what was built, whatever the AI says about it, and then what else it says. */
-  private differences(app: App, more: string[]): string[] {
-    const old = this.built && (this.built.app ?? this.versions.find((v) => v.id === this.built!.from)?.app);
-    if (!old) return more;
-    const had = new Set(old.statements.map((l) => l.text)), now = new Set(app.statements.map((l) => l.text)), ids = new Set(app.statements.map((l) => l.id));
-    const used = usesLines(old.uses), uses = usesLines(app.uses);
-    const lines = [...app.statements.filter((l) => !had.has(l.text)).map((l) => l.text), ...uses.filter((l) => !used.includes(l)), ...used.filter((l) => !uses.includes(l)).map((l) => `No longer: ${l}`), ...old.statements.filter((l) => !now.has(l.text) && !ids.has(l.id)).map((l) => `No longer: ${l.text}`)];
-    const told = new Set(lines.map(bare));
-    return [...lines, ...more.filter((m) => !told.has(bare(m)))];
+    return this.built && this.current ? differences(this.built, this.versions, this.current.app ?? makeshift(this.current, this.facts), this.wishes(this.built.said).map((t) => shortened(t.text, 200))) : [];
   }
 
   /** What the person said on the way to the version in front, from one place in the talk to another. */
   private wishes(start: number, end?: number): Talk[] {
-    const counts = this.onTheWay();
+    const counts = onTheWay(this.versions, this.talk, this.current);
     return this.talk.slice(start, end).filter((t) => t.who === 'person' && !t.ready && !t.left && counts(t));
-  }
-
-  /** Tells whether words belong to the version in front. Words about one of several drafts shown together belong to all of them. */
-  private onTheWay(): (t: Talk) => boolean {
-    const way = new Set<string>();
-    for (let at = this.current; at && !way.has(at.id); at = this.versions.find((v) => v.id === (at!.from ?? at!.after))) way.add(at.id);
-    const near = new Set([...way, ...this.talk.flatMap((t) => (t.made?.some((id) => way.has(id)) ? t.made : []))]);
-    return ({ made, at }) => (made?.length ? made.some((id) => way.has(id)) : !at || near.has(at));
-  }
-
-  /** A version and all that it was made from, the latest first. */
-  private before(id: string | undefined): string[] {
-    const chain: string[] = [];
-    for (let at = this.versions.find((v) => v.id === id); at && !chain.includes(at.id); at = this.versions.find((v) => v.id === at!.from)) chain.push(at.id);
-    return chain;
   }
 
   /** Puts another look on a version. No AI is needed. */
@@ -443,7 +332,10 @@ export class MockupChat {
             ...(kept.length > 2 * COPY.photos ? [...kept.slice(0, COPY.photos), ...kept.slice(-COPY.photos)] : kept),
             ...said.flatMap((s) => s.photos).map((p) => ({ type: 'image' as const, data: p.toString('base64'), mimeType: PHOTO })),
             ...(seen ? [{ type: 'image' as const, data: seen.toString('base64'), mimeType: 'image/png' }] : []),
-            { type: 'text', text: `${again ? `${this.soFar()}\n\n` : ''}${this.request(said.map((s) => s.text), on, usingApp, !!seen, fresh, !!left)}` },
+            { type: 'text', text: `${again ? `${soFar({ talk: this.talk, versions: this.versions, facts: this.facts, current: this.current!, counts: onTheWay(this.versions, this.talk, this.current) })}\n\n` : ''}${request({
+              said: said.map((s) => s.text), on, usingApp, seen: !!seen, fresh, now: this.current, built: this.built, ready: this.ready, planned: this.planned, broken: this.broken, wrong: this.wrong,
+              leftOver: left ? this.leftOver() : undefined, unsearched: this.unsearched, missing: this.missing,
+            })}` },
           ],
         });
       }
@@ -533,9 +425,9 @@ export class MockupChat {
       format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}), ...(this.submits.length ? { submits: this.submits } : {}),
       brief: this.facts, questions: this.questions,
       talk: this.talk, known: this.known, ...(this.looked ? { looked: this.looked } : {}), changes: this.since, spentUsd: this.spentUsd,
-      versions: this.versions.map(({ sharp: _, ...v }) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
+      versions: packed.versions(this.versions),
       ...(this.checkpoint ? { checkpoint: this.checkpoint } : {}),
-      waiting: this.waiting.map((w) => ({ ...w, photos: w.photos.map((p) => p.toString('base64')) })),
+      waiting: packed.waiting(this.waiting),
     } satisfies Saved);
   }
 
@@ -553,18 +445,6 @@ export class MockupChat {
   /** An older version, or one that is many changes old, is hard for the model to piece together. */
   private needsCopy(): boolean {
     return !!this.looking && (this.since >= MOCKUP_LIMITS.changesUntilCopy || !this.known.includes(this.looking));
-  }
-
-  /** Stands in for the whole conversation. Everything the person said stays. Of the designer's own words, only the latest matter. */
-  private soFar(): string {
-    const counts = this.onTheWay(), old = this.talk.filter((t) => t.who === 'you').slice(0, -COPY.latest), latest = this.versions.slice(-COPY.latest);
-    return [
-      'This conversation goes on from here. What was said so far:',
-      this.talk.map((t) => (t.who === 'you' ? `You: ${theirs(old.includes(t) ? shortened(t.text, COPY.short) : t.text)}` : `They${counts(t) ? '' : ', about a draft they have left since'}: ${theirs(t.text)}`)).join('\n'),
-      `All versions. Use read_version when you need one of the others:\n${this.versions.map((v) => `${v.id}, "${v.name}"${v.from ? `, made from ${v.from}` : ''}: ${latest.includes(v) ? v.description : shortened(v.description, COPY.short)}`).join('\n')}`,
-      `What you know:\n${(Object.entries(this.facts) as [About, Brief[About]][]).map(([about, b]) => `${about}: ${theirs(b!.text)}${b!.guess ? ' (your guess)' : ''}`).join('\n') || 'Nothing written down yet.'}`,
-      `The version they are looking at:\n\n${copy(this.current!)}`,
-    ].join('\n\n');
   }
 
   /** The last answer, if it was only words. */
@@ -602,7 +482,7 @@ export class MockupChat {
   /** What a change starts from. That is the draft in front, unless they asked for another one. */
   private base(from: unknown, drawing: z.infer<typeof drawingShape>): { base?: Version; older?: boolean } {
     const named = this.draft(from), now = this.current;
-    if (!named || !now || named === this.broken || this.before(now.id).indexOf(named.id) < 1) return named ? { base: named } : {};
+    if (!named || !now || named === this.broken || cameFrom(this.versions, now.id).indexOf(named.id) < 1) return named ? { base: named } : {};
     const said = this.heard.toLowerCase(), called = named.name !== now.name && said.includes(named.name.toLowerCase());
     // It fits the newer draft as well, so an old number was only a slip.
     if (!called && !BACK.test(said) && !Array.isArray(change(now, { ...drawing, description: now.description }))) return { base: now };
@@ -728,35 +608,6 @@ export class MockupChat {
     return { ...m, screens: m.screens.map((s) => { const html = tidyHtml(s.html, titles); return html === s.html ? s : { ...s, html }; }), ...(css === undefined ? {} : { css }) };
   }
 
-  /** What they point at, in words the AI knows. A part without an `id` has a name that only the picture uses. */
-  private pointed({ screen, part }: { screen: string; part?: string }): string | undefined {
-    const at = this.current?.screens.findIndex((s) => s.id === screen) ?? -1;
-    if (at < 0 || !part) return undefined;
-    if (new RegExp(`\\bid\\s*=\\s*["']?${part.replace(/[^\w-]/g, '\\$&')}["'\\s>]`).test(this.current!.screens[at]!.html)) return `They point at the part "${part}".`;
-    const seen = this.current!.parts?.[at]?.find((p) => p.id === part), name = partName(seen?.name).replaceAll('"', '\'');
-    return name ? `They point at "${name}"${seen!.leadsTo ? `, which leads to the screen "${seen!.leadsTo}"` : ''}.` : undefined;
-  }
-
-  private request(said: string[], on: Said['on'], usingApp: boolean | undefined, seen: boolean, fresh: boolean, left: boolean): string {
-    const words = said.length > 1 ? `They said, in this order:\n${said.map((s, i) => `${i + 1}. ${theirs(s)}`).join('\n')}` : `They said:\n${theirs(said[0]!)}`;
-    const now = this.current, here = on && now?.screens.some((s) => s.id === on.screen) ? on : undefined;
-    return `${[
-      // The model doesn't know the date, and example dates from another year look wrong.
-      `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`,
-      now && `The person is looking at ${now.id}, "${now.name}"${now.look.theme === 'own' ? '' : `, in the theme "${now.look.theme}" and the color "${now.look.color}"`}${here ? `, on the screen "${here.screen}"` : ''}.`,
-      seen && 'The last picture is how that screen looks to them before they tap anything. Compare their words with it.',
-      here && this.pointed(here),
-      this.built && `The real app exists: version ${this.built.number}, was made from ${this.built.from}.`,
-      usingApp && 'Right now they are using the real app.',
-      this.ready && 'They pressed "Finish", which says they are ready to build. Decide what is still open yourself, write it down as a guess, and call propose_build.',
-      this.ready && !this.planned && (now?.app && !now.app.makeshift ? `The list of the app was written for an earlier build or draft. Correct with \`lines\` and \`uses\` whatever is no longer true.\n\n${listing(now.app)}\n\n` : 'Nothing is written down yet of what the app will do, so send all of it in `app`.'),
-      left && `Your last round broke off before they saw anything. ${this.leftOver()} That holds unless they want something else now.${this.wrong.length ? ` What was wrong with it:\n${this.wrong.join('\n')}\n` : ''}${this.broken ? `\n\n${copy(this.broken)}\n\n` : ''}${this.planned ? `\n\n${listing(this.planned)}\n\n` : ''}`,
-      fresh && 'They want none of the apps you offered, and an app of their own. Go on with your ideas now, and don\'t mention those apps again.',
-      this.unsearched && 'Once you know what the app does and keeps, call find_similar, before offer_directions or show_mockups.',
-      this.missing.length > 0 && `You don't know yet: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}.`,
-    ].filter(Boolean).join(' ')}\n\n${words}\n\n(They are waiting. Answer at once, without planning first.)`;
-  }
-
   /** Fixed words, because a service's own message can hold anything. */
   private sorry(outcome: Round['outcome']): string {
     if (outcome === 'stopped') return 'Stopped. Nothing changed.';
@@ -827,7 +678,7 @@ export class MockupChat {
     if (Array.isArray(app)) return app;
     this.planned = app;
     if (this.missing.length) return [`You don't know enough yet. Still open: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}. Ask what matters most, or put a sensible guess in \`learned\`.`];
-    const different = this.differences(app, changes);
+    const different = differences(this.built, this.versions, app, changes);
     if (this.built && !different.length) return ['The real app exists already. List in `changes` what will be different in it.'];
     const wrong = promises([say, ...changes, ...linesOf(app), ...Object.values(this.facts).map((b) => b.text)], app.uses);
     if (wrong.length && this.doubt('promise')) return wrong;
@@ -1037,12 +888,3 @@ const ANY = { blocks: CATALOG.map(({ name }) => ({ name, operations: [] })), add
 const SEARCH_FIRST = 'Nobody has looked yet whether there is an app like this. Call find_similar now, and go on with this only if nothing fits.';
 const linesOf = (app: App) => [app.summary, ...app.statements.map((l) => l.text), ...app.assumptions.map((l) => l.text)];
 const direction = ({ theme, color, name, html, css, idea }: { theme?: ThemeName | undefined; color?: ColorName | undefined; name: string; html: string; css: string; idea: string }): Direction => ({ name, look: lookOf(theme, color), html, css, idea });
-
-/** What happened, for a designer that starts again from a clean copy. */
-const inWords = ({ text, ask, directions, similar, ideas, changes }: End) => [
-  text, ask && `${ask.question} (${ask.options.map((o) => o.label).join(', ')})`,
-  directions && `You offered these directions: ${directions.map((d) => `"${d.name}", ${d.idea} In "${d.look.theme}", ${d.look.color}.`).join(' ')}`,
-  similar && `You offered these apps, which exist already: ${similar.map((s) => `"${s.app.name}"`).join(' and ')}.`,
-  ideas?.length && `You suggested: ${ideas.join(', ')}.`,
-  changes?.length && `You proposed to change the real app: ${changes.join(' ')}`,
-].filter(Boolean).join(' ');

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
-import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import type { FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { ScriptedAgent, type Hands } from '../src/agent/scripted.ts';
 import type { AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
@@ -18,11 +18,11 @@ import { closeSandbox } from '../src/sandbox.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions } from '../src/versions.ts';
+import { PNG, call, standIn } from './fixtures.ts';
 import { forWidget, ownWidget, tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());
 type Act = (hands: Hands) => Promise<void>;
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const DARK = Buffer.concat([PNG, Buffer.from([0])]);
 const LISTING = {
   tagline: 'Mood diary',
@@ -33,13 +33,12 @@ const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The yea
 const YEAR = { id: 'year', title: 'Year', html: '<main class="page"><h1 id="title">My year</h1><button id="today" data-go="day">Today</button></main>' };
 const DAY = { id: 'day', title: 'Day', html: '<main class="page"><h1 id="t">Today</h1><button id="back" data-go="year">Back</button></main>' };
 const LEARNED = [{ about: 'for', text: 'A year of moods.' }, { about: 'moment', text: 'In bed.', guess: true }, { about: 'does', text: 'Pick one mood.' }, { about: 'keeps', text: 'A mood a day.' }, { about: 'feel', text: 'Calm.' }];
-const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const show = (more: object = {}, screens: object[] = [YEAR, DAY]) => call('show_mockups', { say: 'Here it is.', mockups: [{ name: 'One', design: 'A quilt.', css: '', screens, description: 'Plain.' }], learned: LEARNED, ...more });
 const change = (from: string, t: string, more: object = {}) => call('change_mockup', { from, say: `Now it says ${t}.`, parts: [{ screen: 'year', part: 'title', do: 'replace', html: `<h1 id="title">${t}</h1>` }], description: `${t}.`, ...more });
 const propose = (more: object = {}) => call('propose_build', { say: 'Good to go?', ...(more && 'lines' in more ? {} : { app: APP }), ...more });
 
 function talk(responses: FauxResponseStep[]) {
-  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = standIn();
   faux.setResponses(responses);
   const ai = new Ai(new Map([['one', 'stand-in']]), [faux.provider]);
   return { faux, make: (saved?: string) => new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', ...(saved ? { saved } : {}) }) };

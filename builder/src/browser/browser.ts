@@ -85,7 +85,13 @@ export class AppBrowser {
       proxy: { server: 'http://127.0.0.1:9', bypass: '<-loopback>' },
       args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
     });
-    return new AppBrowser(server, await chromium.connect(server.wsEndpoint()), home);
+    try {
+      return new AppBrowser(server, await chromium.connect(server.wsEndpoint()), home);
+    } catch (error) {
+      // Nothing else knows this Chrome. It would run on beside the one that the next try starts.
+      await server.kill().catch(() => {});
+      throw error;
+    }
   }
 
   get pid() {

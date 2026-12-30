@@ -4,9 +4,11 @@ import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { AppChecker, type CheckerOptions } from '../src/check.ts';
 import { OWN } from '../src/mockup/looks.ts';
-import { approved, numbered, type Version } from '../src/mockup/mockup.ts';
+import { numbered } from '../src/mockup/lines.ts';
+import { approved, type Version } from '../src/mockup/mockup.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
+import { openBrowser } from './fixtures.ts';
 import { withFiles } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -84,7 +86,6 @@ test('an app that leaves out what the draft shows is refused, and says what is m
 // A draft is made of house parts, and the app must pass the layout checks. So every part must pass them by itself,
 // or an app built exactly as drawn would be refused.
 async function partProblems(t: TestContext): Promise<string[]> {
-  const { chromium } = await import('playwright');
   const { readFile } = await import('node:fs/promises');
   const { gallery } = await import('../src/mockup/gallery.ts');
   const { Inspector } = await import('../src/browser/layout.ts');
@@ -94,7 +95,7 @@ async function partProblems(t: TestContext): Promise<string[]> {
   const page = await gallery();
   const parts = [...page.matchAll(/<h3>(.*?) <em>.*?<\/em><\/h3><main class="page">([\s\S]*?)<\/main><main class="page dark">/g)].map((m) => [m[1]!, m[2]!] as const);
   assert.ok(parts.length > 15, 'the gallery lists the parts');
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const found: string[] = [];
   for (const dark of [false, true]) {
@@ -117,7 +118,6 @@ test('every part of the house style passes all layout checks of an app, by day a
 });
 
 test('every field has an edge that can be seen in the design.css a builder is given: in all benchmark drawings and in every look', async (t) => {
-  const { chromium } = await import('playwright');
   const { readFile } = await import('node:fs/promises');
   const { BRIEFS, handOver } = await import('../src/benchmark/briefs.ts');
   const { Inspector } = await import('../src/browser/layout.ts');
@@ -131,7 +131,7 @@ test('every field has an edge that can be seen in the design.css a builder is gi
   for (const name of Object.keys(THEMES) as (keyof typeof THEMES)[]) designs.push([name, await dressed({}, lookOf(name), true), [`<main><h1>Book shelf</h1>${fields}<div class="card">${fields}</div></main>`]]);
   // The app may put a form beside the page, such as in a dialog of its own.
   designs.push(['beside the page', design, [`<main class="page"><h1>Book shelf</h1></main><dialog open style="position:static">${fields}</dialog>`]]);
-  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  const browser = await openBrowser();
   t.after(() => browser.close());
   const pale: string[] = [];
   for (const colorScheme of ['light', 'dark'] as const) {

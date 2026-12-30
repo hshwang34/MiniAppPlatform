@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -140,16 +138,6 @@ fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit)
     IconButton(onClick = onClick, modifier = Modifier.size(Size.TOUCH.dp)) {
         Icon(painterResource(icon), description, Modifier.size(Size.ICON.dp))
     }
-
-@Composable
-fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) = FilterChip(
-    selected = selected,
-    onClick = onClick,
-    label = { Text(text) },
-    enabled = enabled,
-    shape = MaterialTheme.shapes.small,
-    border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outline),
-)
 
 /** @param maxLines where the room is fixed, the end of a long title gives way to three dots. A screen reader still gets all of it. */
 @Composable

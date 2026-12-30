@@ -83,6 +83,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -92,8 +94,10 @@ class OpenApp(val session: AppSession, val page: MiniAppPage, val close: () -> U
 
 /** Runs one mini-app's page on a screen. */
 abstract class PageViewModel : PlatformViewModel() {
-    val open = MutableStateFlow<OpenApp?>(null)
-    val stopped = MutableStateFlow<String?>(null)
+    private val _open = MutableStateFlow<OpenApp?>(null)
+    val open: StateFlow<OpenApp?> = _open.asStateFlow()
+    private val _stopped = MutableStateFlow<String?>(null)
+    val stopped: StateFlow<String?> = _stopped.asStateFlow()
 
     private var opening: Job? = null
 
@@ -119,7 +123,7 @@ abstract class PageViewModel : PlatformViewModel() {
 
     fun open(id: String, activity: Context) {
         close()
-        stopped.value = null
+        _stopped.value = null
         dismissProblem()
         opening = attempt { start(id, activity) }
     }
@@ -135,7 +139,7 @@ abstract class PageViewModel : PlatformViewModel() {
                 handler = ScreenBridge(app.session),
                 onStopped = {
                     close()
-                    stopped.value = it
+                    _stopped.value = it
                 },
                 // What that load waited for ends with it, and not only when the next load writes.
                 onLoadEnded = app.session::pageLoadEnded,
@@ -144,7 +148,7 @@ abstract class PageViewModel : PlatformViewModel() {
             app.close()
             throw e
         }
-        open.value = OpenApp(app.session, page, app.close)
+        _open.value = OpenApp(app.session, page, app.close)
         // Whatever happened to the screen while this was opening. From here on, [shown] finds the session itself.
         // Both run on the main thread, so no change can fall between the two.
         if (!visible) {
@@ -157,7 +161,7 @@ abstract class PageViewModel : PlatformViewModel() {
     fun close() {
         opening?.cancel()
         val app = open.value ?: return
-        open.value = null
+        _open.value = null
         app.close()
         app.page.close()
     }
@@ -219,12 +223,13 @@ class AppViewModel @Inject constructor(
         super.onCleared()
     }
 
+    private val _name = MutableStateFlow("")
     /** The app's name, known before its page is open, so the title doesn't arrive late. */
-    val name = MutableStateFlow("")
+    val name: StateFlow<String> = _name.asStateFlow()
 
     fun known(appId: String) = viewModelScope.launch {
         try {
-            name.value = gateway.app(appId).name
+            _name.value = gateway.app(appId).name
         } catch (_: Refusal) {
             // The app is gone, and opening it says so.
         }

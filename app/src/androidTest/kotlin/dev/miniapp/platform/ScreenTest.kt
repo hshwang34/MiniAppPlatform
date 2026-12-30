@@ -144,7 +144,7 @@ class ScreenTest {
         // Far down, and the bar floats over the end of the page.
         compose.onNodeWithContentDescription("Follow Ana").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         waitForButton("Stop following Ana")
-        compose.onNode(hasText("Hyun") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("Sam Sample") and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasSetTextAction()).size() == 1 }
         compose.onNode(hasSetTextAction()).performTextReplacement("  Robin ")
         click("Save")

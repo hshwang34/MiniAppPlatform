@@ -48,9 +48,9 @@ import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
 import dev.miniapp.design.Heading
-import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
-import dev.miniapp.screens.QuietButton
+import dev.miniapp.design.QuietButton
+import dev.miniapp.screens.draftFrame
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
@@ -157,7 +157,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
                 LazyColumn(
                     Modifier.weight(1f, fill = false)
                         .padding(Size.DRAFT_OVERRUN.dp)
-                        .draftFrame(LocalPlatformColors.current.draftLine)
+                        .draftFrame()
                         .testTag("changes"),
                     state = list,
                     contentPadding = PaddingValues(Space.M.dp),

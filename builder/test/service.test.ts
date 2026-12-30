@@ -25,6 +25,7 @@ import { startServer } from '../src/service/server.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions, type Version } from '../src/versions.ts';
+import { PNG_TEXT as PNG } from './fixtures.ts';
 import { forWidget, signingTools, tempFolder, template } from './helpers.ts';
 
 after(() => closeSandbox());
@@ -33,7 +34,6 @@ const pairing = await newPairing();
 const TOKEN = pairing.token;
 // So that fetch accepts this one certificate, as a paired phone does.
 setDefaultCACertificates([...getCACertificates('default'), pairing.certificate]);
-const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const ajv = new Ajv2020({ allowUnionTypes: true, formats: { 'date-time': isMoment } })
   .addSchema(JSON.parse(readFileSync(join(import.meta.dirname, '../contract/studio-api/schema.json'), 'utf8')), 'api');
 const fits = (kind: string, body: unknown) => assert.ok(ajv.validate(`api#/$defs/${kind}`, body), `${kind}: ${ajv.errorsText()} ${JSON.stringify(body)}`);
@@ -53,8 +53,8 @@ const quick = (versions: Versions, compared: (number | null)[]) => async (id: st
   };
 };
 
-interface Setup { real?: boolean; designers?: Designers; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number; mostUsd?: number }
-async function service(t: TestContext, { real, designers, agent = demoAgent(), folder, sign, heartbeatMs, mostUsd }: Setup = {}) {
+interface Setup { real?: boolean; designers?: Designers; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number; mostUsd?: number; /** What the phone does while the service is still starting. */ early?: (studio: Studio) => Promise<unknown> }
+async function service(t: TestContext, { real, designers, agent = demoAgent(), folder, sign, heartbeatMs, mostUsd, early }: Setup = {}) {
   let stop = async () => {};
   const close = async () => {
     const last = stop;
@@ -81,6 +81,7 @@ async function service(t: TestContext, { real, designers, agent = demoAgent(), f
     }),
   });
   const server = await startServer({ store, studio, agent: agent.name, pairing, port: 0, heartbeatMs, log });
+  await early?.(studio);
   await studio.resume();
   stop = async () => {
     await server.close();
@@ -437,6 +438,52 @@ test('a restart loses no project, and events go on where the phone stopped', asy
   while (!text.includes('data:')) text += Buffer.from((await reader.read()).value!).toString();
   await reader.cancel();
   assert.match(text, new RegExp(`^:\\n\\nid: ${all.length}\\nevent: ready\\n`));
+});
+
+test('what the phone starts while the service is still starting is not taken for work that was cut off', async (t) => {
+  const slow = slowAgent();
+  const first = await service(t, { agent: slow.agent });
+  const cut = await first.post('projects', { text: 'Cut off' });
+  await slow.working;
+  await first.close();
+
+  // One gets its turn at once and one waits, before the service has looked at what was cut off.
+  const next = slowAgent(), early: string[] = [];
+  const second = await service(t, { agent: next.agent, folder: first.home, early: async (studio) => {
+    for (const text of ['Now', 'After that']) early.push((await studio.start({ requestId: `request-${randomUUID()}`, text })).projectId);
+  } });
+  assert.equal((await second.project(cut.projectId)).step, 'stopped');
+  for (const id of early) assert.equal((await second.project(id)).running, true, 'it goes on');
+  next.release();
+  for (const id of early) assert.ok(!types(await second.until(id, 'layouts')).includes('stopped'));
+  assert.equal(next.most(), 1);
+});
+
+test('an app that is approved while the service is still starting is signed once', async (t) => {
+  const first = await service(t);
+  const { projectId: id } = await first.post('projects', { text: 'Books' });
+  const layouts = (await first.until(id, 'layouts')).at(-1)!;
+  await first.post(`projects/${id}/choices`, { eventId: layouts.id, choice: 'layout-1' });
+  const preview = (await first.until(id, 'preview')).at(-1)!;
+  await first.close();
+
+  const signed: number[] = [], gate = Promise.withResolvers<void>();
+  const second = await service(t, {
+    folder: first.home,
+    sign: async (version) => {
+      signed.push(version.number);
+      await gate.promise;
+      const file = join(first.home, 'package');
+      await writeFile(file, 'package');
+      return file;
+    },
+    early: (studio) => studio.choose(id, { requestId: `request-${randomUUID()}`, eventId: preview.id, choice: 'approve' }),
+  });
+  gate.resolve();
+  await second.until(id, 'ready');
+  // The one after it gets its turn only when nothing is left of the first.
+  await second.until((await second.post('projects', { text: 'More books' })).projectId, 'layouts');
+  assert.deepEqual([signed, (await second.project(id)).step, second.logs], [[1], 'ready', []], 'a second try would find nothing to sign, and show the preview again');
 });
 
 test('an app that changed after its preview is not signed, and a failed signing can be tried again', async (t) => {

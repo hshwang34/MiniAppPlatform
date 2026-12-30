@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import { BadPhoto, cleanPhotos, pngSize } from '../src/browser/pictures.ts';
 import { designApp } from '../src/design.ts';
+import { PNG } from './fixtures.ts';
 
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] };
 const sketch = (name: string, html = `<h1>${name}</h1>`) => ({ name, description: 'Different.', html, css: 'h1{color:var(--accent)}' });
@@ -49,7 +50,6 @@ test('other plans, limits and a stop show no layouts', async () => {
 });
 
 // One pixel. The test adds a location to it, as a phone's camera would.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const signal = new AbortController().signal;
 
 test('a photo is drawn again without anything hidden in it', async () => {

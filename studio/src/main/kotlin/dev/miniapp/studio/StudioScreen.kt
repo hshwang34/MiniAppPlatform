@@ -81,6 +81,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Motion
+import dev.miniapp.design.Size as Sizes
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.design.reducedMotion
@@ -88,6 +89,7 @@ import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.Drawing
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.SmallButton
+import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -111,11 +113,18 @@ internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit
         }
         return
     }
-    val model = viewModel(key = "studio-$projectKey") { StudioModel(studio, connection, projectKey) }
+    val (model, dictation) = chat(studio, connection, projectKey)
+    StudioChat(model, dictation, onBack, onPair)
+}
+
+/** What a screen needs to write in a project's chat. Both the start screen and the chat itself begin with this. */
+@Composable
+internal fun chat(studio: Studio, connection: BuilderConnection, key: String): Pair<StudioModel, Dictation> {
+    val model = viewModel(key = "studio-$key") { StudioModel(studio, connection, key) }
     val context = LocalContext.current.applicationContext
     val dictation = remember(studio) { studio.dictation(context) }
-    if (!ProjectStore.isDemo(projectKey)) studio.pairing?.let { FollowPairing(it, model.sync) }
-    StudioChat(model, dictation, onBack, onPair)
+    if (!ProjectStore.isDemo(key)) studio.pairing?.let { FollowPairing(it, model.sync) }
+    return model to dictation
 }
 
 /** Tells each about the other: a refused token means a new code, and a new code is worth another try. */
@@ -214,7 +223,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         val partRoom = closer && !shown?.screen?.parts.isNullOrEmpty()
         // The box takes a moment to grow by that line, and to give it back. The large screen has its final height from
         // its first frame and keeps it on its way out, so the drawing in it never changes size while it fades.
-        val line = with(density) { dev.miniapp.design.Size.TOUCH.dp.roundToPx() }
+        val line = with(density) { Sizes.TOUCH.dp.roundToPx() }
         val grows = large && partRoom && shown?.part == null && shown?.isNewest == true
         val held = remember(large) { Snapshot.withoutReadObservation { field } + if (grows) line else 0 }
         Box(Modifier.weight(1f)) {

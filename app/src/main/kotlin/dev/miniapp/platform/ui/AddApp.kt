@@ -19,6 +19,8 @@ import java.io.InputStream
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -40,22 +42,27 @@ class AddViewModel @Inject constructor(
     @DoorScope private val scope: CoroutineScope,
 ) : PlatformViewModel() {
     val catalog get() = installer.catalog
-    val asked = MutableStateFlow<Asked?>(null)
+    private val _asked = MutableStateFlow<Asked?>(null)
+    val asked: StateFlow<Asked?> = _asked.asStateFlow()
 
+    private val _added = MutableStateFlow<String?>(null)
     /** The package ID of an app that was just installed, until its tile has been shown. */
-    val added = MutableStateFlow<String?>(null)
+    val added: StateFlow<String?> = _added.asStateFlow()
 
+    private val _new = MutableStateFlow<InstalledApp?>(null)
     /** An app that is new on this phone, wherever it came from, or one that an update took the assistant's access from. The assistant can't use it until the person says so. */
-    val new = MutableStateFlow<InstalledApp?>(null)
+    val new: StateFlow<InstalledApp?> = _new.asStateFlow()
 
+    private val _more = MutableStateFlow(0)
     /** How many more wait to be told about for the same reason as [new]. The card counts them, so allowing one visibly gets on. */
-    val more = MutableStateFlow(0)
+    val more: StateFlow<Int> = _more.asStateFlow()
 
     /** Apps that are told about because an update turned the assistant's access off, and not because they are new. */
     val turnedOff get() = newApps.turnedOff
 
+    private val _checking = MutableStateFlow(false)
     /** From the tap until there is a question or a reason why not. */
-    val checking = MutableStateFlow(false)
+    val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
     init {
         combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
@@ -65,8 +72,8 @@ class AddViewModel @Inject constructor(
                 // left to tell about it.
                 newApps.introduced(waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } })
                 val next = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
-                more.value = (alike(next).size - 1).coerceAtLeast(0)
-                new.value = next
+                _more.value = (alike(next).size - 1).coerceAtLeast(0)
+                _new.value = next
             }
         }.launchIn(viewModelScope)
     }
@@ -79,7 +86,7 @@ class AddViewModel @Inject constructor(
     }
 
     fun shown() {
-        added.value = null
+        _added.value = null
     }
 
     /** The person closed what was told about the app that is [new], and with it about the ones that were counted there. */
@@ -98,24 +105,24 @@ class AddViewModel @Inject constructor(
         // One question at a time, however quickly the button is tapped.
         if (checking.value || asked.value != null) return@attempt
         dismissProblem()
-        checking.value = true
+        _checking.value = true
         try {
             ask()
             asked.value?.question?.run { combine(plan, answer) { asks, told -> asks != null || told != null }.first { it } }
         } finally {
-            checking.value = false
+            _checking.value = false
         }
     }
 
     private fun ask(from: String, arrival: Arrival, packageId: String?, version: Int?, open: () -> InputStream) {
         val now = Asked(InstallQuestion(installer, scope, arrival), from)
-        asked.value = now
+        _asked.value = now
         now.question.read(packageId, version, open)
         viewModelScope.launch {
             val answer = now.question.answer.filterNotNull().first()
-            asked.value = null
+            _asked.value = null
             when (answer.result) {
-                InstallResult.INSTALLED -> added.value = answer.app?.packageId
+                InstallResult.INSTALLED -> _added.value = answer.app?.packageId
                 InstallResult.REFUSED -> tell(answer.message ?: "Nothing was installed.")
                 else -> Unit
             }

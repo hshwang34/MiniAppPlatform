@@ -15,8 +15,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from compare_runs import CHECK_GROUPS
+
 ROOT = Path(__file__).resolve().parents[2]
-CHECK_GROUPS = {"home", "kitchen", "mind", "money", "study"}
 
 
 def one_value(value: Any, words: str) -> Any:

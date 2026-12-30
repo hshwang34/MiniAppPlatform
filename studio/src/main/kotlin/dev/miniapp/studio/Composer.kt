@@ -102,7 +102,7 @@ internal fun Composer(
                 Alignment.CenterVertically,
             ) {
                 Support(why.words, Modifier.weight(1f))
-                SmallButton("Dismiss", onClick = { model.sync.notice.value = null })
+                SmallButton("Dismiss", onClick = model.sync::dismissNotice)
             }
         }
         if (!canWrite) return@Column

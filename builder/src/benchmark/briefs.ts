@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Saved } from '../check.ts';
 import type { JsonObject } from '../manifest.ts';
 import type { Plan } from '../plan.ts';
-import { requestText } from '../service/studio.ts';
+import { requestText } from '../request.ts';
 import { collect, type Source } from '../source.ts';
 import { shiftDay } from '../samples.ts';
 import { drawnFor, type Draft } from './drafts.ts';
@@ -882,8 +882,7 @@ export const SHELF: Brief = {
 
 export const BRIEFS: Brief[] = [sleep, chores, calendar, rows, runs, plants, packing, bookNotes, practice, games, spending, rainNotes];
 
-/** What the app builder is given, in the same form as the service hands it over. */
-/** `design` is the agreed style sheet, and `html` the agreed screens. */
+/** What the app builder is given, in the same form as the service hands it over. `design` is the agreed style sheet, and `html` the agreed screens. */
 export interface Handed { request: string; plan: Plan; design?: string; html?: string; hash: string }
 
 export async function handOver(brief: Brief): Promise<Handed> {

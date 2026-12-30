@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -38,14 +40,21 @@ internal class ProjectSync(
     private val connection: BuilderConnection,
     private val key: String,
 ) {
-    val link = MutableStateFlow(Link.FINE)
-    val notice = MutableStateFlow<Notice?>(null)
+    private val _link = MutableStateFlow(Link.FINE)
+    val link: StateFlow<Link> = _link.asStateFlow()
+    private val _notice = MutableStateFlow<Notice?>(null)
+    val notice: StateFlow<Notice?> = _notice.asStateFlow()
 
+    private val _scripted = MutableStateFlow<Boolean?>(null)
     /** Whether the builder that answers now is a stand-in. Null until it has said so. */
-    val scripted = MutableStateFlow<Boolean?>(null)
+    val scripted: StateFlow<Boolean?> = _scripted.asStateFlow()
     private val retries = MutableStateFlow(0)
 
     fun retryNow() = retries.update { it + 1 }
+
+    fun dismissNotice() {
+        _notice.value = null
+    }
 
     suspend fun run() = coroutineScope {
         launch { send() }
@@ -75,7 +84,7 @@ internal class ProjectSync(
             val seen = retries.value
             try {
                 val accepted = sendOnce(item) ?: return forget(item)
-                link.value = Link.FINE
+                _link.value = Link.FINE
                 store.update(key) { project ->
                     if (!project.isWaiting(item)) return@update project
                     val rest = project.outbox - item
@@ -87,14 +96,14 @@ internal class ProjectSync(
                 }
                 return
             } catch (e: BuilderProblem.Refused) {
-                link.value = Link.FINE
+                _link.value = Link.FINE
                 return refused(item, e.code)
             } catch (e: BuilderProblem) {
                 lost(e)
                 // The builder is there and still can't take this, such as with an error of its own. Waiting changes
                 // nothing then, so the person gets it back instead of a message that is sent for ever.
                 if (e !is BuilderProblem.NotPaired && answersNow() && ++failedThere >= GIVE_UP_AFTER) {
-                    link.value = Link.FINE
+                    _link.value = Link.FINE
                     return refused(item, RefusedCode.OTHER)
                 }
             }
@@ -151,7 +160,7 @@ internal class ProjectSync(
                 returned = say?.let { Draft(it.text, it.photos) } ?: project.returned,
             )
         }
-        if (first) notice.value = when (code) {
+        if (first) _notice.value = when (code) {
             RefusedCode.NOT_FOUND -> null // The conversation itself says so.
             RefusedCode.BUSY -> if (item.action is Action.Say) Notice.BUSY else Notice.NOT_TAKEN
             RefusedCode.CHOICE_CLOSED -> Notice.TOO_LATE
@@ -163,7 +172,7 @@ internal class ProjectSync(
 
     /** Asked again for every connection, because the service can be started differently. */
     private suspend fun askWhoAnswers(): Boolean = try {
-        connection.status().isScripted.also { scripted.value = it }
+        connection.status().isScripted.also { _scripted.value = it }
     } catch (e: BuilderProblem.Refused) {
         // Says nothing about the project.
         throw BuilderProblem.Unreachable("The builder didn't say what it is", e)
@@ -176,7 +185,7 @@ internal class ProjectSync(
             val seen = retries.value
             try {
                 askWhoAnswers()
-                link.value = Link.FINE
+                _link.value = Link.FINE
                 return
             } catch (e: BuilderProblem) {
                 lost(e)
@@ -201,7 +210,7 @@ internal class ProjectSync(
                 val standIn = askWhoAnswers()
                 store.update(key) { it.copy(scripted = standIn) }
                 val after = store.read(key).lastEventId
-                connection.events(serverId, after) { link.value = Link.FINE }.collect { event ->
+                connection.events(serverId, after) { _link.value = Link.FINE }.collect { event ->
                     val last = store.read(key).lastEventId
                     if (event.id > last + 1) throw BuilderProblem.Unreachable("Event ${last + 1} is missing")
                     if (event.id == last + 1) {
@@ -225,7 +234,7 @@ internal class ProjectSync(
     }
 
     private fun lost(problem: BuilderProblem) {
-        link.value = if (problem is BuilderProblem.NotPaired) Link.NOT_PAIRED else Link.LOST
+        _link.value = if (problem is BuilderProblem.NotPaired) Link.NOT_PAIRED else Link.LOST
     }
 
     /** Waits, but not once the person has asked to try again. Returns how long to wait the next time. */

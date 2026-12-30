@@ -91,6 +91,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.sync.Mutex
@@ -112,13 +114,16 @@ class LibraryViewModel @Inject constructor(
     /** Changes with everything that could make a picture old, also when the number of saved items stays the same. */
     val changes = gateway.version
 
+    private val _apps = MutableStateFlow<List<BoardApp>?>(null)
     /** Null until the first load. */
-    val apps = MutableStateFlow<List<BoardApp>?>(null)
+    val apps: StateFlow<List<BoardApp>?> = _apps.asStateFlow()
 
+    private val _changesOff = MutableStateFlow<List<InstalledApp>>(emptyList())
     /** Where an upgrade turned changes by the assistant off, until the person decides. */
-    val changesOff = MutableStateFlow<List<InstalledApp>>(emptyList())
+    val changesOff: StateFlow<List<InstalledApp>> = _changesOff.asStateFlow()
+    private val _steps = MutableStateFlow<List<Step>>(emptyList())
     /** What to go back to, oldest first, since arranging started. */
-    val steps = MutableStateFlow<List<Step>>(emptyList())
+    val steps: StateFlow<List<Step>> = _steps.asStateFlow()
     private val oneAtATime = Mutex()
 
     /** Which apps have a widget, by app and version. Read once from the app's files. */
@@ -132,15 +137,17 @@ class LibraryViewModel @Inject constructor(
     private val oneWidgetAtATime = Mutex()
 
     init {
-        gateway.version.onEach {
-            attempt {
-                changesOff.value = gateway.changesTurnedOff()
+        // One after another and each to its end, because a load does more than read: one that stopped half-way could keep
+        // steps that no longer fit, or forget which widget the person just changed. The last one is always the newest.
+        viewModelScope.launch {
+            gateway.version.collect { tellingProblems {
+                _changesOff.value = gateway.changesTurnedOff()
                 val board = gateway.board()
                 // The places in the steps were counted with an app that is gone.
                 if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
                 // Known before the tiles are shown, so none shows the app's last screen where its widget belongs.
                 for (tile in board) isWidget(tile.app)
-                apps.value = board
+                _apps.value = board
                 val here = board.map { it.app.appId }.toSet()
                 screens.keepOnly(here)
                 faces.keepOnly(here)
@@ -149,8 +156,8 @@ class LibraryViewModel @Inject constructor(
                 looks.keys.retainAll(here)
                 // One app's save changes only that app's stamp, so only its widget is drawn again.
                 for (tile in board) refresh(tile.app)
-            }
-         }.launchIn(viewModelScope)
+            } }
+        }
         // A new picture, or a widget that was stopped or may be tried again.
         merge(widgets.version.drop(1), painter.stopped.drop(1)).onEach {
             attempt { for (tile in apps.value.orEmpty()) refresh(tile.app) }
@@ -254,7 +261,7 @@ class LibraryViewModel @Inject constructor(
             val place = board.indexOfFirst { it.app.appId == appId }
             if (place < 0) return@withLock
             block(place)
-            steps.value += Step(appId, place, board[place].size)
+            _steps.value += Step(appId, place, board[place].size)
         }
     }
 
@@ -263,12 +270,12 @@ class LibraryViewModel @Inject constructor(
             val step = steps.value.lastOrNull() ?: return@withLock
             gateway.moveTile(step.appId, step.place)
             gateway.resizeTile(step.appId, step.size)
-            steps.value = steps.value.dropLast(1)
+            _steps.value = steps.value.dropLast(1)
         }
     }
 
     fun forgetSteps() {
-        steps.value = emptyList()
+        _steps.value = emptyList()
     }
 
     /** One tile as it was before a change. */

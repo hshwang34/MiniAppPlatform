@@ -22,7 +22,7 @@ const stateShape = z.strictObject({
   files: z.record(z.string(), z.string()),
 });
 export type State = z.infer<typeof stateShape>;
-export interface Checkpoint { state: State; source: Source }
+export interface StepSave { state: State; source: Source }
 
 const VOID = 'void';
 
@@ -48,7 +48,7 @@ export async function forget(folders: string[]): Promise<void> {
 }
 
 /** The newest checkpoint made for `key`, looking through the folders in their order. One that was damaged is passed over. */
-export async function latest(folders: string[], key: string): Promise<Checkpoint | undefined> {
+export async function latest(folders: string[], key: string): Promise<StepSave | undefined> {
   for (const folder of folders) {
     if ((await readdir(folder).catch(() => [] as string[])).includes(VOID)) continue;
     for (const name of (await numbered(folder)).reverse()) {
@@ -61,7 +61,7 @@ export async function latest(folders: string[], key: string): Promise<Checkpoint
 
 const numbered = async (folder: string) => (await readdir(folder).catch(() => [] as string[])).filter((name) => /^\d{2}-/.test(name)).sort();
 
-async function read(folder: string): Promise<Checkpoint | undefined> {
+async function read(folder: string): Promise<StepSave | undefined> {
   const state = stateShape.parse(JSON.parse(await readFile(join(folder, 'state.json'), 'utf8')));
   // The names were written by this program. They are still held to what an app may have, by the hashes of what is read.
   const source: Source = new Map(await Promise.all(Object.keys(state.files).map(async (path) => [path, await readFile(join(folder, 'source', path))] as const)));

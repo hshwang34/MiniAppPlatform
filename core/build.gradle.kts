@@ -24,7 +24,6 @@ dependencies {
     api(project(":catalog"))
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
-    implementation(libs.json.schema.validator)
     // The JVM and Android builds of Tink hold the same classes. The app supplies tink-android.
     compileOnly(libs.tink.jvm)
 

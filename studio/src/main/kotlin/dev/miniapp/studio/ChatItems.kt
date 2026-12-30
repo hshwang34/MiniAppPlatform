@@ -56,13 +56,13 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.ArrivingWords
 import dev.miniapp.screens.Mine
-import dev.miniapp.screens.QuietButton
 import dev.miniapp.screens.Rows
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.SmallPicture

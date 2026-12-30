@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Uses } from '../catalog.ts';
 import type { LayoutSketch } from '../design.ts';
+import { replaceFile } from '../files.ts';
 import type { Plan } from '../plan.ts';
 import type { Technical } from '../technical.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
@@ -28,8 +29,10 @@ export interface Work {
   uses?: Uses;
   sketches?: LayoutSketch[];
   layout?: LayoutSketch;
-  /** What the person chose after a failed check, and what was wrong. */
-  /** `asked` is the problem as the person was told it, so that the same one is not asked the same way twice. */
+  /**
+   * What the person chose after a failed check, and what was wrong. `asked` is the problem as the person was told it, so
+   * that the same one is not asked the same way twice.
+   */
   fix?: { choice: string; problems: string[]; asked?: string };
   /** Parts the person chose to leave out after they failed. Said with the next preview. */
   left?: string[];
@@ -185,9 +188,7 @@ export class Store {
     const before = this.entries.get(id)?.events.length ?? 0;
     entry.project.lastEventId = entry.events.length;
     entry.project.updatedAt = new Date().toISOString();
-    const path = join(this.home(id), 'project.json');
-    await writeFile(`${path}.new`, JSON.stringify(entry), { mode: 0o600 });
-    await rename(`${path}.new`, path);
+    await replaceFile(join(this.home(id), 'project.json'), JSON.stringify(entry), { mode: 0o600 });
     this.entries.set(id, entry);
     const added = entry.events.slice(before);
     if (added.length) for (const listener of this.listeners.get(id) ?? []) listener(added);

@@ -52,6 +52,8 @@ import dev.miniapp.screens.isShort
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -83,10 +85,12 @@ class RemoveViewModel @Inject constructor(
     private val remover: Remover,
     private val location: LocationPermission,
 ) : PlatformViewModel() {
-    val asked = MutableStateFlow<RemoveQuestion?>(null)
+    private val _asked = MutableStateFlow<RemoveQuestion?>(null)
+    val asked: StateFlow<RemoveQuestion?> = _asked.asStateFlow()
 
+    private val _removed = MutableStateFlow<String?>(null)
     /** The name of an app that was just removed, until the screen has said so. */
-    val removed = MutableStateFlow<String?>(null)
+    val removed: StateFlow<String?> = _removed.asStateFlow()
 
     init {
         // The assistant can still save something while the question is open.
@@ -94,12 +98,12 @@ class RemoveViewModel @Inject constructor(
             attempt {
                 val before = asked.value ?: return@attempt
                 // Unless the person has answered by now.
-                asked.compareAndSet(before, question(before.appId))
+                _asked.compareAndSet(before, question(before.appId))
             }
         }.launchIn(viewModelScope)
     }
 
-    fun ask(appId: String) = attempt { asked.value = question(appId) }
+    fun ask(appId: String) = attempt { _asked.value = question(appId) }
 
     /** Null when the app is gone. */
     private suspend fun question(appId: String): RemoveQuestion? {
@@ -117,16 +121,21 @@ class RemoveViewModel @Inject constructor(
     }
 
     fun leave() {
-        asked.value = null
+        _asked.value = null
+    }
+
+    /** The screen has said which app was removed. */
+    fun told() {
+        _removed.value = null
     }
 
     fun remove() {
         // Taken away first, so a second tap finds nothing to remove.
         val app = asked.value ?: return
-        asked.value = null
+        _asked.value = null
         attempt {
             remover.remove(app.appId)
-            removed.value = app.name
+            _removed.value = app.name
         }
     }
 }
@@ -140,7 +149,7 @@ internal fun Removing(model: RemoveViewModel, onRemoved: () -> Unit) {
     val then by rememberUpdatedState(onRemoved)
     LaunchedEffect(removed) {
         val name = removed ?: return@LaunchedEffect
-        model.removed.value = null
+        model.told()
         // Told above the bar, and read aloud. It stays while the screen changes.
         tell("Removed $name")
         then()

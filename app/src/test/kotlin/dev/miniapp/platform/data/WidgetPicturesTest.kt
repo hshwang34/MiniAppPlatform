@@ -107,6 +107,19 @@ class WidgetPicturesTest {
     }
 
     @Test
+    fun aWidgetThatWasTakenOffTheHomeScreenLeavesNoPictureBehind() = runTest {
+        fun home(id: Int, app: String = "a") = key.copy(appId = app, where = WidgetKey.onHomeScreen(id))
+        keep(key, "tile")
+        for (gone in listOf(home(7), home(7).copy(dark = true), home(7, "b"))) keep(gone, "gone")
+        keep(home(71), "stays")
+        pictures.keepOnlyHomeWidgets(setOf(71))
+        assertNull(pictures.find(home(7)))
+        assertEquals("tile" to true, shown(key))
+        assertEquals("stays" to true, shown(home(71)))
+        assertEquals(2, files())
+    }
+
+    @Test
     fun theSameKeyDrawnAgainReplacesThePicture() = runTest {
         keep(key, "first")
         keep(key, "again")
