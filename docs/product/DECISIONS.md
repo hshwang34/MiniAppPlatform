@@ -1489,13 +1489,13 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-119: The designer writes nothing twice, and draws its ideas at the same time
 
-**Status:** Proposed · **Date:** 2026-12-29
+**Status:** Accepted · **Date:** 2026-12-29
 
 **Context:** The owner finds the rounds with the designer too slow and wants about 10 seconds at most. The conversation was cached already. In a traced conversation the time went into writing: three ideas took 9 seconds and the first draft 14, and drawing them took another 6 and 3. Each round also repeated notes about the app (what it is for, when it is used, what it does, what it keeps, how it feels) and guesses that nobody needs before the build.
 
-- **Write the notes once at Finish, begin the draft from the idea that was picked, and draw everything at once** (recommended): Less to write and less to wait for. Until Finish, Studio no longer shows a list of what the designer knows
+- **Write the notes once at Finish, begin the draft from the idea that was picked, and draw everything at once** (chosen): Less to write and less to wait for. Until Finish, Studio no longer shows a list of what the designer knows
 - A faster and smaller model: Quicker, but the first ideas decide how good the app is
 - Show each picture as soon as it is ready: It feels quicker and can still be added. It needs a change in the contract and in the Android app
 - Let the designer start while the safety check still reads the words: Saves about a second in each round, but the words then reach the designer before they are checked. That is for the owner to decide
 
-**Why:** An idea that is named in the person's words is kept as the first draft, and the designer sends only the screens and parts that are missing. When they name several ideas or none, it draws anew as before. Drawing three ideas took 1.2 seconds instead of 2.9 on the same computer. The new times of whole rounds with real AI are not measured yet.
+**Why:** An idea that is named in the person's words is kept as the first draft, and the designer sends only the screens and parts that are missing. When they name several ideas or none, it draws anew as before. Drawing three ideas took 1.2 seconds instead of 2.9 on the same computer. One conversation with real AI was compared with the one before, for $0.23. The first draft took 9.0 seconds instead of 16.9, three ideas 10.4 instead of 15.0, and a change 5.4 instead of 10.2. Another change took 13.3, because the first try left a screen that nothing led to and had to be mended. Finish took 5.3 instead of 3.6, as the notes are written there now. The judge passed 6 of 11 checks after 7 of 12, and the person gave 3 of 5 both times. One conversation each shows a direction and no proof.

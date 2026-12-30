@@ -70,7 +70,7 @@ The agents never talk to each other freely. What passes from the designer to the
 | --- | --- |
 | `find_similar`, `offer_existing` | Looks for a finished app in the Playground first. Drawing a new app is refused until it has looked |
 | `ask` | One question with answers to tap. At most three before the first draft |
-| `offer_directions` | Two or three ideas as small pictures. The one you pick becomes the first draft, and only what is missing is added (D-119, proposed) |
+| `offer_directions` | Two or three ideas as small pictures. The one you pick becomes the first draft, and only what is missing is added (D-119) |
 | `show_mockups`, `change_mockup` | A draft of up to six screens, or a change to only the parts you spoke of |
 | `read_version` | Goes back to an earlier draft |
 | `propose_build` | What it noted about you and the app, the summary, the statements to agree to, its guesses, and what the app needs, such as the weather |
