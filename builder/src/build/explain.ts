@@ -1,6 +1,6 @@
-import type { Tried } from './checks.ts';
-import type { Problem } from './source.ts';
-import { bare } from './text.ts';
+import type { Tried } from '../check/result.ts';
+import type { Problem } from '../app/source.ts';
+import { bare } from '../app/text.ts';
 
 const MAX_TEXT = 300;
 

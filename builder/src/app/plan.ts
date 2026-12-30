@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { HostTool } from './agent/types.ts';
+import type { HostTool } from '../agent/types.ts';
 import { asOutside, outsideProblems, OWN_ADDRESSES, usesLines, type Uses } from './catalog.ts';
 
 /** What the app uses besides saving. The builder writes the line that the person reads, so it always says all of it. */

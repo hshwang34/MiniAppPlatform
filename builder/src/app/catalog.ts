@@ -34,7 +34,7 @@ export interface Block {
   operations: Operation[];
 }
 
-const SCHEMAS = join(import.meta.dirname, '../../schema');
+const SCHEMAS = join(import.meta.dirname, '../../../schema');
 const FILE = JSON.parse(readFileSync(join(SCHEMAS, 'catalog.json'), 'utf8')) as { ownAddresses: boolean; blocks: Block[] };
 /**
  * Only tests set this, see `test/everything.ts`. It switches on what the catalog holds back, so that the rules for it

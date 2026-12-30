@@ -2,8 +2,8 @@
 // typed by hand, and nothing comes from what the person wrote.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { listed } from './catalog.ts';
-import type { Listing } from './listing.ts';
+import { listed } from '../app/catalog.ts';
+import type { Listing } from '../app/listing.ts';
 
 const read = async (file: string) => JSON.parse(await readFile(file, 'utf8').catch(() => '{}')) as Record<string, string>;
 const write = (file: string, all: Record<string, string>) => writeFile(file, JSON.stringify(all, null, 2) + '\n');

@@ -1,5 +1,5 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
-import { fieldInside } from '../source.ts';
+import { fieldInside } from '../app/source.ts';
 import { ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
 import { LETTERS, type Look } from './looks.ts';
 import type { Mockup } from './mockup.ts';

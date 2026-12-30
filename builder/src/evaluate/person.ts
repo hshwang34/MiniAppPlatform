@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
-import type { Budget } from '../budget.ts';
+import type { Budget } from '../ai/budget.ts';
 import { askFor, type Part } from '../ai/ask.ts';
 import type { Person } from './people.ts';
 

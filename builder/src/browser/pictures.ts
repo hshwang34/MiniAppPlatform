@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Web } from '../build.ts';
+import type { Web } from '../app/bundle.ts';
 import { FakeGateway } from '../gateway/fake.ts';
 import { drawn } from '../mockup/house.ts';
 import { Inspector } from './layout.ts';

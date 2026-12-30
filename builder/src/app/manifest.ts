@@ -99,7 +99,7 @@ const appShape = z.strictObject({
 });
 
 /** The platform's own schema, which the Android app and the signing tool also use. */
-export const schemaPath = join(import.meta.dirname, '../../schema/manifest.schema.json');
+export const schemaPath = join(import.meta.dirname, '../../../schema/manifest.schema.json');
 
 /** A real day such as 2026-02-28. */
 export const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && Date.parse(`${text}T00:00:00Z`) > -Infinity

@@ -1,5 +1,5 @@
-import { AGAIN } from '../explain.ts';
-import { wholeSummary, type Plan } from '../plan.ts';
+import { AGAIN } from '../build/explain.ts';
+import { wholeSummary, type Plan } from '../app/plan.ts';
 import type { Choice, StopReason } from './contract.ts';
 import { emit, type Entry } from './store.ts';
 

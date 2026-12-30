@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
+import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../app/manifest.ts';
 import { OUTSIDE_METHODS, OutsideGateway, type Conditions } from './outside.ts';
 import { Refusal } from './refusal.ts';
 

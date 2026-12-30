@@ -3,10 +3,10 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AppBrowser, firstLine, Stuck, toUtc, type Look } from '../browser/browser.ts';
 import { Inspector } from '../browser/layout.ts';
-import type { Web } from '../build.ts';
+import type { Web } from '../app/bundle.ts';
 import { FakeGateway, Refusal, type Change, type ToolOutcome } from '../gateway/fake.ts';
-import { isDay, isMoment, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
-import { shiftDay, toolInput } from '../samples.ts';
+import { isDay, isMoment, type Json, type JsonObject, type Manifest, type Tool } from '../app/manifest.ts';
+import { shiftDay, toolInput } from '../app/samples.ts';
 import type { Brief, Item } from './briefs.ts';
 import { exactly, Hand, Lost, Wrong, type Clock, type Guide, type Names } from './hand.ts';
 

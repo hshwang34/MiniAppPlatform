@@ -2,10 +2,10 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { CodingAgent, HostTool } from './agent/types.ts';
-import { drawSketches } from './browser/pictures.ts';
-import { Budget } from './budget.ts';
-import { planTool, type Plan } from './plan.ts';
+import type { CodingAgent, HostTool } from '../agent/types.ts';
+import { drawSketches } from '../browser/pictures.ts';
+import { Budget } from '../ai/budget.ts';
+import { planTool, type Plan } from '../app/plan.ts';
 
 /** Part of the limits for the whole app, see LIMITS in run.ts. */
 export const DESIGN_LIMITS = { costUsd: 1, turns: 15, timeMs: 5 * 60_000, tries: 4 };

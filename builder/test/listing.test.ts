@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { readListing, type Listing } from '../src/listing.ts';
-import { describeApp } from '../src/manifest.ts';
-import { collect } from '../src/source.ts';
+import { readListing, type Listing } from '../src/app/listing.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import { collect } from '../src/app/source.ts';
 
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
 const { app, manifest } = describeApp(books.get('app.json')!.toString(), { id: 'dev.miniapp.made.books', versionCode: 1 });

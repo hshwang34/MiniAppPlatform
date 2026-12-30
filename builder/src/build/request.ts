@@ -1,6 +1,6 @@
-import { NOTHING_OUTSIDE, usesLines } from './catalog.ts';
-import type { Plan } from './plan.ts';
-import type { Work } from './service/store.ts';
+import { NOTHING_OUTSIDE, usesLines } from '../app/catalog.ts';
+import type { Plan } from '../app/plan.ts';
+import type { Work } from '../service/store.ts';
 
 /** What the agent sees at once. Older photos were already used. */
 export const MAX_PHOTOS = 4;

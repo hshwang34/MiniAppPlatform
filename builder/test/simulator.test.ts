@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fauxAssistantMessage, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { demoAgent } from '../src/agent/demo.ts';
 import { Ai } from '../src/ai/ai.ts';
-import { closeSandbox } from '../src/sandbox.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
 import { startSimulator, type State } from '../src/simulator/simulator.ts';
 import { openBrowser, standIn } from './fixtures.ts';
 

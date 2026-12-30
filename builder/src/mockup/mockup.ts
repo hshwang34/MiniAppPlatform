@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { Uses } from '../catalog.ts';
-import type { Plan } from '../plan.ts';
+import type { Uses } from '../app/catalog.ts';
+import type { Plan } from '../app/plan.ts';
 import type { Part } from '../browser/pictures.ts';
 import { shortened } from './fit.ts';
 import { drawn } from './house.ts';

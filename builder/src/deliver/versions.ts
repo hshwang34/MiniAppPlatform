@@ -1,15 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { firstScreens, type CheckedApp, type Checked } from './checks.ts';
-import { readScenarios, type Scenario } from './browser/scenario.ts';
-import { AppChecker, type Agreed, type Saved } from './check.ts';
-import { resetsAssistantAccess } from './compat.ts';
-import { LISTING, listingFile, readListing, type Listing } from './listing.ts';
-import type { AppDescription, Manifest } from './manifest.ts';
-import { collect, hashes, WIDGET, writeSource, type Source } from './source.ts';
-import { worldOf } from './worlds.ts';
-import type { Web } from './build.ts';
+import { firstScreens, type CheckedApp, type Checked } from '../check/result.ts';
+import { readScenarios, type Scenario } from '../browser/scenario.ts';
+import { AppChecker, type Agreed, type Saved } from '../check/checker.ts';
+import { resetsAssistantAccess } from '../app/compat.ts';
+import { LISTING, listingFile, readListing, type Listing } from '../app/listing.ts';
+import type { AppDescription, Manifest } from '../app/manifest.ts';
+import { collect, hashes, WIDGET, writeSource, type Source } from '../app/source.ts';
+import { worldOf } from '../app/worlds.ts';
+import type { Web } from '../app/bundle.ts';
 
 /** A random ID, so that nothing about the person or their request is in it. */
 export const newAppId = () => `dev.miniapp.made.a${randomBytes(6).toString('hex')}`;

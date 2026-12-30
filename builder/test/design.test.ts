@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import { BadPhoto, cleanPhotos, pngSize } from '../src/browser/pictures.ts';
-import { designApp } from '../src/design.ts';
+import { designApp } from '../src/mockup/design.ts';
 import { PNG } from './fixtures.ts';
 
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] };

@@ -1,4 +1,4 @@
-import type { Manifest } from '../manifest.ts';
+import type { Manifest } from '../app/manifest.ts';
 import type { StudioEvent } from '../service/contract.ts';
 import type { Card } from './card.ts';
 import type { Entry } from './playground.ts';

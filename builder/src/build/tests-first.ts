@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { HostTool, ToolReply } from './agent/types.ts';
-import type { Checker } from './checks.ts';
+import type { HostTool, ToolReply } from '../agent/types.ts';
+import type { Checker } from '../check/result.ts';
 import { untested } from './explain.ts';
-import type { Plan } from './plan.ts';
-import type { Source } from './source.ts';
+import type { Plan } from '../app/plan.ts';
+import type { Source } from '../app/source.ts';
 import { firstShape, type Locked, type Technical } from './technical.ts';
 
 /** What the tests stand on: their steps, and the tools and examples that the steps name. */

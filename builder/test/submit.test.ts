@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Manifest } from '../src/manifest.ts';
+import type { Manifest } from '../src/app/manifest.ts';
 import { entryOf } from '../src/playground/submit.ts';
 import type { StudioEvent } from '../src/service/contract.ts';
 

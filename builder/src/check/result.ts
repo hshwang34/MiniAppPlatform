@@ -1,7 +1,7 @@
-import type { Web } from './build.ts';
-import type { Listing } from './listing.ts';
-import type { AppDescription, Manifest } from './manifest.ts';
-import type { Problem, Source } from './source.ts';
+import type { Web } from '../app/bundle.ts';
+import type { Listing } from '../app/listing.ts';
+import type { AppDescription, Manifest } from '../app/manifest.ts';
+import type { Problem, Source } from '../app/source.ts';
 
 export interface Shot { name: string; png: Uint8Array }
 

@@ -11,21 +11,21 @@ import type { CodingAgent } from '../agent/types.ts';
 import type { Ai, Choice } from '../ai/ai.ts';
 import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
-import { TODAY } from '../check.ts';
-import { replaceFile } from '../files.ts';
-import type { Question as Asking } from '../catalog.ts';
-import { instructions } from '../kit.ts';
-import type { AppDescription } from '../manifest.ts';
+import { TODAY } from '../check/checker.ts';
+import { replaceFile } from '../system/files.ts';
+import type { Question as Asking } from '../app/catalog.ts';
+import { instructions } from '../app/kit.ts';
+import type { AppDescription } from '../app/manifest.ts';
 import { MockupChat, type Offering, type Preview } from '../mockup/chat.ts';
 import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
 import type { App, Approved, Direction } from '../mockup/mockup.ts';
 import { ABOUT, type Brief, type Question } from '../mockup/shapes.ts';
 import { tappable } from '../mockup/tap.ts';
-import { runBuilder } from '../run.ts';
-import { moveDays } from '../samples.ts';
-import { requestText } from '../request.ts';
-import { collect } from '../source.ts';
-import { newAppId, Versions } from '../versions.ts';
+import { runBuilder } from '../build/run.ts';
+import { moveDays } from '../app/samples.ts';
+import { requestText } from '../build/request.ts';
+import { collect } from '../app/source.ts';
+import { newAppId, Versions } from '../deliver/versions.ts';
 
 /** One line of the conversation, as the person sees it. */
 export interface Entry {

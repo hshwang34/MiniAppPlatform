@@ -12,11 +12,11 @@ import { ideasFor, prepared } from '../src/agent/demo.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import type { AgentEvent, AgentJob } from '../src/agent/types.ts';
 import { Ai } from '../src/ai/ai.ts';
-import { Budget } from '../src/budget.ts';
-import { AppChecker } from '../src/check.ts';
-import { describeApp } from '../src/manifest.ts';
-import { runBuilder } from '../src/run.ts';
-import { closeSandbox } from '../src/sandbox.ts';
+import { Budget } from '../src/ai/budget.ts';
+import { AppChecker } from '../src/check/checker.ts';
+import { describeApp } from '../src/app/manifest.ts';
+import { runBuilder } from '../src/build/run.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
 import { call, standIn } from './fixtures.ts';
 import { tempFolder, template } from './helpers.ts';
 

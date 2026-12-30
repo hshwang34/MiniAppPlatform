@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Uses } from '../catalog.ts';
-import type { LayoutSketch } from '../design.ts';
-import { replaceFile } from '../files.ts';
-import type { Plan } from '../plan.ts';
-import type { Technical } from '../technical.ts';
+import type { Uses } from '../app/catalog.ts';
+import type { LayoutSketch } from '../mockup/design.ts';
+import { replaceFile } from '../system/files.ts';
+import type { Plan } from '../app/plan.ts';
+import type { Technical } from '../build/technical.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { AppPage } from './browser.ts';
 import { firstLine } from './browser.ts';
-import { CASES, CATALOG, isOutside, NOTHING_OUTSIDE, OWN_ADDRESSES } from '../catalog.ts';
+import { CASES, CATALOG, isOutside, NOTHING_OUTSIDE, OWN_ADDRESSES } from '../app/catalog.ts';
 import type { Conditions } from '../gateway/outside.ts';
-import type { Json, JsonObject, Manifest } from '../manifest.ts';
+import type { Json, JsonObject, Manifest } from '../app/manifest.ts';
 
 const text = z.string().min(1).max(200);
 const index = z.number().int().min(1).optional().describe('Which one, counting from 1, when several match.');

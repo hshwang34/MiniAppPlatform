@@ -6,12 +6,12 @@ import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
-import type { Checked, Checker } from '../src/checks.ts';
-import { explain, failedPart, fixing, tried } from '../src/explain.ts';
-import { readCheckpoint } from '../src/checkpoint.ts';
-import { runBuilder, type RunOptions } from '../src/run.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import type { Source } from '../src/source.ts';
+import type { Checked, Checker } from '../src/check/result.ts';
+import { explain, failedPart, fixing, tried } from '../src/build/explain.ts';
+import { readCheckpoint } from '../src/build/checkpoint.ts';
+import { runBuilder, type RunOptions } from '../src/build/run.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import type { Source } from '../src/app/source.ts';
 import { tempFolder, template, withFiles, ownWidget } from './helpers.ts';
 
 after(() => closeSandbox());

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { CATALOG, type Uses } from '../catalog.ts';
-import { usesProblems } from '../plan.ts';
+import { CATALOG, type Uses } from '../app/catalog.ts';
+import { usesProblems } from '../app/plan.ts';
 import { shortened } from './fit.ts';
 import type { App, Mockup } from './mockup.ts';
 import { impossible } from './promises.ts';

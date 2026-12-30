@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { isAppFile, KIT, type Source } from './source.ts';
+import { isAppFile, KIT, type Source } from '../app/source.ts';
 import { firstShape, lockedShape, type Technical } from './technical.ts';
 
 /** A build as it was the last time it was saved, so that the next one goes on from there. */

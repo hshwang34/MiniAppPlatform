@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { AppChecker, type CheckerOptions } from '../src/check.ts';
-import { closeSandbox } from '../src/sandbox.ts';
-import { collect } from '../src/source.ts';
+import { AppChecker, type CheckerOptions } from '../src/check/checker.ts';
+import { closeSandbox } from '../src/system/sandbox.ts';
+import { collect } from '../src/app/source.ts';
 import { withFiles } from './helpers.ts';
 
 after(() => closeSandbox());

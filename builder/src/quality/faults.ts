@@ -2,10 +2,10 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Scenario } from '../browser/scenario.ts';
-import { buildApp, type Web } from '../build.ts';
-import { PLACES } from '../check.ts';
-import type { Manifest } from '../manifest.ts';
-import { KIT, type Source } from '../source.ts';
+import { buildApp, type Web } from '../app/bundle.ts';
+import { PLACES } from '../check/checker.ts';
+import type { Manifest } from '../app/manifest.ts';
+import { KIT, type Source } from '../app/source.ts';
 import { replay } from './replay.ts';
 import { Stage, type Walk } from './walk.ts';
 

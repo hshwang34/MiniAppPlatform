@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { widgetProblems } from '../src/check.ts';
-import { drawingProblems, widgetOfApp } from '../src/drawing.ts';
-import { readKit } from '../src/kit.ts';
+import { widgetProblems } from '../src/check/checker.ts';
+import { drawingProblems, widgetOfApp } from '../src/build/drawing.ts';
+import { readKit } from '../src/app/kit.ts';
 import { template, withFiles } from './helpers.ts';
 
 const APP = { 'src/App.tsx': "import { Shelf } from './Drawing';\nexport const App = () => <Shelf books={3} />;", 'src/Drawing.tsx': 'export const Shelf = ({ books }: { books: number }) => <p style={{ color: "#123456" }}>{books}</p>;' };

@@ -1,4 +1,4 @@
-import type { JsonObject } from '../manifest.ts';
+import type { JsonObject } from '../app/manifest.ts';
 
 export class Refusal extends Error {
   readonly reason: string;

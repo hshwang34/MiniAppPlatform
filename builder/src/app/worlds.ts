@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { HostTool, ToolReply } from './agent/types.ts';
+import type { HostTool, ToolReply } from '../agent/types.ts';
 import { WIDGET, type Source } from './source.ts';
 
 /**
@@ -10,7 +10,7 @@ import { WIDGET, type Source } from './source.ts';
  * described in `worlds/WORLDS.md`. Some have a finished example in `worlds/<example>/`: its code and two pictures, all
  * made by this project and tried by the widget checks (test/worlds.test.ts).
  */
-export const WORLDS = join(import.meta.dirname, '../worlds');
+export const WORLDS = join(import.meta.dirname, '../../worlds');
 
 export interface World { name: string; suits: string; example?: string; text: string }
 

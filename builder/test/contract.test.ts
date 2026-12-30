@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { PACKAGE_LIMITS } from '../src/build.ts';
+import { PACKAGE_LIMITS } from '../src/app/bundle.ts';
 import { LIMITS, RECORDS_CHANGED, TOOL_TIMEOUT_MS } from '../src/gateway/fake.ts';
 // @ts-expect-error A plain script without types.
 import { current } from '../contract/refresh.mjs';

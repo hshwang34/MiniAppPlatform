@@ -3,7 +3,7 @@
 // limit, nothing unseen may be in it, and it never decides what an app may do.
 import { z } from 'zod';
 import { usesOf } from './catalog.ts';
-import { cardProblems, wishShape, type Card } from './playground/card.ts';
+import { cardProblems, wishShape, type Card } from '../playground/card.ts';
 import { sameWords, UNSEEN, type BasicAction, type JsonObject, type Manifest, type SearchWords } from './manifest.ts';
 import { wordFields } from './samples.ts';
 

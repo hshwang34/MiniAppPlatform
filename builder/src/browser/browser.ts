@@ -3,7 +3,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserServer, type Page } from 'playwright';
-import type { Web } from '../build.ts';
+import type { Web } from '../app/bundle.ts';
 import type { Session } from '../gateway/fake.ts';
 import { Inspector } from './layout.ts';
 

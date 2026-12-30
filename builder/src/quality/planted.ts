@@ -1,7 +1,7 @@
 import { GOOD, BROKEN } from '../benchmark/apps.ts';
 import { BRIEFS, SHELF } from '../benchmark/briefs.ts';
-import { describeApp } from '../manifest.ts';
-import type { Source } from '../source.ts';
+import { describeApp } from '../app/manifest.ts';
+import type { Source } from '../app/source.ts';
 import type { Subject } from './corpus.ts';
 import { build, plant, type Fault } from './faults.ts';
 

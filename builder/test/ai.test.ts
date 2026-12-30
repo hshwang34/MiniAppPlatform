@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Api, Message, Model } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Ai, MAX_REPLY, mostTokens, mostUsd } from '../src/ai/ai.ts';
-import { Budget } from '../src/budget.ts';
+import { Budget } from '../src/ai/budget.ts';
 
 const hello = [{ role: 'user', content: 'Hello', timestamp: 0 }] satisfies Message[];
 type Send = ReturnType<Ai['sender']>;

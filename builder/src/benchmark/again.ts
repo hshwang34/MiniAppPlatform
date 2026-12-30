@@ -10,16 +10,16 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
-import { DESIGN } from '../check.ts';
-import { instructions } from '../kit.ts';
-import { runBuilder, type RunOptions } from '../run.ts';
-import { closeSandbox } from '../sandbox.ts';
+import { DESIGN } from '../check/checker.ts';
+import { instructions } from '../app/kit.ts';
+import { runBuilder, type RunOptions } from '../build/run.ts';
+import { closeSandbox } from '../system/sandbox.ts';
 import { requestText } from '../service/studio.ts';
 import type { Entry } from '../service/store.ts';
-import { writeSource } from '../source.ts';
+import { writeSource } from '../app/source.ts';
 import { finishTrace } from '../trace/read.ts';
 import { startTrace } from '../trace/trace.ts';
-import { Versions, writeWeb } from '../versions.ts';
+import { Versions, writeWeb } from '../deliver/versions.ts';
 import { counted, templateApp, type Call } from './bench.ts';
 
 const { values, positionals: [project] } = parseArgs({ allowPositionals: true, options: {

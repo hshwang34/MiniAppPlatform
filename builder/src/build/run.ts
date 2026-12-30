@@ -3,25 +3,25 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/p
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { CodingAgent, HostTool } from './agent/types.ts';
-import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
-import { Budget } from './budget.ts';
+import type { CodingAgent, HostTool } from '../agent/types.ts';
+import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from '../app/catalog.ts';
+import { Budget } from '../ai/budget.ts';
 import { Checkpoints, readCheckpoint, usable, type Checkpoint } from './checkpoint.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
-import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from './checks.ts';
-import { readKit, showKit, TEMPLATE } from './kit.ts';
-import { outsideShape } from './manifest.ts';
-import type { Part } from './ai/ask.ts';
-import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from './safety/guard.ts';
-import { appParts, planParts } from './safety/material.ts';
-import type { Harm } from './safety/policy.ts';
-import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
+import { firstScreens, type Checked, type CheckedApp, type Checker, type Shot } from '../check/result.ts';
+import { readKit, showKit, TEMPLATE } from '../app/kit.ts';
+import { outsideShape } from '../app/manifest.ts';
+import type { Part } from '../ai/ask.ts';
+import { refusal, Unchecked, UNCHECKED, type Guard, type Stage } from '../safety/guard.ts';
+import { appParts, planParts } from '../safety/material.ts';
+import type { Harm } from '../safety/policy.ts';
+import { addsUses, planTool, tellsWell, withUses, type Plan } from '../app/plan.ts';
 import { technicalText, type Correction, type Technical } from './technical.ts';
-import { DRAWING, testingRules, withOwnWidget } from './jobs.ts';
+import { DRAWING, testingRules, withOwnWidget } from './instructions.ts';
 import { stillLocked, TESTS_FIRST, TestsFirst } from './tests-first.ts';
 import { drawingProblems, widgetOfApp } from './drawing.ts';
-import { sameWorld, worldList, worldOf, worldTools } from './worlds.ts';
-import { collectLive, hashes, KIT, LISTING_FILE, WIDGET, writeSource, type Problem, type Source } from './source.ts';
+import { sameWorld, worldList, worldOf, worldTools } from '../app/worlds.ts';
+import { collectLive, hashes, KIT, LISTING_FILE, WIDGET, writeSource, type Problem, type Source } from '../app/source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */

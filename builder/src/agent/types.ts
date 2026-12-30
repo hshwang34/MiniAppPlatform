@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Budget } from '../budget.ts';
+import type { Budget } from '../ai/budget.ts';
 
 /**
  * A coding agent that can be swapped. Nothing outside this folder may import a vendor's package.

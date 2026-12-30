@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { effectProblems } from '../src/check.ts';
+import { effectProblems } from '../src/check/checker.ts';
 
 test('an effect that returns what scrolling returns is refused', () => {
   const says = (code: string) => effectProblems(new Map([['src/App.tsx', Buffer.from(code)]]));

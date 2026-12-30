@@ -1,7 +1,7 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { pipeline } from 'node:stream/promises';
-import { costUsd, hasPrice, mostUsd, type Budget, type Usage } from './budget.ts';
+import { costUsd, hasPrice, mostUsd, type Budget, type Usage } from '../ai/budget.ts';
 
 /** Sends a checked request on. It must stop, and drop the connection, when `signal` says so. */
 export interface Upstream {

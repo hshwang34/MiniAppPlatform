@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { toGallery } from '../src/gallery.ts';
-import type { Listing } from '../src/listing.ts';
+import { toGallery } from '../src/deliver/gallery.ts';
+import type { Listing } from '../src/app/listing.ts';
 import { tempFolder } from './helpers.ts';
 
 const LISTING: Listing = {

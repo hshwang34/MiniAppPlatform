@@ -1,21 +1,21 @@
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildApp, WIDGET_PAGE, type Web } from './build.ts';
-import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
-import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
-import { classesOf, drawnScreens } from './browser/draft.ts';
-import { Inspector, type WidgetLook } from './browser/layout.ts';
-import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
-import type { Checked, Checker, Shot, Step as BuildStep, Tried } from './checks.ts';
-import { incompatibilities } from './compat.ts';
-import { LISTING, readListing } from './listing.ts';
-import { CATALOG, isOutside } from './catalog.ts';
-import { FakeGateway, Refusal, type Change, type ToolOutcome } from './gateway/fake.ts';
-import type { Conditions, WebAnswer } from './gateway/outside.ts';
-import { copiesIn, describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
-import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
-import { KIT, WIDGET, type Problem, type Source } from './source.ts';
+import { buildApp, WIDGET_PAGE, type Web } from '../app/bundle.ts';
+import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from '../browser/browser.ts';
+import { accessChecks, savedTexts, usesOutside, type Reached } from '../browser/access.ts';
+import { classesOf, drawnScreens } from '../browser/draft.ts';
+import { Inspector, type WidgetLook } from '../browser/layout.ts';
+import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from '../browser/scenario.ts';
+import type { Checked, Checker, Shot, Step as BuildStep, Tried } from './result.ts';
+import { incompatibilities } from '../app/compat.ts';
+import { LISTING, readListing } from '../app/listing.ts';
+import { CATALOG, isOutside } from '../app/catalog.ts';
+import { FakeGateway, Refusal, type Change, type ToolOutcome } from '../gateway/fake.ts';
+import type { Conditions, WebAnswer } from '../gateway/outside.ts';
+import { copiesIn, describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from '../app/manifest.ts';
+import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from '../app/samples.ts';
+import { KIT, WIDGET, type Problem, type Source } from '../app/source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
 export const TODAY = '2026-07-15';

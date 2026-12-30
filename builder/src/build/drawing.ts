@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
-import { DRAWING, WIDGET_CSS } from './jobs.ts';
-import { KIT, WIDGET, type Problem, type Source } from './source.ts';
+import { DRAWING, WIDGET_CSS } from './instructions.ts';
+import { KIT, WIDGET, type Problem, type Source } from '../app/source.ts';
 
 const IMPORTS = /(?:from|import)\s+['"](\.[^'"]+)['"]/g;
 const text = (source: Source, path: string) => source.get(path)?.toString() ?? '';

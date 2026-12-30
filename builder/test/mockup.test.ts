@@ -13,7 +13,7 @@ import { changeShape, showShape } from '../src/mockup/shapes.ts';
 import { OWN, paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
-import { planTool } from '../src/plan.ts';
+import { planTool } from '../src/app/plan.ts';
 import { promises } from '../src/mockup/promises.ts';
 import { ScriptedDesigner } from '../src/mockup/scripted.ts';
 import { tidyCss } from '../src/mockup/tidy.ts';

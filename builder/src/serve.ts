@@ -7,22 +7,22 @@ import { demoAgent } from './agent/demo.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { DRAFT_MODEL } from './ai/models.ts';
-import { packageVersion } from './deliver.ts';
-import { instructions } from './kit.ts';
+import { packageVersion } from './deliver/send.ts';
+import { instructions } from './app/kit.ts';
 import { openSearch } from './playground/local.ts';
 import type { FindSimilar } from './playground/playground.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
-import { LIMITS } from './run.ts';
+import { LIMITS } from './build/run.ts';
 import { AiGuard, safetyModel, type Guard } from './safety/guard.ts';
-import { closeSandbox } from './sandbox.ts';
+import { closeSandbox } from './system/sandbox.ts';
 import { drawing, realAgents } from './service/agents.ts';
 import { followPairing, loadPairing, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT, startServer } from './service/server.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
 import type { Traces } from './service/traces.ts';
-import { collect } from './source.ts';
-import { Versions } from './versions.ts';
+import { collect } from './app/source.ts';
+import { Versions } from './deliver/versions.ts';
 
 interface Chosen {
   agent: CodingAgent;

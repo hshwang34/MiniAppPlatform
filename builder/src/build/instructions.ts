@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TEMPLATE } from './kit.ts';
+import { TEMPLATE } from '../app/kit.ts';
 
 /** The app's main drawing, which its screen and its widget both use. */
 export const DRAWING = 'src/Drawing.tsx';

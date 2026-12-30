@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { describeApp, newAppProblems, type AppDescription } from '../src/manifest.ts';
+import { describeApp, newAppProblems, type AppDescription } from '../src/app/manifest.ts';
 
 const books = () => JSON.parse(readFileSync(join(import.meta.dirname, 'apps/books/app.json'), 'utf8')) as AppDescription;
 const identity = { id: 'dev.miniapp.made.test', versionCode: 1 };

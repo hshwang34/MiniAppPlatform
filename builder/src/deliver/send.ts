@@ -1,11 +1,11 @@
 import { mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { PACKAGE_LIMITS } from './build.ts';
-import { run } from './process.ts';
+import { PACKAGE_LIMITS } from '../app/bundle.ts';
+import { run } from '../system/process.ts';
 import { writeWeb, type Version, type Versions } from './versions.ts';
 
-const project = join(import.meta.dirname, '../..');
+const project = join(import.meta.dirname, '../../..');
 const PATH = '/usr/bin:/bin';
 
 /**

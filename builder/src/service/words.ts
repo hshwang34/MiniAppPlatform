@@ -1,5 +1,5 @@
-import { usesLines, usesOf } from '../catalog.ts';
-import { toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
+import { usesLines, usesOf } from '../app/catalog.ts';
+import { toolLabel, type BasicAction, type Manifest } from '../app/manifest.ts';
 import { shortened } from '../mockup/fit.ts';
 import { makeshift, plain } from '../mockup/lines.ts';
 import type { Version as Draft } from '../mockup/mockup.ts';

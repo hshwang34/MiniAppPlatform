@@ -1,7 +1,7 @@
-import { CATALOG, isOutside, operationKey, standIn } from '../catalog.ts';
+import { CATALOG, isOutside, operationKey, standIn } from '../app/catalog.ts';
 import type { FakeGateway } from '../gateway/fake.ts';
 import { NOTIFICATIONS, type Call, type Conditions } from '../gateway/outside.ts';
-import type { JsonObject, Manifest } from '../manifest.ts';
+import type { JsonObject, Manifest } from '../app/manifest.ts';
 import type { AppPage } from './browser.ts';
 import type { Scenario, Step } from './scenario.ts';
 

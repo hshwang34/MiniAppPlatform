@@ -4,11 +4,11 @@ import { dirname, join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { KIT_BLOCKS, kitModule } from './kit.ts';
 import type { Manifest } from './manifest.ts';
-import { run } from './process.ts';
-import { prepareSandbox } from './sandbox.ts';
+import { run } from '../system/process.ts';
+import { prepareSandbox } from '../system/sandbox.ts';
 import { WIDGET, writeSource, type Problem, type Source } from './source.ts';
 
-const builder = join(import.meta.dirname, '..');
+const builder = join(import.meta.dirname, '../..');
 const toolchain = join(builder, 'toolchain');
 const template = join(builder, 'template');
 const nodeHome = dirname(dirname(process.execPath));

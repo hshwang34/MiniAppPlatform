@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { isMoment } from '../src/manifest.ts';
+import { isMoment } from '../src/app/manifest.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, '../contract/studio-api', name), 'utf8'));
 interface Part { is: string; body: unknown }

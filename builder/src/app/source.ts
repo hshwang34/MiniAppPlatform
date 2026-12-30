@@ -3,9 +3,9 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, mkdtemp, open, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { run } from './process.ts';
-import { unsafeCode } from './safety/rules.ts';
-import { prepareSandbox } from './sandbox.ts';
+import { run } from '../system/process.ts';
+import { unsafeCode } from '../safety/rules.ts';
+import { prepareSandbox } from '../system/sandbox.ts';
 
 /** The files an agent wrote, by path from the app folder. Everything later works from this copy. */
 export type Source = Map<string, Buffer>;

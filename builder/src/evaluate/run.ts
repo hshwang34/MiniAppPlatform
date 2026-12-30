@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { Ai } from '../ai/ai.ts';
-import { Budget } from '../budget.ts';
+import { Budget } from '../ai/budget.ts';
 import { measure } from './checks.ts';
 import { judge } from './judge.ts';
 import { Ledger } from './ledger.ts';

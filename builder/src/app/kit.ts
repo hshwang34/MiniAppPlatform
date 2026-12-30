@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { safetyText } from './safety/policy.ts';
+import { safetyText } from '../safety/policy.ts';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CATALOG, listed, OWN_ADDRESSES, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
 import type { ValueSchema } from './manifest.ts';
 import { KIT, type Source } from './source.ts';
-import { OUTSIDE_LIMITS } from './gateway/outside.ts';
+import { OUTSIDE_LIMITS } from '../gateway/outside.ts';
 
 /**
  * What the agents read and import about blocks, made from the catalog each time it is used. No copy of it is kept in
  * the repository, so there is nothing that could be out of date.
  */
 export const KIT_BLOCKS = 'blocks.ts';
-export const TEMPLATE = join(import.meta.dirname, '../template');
+export const TEMPLATE = join(import.meta.dirname, '../../template');
 
 const note = (text: string | undefined) => (text ? `/** ${text.replaceAll('*/', '* /')} */ ` : '');
 const range = ({ minimum, maximum, maxLength, maxItems, format }: ValueSchema) => [

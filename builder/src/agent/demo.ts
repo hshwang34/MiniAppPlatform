@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ScriptedAgent, type Hands, type Round } from './scripted.ts';
-import { WIDGET } from '../source.ts';
-import { worldOf } from '../worlds.ts';
+import { WIDGET } from '../app/source.ts';
+import { worldOf } from '../app/worlds.ts';
 import type { AgentJob } from './types.ts';
 
 const apps = join(import.meta.dirname, '../../test/apps');

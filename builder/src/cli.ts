@@ -3,15 +3,15 @@ import { connect } from 'node:net';
 import { join, relative } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { AppChecker } from './check.ts';
-import type { Checked } from './checks.ts';
-import { findAdb, packageVersion, sendToPhone } from './deliver.ts';
-import { closeSandbox } from './sandbox.ts';
+import { AppChecker } from './check/checker.ts';
+import type { Checked } from './check/result.ts';
+import { findAdb, packageVersion, sendToPhone } from './deliver/send.ts';
+import { closeSandbox } from './system/sandbox.ts';
 import { answersAs, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT } from './service/server.ts';
 import { Store } from './service/store.ts';
-import { collect } from './source.ts';
-import { newAppId, Versions } from './versions.ts';
+import { collect } from './app/source.ts';
+import { newAppId, Versions } from './deliver/versions.ts';
 
 const HELP = `Use: npm run app -- <command>
 

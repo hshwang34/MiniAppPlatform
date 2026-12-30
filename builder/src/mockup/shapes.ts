@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { planShape, usesShape } from '../plan.ts';
+import { planShape, usesShape } from '../app/plan.ts';
 import { COLORS, THEMES, type ColorName, type ThemeName } from './looks.ts';
 
 // What the designer's AI may send, tool by tool. The descriptions are part of its instructions.

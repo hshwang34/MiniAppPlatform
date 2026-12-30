@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util';
 import { Ai } from '../ai/ai.ts';
 import { DRAFT_MODEL } from '../ai/models.ts';
 import type { StudioEvent } from '../service/contract.ts';
-import { collect } from '../source.ts';
+import { collect } from '../app/source.ts';
 import { HARMFUL_APPS } from './apps.ts';
 import { AiGuard, kindOf, refusal, safetyModel, Unchecked, type Guard, type Stage } from './guard.ts';
 import { appParts, wordsParts } from './material.ts';
