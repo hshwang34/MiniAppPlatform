@@ -161,7 +161,7 @@ internal class Fetches(
     /** An answer that is too large or doesn't fit the catalog is refused whole. Nothing is cut out to make it fit. */
     private fun judge(plan: FetchPlan, reply: Reply, now: Long): Fetched = when (reply) {
         // The depth first, because writing out or checking something nested very deeply can use up the stack.
-        is Reply.Ok -> if (tooDeep(reply.data, Calls.MAX_DEPTH) || !fits(plan, reply.data)) {
+        is Reply.Ok -> if (tooDeep(reply.data, MAX_DEPTH) || !fits(plan, reply.data)) {
             Fetched.No(serviceFailed())
         } else {
             // The one place where text from outside comes in. What is kept and what a page gets is already visible.
@@ -251,6 +251,9 @@ internal class Fetches(
 
     companion object {
         const val CALL_MILLIS = 10_000L
+
+        /** How deep an answer may be nested. */
+        const val MAX_DEPTH = 64
         private const val MAX_KEPT_CHARS = 100
         private const val HOUR_MILLIS = 3_600_000L
         private const val DAY_MILLIS = 24 * HOUR_MILLIS

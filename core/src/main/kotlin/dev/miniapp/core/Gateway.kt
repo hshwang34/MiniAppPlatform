@@ -283,7 +283,10 @@ class Gateway(
      */
     suspend fun confirm(changeId: String, requestId: String? = null): Receipt = waiting.confirm(changeId, requestId)
 
-    /** Drops a waiting change. Refused with [RefusalCode.CHANGE_ALREADY_SAVED] if it was saved or is being saved. */
+    /**
+     * Drops a waiting change. Refused with [RefusalCode.CHANGE_ALREADY_SAVED] if it was saved. While it is being
+     * saved, this waits for how that ends.
+     */
     suspend fun cancel(changeId: String) = waiting.cancel(changeId)
 
     // Activity

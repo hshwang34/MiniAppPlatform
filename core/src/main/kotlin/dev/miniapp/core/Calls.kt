@@ -439,9 +439,6 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         const val MAX_WEB_BYTES = 100 * 1024
         const val WEB_PER_HOUR = 60
 
-        /** How deep an answer may be nested. */
-        const val MAX_DEPTH = 64
-
         /** How long an answer from an own address may still be shown when the phone is offline. */
         const val WEB_USABLE_SECONDS = 86_400
     }

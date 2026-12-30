@@ -20,9 +20,9 @@ internal class WaitingChanges(
 ) {
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
-     * Entries are only read or changed inside a store transaction, with two exceptions. In [removed] the app is
-     * already gone, so nothing can be saved in between. And [confirm] marks what it saved, while [confirming] keeps
-     * every other caller out.
+     * Entries are only read or changed inside a store transaction, with two exceptions: [confirm] marks what it
+     * saved after its transaction, and [removed] comes after the one that removed the app. These two can meet, so an
+     * entry is always changed in one step, and never written back from an older reading.
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
 
@@ -112,20 +112,22 @@ internal class WaitingChanges(
      * when it went off. Called inside the transaction that turns it off.
      */
     fun changesOff(appId: String) {
-        for (change in waiting.values.filter { it.appId == appId }) {
-            waiting[change.changeId] = change.copy(blockedBy = assistantChangeOff(change.appName))
-        }
+        changeAll(appId) { it.copy(blockedBy = assistantChangeOff(it.appName)) }
     }
 
     /** Forgets the contents of what waited for this app. A late tap still gets the right explanation. */
     fun removed(app: InstalledApp) {
-        for (change in waiting.values.filter { it.appId == app.appId }) {
+        changeAll(app.appId) { change ->
             val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
-            waiting[change.changeId] = change.copy(
+            change.copy(
                 changes = emptyList(), preview = emptyList(), conflict = null,
                 blockedBy = saved ?: wasRemoved(app.name),
             )
         }
+    }
+
+    private fun changeAll(appId: String, change: (PendingChange) -> PendingChange) {
+        for (id in waiting.keys) waiting.computeIfPresent(id) { _, old -> if (old.appId == appId) change(old) else old }
     }
 
     private companion object {

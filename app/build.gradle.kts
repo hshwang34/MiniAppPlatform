@@ -261,6 +261,12 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
     }
 }
 
+// These tests read files that no source set names. Without this, an old result would be used again after they change.
+tasks.withType<Test>().configureEach {
+    inputs.dir("schemas").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("../miniapps/quick-log/manifest.json").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     // The panel. It runs in the main process and reaches the platform only through PanelDoor.
     implementation(project(":assistant"))
