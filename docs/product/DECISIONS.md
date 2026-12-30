@@ -1483,6 +1483,6 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Keep them behind their switches: They can be measured again at once, but every change to the builder has to keep them working
 - Delete only the four agents: Two switches that nothing in the product turns on would stay
 
-**Why:** The owner approved this with the plan for the structure of the code. The four agents cost more and were not better (D-109), and the tests-first way replaced the technical plan (D-117). Whether trying the unfinished app helps was never measured. What the builder of the Studio reads did not change by a single letter, which a test now checks. A project that was built in steps still opens and can be gone on with. If its files were kept, the next try begins with them, and else it begins anew.
+**Why:** The owner approved removing the four agents, and left the other two to whoever cleans up the code. The four agents cost more and were not better (D-109), and the tests-first way replaced the technical plan (D-117). Whether trying the unfinished app helps was never measured. What the builder of the Studio reads did not change by a single letter, which a test now checks. A project that was built in steps still opens and can be gone on with. If its files were kept, the next try begins with them, and else it begins anew.
 
 **Evidence:** [Plan 020](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/020-code-structure.md)

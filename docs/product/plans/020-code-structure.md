@@ -1,6 +1,6 @@
 # Plan for the structure of the code
 
-**Status:** draft, waiting for the owner · **Updated:** 2026-12-29
+**Status:** approved by the owner, being built · **Updated:** 2026-12-29
 
 The code does what it should, and its rules are tested. It is hard to read because a few files and functions do too much,
 one feature exists twice, and nothing keeps the format the same. This plan changes the shape and not what the product does.
