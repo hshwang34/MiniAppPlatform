@@ -1,5 +1,8 @@
 package dev.miniapp.platform
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.view.KeyEvent
 import androidx.activity.compose.setContent
@@ -27,6 +30,7 @@ import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.design.PlatformTheme
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -124,6 +128,33 @@ class HomeScreenTest : AppOnScreen() {
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         waitForButton("Make")
         assertEquals(0, compose.onAllNodesWithText("Done").size())
+    }
+
+    /** Studio knows an app by the ID in its package. The platform's own ID for it means nothing there. */
+    @Test
+    fun changeNamesTheAppAsStudioKnowsIt() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        val asked = CopyOnWriteArrayList<Intent>()
+        val studio = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != "dev.miniapp.action.STUDIO") return null
+                asked += intent
+                // Answered here, so Studio itself doesn't open.
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        launch()
+        waitFor("Quick Log")
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performTouchInput { longClick() }
+        instrumentation.addMonitor(studio)
+        try {
+            click("Change")
+            compose.waitUntil(TIMEOUT) { asked.isNotEmpty() }
+        } finally {
+            instrumentation.removeMonitor(studio)
+        }
+        assertEquals(quickLog.packageId, asked.single().getStringExtra("change"))
+        assertEquals("Quick Log", asked.single().getStringExtra("changeName"))
     }
 
     @Test

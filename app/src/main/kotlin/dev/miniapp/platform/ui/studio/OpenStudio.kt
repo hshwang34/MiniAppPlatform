@@ -21,7 +21,8 @@ internal fun Context.openStudio(words: String? = null, change: AppToChange? = nu
         .apply { if (change == null && !words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
 )
 
-internal data class AppToChange(val appId: String, val name: String)
+/** @property packageId the ID in the app's package, which is the one that Studio knows. */
+internal data class AppToChange(val packageId: String, val name: String)
 
 /** Choosing the assistant. Back leads here again. */
 internal fun Context.openAssistantSetUp() = openInPlace(Intent(this, SetUpActivity::class.java))
@@ -36,7 +37,7 @@ private fun Context.openInPlace(intent: Intent) = startActivity(
 // it kept of Studio's last screen, which can be a chat that is over.
 internal fun studioIntent(change: AppToChange? = null): Intent =
     Intent("dev.miniapp.action.STUDIO").setClassName(Door.PACKAGE, Door.STUDIO_CLASS).putExtra(EXTRA_MAKE, true).apply {
-        if (change != null) putExtra(EXTRA_CHANGE, change.appId).putExtra(EXTRA_CHANGE_NAME, change.name.take(MAX_NAME))
+        if (change != null) putExtra(EXTRA_CHANGE, change.packageId).putExtra(EXTRA_CHANGE_NAME, change.name.take(MAX_NAME))
     }
 
 private const val EXTRA_WORDS = "words"
